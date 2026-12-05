@@ -1,7 +1,10 @@
 __pycache__/
 *.pyc
 venv/
+.venv/
 .env
 ondetour.db
+data/
+backups/
 uploads/
 .pytest_cache/

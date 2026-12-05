@@ -10,6 +10,14 @@ import random
 import string
 
 os.environ.setdefault("DATABASE_URL", "sqlite:///:memory:")
+# Test chạy với key mạnh (>= 32 ký tự) để không dính cảnh báo key yếu.
+# Key này CHỈ dùng cho test local, không phải secret thật.
+os.environ.setdefault(
+    "SECRET_KEY", "test-only-secret-key-32-chars-minimum-0123456789"
+)
+# Tắt rate limit mặc định cho test cũ (middleware chỉ có ở create_app);
+# test rate limit bật lại bằng monkeypatch trong test_production.py.
+os.environ.setdefault("RATE_LIMIT_ENABLED", "false")
 
 import pytest
 from fastapi import FastAPI

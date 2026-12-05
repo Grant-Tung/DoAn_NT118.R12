@@ -8,13 +8,15 @@ Lệch khỏi hợp đồng (ghi rõ):
 - POST /auth/register và POST /auth/login là endpoint BỔ SUNG (hợp đồng mục 3
   điều 10: đặc tả chỉ có /auth/google; app có màn hình đăng nhập email nên
   thêm 2 endpoint này theo yêu cầu — cần đối chiếu traffic).
-- POST /auth/google là MOCK: idToken KHÔNG được verify thật (chưa có key
-  Google); google_id = "google:" + idToken, chỉ dùng cho demo.
+- POST /auth/google: verify thật khi có GOOGLE_CLIENT_ID (gọi Google
+  tokeninfo, kiểm tra aud + email_verified); chưa cấu hình thì production
+  trả 503, dev/test giữ hành vi MOCK cũ (chỉ dùng cho demo).
 - GET /users/top-active: đếm check-in 7 ngày qua theo bảng "checkins" NẾU
   bảng tồn tại; khi chạy độc lập cụm A (chưa có bảng) trả danh sách rỗng.
 - GET /consents: nội dung 3 điều khoản seed trong code là MẪU, chưa phải
   văn bản pháp lý thật của app gốc.
 """
+import logging
 import os
 import re
 import secrets
@@ -22,6 +24,7 @@ import string
 import uuid
 from datetime import datetime, timedelta, timezone
 
+import httpx
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
 from sqlalchemy import func
 from sqlalchemy.orm import Session
@@ -241,24 +244,74 @@ def login(payload: LoginRequest, db: Session = Depends(get_db)):
     return ok(_auth_payload(db, user))
 
 
+logger = logging.getLogger(__name__)
+
+
+def _verify_google_token(id_token: str) -> dict:
+    """Verify id_token với Google tokeninfo (chỉ dùng khi đã cấu hình
+    GOOGLE_CLIENT_ID). Trả về payload đã verify (sub, email, name...).
+    Token sai / sai audience / email chưa xác minh -> 401.
+    """
+    try:
+        resp = httpx.get(
+            "https://oauth2.googleapis.com/tokeninfo",
+            params={"id_token": id_token},
+            timeout=5.0,
+        )
+    except httpx.HTTPError as exc:
+        raise HTTPException(
+            status_code=502, detail="Không xác minh được tài khoản Google"
+        ) from exc
+    if resp.status_code != 200:
+        raise HTTPException(status_code=401, detail="Token Google không hợp lệ")
+    payload = resp.json()
+    if payload.get("aud") != settings.GOOGLE_CLIENT_ID:
+        raise HTTPException(status_code=401, detail="Token Google không hợp lệ")
+    if str(payload.get("email_verified", "")).lower() not in ("true", "1"):
+        raise HTTPException(
+            status_code=401, detail="Email Google chưa được xác minh"
+        )
+    if not payload.get("sub"):
+        raise HTTPException(status_code=401, detail="Token Google không hợp lệ")
+    return payload
+
+
 @router.post("/auth/google")
 def google_auth(payload: GoogleAuthRequest, db: Session = Depends(get_db)):
-    """Đăng nhập Google — MOCK: idToken KHÔNG được verify thật (chưa có key
-    Google). google_id = "google:" + idToken. Cần thay bằng verify thật
-    khi có key (xem README của cụm / bước tích hợp)."""
-    google_id = "google:" + payload.id_token
+    """Đăng nhập Google.
+
+    Production: verify id_token thật qua Google tokeninfo (cần
+    GOOGLE_CLIENT_ID); chưa cấu hình thì trả 503 — KHÔNG được tin
+    id_token/email do client tự khai. Dev/test (chưa có GOOGLE_CLIENT_ID)
+    giữ hành vi MOCK cũ để demo + test chạy được.
+    """
+    if settings.GOOGLE_CLIENT_ID:
+        verified = _verify_google_token(payload.id_token)
+        google_id = "google:" + verified["sub"]
+        email = (verified.get("email") or payload.email or "").strip().lower() or None
+        display_name = verified.get("name") or payload.display_name
+    elif settings.APP_ENV == "production":
+        raise HTTPException(
+            status_code=503, detail="Đăng nhập Google chưa được cấu hình"
+        )
+    else:
+        logger.warning(
+            "POST /auth/google đang chạy MOCK (id_token không được verify) — "
+            "chỉ dùng cho dev/test, đặt GOOGLE_CLIENT_ID cho production."
+        )
+        google_id = "google:" + payload.id_token
+        email = payload.email.strip().lower() if payload.email else None
+        display_name = payload.display_name
     user = db.query(User).filter(User.google_id == google_id).first()
-    if user is None and payload.email:
+    if user is None and email:
         # Email đã có tài khoản (đăng ký email trước đó) → gắn google_id vào.
-        user = db.query(User).filter(
-            User.email == payload.email.strip().lower(),
-        ).first()
+        user = db.query(User).filter(User.email == email).first()
         if user is not None:
             user.google_id = google_id
     if user is None:
         base = "user"
-        if payload.email:
-            local = payload.email.split("@")[0]
+        if email:
+            local = email.split("@")[0]
             base = re.sub(r"[^a-zA-Z0-9_]", "", local) or "user"
         username = base
         suffix = 1
@@ -266,9 +319,9 @@ def google_auth(payload: GoogleAuthRequest, db: Session = Depends(get_db)):
             suffix += 1
             username = f"{base}{suffix}"
         user = User(
-            email=payload.email.strip().lower() if payload.email else None,
+            email=email,
             username=username,
-            display_name=payload.display_name or base,
+            display_name=display_name or base,
             password_hash=None,
             google_id=google_id,
             referral_code=_new_referral_code(db),
