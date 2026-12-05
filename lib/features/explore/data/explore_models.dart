@@ -81,22 +81,34 @@ class PlaceSummary {
       spaceScore: (json['spaceScore'] as num?)?.toDouble() ?? 4.7,
       serviceScore: (json['serviceScore'] as num?)?.toDouble() ?? 4.6,
       isSaved: json['isSaved'] as bool? ?? false,
+      // Server trả `coverImage` + `images` (PlaceOut); mock dùng `image`
+      // + `gallery`. Đọc cả hai để gallery remote hiện ảnh thật của server
+      // thay vì rỗng (xem MEMORY.md §21).
       image:
           json['image'] as String? ??
+          json['coverImage'] as String? ??
           (id.contains('nha-tho')
               ? 'assets/images/places/hanoi_cathedral.jpg'
               : id.contains('lang')
               ? 'assets/images/places/hanoi_mausoleum.jpg'
               : 'assets/images/places/hanoi_lake.jpg'),
-      gallery: (json['gallery'] as List<dynamic>? ?? const [])
-          .map((e) => e.toString())
-          .toList(),
+      gallery:
+          ((json['gallery'] as List<dynamic>?) ??
+                  (json['images'] as List<dynamic>?) ??
+                  const [])
+              .map((e) => e.toString())
+              .toList(),
       originalName: json['originalName'] as String?,
       itineraryCount: (json['itineraryCount'] as num?)?.toInt() ?? 154,
     );
   }
 
-  PlaceSummary copyWith({bool? isSaved}) => PlaceSummary(
+  PlaceSummary copyWith({
+    bool? isSaved,
+    String? description,
+    List<String>? gallery,
+    String? image,
+  }) => PlaceSummary(
     id: id,
     name: name,
     city: city,
@@ -107,15 +119,15 @@ class PlaceSummary {
     lat: lat,
     lng: lng,
     openHours: openHours,
-    description: description,
+    description: description ?? this.description,
     accentColor: accentColor,
     foodScore: foodScore,
     priceScore: priceScore,
     spaceScore: spaceScore,
     serviceScore: serviceScore,
     isSaved: isSaved ?? this.isSaved,
-    image: image,
-    gallery: gallery,
+    image: image ?? this.image,
+    gallery: gallery ?? this.gallery,
     originalName: originalName,
     itineraryCount: itineraryCount,
   );

@@ -9,6 +9,7 @@ import '../../features/map/presentation/map_screen.dart';
 import '../../features/profile/presentation/profile_screen.dart';
 import '../../features/profile/presentation/settings_screen.dart';
 import '../deeplink/deep_link_parser.dart';
+import 'admin_routes.dart';
 import 'chat_routes.dart';
 import 'app_update_routes.dart';
 import 'contribution_routes.dart';
@@ -79,6 +80,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ...buildSearchRoutes(),
       ...buildSavedItemsRoutes(),
       ...buildPhotoViewerRoutes(),
+      ...buildAdminRoutes(),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) =>
             ShellScaffold(navigationShell: navigationShell),

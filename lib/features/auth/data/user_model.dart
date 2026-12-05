@@ -9,6 +9,7 @@ class UserDto {
     this.avatarUrl,
     this.bio,
     this.isPro = false,
+    this.role = 'user',
     this.stars = 0,
     this.aiCredits = 500,
   });
@@ -20,8 +21,13 @@ class UserDto {
   final String? avatarUrl;
   final String? bio;
   final bool isPro;
+  // Vai trò toàn app: "user" (mặc định) / "admin". Admin chỉ demo: được
+  // sửa mô tả + ảnh địa điểm. Server cũ chưa trả field này -> "user".
+  final String role;
   final int stars;
   final int aiCredits;
+
+  bool get isAdmin => role == 'admin';
 
   factory UserDto.fromJson(Map<String, dynamic> json) => UserDto(
     id: json['id'] as String? ?? '',
@@ -31,6 +37,7 @@ class UserDto {
     avatarUrl: json['avatarUrl'] as String?,
     bio: json['bio'] as String?,
     isPro: json['isPro'] as bool? ?? false,
+    role: json['role'] as String? ?? 'user',
     stars: json['stars'] as int? ?? 0,
     aiCredits: json['aiCredits'] as int? ?? 500,
   );
@@ -43,6 +50,7 @@ class UserDto {
     avatarUrl: avatarUrl,
     bio: bio,
     isPro: isPro,
+    role: role,
     stars: stars,
     aiCredits: aiCredits,
   );
@@ -57,6 +65,7 @@ class User {
     this.avatarUrl,
     this.bio,
     this.isPro = false,
+    this.role = 'user',
     this.stars = 0,
     this.aiCredits = 500,
   });
@@ -68,8 +77,12 @@ class User {
   final String? avatarUrl;
   final String? bio;
   final bool isPro;
+  final String role;
   final int stars;
   final int aiCredits;
+
+  /// true khi tài khoản là admin demo (được sửa mô tả + ảnh địa điểm).
+  bool get isAdmin => role == 'admin';
 
   factory User.fromJson(Map<String, dynamic> json) =>
       UserDto.fromJson(json).toDomain();

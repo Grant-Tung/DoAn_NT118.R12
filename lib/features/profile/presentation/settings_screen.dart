@@ -356,6 +356,23 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 ),
               ],
             ),
+            // §21: lối vào quản trị địa điểm — CHỈ hiện khi tài khoản là
+            // admin demo (role == "admin"). User thường không thấy gì khác.
+            if (user?.isAdmin == true) ...[
+              const SizedBox(height: 22),
+              const _SectionLabel('Quản trị'),
+              const SizedBox(height: 8),
+              _WhiteCard(
+                children: [
+                  _ActivityRow(
+                    icon: Icons.admin_panel_settings_outlined,
+                    label: 'Quản trị địa điểm',
+                    showDivider: false,
+                    onTap: () => context.push('/admin/places'),
+                  ),
+                ],
+              ),
+            ],
             const SizedBox(height: 20),
             SizedBox(
               width: double.infinity,

@@ -1,0 +1,295 @@
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:image_picker/image_picker.dart';
+
+import '../../../core/files/file_upload_repository.dart';
+import '../../../core/theme/app_colors.dart';
+import '../../../shared/widgets/app_image.dart';
+import '../../../shared/widgets/app_images.dart';
+import '../../../shared/widgets/app_toast.dart';
+import '../../explore/data/explore_models.dart';
+import '../application/admin_places_provider.dart';
+import '../data/admin_places_repository.dart';
+
+/// Màn sửa 1 địa điểm (admin demo): chỉ sửa mô tả + ảnh.
+/// Tên, địa chỉ, thành phố... chỉ đọc, không sửa được ở đây.
+class AdminPlaceEditScreen extends ConsumerStatefulWidget {
+  const AdminPlaceEditScreen({super.key, required this.place});
+
+  final PlaceSummary place;
+
+  @override
+  ConsumerState<AdminPlaceEditScreen> createState() =>
+      _AdminPlaceEditScreenState();
+}
+
+class _AdminPlaceEditScreenState
+    extends ConsumerState<AdminPlaceEditScreen> {
+  static const _maxImages = 20;
+
+  late final TextEditingController _descriptionController;
+  late List<String> _images;
+  bool _uploading = false;
+
+  /// Ảnh ban đầu: gallery server trả (hoặc asset fallback thì coi như
+  /// chưa có ảnh thật — không PATCH đường dẫn asset lên server).
+  static List<String> _initialImages(PlaceSummary place) {
+    if (place.gallery.isNotEmpty) return List.of(place.gallery);
+    final image = place.image;
+    if (image.startsWith('http') || image.startsWith('/uploads/')) {
+      return [image];
+    }
+    return [];
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _descriptionController = TextEditingController(
+      text: widget.place.description,
+    );
+    _images = _initialImages(widget.place);
+  }
+
+  @override
+  void dispose() {
+    _descriptionController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _pickImages() async {
+    final remaining = _maxImages - _images.length;
+    if (remaining <= 0) {
+      showTopAppToast(context, 'Tối đa $_maxImages ảnh');
+      return;
+    }
+    final picked = await ImagePicker().pickMultiImage(limit: remaining);
+    if (picked.isEmpty || !mounted) return;
+    setState(() => _uploading = true);
+    try {
+      final uploaded = await ref
+          .read(fileUploadRepositoryProvider)
+          .uploadMultiple(picked);
+      if (!mounted) return;
+      setState(
+        () => _images = [..._images, ...uploaded.map((f) => f.url)],
+      );
+    } catch (e) {
+      if (mounted) showTopAppToast(context, 'Không tải ảnh lên được: $e');
+    } finally {
+      if (mounted) setState(() => _uploading = false);
+    }
+  }
+
+  Future<void> _save() async {
+    if (_images.length > _maxImages) {
+      showTopAppToast(context, 'Tối đa $_maxImages ảnh');
+      return;
+    }
+    final updated = await ref
+        .read(adminPlacesProvider.notifier)
+        .updatePlace(
+          placeId: widget.place.id,
+          description: _descriptionController.text,
+          images: _images,
+        );
+    if (!mounted) return;
+    if (updated != null) {
+      showTopAppToast(context, 'Đã lưu thay đổi');
+      context.pop(true);
+    } else {
+      showTopAppToast(
+        context,
+        ref.read(adminPlacesProvider).error ?? 'Không lưu được',
+      );
+    }
+  }
+
+  /// Ảnh trong lưới: http(s)/asset qua AppImage; `/uploads/...` nối base
+  /// URL; đường dẫn file local (mock upload) dùng Image.file.
+  Widget _imageTile(String path) {
+    final resolved = resolvePlaceImageUrl(path);
+    if (resolved.startsWith('http://') ||
+        resolved.startsWith('https://') ||
+        resolved.startsWith('assets/')) {
+      return AppImage(path: resolved, width: 110, height: 110);
+    }
+    if (resolved.startsWith('/uploads/')) {
+      // Mock mode: không có base URL nên /uploads/... không tải được —
+      // hiện ảnh fallback thay vì ô lỗi (server thật vẫn lưu đúng URL).
+      return AppImage(
+        path: AppImages.fallbackPhoto,
+        width: 110,
+        height: 110,
+      );
+    }
+    return Image.file(
+      File(path),
+      width: 110,
+      height: 110,
+      fit: BoxFit.cover,
+      errorBuilder: (_, _, _) => AppImage(
+        path: AppImages.fallbackPhoto,
+        width: 110,
+        height: 110,
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isSaving = ref.watch(adminPlacesProvider).isSaving;
+    final place = widget.place;
+    return Scaffold(
+      backgroundColor: AppColors.settingsScreenBg(context),
+      appBar: AppBar(
+        backgroundColor: AppColors.settingsScreenBg(context),
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        leading: IconButton(
+          icon: Icon(Icons.arrow_back, color: AppColors.textPrimary(context)),
+          onPressed: () => context.pop(),
+        ),
+        title: Text(
+          place.name,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            fontSize: 18,
+            fontWeight: FontWeight.w800,
+            color: AppColors.textPrimary(context),
+          ),
+        ),
+      ),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              '${place.city} • ${place.category}',
+              style: TextStyle(color: AppColors.textSecondary(context)),
+            ),
+            if (place.address.isNotEmpty) ...[
+              const SizedBox(height: 4),
+              Text(
+                place.address,
+                style: TextStyle(color: AppColors.textSecondary(context)),
+              ),
+            ],
+            const SizedBox(height: 20),
+            Text(
+              'Mô tả',
+              style: TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w700,
+                color: AppColors.textPrimary(context),
+              ),
+            ),
+            const SizedBox(height: 8),
+            TextField(
+              controller: _descriptionController,
+              maxLines: 6,
+              maxLength: 5000,
+              decoration: InputDecoration(
+                hintText: 'Mô tả địa điểm...',
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                filled: true,
+                fillColor: AppColors.cardBg(context),
+              ),
+            ),
+            const SizedBox(height: 20),
+            Row(
+              children: [
+                Text(
+                  'Ảnh (${_images.length}/$_maxImages)',
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.textPrimary(context),
+                  ),
+                ),
+                const Spacer(),
+                if (_uploading)
+                  const SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            GridView.builder(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 3,
+                mainAxisSpacing: 8,
+                crossAxisSpacing: 8,
+              ),
+              itemCount: _images.length + 1,
+              itemBuilder: (context, index) {
+                if (index == _images.length) {
+                  return InkWell(
+                    onTap: _uploading ? null : _pickImages,
+                    borderRadius: BorderRadius.circular(12),
+                    child: Container(
+                      decoration: BoxDecoration(
+                        border: Border.all(color: AppColors.border(context)),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: const Icon(Icons.add_photo_alternate_outlined),
+                    ),
+                  );
+                }
+                final path = _images[index];
+                return Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(12),
+                      child: _imageTile(path),
+                    ),
+                    Positioned(
+                      top: -6,
+                      right: -6,
+                      child: GestureDetector(
+                        onTap: () =>
+                            setState(() => _images.removeAt(index)),
+                        child: Container(
+                          padding: const EdgeInsets.all(2),
+                          decoration: const BoxDecoration(
+                            color: AppColors.dangerRed,
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Icon(
+                            Icons.close,
+                            size: 16,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                );
+              },
+            ),
+            const SizedBox(height: 24),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton(
+                onPressed: isSaving || _uploading ? null : _save,
+                child: Text(isSaving ? 'Đang lưu...' : 'Lưu thay đổi'),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

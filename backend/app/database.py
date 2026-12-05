@@ -49,6 +49,31 @@ def get_db():
         db.close()
 
 
+def _ensure_user_role_column() -> None:
+    """Guard cho DB SQLite đã tồn tại từ trước (vd DB thật trên PC user):
+    thêm cột users.role nếu chưa có, để code mới không vỡ với lỗi
+    "no such column". DB mới tạo bằng create_all đã có cột này nên
+    guard không làm gì. Chỉ áp dụng cho SQLite (PostgreSQL dùng
+    migration riêng khi deploy thật).
+    """
+    if not settings.DATABASE_URL.startswith("sqlite"):
+        return
+    from sqlalchemy import text
+
+    with engine.connect() as conn:
+        cols = [
+            row[1]
+            for row in conn.execute(
+                text("PRAGMA table_info(users)")
+            ).fetchall()
+        ]
+        if "role" not in cols:
+            conn.execute(
+                text("ALTER TABLE users ADD COLUMN role VARCHAR DEFAULT 'user'")
+            )
+            conn.commit()
+
+
 def init_db() -> None:
     """Tạo toàn bộ bảng. Import mọi module model trước khi create_all."""
     import app.economy_models  # noqa: F401
@@ -59,3 +84,4 @@ def init_db() -> None:
     except ImportError:
         pass
     Base.metadata.create_all(bind=engine)
+    _ensure_user_role_column()

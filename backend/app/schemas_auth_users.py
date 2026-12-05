@@ -85,6 +85,9 @@ class UserOut(CamelModel):
     referral_code: str | None = None
     referred_by: str | None = None
     is_pro: bool = False
+    # Vai trò toàn app: "user" / "admin" (admin chỉ demo — sửa mô tả + ảnh
+    # địa điểm). Mặc định "user" khi server cũ chưa trả field này.
+    role: str = "user"
     pro_until: datetime | None = None
     created_at: datetime | None = None
 
