@@ -16,6 +16,7 @@ import '../application/explore_provider.dart';
 import '../application/review_provider.dart';
 import '../data/explore_models.dart';
 import '../../contribution/presentation/place_edit_sheet.dart';
+import '../../moderation/presentation/report_sheet.dart';
 
 /// Chi tiết địa điểm theo Hình 14.23–14.25 (Hồ Hoàn Kiếm).
 class PlaceDetailScreen extends ConsumerStatefulWidget {
@@ -301,6 +302,18 @@ class _PlaceDetailScreenState extends ConsumerState<PlaceDetailScreen> {
                       icon: Icons.send_outlined,
                       onTap: () =>
                           showTopAppToast(context, 'Đã sao chép liên kết'),
+                    ),
+                    const SizedBox(width: 6),
+                    // P2-5: báo cáo địa điểm vi phạm.
+                    CircleIconButton(
+                      icon: Icons.flag_outlined,
+                      onTap: () => showReportSheet(
+                        context,
+                        ref,
+                        targetType: 'place',
+                        targetId: place.id,
+                        targetLabel: place.name,
+                      ),
                     ),
                     const SizedBox(width: 6),
                     CircleIconButton(

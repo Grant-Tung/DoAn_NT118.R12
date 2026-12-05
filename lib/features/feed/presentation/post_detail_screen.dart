@@ -8,6 +8,7 @@ import '../../../shared/widgets/app_image.dart';
 import '../../../shared/widgets/app_images.dart';
 import '../../../shared/widgets/app_ui_widgets.dart';
 import '../../auth/application/auth_provider.dart';
+import '../../moderation/presentation/report_sheet.dart';
 import '../application/feed_provider.dart';
 import 'post_card.dart';
 
@@ -58,9 +59,27 @@ class _PostDetailScreenState extends ConsumerState<PostDetailScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  CircleIconButton(
-                    icon: Icons.arrow_back,
-                    onTap: () => context.pop(),
+                  Row(
+                    children: [
+                      CircleIconButton(
+                        icon: Icons.arrow_back,
+                        onTap: () => context.pop(),
+                      ),
+                      const Spacer(),
+                      // P2-5: báo cáo bài đăng vi phạm.
+                      CircleIconButton(
+                        icon: Icons.flag_outlined,
+                        onTap: () => showReportSheet(
+                          context,
+                          ref,
+                          targetType: 'post',
+                          targetId: post.id,
+                          targetLabel: post.title.isEmpty
+                              ? post.authorName
+                              : post.title,
+                        ),
+                      ),
+                    ],
                   ),
                   const SizedBox(height: 12),
                   PostCard(

@@ -8,12 +8,15 @@ import '../../features/map/presentation/map_screen.dart';
 import '../../features/profile/presentation/profile_screen.dart';
 import '../../features/profile/presentation/settings_screen.dart';
 import 'chat_routes.dart';
+import 'app_update_routes.dart';
 import 'contribution_routes.dart';
 import 'core_routes.dart';
 import 'discovery_routes.dart';
 import 'events_routes.dart';
 import 'itinerary_export_routes.dart';
 import 'marketplace_routes.dart';
+import 'moderation_routes.dart';
+import 'partner_routes.dart';
 import 'profile_routes.dart';
 import 'quest_routes.dart';
 import 'settlement_routes.dart';
@@ -22,6 +25,7 @@ import 'search_routes.dart';
 import 'shell_scaffold.dart';
 import 'social_location_routes.dart';
 import 'stars_routes.dart';
+import 'subscription_routes.dart';
 import 'travel_book_routes.dart';
 import 'trip_routes.dart';
 
@@ -40,6 +44,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ...buildProfileRoutes(),
       ...buildTravelBookRoutes(),
       ...buildContributionRoutes(),
+      ...buildPartnerRoutes(),
+      ...buildSubscriptionRoutes(),
+      ...buildModerationRoutes(),
+      ...buildAppUpdateRoutes(),
       ...buildSettlementRoutes(),
       ...buildSocialLocationRoutes(),
       ...buildStarsRoutes(),
