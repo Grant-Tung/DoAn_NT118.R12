@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 /// Khớp nhóm model `ActivityBooking`, `ActivityDto`, `StarWallet`, `AiCreditWallet` (mục 6).
 class MarketplaceItem {
   const MarketplaceItem({
@@ -24,18 +26,64 @@ class MarketplaceItem {
   /// Ảnh sản phẩm (asset local hoặc URL). Rỗng = UI dùng ảnh mặc định.
   final String image;
 
-  factory MarketplaceItem.fromJson(Map<String, dynamic> json) =>
-      MarketplaceItem(
-        id: json['id'] as String? ?? '',
-        title: json['title'] as String? ?? '',
-        city: json['city'] as String? ?? '',
-        type: json['type'] as String? ?? 'Hoạt động',
-        priceVnd: (json['priceVnd'] as num?)?.toInt() ?? 0,
-        rating: (json['rating'] as num?)?.toDouble() ?? 4.5,
-        partnerName: json['partnerName'] as String? ?? '',
-        isKlook: json['isKlook'] as bool? ?? false,
-        image: json['image'] as String? ?? '',
-      );
+  /// Parse chịu cả shape mock (camelCase) lẫn shape thật của
+  /// `GET /v1/api/public/marketplace-activities` (đã kiểm chứng bằng
+  /// response thật 2026-12-05):
+  /// `{"id": "water-puppet", "title": "Thang Long Water Puppet Show
+  /// Ticket", "city": "Hà Nội", "price_minor": 119802, "rating": 4.5,
+  /// "review_count": 3300, "images": "[]", "category": "",
+  /// "partner_id": null, "place_id": null}`.
+  /// Trước đây chỉ đọc `priceMinor` nên mọi hoạt động đều hiện 0đ,
+  /// và không đọc `images` nên mọi item chung 1 ảnh fallback.
+  factory MarketplaceItem.fromJson(Map<String, dynamic> json) {
+    final price =
+        (json['priceMinor'] as num?)?.toInt() ??
+        (json['price_minor'] as num?)?.toInt() ??
+        (json['priceVnd'] as num?)?.toInt() ??
+        0;
+    final category = (json['category'] as String?) ?? '';
+    return MarketplaceItem(
+      id: (json['id'] as Object?)?.toString() ?? '',
+      title: (json['title'] as String?) ?? (json['name'] as String?) ?? '',
+      city: (json['city'] as String?) ?? '',
+      type: category.isNotEmpty
+          ? category
+          : (json['type'] as String?) ?? 'Hoạt động',
+      priceVnd: price,
+      rating: (json['rating'] as num?)?.toDouble() ?? 4.5,
+      partnerName:
+          (json['partnerName'] as String?) ??
+          (json['partnerId'] as String?) ??
+          (json['partner_id'] as String?) ??
+          'OnDetour Partner',
+      isKlook: json['isKlook'] as bool? ?? false,
+      image: _firstImage(json['image'], json['images']),
+    );
+  }
+
+  /// Ảnh đầu tiên trong `image`/`images` (server trả `images` dạng
+  /// chuỗi JSON `"[]"` hoặc list). Rỗng = UI/repository xoay ảnh thật.
+  static String _firstImage(Object? image, Object? images) {
+    if (image is String && image.isNotEmpty) return image;
+    List<dynamic>? list;
+    if (images is List) {
+      list = images;
+    } else if (images is String && images.isNotEmpty) {
+      try {
+        final decoded = jsonDecode(images);
+        if (decoded is List) list = decoded;
+      } catch (_) {
+        // `images` không phải JSON list — coi như không có ảnh.
+      }
+    }
+    if (list != null) {
+      for (final e in list) {
+        final s = e.toString();
+        if (s.isNotEmpty) return s;
+      }
+    }
+    return '';
+  }
 }
 
 class CartEntry {
@@ -168,17 +216,15 @@ class PartnerConversation {
     this.updatedAt,
   });
 
-  factory PartnerConversation.fromJson(Map<String, dynamic> json) =>
-      PartnerConversation(
-        id: (json['id'] as Object?)?.toString() ?? '',
-        title:
-            (json['title'] as String?) ??
-            (json['partnerName'] as String?) ??
-            '',
-        partnerName: (json['partnerName'] as String?) ?? '',
-        lastMessage: (json['lastMessage'] as String?) ?? '',
-        updatedAt: json['updatedAt'] as String?,
-      );
+  factory PartnerConversation.fromJson(
+    Map<String, dynamic> json,
+  ) => PartnerConversation(
+    id: (json['id'] as Object?)?.toString() ?? '',
+    title: (json['title'] as String?) ?? (json['partnerName'] as String?) ?? '',
+    partnerName: (json['partnerName'] as String?) ?? '',
+    lastMessage: (json['lastMessage'] as String?) ?? '',
+    updatedAt: json['updatedAt'] as String?,
+  );
 
   final String id;
   final String title;
@@ -196,18 +242,16 @@ class PartnerMessage {
     this.createdAt,
   });
 
-  factory PartnerMessage.fromJson(
-    Map<String, dynamic> json,
-    String myUserId,
-  ) => PartnerMessage(
-    id: (json['id'] as Object?)?.toString() ?? '',
-    text: (json['text'] as String?) ?? '',
-    senderId: (json['senderId'] as Object?)?.toString() ?? '',
-    isMine:
-        (json['senderId'] as Object?)?.toString() == myUserId ||
-        (json['isMine'] as bool? ?? false),
-    createdAt: json['createdAt'] as String?,
-  );
+  factory PartnerMessage.fromJson(Map<String, dynamic> json, String myUserId) =>
+      PartnerMessage(
+        id: (json['id'] as Object?)?.toString() ?? '',
+        text: (json['text'] as String?) ?? '',
+        senderId: (json['senderId'] as Object?)?.toString() ?? '',
+        isMine:
+            (json['senderId'] as Object?)?.toString() == myUserId ||
+            (json['isMine'] as bool? ?? false),
+        createdAt: json['createdAt'] as String?,
+      );
 
   final String id;
   final String text;

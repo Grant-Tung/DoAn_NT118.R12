@@ -5,9 +5,9 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../shared/widgets/app_image.dart';
-import '../../../shared/widgets/app_images.dart';
 import '../../../shared/widgets/app_toast.dart';
 import '../../explore/data/review_repository.dart';
+import '../../feed/data/feed_models.dart' show rotatingPhotoFor;
 import '../../trip_detail/data/trip_models.dart';
 import '../application/marketplace_provider.dart';
 import '../data/marketplace_models.dart';
@@ -75,9 +75,11 @@ class MarketplaceScreen extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   AppImage(
+                    // §6.2-9: không còn fallback chung 1 ảnh Nikon —
+                    // xoay vòng ảnh thật theo id item.
                     path: item.image.isNotEmpty
                         ? item.image
-                        : AppImages.travelPlan,
+                        : rotatingPhotoFor(item.id),
                     width: double.infinity,
                     height: 150,
                   ),
@@ -202,9 +204,7 @@ class MarketplaceScreen extends ConsumerWidget {
                   b.activityTitle.isNotEmpty ? b.activityTitle : 'Hoạt động',
                   style: const TextStyle(fontWeight: FontWeight.w700),
                 ),
-                subtitle: Text(
-                  '${b.date} · x${b.quantity} · ${b.status}',
-                ),
+                subtitle: Text('${b.date} · x${b.quantity} · ${b.status}'),
                 trailing: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -397,10 +397,7 @@ class MarketplaceScreen extends ConsumerWidget {
                               if (!ctx.mounted) return;
                               Navigator.pop(ctx);
                               if (ok) {
-                                showTopAppToast(
-                                  context,
-                                  'Đặt chỗ thành công!',
-                                );
+                                showTopAppToast(context, 'Đặt chỗ thành công!');
                               } else {
                                 showTopAppToast(
                                   context,

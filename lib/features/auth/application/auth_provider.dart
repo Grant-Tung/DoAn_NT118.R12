@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/storage/prefs_service.dart';
+import '../../notifications/application/device_provider.dart';
 import '../data/auth_repository.dart';
 import '../data/user_model.dart';
 
@@ -70,6 +71,12 @@ class AuthNotifier extends Notifier<AuthState> {
           .loginWithEmail(email: email, password: password);
       await ref.read(prefsServiceProvider).setSkippedLogin(false);
       state = AuthState(user: user);
+      // §7.1 /devices: thử đăng ký push sau khi đăng nhập. App chưa có
+      // FCM token nên hiện tại bỏ qua êm (trạng thái "thông báo đẩy chưa
+      // thiết lập") — xem DeviceRegistrationNotifier.registerAfterLogin.
+      await ref
+          .read(deviceRegistrationProvider.notifier)
+          .registerAfterLogin();
       return true;
     } catch (e) {
       state = state.copyWith(
@@ -112,6 +119,10 @@ class AuthNotifier extends Notifier<AuthState> {
       final user = await ref.read(authRepositoryProvider).loginWithGoogle();
       await ref.read(prefsServiceProvider).setSkippedLogin(false);
       state = AuthState(user: user);
+      // §7.1 /devices: như login email (chưa có FCM token -> bỏ qua êm).
+      await ref
+          .read(deviceRegistrationProvider.notifier)
+          .registerAfterLogin();
       return true;
     } catch (e) {
       state = state.copyWith(

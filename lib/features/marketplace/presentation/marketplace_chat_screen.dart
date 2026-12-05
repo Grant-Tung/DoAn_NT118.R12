@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../shared/widgets/app_toast.dart';
+import '../application/marketplace_chat_provider.dart';
 import '../application/marketplace_provider.dart';
 import '../data/marketplace_models.dart';
 
@@ -19,8 +20,24 @@ class MarketplaceChatListScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(marketplaceProvider);
+    // Số tin chưa đọc trong chat đối tác (GET
+    // /marketplace-chat/conversations/unread-count, nối ở đợt sửa tổng
+    // 05/12/2026). Backend hiện trả 0 — badge chỉ hiện khi > 0.
+    final unread = ref.watch(marketplaceChatProvider).unreadCount;
     return Scaffold(
-      appBar: AppBar(title: const Text('Chat đối tác')),
+      appBar: AppBar(
+        title: const Text('Chat đối tác'),
+        actions: [
+          if (unread > 0)
+            Padding(
+              padding: const EdgeInsets.only(right: 16),
+              child: Badge(
+                label: Text('$unread'),
+                child: const Icon(Icons.mark_email_unread_outlined),
+              ),
+            ),
+        ],
+      ),
       body: state.conversations.isEmpty
           ? const Center(
               child: Text(

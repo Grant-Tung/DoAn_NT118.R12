@@ -14,7 +14,12 @@ class QuestCheckpoint {
 
   factory QuestCheckpoint.fromJson(Map<String, dynamic> json, [int index = 0]) {
     final rawId = (json['id'] as Object?)?.toString();
-    final placeId = (json['placeId'] as Object?)?.toString();
+    // §6.2-12: server trả `place_id` (snake_case) — trước đây chỉ đọc
+    // `placeId` nên quest từ server luôn mất placeId, nút gợi ý
+    // nóng/lạnh không bao giờ hiện.
+    final placeId =
+        (json['placeId'] as Object?)?.toString() ??
+        (json['place_id'] as Object?)?.toString();
     return QuestCheckpoint(
       // Server cần id để khớp đáp án; seed/test dùng "cp1", "cp2"...
       // Nếu backend không trả id thì dùng place_id, cuối cùng là vị trí.
@@ -70,9 +75,7 @@ class Quest {
         if (c is Map<String, dynamic>) {
           cps.add(QuestCheckpoint.fromJson(c, i));
         } else if (c is Map) {
-          cps.add(
-            QuestCheckpoint.fromJson(Map<String, dynamic>.from(c), i),
-          );
+          cps.add(QuestCheckpoint.fromJson(Map<String, dynamic>.from(c), i));
         }
       }
     }
@@ -83,7 +86,10 @@ class Quest {
       city: (json['city'] as String?) ?? '',
       difficulty: (json['difficulty'] as String?) ?? 'easy',
       checkpoints: cps,
-      rewardStars: (json['rewardStars'] as num?)?.toInt() ?? 0,
+      rewardStars:
+          (json['rewardStars'] as num?)?.toInt() ??
+          (json['reward_stars'] as num?)?.toInt() ??
+          0,
       isPublic: json['isPublic'] as bool? ?? true,
     );
   }

@@ -6,7 +6,7 @@ plugins {
 
 android {
     namespace = "app.ondetour.goroute_fe"
-    compileSdk = flutter.compileSdkVersion
+    compileSdk = maxOf(37, flutter.compileSdkVersion)
     ndkVersion = flutter.ndkVersion
 
     compileOptions {

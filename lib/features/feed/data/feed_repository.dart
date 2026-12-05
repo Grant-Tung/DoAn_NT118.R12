@@ -37,6 +37,134 @@ abstract interface class FeedRepository {
     required bool isPublic,
     required bool hasPhoto,
   });
+
+  /// §7.2: sự kiện trong feed (`GET /feed/events`).
+  /// LƯU Ý: backend hiện luôn trả [] (xem `FeedEvent`).
+  Future<List<FeedEvent>> getFeedEvents();
+
+  /// §7.2: phản hồi về 1 nội dung feed (`POST /feed/feedback`).
+  /// action: 'hide' | 'hide_author' | 'not_interested'.
+  Future<void> sendFeedback({
+    required String contentId,
+    required String action,
+  });
+
+  /// §7.2: ghi nhận đã xem các nội dung (`POST /feed/impressions`).
+  /// Server chỉ log số lượng, không lưu chi tiết từng contentId.
+  Future<void> recordImpressions(List<String> contentIds);
+}
+
+/// Map 1 item `/feed/for-your` (shape thật `FeedItemOut`, đã kiểm chứng
+/// bằng response thật 2026-12-05) thành [FeedPost] để hiển thị.
+///
+/// Shape thật chỉ có: `kind`, `id`, `userId`, `text`/`caption`,
+/// `photoUrls`, `placeId`, `createdAt` — KHÔNG có `placeName`, `rating`,
+/// `tripId`. Vì vậy:
+/// - Tên địa điểm: tra `placeNames[placeId]`; nếu không có place (post
+///   #1 "Airdream Forest Station" có `placeId: null`) thì dùng chính
+///   `text` của bài làm tên — KHÔNG fallback `'Việt Nam'`.
+/// - Rating: server không trả thì để 0 (UI ẩn sao) thay vì bịa 4.7.
+/// - Trip share: đọc `tripId`/`trip_id`/object `trip` khi backend trả
+///   thêm (field additive, chưa có ở response hiện tại thì giữ hành vi
+///   cũ, không crash).
+/// - Ảnh: `photoUrls: []` thì xoay vòng 1 ảnh thật theo id bài
+///   ([rotatingPhotoFor]) thay vì mọi bài chung 1 ảnh `travelPlan`.
+FeedPost remoteFeedItemToPost(
+  Map<String, dynamic> m,
+  Map<String, String> userNames,
+  Map<String, String> placeNames,
+) {
+  final uid = m['userId'] as String? ?? '';
+  final pid = m['placeId'] as String? ?? '';
+  final author =
+      (m['authorName'] as String?) ?? userNames[uid] ?? 'Bạn đồng hành';
+  final text = (m['text'] as String?) ?? '';
+  final caption = (m['caption'] as String?) ?? text;
+  final firstLine = text.split('\n').first.trim();
+  // Không có địa điểm thật: dùng text làm tên hiển thị, lấy phần trước
+  // ' — ' (vd: 'Huế 3N2D — 12 người, ...' → 'Huế 3N2D') cho gọn.
+  final textTitle = firstLine.split(' — ').first.trim();
+  final placeTitle =
+      (m['placeName'] as String?) ??
+      (pid.isNotEmpty ? placeNames[pid] : null) ??
+      (textTitle.isNotEmpty
+          ? (textTitle.length > 80
+                ? '${textTitle.substring(0, 80)}…'
+                : textTitle)
+          : 'Bài đăng');
+  // Thông tin trip (additive — xem FeedPost.fromJson): khi backend trả
+  // thêm thì render Ticket card, chưa có thì giữ dạng bài thường.
+  final trip = m['trip'] is Map
+      ? Map<String, dynamic>.from(m['trip'] as Map)
+      : const <String, dynamic>{};
+  final tripId =
+      (m['tripId'] as Object?)?.toString() ??
+      (m['trip_id'] as Object?)?.toString() ??
+      (trip['id'] as Object?)?.toString();
+  final isTripShare = tripId != null && tripId.isNotEmpty;
+  final tripTitle = (trip['title'] as String?) ?? textTitle;
+  final title =
+      (m['title'] as String?) ??
+      (isTripShare
+          ? (tripTitle.isNotEmpty ? tripTitle : placeTitle)
+          : placeTitle);
+  final photos = (m['photoUrls'] as List<dynamic>? ?? const [])
+      .map((e) => e.toString())
+      .where((e) => e.isNotEmpty)
+      .toList();
+  final id = m['id'] as String? ?? '';
+  // Ảnh bìa trip do backend trả kèm (`trip.coverImage` — ảnh điểm đến
+  // đầu tiên có ảnh): dùng làm thumb Ticket card thay vì ảnh xoay vòng.
+  final tripCover = (trip['coverImage'] as String?) ?? '';
+  final images = photos.isNotEmpty
+      ? photos
+      : (tripCover.isNotEmpty ? [tripCover] : [rotatingPhotoFor(id)]);
+  return FeedPost(
+    id: id,
+    authorName: author,
+    authorHandle:
+        (m['authorHandle'] as String?) ??
+        '@${author.toLowerCase().replaceAll(' ', '')}',
+    title: title,
+    placeName: placeTitle,
+    // Không có địa điểm thật thì để trống thay vì bịa 'Việt Nam'.
+    address: (m['address'] as String?) ?? '',
+    category:
+        (m['category'] as String?) ??
+        (isTripShare
+            ? 'Chuyến đi'
+            : (m['kind'] == 'checkin' ? 'Tham quan' : 'Chuyến đi')),
+    createdAtLabel:
+        (m['createdAtLabel'] as String?) ??
+        ((m['createdAt'] as String?)?.split('T').first ?? 'Gần đây'),
+    caption: caption,
+    // Server không trả rating/review/scores: để 0 để UI ẩn đi,
+    // không bịa 4.7 / 5 sao như trước.
+    rating: (m['rating'] as num?)?.toDouble() ?? 0,
+    reviewCount: (m['reviewCount'] as num?)?.toInt() ?? 0,
+    foodScore: (m['foodScore'] as num?)?.toInt() ?? 0,
+    priceScore: (m['priceScore'] as num?)?.toInt() ?? 0,
+    spaceScore: (m['spaceScore'] as num?)?.toInt() ?? 0,
+    serviceScore: (m['serviceScore'] as num?)?.toInt() ?? 0,
+    likeCount: (m['likeCount'] as num?)?.toInt() ?? 0,
+    comments: const [],
+    accentColor: const Color(0xFF10A3FE),
+    images: images,
+    isTripShare: isTripShare,
+    tripId: tripId,
+    tripDays:
+        (m['tripDays'] as num?)?.toInt() ??
+        (trip['days'] as num?)?.toInt() ??
+        (trip['dayCount'] as num?)?.toInt(),
+    tripStops:
+        (m['tripStops'] as num?)?.toInt() ??
+        (trip['stops'] as num?)?.toInt() ??
+        (trip['stopCount'] as num?)?.toInt(),
+    tripMembers:
+        (m['tripMembers'] as num?)?.toInt() ??
+        (trip['members'] as num?)?.toInt() ??
+        (trip['memberCount'] as num?)?.toInt(),
+  );
 }
 
 class MockFeedRepository implements FeedRepository {
@@ -254,27 +382,30 @@ class MockFeedRepository implements FeedRepository {
     required String address,
     required String category,
     required String caption,
-  }) async => FeedPost(
-    id: 'post_${DateTime.now().millisecondsSinceEpoch}',
-    authorName: authorName,
-    authorHandle: '@${authorName.toLowerCase().replaceAll(' ', '')}',
-    title: placeName,
-    placeName: placeName,
-    address: address,
-    category: category,
-    createdAtLabel: 'Vừa xong',
-    caption: caption,
-    rating: 5.0,
-    reviewCount: 1,
-    foodScore: 5,
-    priceScore: 5,
-    spaceScore: 5,
-    serviceScore: 5,
-    likeCount: 0,
-    comments: const [],
-    accentColor: const Color(0xFF10A3FE),
-    images: const [AppImages.travelPlan],
-  );
+  }) async {
+    final id = 'post_${DateTime.now().millisecondsSinceEpoch}';
+    return FeedPost(
+      id: id,
+      authorName: authorName,
+      authorHandle: '@${authorName.toLowerCase().replaceAll(' ', '')}',
+      title: placeName,
+      placeName: placeName,
+      address: address,
+      category: category,
+      createdAtLabel: 'Vừa xong',
+      caption: caption,
+      rating: 5.0,
+      reviewCount: 1,
+      foodScore: 5,
+      priceScore: 5,
+      spaceScore: 5,
+      serviceScore: 5,
+      likeCount: 0,
+      comments: const [],
+      accentColor: const Color(0xFF10A3FE),
+      images: [rotatingPhotoFor(id)],
+    );
+  }
 
   @override
   Future<({bool isLiked, int likeCount})> toggleLike(
@@ -313,6 +444,18 @@ class MockFeedRepository implements FeedRepository {
     required bool isPublic,
     required bool hasPhoto,
   }) async => hasPhoto ? 10 : 5;
+
+  @override
+  Future<List<FeedEvent>> getFeedEvents() async => const [];
+
+  @override
+  Future<void> sendFeedback({
+    required String contentId,
+    required String action,
+  }) async {}
+
+  @override
+  Future<void> recordImpressions(List<String> contentIds) async {}
 }
 
 class RemoteFeedRepository implements FeedRepository {
@@ -369,46 +512,15 @@ class RemoteFeedRepository implements FeedRepository {
       }
     } catch (_) {}
 
-    return rawFeed.map((raw) {
-      final m = raw as Map<String, dynamic>;
-      final uid = m['userId'] as String? ?? '';
-      final pid = m['placeId'] as String? ?? '';
-      final author =
-          (m['authorName'] as String?) ?? userNames[uid] ?? 'Bạn đồng hành';
-      final caption = (m['caption'] as String?) ?? (m['text'] as String?) ?? '';
-      final placeTitle =
-          (m['placeName'] as String?) ?? placeNames[pid] ?? 'Việt Nam';
-      final photos = (m['photoUrls'] as List<dynamic>? ?? const [])
-          .map((e) => e.toString())
-          .toList();
-      return FeedPost(
-        id: m['id'] as String? ?? '',
-        authorName: author,
-        authorHandle:
-            (m['authorHandle'] as String?) ??
-            '@${author.toLowerCase().replaceAll(' ', '')}',
-        title: (m['title'] as String?) ?? placeTitle,
-        placeName: placeTitle,
-        address: (m['address'] as String?) ?? 'Việt Nam',
-        category:
-            (m['category'] as String?) ??
-            (m['kind'] == 'checkin' ? 'Tham quan' : 'Chuyến đi'),
-        createdAtLabel:
-            (m['createdAtLabel'] as String?) ??
-            ((m['createdAt'] as String?)?.split('T').first ?? 'Gần đây'),
-        caption: caption,
-        rating: (m['rating'] as num?)?.toDouble() ?? 4.7,
-        reviewCount: (m['reviewCount'] as num?)?.toInt() ?? 1,
-        foodScore: (m['foodScore'] as num?)?.toInt() ?? 5,
-        priceScore: (m['priceScore'] as num?)?.toInt() ?? 5,
-        spaceScore: (m['spaceScore'] as num?)?.toInt() ?? 5,
-        serviceScore: (m['serviceScore'] as num?)?.toInt() ?? 5,
-        likeCount: (m['likeCount'] as num?)?.toInt() ?? 0,
-        comments: const [],
-        accentColor: const Color(0xFF10A3FE),
-        images: photos.isNotEmpty ? photos : const [AppImages.travelPlan],
-      );
-    }).toList();
+    return rawFeed
+        .map(
+          (raw) => remoteFeedItemToPost(
+            raw as Map<String, dynamic>,
+            userNames,
+            placeNames,
+          ),
+        )
+        .toList();
   }
 
   @override
@@ -419,14 +531,11 @@ class RemoteFeedRepository implements FeedRepository {
     final raw = res.data ?? const [];
     return [
       for (var i = 0; i < raw.length; i++)
+        // Không chèn tên placeholder ở đây: TopActiveUser.fromJson tự
+        // đọc tên lồng trong `user.displayName` (§6.2-8).
         TopActiveUser.fromJson({
           ...(raw[i] as Map<String, dynamic>),
           'rank': (raw[i] as Map<String, dynamic>)['rank'] ?? (i + 1),
-          'name':
-              (raw[i] as Map<String, dynamic>)['name'] ??
-              (raw[i] as Map<String, dynamic>)['displayName'] ??
-              (raw[i] as Map<String, dynamic>)['username'] ??
-              'Bạn đồng hành',
         }),
     ];
   }
@@ -444,8 +553,10 @@ class RemoteFeedRepository implements FeedRepository {
       data: {'text': caption.isNotEmpty ? '$placeName — $caption' : placeName},
     );
     final m = res.data ?? const {};
+    final newId =
+        m['id'] as String? ?? 'post_${DateTime.now().millisecondsSinceEpoch}';
     return FeedPost(
-      id: m['id'] as String? ?? 'post_${DateTime.now().millisecondsSinceEpoch}',
+      id: newId,
       authorName: authorName,
       authorHandle: '@${authorName.toLowerCase().replaceAll(' ', '')}',
       title: placeName,
@@ -463,7 +574,7 @@ class RemoteFeedRepository implements FeedRepository {
       likeCount: 0,
       comments: const [],
       accentColor: const Color(0xFF10A3FE),
-      images: const [AppImages.travelPlan],
+      images: [rotatingPhotoFor(newId)],
     );
   }
 
@@ -531,6 +642,35 @@ class RemoteFeedRepository implements FeedRepository {
       },
     );
     return (res.data?['starsAwarded'] as num?)?.toInt() ?? 0;
+  }
+
+  @override
+  Future<List<FeedEvent>> getFeedEvents() async {
+    final res = await _dioClient.dio.get<List<dynamic>>(ApiConfig.feedEvents);
+    return (res.data ?? const [])
+        .whereType<Map<String, dynamic>>()
+        .map(FeedEvent.fromJson)
+        .toList();
+  }
+
+  @override
+  Future<void> sendFeedback({
+    required String contentId,
+    required String action,
+  }) async {
+    await _dioClient.dio.post<Map<String, dynamic>>(
+      ApiConfig.feedFeedback,
+      data: {'contentId': contentId, 'action': action},
+    );
+  }
+
+  @override
+  Future<void> recordImpressions(List<String> contentIds) async {
+    if (contentIds.isEmpty) return;
+    await _dioClient.dio.post<Map<String, dynamic>>(
+      ApiConfig.feedImpressions,
+      data: {'contentIds': contentIds},
+    );
   }
 }
 

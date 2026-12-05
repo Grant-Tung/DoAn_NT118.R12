@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../data/device_models.dart';
 import '../data/notification_models.dart';
 import '../data/notifications_repository.dart';
 
@@ -9,6 +10,7 @@ class NotificationsState {
     this.invitations = const [],
     this.requests = const [],
     this.unreadCount = 0,
+    this.registeredDevices = const [],
     this.isLoading = false,
     this.error,
   });
@@ -17,6 +19,9 @@ class NotificationsState {
   final List<TripInvitation> invitations;
   final List<TripAccessRequest> requests;
   final int unreadCount;
+
+  /// §7.2: thiết bị đã đăng ký push (`GET /notifications/devices`).
+  final List<DeviceInfo> registeredDevices;
   final bool isLoading;
   final String? error;
 
@@ -25,6 +30,7 @@ class NotificationsState {
     List<TripInvitation>? invitations,
     List<TripAccessRequest>? requests,
     int? unreadCount,
+    List<DeviceInfo>? registeredDevices,
     bool? isLoading,
     String? error,
   }) => NotificationsState(
@@ -32,6 +38,7 @@ class NotificationsState {
     invitations: invitations ?? this.invitations,
     requests: requests ?? this.requests,
     unreadCount: unreadCount ?? this.unreadCount,
+    registeredDevices: registeredDevices ?? this.registeredDevices,
     isLoading: isLoading ?? this.isLoading,
     error: error,
   );
@@ -51,6 +58,7 @@ class NotificationsNotifier extends Notifier<NotificationsState> {
     List<TripInvitation> invitations = state.invitations;
     List<TripAccessRequest> requests = state.requests;
     int unreadCount = state.unreadCount;
+    List<DeviceInfo> registeredDevices = state.registeredDevices;
     String? error;
     // Mỗi nguồn tải riêng — một nguồn lỗi không làm mất các nguồn còn lại.
     try {
@@ -67,11 +75,15 @@ class NotificationsNotifier extends Notifier<NotificationsState> {
     try {
       requests = await repo.getPendingAccessRequests();
     } catch (_) {}
+    try {
+      registeredDevices = await repo.getRegisteredDevices();
+    } catch (_) {}
     state = state.copyWith(
       notifications: notifications,
       invitations: invitations,
       requests: requests,
       unreadCount: unreadCount,
+      registeredDevices: registeredDevices,
       isLoading: false,
       error: error,
     );

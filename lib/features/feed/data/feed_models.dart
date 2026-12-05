@@ -1,6 +1,42 @@
 import 'package:flutter/material.dart';
 
 import '../../explore/data/explore_models.dart';
+import '../../../shared/widgets/app_images.dart';
+
+/// Ảnh thật dùng để xoay vòng khi bài đăng / sản phẩm không có ảnh riêng
+/// (§6.2-7, §6.2-9): mọi item từng fallback cùng 1 ảnh `travelPlan`
+/// (máy ảnh Nikon) nên feed/marketplace trông như lặp lại 1 ảnh.
+/// Pool chỉ gồm ảnh thật đã có trong [AppImages], không dùng placeholder.
+const kRotatingRealPhotos = [
+  AppImages.hanoiLake,
+  AppImages.hanoiCathedral,
+  AppImages.hanoiOld,
+  AppImages.halong,
+  AppImages.hoiAnLanterns,
+  AppImages.hoiAnTown,
+  AppImages.hueCitadel,
+  AppImages.hueTemple,
+  AppImages.saPaTerraces,
+  AppImages.daNangBeach,
+  AppImages.goldenBridge,
+  AppImages.ninhBinh,
+  AppImages.camping,
+  AppImages.mountainClouds,
+  AppImages.hiker,
+];
+
+/// Chọn 1 ảnh thật theo `key` một cách xác định (deterministic): cùng key
+/// luôn ra cùng ảnh, key khác nhau thường ra ảnh khác nhau — 2 bài liên
+/// tiếp (id khác nhau) không trùng ảnh trừ khi hash trùng (hiếm, và chỉ
+/// trùng 1 ảnh chứ không phải toàn bộ danh sách dùng chung 1 ảnh).
+String rotatingPhotoFor(String key) {
+  if (key.isEmpty) return kRotatingRealPhotos.first;
+  var hash = 5381;
+  for (final unit in key.codeUnits) {
+    hash = ((hash << 5) + hash + unit) & 0x7fffffff;
+  }
+  return kRotatingRealPhotos[hash % kRotatingRealPhotos.length];
+}
 
 /// Khớp nhóm model `FeedForYouPage`, `TopActiveUser`, `PublicTrip` trong mục 6 đặc tả.
 class FeedComment {
@@ -92,39 +128,72 @@ class FeedPost {
   final bool isSaved;
   final bool isFollowingAuthor;
 
-  factory FeedPost.fromJson(Map<String, dynamic> json) => FeedPost(
-    id: json['id'] as String? ?? '',
-    authorName: json['authorName'] as String? ?? '',
-    authorHandle: json['authorHandle'] as String? ?? '',
-    title: json['title'] as String? ?? '',
-    placeName: json['placeName'] as String? ?? '',
-    address: json['address'] as String? ?? '',
-    category: json['category'] as String? ?? 'Tham quan',
-    createdAtLabel: json['createdAtLabel'] as String? ?? '',
-    caption: json['caption'] as String? ?? '',
-    rating: (json['rating'] as num?)?.toDouble() ?? 5.0,
-    reviewCount: (json['reviewCount'] as num?)?.toInt() ?? 0,
-    foodScore: (json['foodScore'] as num?)?.toInt() ?? 5,
-    priceScore: (json['priceScore'] as num?)?.toInt() ?? 5,
-    spaceScore: (json['spaceScore'] as num?)?.toInt() ?? 5,
-    serviceScore: (json['serviceScore'] as num?)?.toInt() ?? 5,
-    likeCount: (json['likeCount'] as num?)?.toInt() ?? 0,
-    comments: (json['comments'] as List<dynamic>? ?? const [])
-        .map((c) => FeedComment.fromJson(c as Map<String, dynamic>))
-        .toList(),
-    accentColor: parseHexColor(json['accentColor'] as String?),
-    images: (json['images'] as List<dynamic>? ?? const [])
+  factory FeedPost.fromJson(Map<String, dynamic> json) {
+    // §6.2-7b: thông tin trip có thể nằm ở top-level (`tripId` /
+    // `trip_id`) hoặc lồng trong object `trip` ({id, title, days, stops,
+    // members}) — backend đang bổ sung field dạng additive nên đọc cả
+    // hai, và coi bài là chia sẻ trip khi có trip id dù flag
+    // `isTripShare` chưa được trả.
+    final trip = json['trip'] is Map
+        ? Map<String, dynamic>.from(json['trip'] as Map)
+        : const <String, dynamic>{};
+    final tripId =
+        (json['tripId'] as Object?)?.toString() ??
+        (json['trip_id'] as Object?)?.toString() ??
+        (trip['id'] as Object?)?.toString();
+    final isTripShare =
+        (json['isTripShare'] as bool? ?? false) ||
+        (tripId != null && tripId.isNotEmpty);
+    final images = (json['images'] as List<dynamic>? ?? const [])
         .map((e) => e.toString())
-        .toList(),
-    authorAvatar: json['authorAvatar'] as String? ?? '',
-    isTripShare: json['isTripShare'] as bool? ?? false,
-    tripId: json['tripId'] as String?,
-    tripDays: (json['tripDays'] as num?)?.toInt(),
-    tripStops: (json['tripStops'] as num?)?.toInt(),
-    tripMembers: (json['tripMembers'] as num?)?.toInt(),
-    isLiked: json['isLiked'] as bool? ?? false,
-    isSaved: json['isSaved'] as bool? ?? false,
-  );
+        .toList();
+    // Ảnh bìa trip backend trả kèm (`trip.coverImage`): dùng làm thumb
+    // Ticket card khi bài không có ảnh riêng.
+    final tripCover = (trip['coverImage'] as String?) ?? '';
+    if (isTripShare && images.isEmpty && tripCover.isNotEmpty) {
+      images.add(tripCover);
+    }
+    return FeedPost(
+      id: json['id'] as String? ?? '',
+      authorName: json['authorName'] as String? ?? '',
+      authorHandle: json['authorHandle'] as String? ?? '',
+      title: json['title'] as String? ?? '',
+      placeName: json['placeName'] as String? ?? '',
+      address: json['address'] as String? ?? '',
+      category: json['category'] as String? ?? 'Tham quan',
+      createdAtLabel: json['createdAtLabel'] as String? ?? '',
+      caption: json['caption'] as String? ?? '',
+      rating: (json['rating'] as num?)?.toDouble() ?? 0,
+      reviewCount: (json['reviewCount'] as num?)?.toInt() ?? 0,
+      foodScore: (json['foodScore'] as num?)?.toInt() ?? 0,
+      priceScore: (json['priceScore'] as num?)?.toInt() ?? 0,
+      spaceScore: (json['spaceScore'] as num?)?.toInt() ?? 0,
+      serviceScore: (json['serviceScore'] as num?)?.toInt() ?? 0,
+      likeCount: (json['likeCount'] as num?)?.toInt() ?? 0,
+      comments: (json['comments'] as List<dynamic>? ?? const [])
+          .map((c) => FeedComment.fromJson(c as Map<String, dynamic>))
+          .toList(),
+      accentColor: parseHexColor(json['accentColor'] as String?),
+      images: images,
+      authorAvatar: json['authorAvatar'] as String? ?? '',
+      isTripShare: isTripShare,
+      tripId: tripId,
+      tripDays:
+          (json['tripDays'] as num?)?.toInt() ??
+          (trip['days'] as num?)?.toInt() ??
+          (trip['dayCount'] as num?)?.toInt(),
+      tripStops:
+          (json['tripStops'] as num?)?.toInt() ??
+          (trip['stops'] as num?)?.toInt() ??
+          (trip['stopCount'] as num?)?.toInt(),
+      tripMembers:
+          (json['tripMembers'] as num?)?.toInt() ??
+          (trip['members'] as num?)?.toInt() ??
+          (trip['memberCount'] as num?)?.toInt(),
+      isLiked: json['isLiked'] as bool? ?? false,
+      isSaved: json['isSaved'] as bool? ?? false,
+    );
+  }
 
   FeedPost copyWith({
     int? likeCount,
@@ -188,13 +257,43 @@ class TopActiveUser {
   factory TopActiveUser.fromJson(Map<String, dynamic> json) {
     const palette = [Color(0xFFE5484D), Color(0xFF8B5CF6), Color(0xFF22A06B)];
     final rank = (json['rank'] as num?)?.toInt() ?? 1;
+    // §6.2-8 — shape thật GET /users/top-active (đã kiểm chứng bằng
+    // response thật 2026-12-05): `{user: {id, username, displayName,
+    // avatarUrl, ...}, checkinCount: N}` — tên lồng trong `user`, KHÔNG
+    // nằm ở top-level. Đọc vào trong trước, chỉ fallback top-level rồi
+    // mới tới 'Bạn đồng hành' khi server thật sự không trả tên.
+    // (Bỏ qua giá trị 'Bạn đồng hành' ở top-level vì đó là placeholder
+    // mà repository từng tự chèn khi chưa đọc được tên.)
+    final nested = json['user'] is Map
+        ? Map<String, dynamic>.from(json['user'] as Map)
+        : const <String, dynamic>{};
+    String? nonEmpty(Object? v) {
+      final s = (v as String?)?.trim();
+      return (s != null && s.isNotEmpty && s != 'Bạn đồng hành') ? s : null;
+    }
+
+    final name =
+        nonEmpty(nested['displayName']) ??
+        nonEmpty(nested['username']) ??
+        nonEmpty(nested['name']) ??
+        nonEmpty(json['displayName']) ??
+        nonEmpty(json['name']) ??
+        nonEmpty(json['username']) ??
+        'Bạn đồng hành';
     return TopActiveUser(
       rank: rank,
-      id: json['id'] as String? ?? '',
-      name: json['name'] as String? ?? '',
-      checkinCount: (json['checkinCount'] as num?)?.toInt() ?? 0,
+      id:
+          (nested['id'] as Object?)?.toString() ??
+          (json['id'] as Object?)?.toString() ??
+          '',
+      name: name,
+      checkinCount:
+          (json['checkinCount'] as num?)?.toInt() ??
+          (json['checkin_count'] as num?)?.toInt() ??
+          0,
       avatarColor: palette[(rank - 1).clamp(0, palette.length - 1)],
-      avatar: json['avatar'] as String? ?? '',
+      avatar:
+          (nested['avatarUrl'] as String?) ?? (json['avatar'] as String?) ?? '',
     );
   }
 
@@ -206,5 +305,25 @@ class TopActiveUser {
     avatarColor: avatarColor,
     avatar: avatar,
     isFollowing: isFollowing ?? this.isFollowing,
+  );
+}
+
+/// Sự kiện trong feed (`GET /v1/api/feed/events`).
+///
+/// LƯU Ý backend: endpoint hiện luôn trả `[]` kèm meta note "Sự kiện
+/// trong feed thuộc cụm system — cụm C trả danh sách rỗng", nên model
+/// này chỉ mang tính phòng thủ (parse chịu thiếu field) cho tới khi
+/// backend trả dữ liệu thật.
+class FeedEvent {
+  const FeedEvent({required this.id, this.title = '', this.kind = ''});
+
+  final String id;
+  final String title;
+  final String kind;
+
+  factory FeedEvent.fromJson(Map<String, dynamic> json) => FeedEvent(
+    id: json['id'] as String? ?? '',
+    title: (json['title'] as String?) ?? (json['name'] as String?) ?? '',
+    kind: json['kind'] as String? ?? '',
   );
 }

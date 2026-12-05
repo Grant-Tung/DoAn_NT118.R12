@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../data/feed_models.dart';
 import '../data/feed_repository.dart';
@@ -6,6 +8,7 @@ class FeedState {
   const FeedState({
     this.posts = const [],
     this.topActive = const [],
+    this.feedEvents = const [],
     this.selectedTab = 0, // 0: Dành cho bạn, 1: Bạn bè
     this.selectedCategory = 'Tất cả',
     this.isLoading = false,
@@ -13,6 +16,9 @@ class FeedState {
 
   final List<FeedPost> posts;
   final List<TopActiveUser> topActive;
+
+  /// §7.2: sự kiện trong feed (backend hiện trả []).
+  final List<FeedEvent> feedEvents;
   final int selectedTab;
   final String selectedCategory;
   final bool isLoading;
@@ -20,12 +26,14 @@ class FeedState {
   FeedState copyWith({
     List<FeedPost>? posts,
     List<TopActiveUser>? topActive,
+    List<FeedEvent>? feedEvents,
     int? selectedTab,
     String? selectedCategory,
     bool? isLoading,
   }) => FeedState(
     posts: posts ?? this.posts,
     topActive: topActive ?? this.topActive,
+    feedEvents: feedEvents ?? this.feedEvents,
     selectedTab: selectedTab ?? this.selectedTab,
     selectedCategory: selectedCategory ?? this.selectedCategory,
     isLoading: isLoading ?? this.isLoading,
@@ -52,6 +60,14 @@ class FeedNotifier extends Notifier<FeedState> {
         topActive: results[1] as List<TopActiveUser>,
         isLoading: false,
       );
+      // §7.2: tải sự kiện trong feed + ghi nhận lượt hiển thị của các bài
+      // vừa tải (fire-and-forget, không chặn UI; lỗi tự bỏ qua).
+      unawaited(loadFeedEvents());
+      unawaited(
+        recordImpressions(
+          (results[0] as List<FeedPost>).map((p) => p.id).toList(),
+        ),
+      );
     } catch (_) {
       state = state.copyWith(isLoading: false);
     }
@@ -60,6 +76,33 @@ class FeedNotifier extends Notifier<FeedState> {
   void selectTab(int index) => state = state.copyWith(selectedTab: index);
 
   void selectCategory(String cat) => state = state.copyWith(selectedCategory: cat);
+
+  /// §7.2: tải sự kiện trong feed (`GET /feed/events`).
+  /// WIRING: màn Feed (`feed_screen.dart`, thuộc agent khác) chưa hiển
+  /// thị `state.feedEvents` — gọi `loadFeedEvents()` khi cần dùng.
+  Future<void> loadFeedEvents() async {
+    try {
+      final events = await ref.read(feedRepositoryProvider).getFeedEvents();
+      state = state.copyWith(feedEvents: events);
+    } catch (_) {}
+  }
+
+  /// §7.2: gửi phản hồi về 1 nội dung feed (ẩn / ẩn tác giả / không
+  /// quan tâm). Lỗi thì bỏ qua êm (không chặn trải nghiệm lướt feed).
+  Future<void> sendFeedback(String contentId, String action) async {
+    try {
+      await ref
+          .read(feedRepositoryProvider)
+          .sendFeedback(contentId: contentId, action: action);
+    } catch (_) {}
+  }
+
+  /// §7.2: ghi nhận đã xem các bài đang hiển thị. Lỗi thì bỏ qua êm.
+  Future<void> recordImpressions(List<String> contentIds) async {
+    try {
+      await ref.read(feedRepositoryProvider).recordImpressions(contentIds);
+    } catch (_) {}
+  }
 
   Future<void> toggleLike(String postId) async {
     final target = state.posts.cast<FeedPost?>().firstWhere(
@@ -135,6 +178,8 @@ class FeedNotifier extends Notifier<FeedState> {
     state = state.copyWith(
       posts: state.posts.where((p) => p.id != postId).toList(),
     );
+    // §7.2: báo server biết user ẩn bài (fire-and-forget, lỗi tự bỏ qua).
+    unawaited(sendFeedback(postId, 'hide'));
   }
 
   Future<void> createPost({

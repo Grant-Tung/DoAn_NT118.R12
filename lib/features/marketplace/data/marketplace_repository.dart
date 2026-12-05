@@ -4,6 +4,7 @@ import '../../../core/config/api_config.dart';
 import '../../../core/config/env_config.dart';
 import '../../../core/network/dio_client.dart';
 import '../../../shared/widgets/app_images.dart';
+import '../../feed/data/feed_models.dart' show rotatingPhotoFor;
 import 'marketplace_models.dart';
 
 abstract interface class MarketplaceRepository {
@@ -29,10 +30,7 @@ abstract interface class MarketplaceRepository {
     int quantity = 1,
   });
   Future<List<PartnerConversation>> getPartnerConversations();
-  Future<PartnerMessage> sendPartnerMessage(
-    String conversationId,
-    String text,
-  );
+  Future<PartnerMessage> sendPartnerMessage(String conversationId, String text);
 }
 
 class MockMarketplaceRepository implements MarketplaceRepository {
@@ -254,22 +252,21 @@ class RemoteMarketplaceRepository implements MarketplaceRepository {
     );
     return (res.data ?? const []).map((raw) {
       final m = raw as Map<String, dynamic>;
+      // §6.2-9: parse theo shape thật (price_minor snake_case — xem
+      // MarketplaceItem.fromJson); server không trả ảnh nên xoay vòng
+      // ảnh thật theo id thay vì mọi item chung 1 ảnh Nikon.
+      final item = MarketplaceItem.fromJson(m);
+      if (item.image.isNotEmpty) return item;
       return MarketplaceItem(
-        id: m['id'] as String? ?? '',
-        title: m['title'] as String? ?? '',
-        city: m['city'] as String? ?? '',
-        type: (m['category'] as String?)?.isNotEmpty == true
-            ? m['category'] as String
-            : 'Hoạt động',
-        priceVnd:
-            (m['priceMinor'] as num?)?.toInt() ??
-            (m['priceVnd'] as num?)?.toInt() ??
-            0,
-        rating: (m['rating'] as num?)?.toDouble() ?? 4.5,
-        partnerName:
-            (m['partnerName'] as String?) ??
-            (m['partnerId'] as String?) ??
-            'OnDetour Partner',
+        id: item.id,
+        title: item.title,
+        city: item.city,
+        type: item.type,
+        priceVnd: item.priceVnd,
+        rating: item.rating,
+        partnerName: item.partnerName,
+        isKlook: item.isKlook,
+        image: rotatingPhotoFor(item.id),
       );
     }).toList();
   }
@@ -288,7 +285,10 @@ class RemoteMarketplaceRepository implements MarketplaceRepository {
           title: m['title'] as String? ?? 'Hoạt động',
           city: '',
           type: m['itemType'] as String? ?? 'activity',
-          priceVnd: (m['priceMinor'] as num?)?.toInt() ?? 0,
+          priceVnd:
+              (m['priceMinor'] as num?)?.toInt() ??
+              (m['price_minor'] as num?)?.toInt() ??
+              0,
           rating: 4.5,
           partnerName: 'OnDetour Partner',
         ),

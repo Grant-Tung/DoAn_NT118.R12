@@ -1,8 +1,11 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:latlong2/latlong.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../shared/widgets/app_toast.dart';
 import '../../../shared/widgets/sky_background.dart';
@@ -30,6 +33,36 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen> {
   bool _isPublic = true;
   final _captionCtrl = TextEditingController();
   final _searchCtrl = TextEditingController();
+  // Tâm bản đồ thu nhỏ (Hình 14.21): vị trí hiện tại nếu đã có quyền,
+  // mặc định Hồ Hoàn Kiếm (Hà Nội) khi chưa có vị trí.
+  LatLng _mapCenter = const LatLng(21.0278, 105.8342);
+
+  @override
+  void initState() {
+    super.initState();
+    _loadMapCenter();
+  }
+
+  /// Chỉ đọc vị trí khi quyền đã được cấp trước đó — không xin quyền ở
+  /// đây (màn này vốn hiển thị "Chưa bật vị trí" khi chưa có quyền).
+  Future<void> _loadMapCenter() async {
+    try {
+      final permission = await Geolocator.checkPermission();
+      if (permission != LocationPermission.whileInUse &&
+          permission != LocationPermission.always) {
+        return;
+      }
+      final pos = await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(
+          timeLimit: Duration(seconds: 5),
+        ),
+      );
+      if (!mounted) return;
+      setState(() => _mapCenter = LatLng(pos.latitude, pos.longitude));
+    } catch (_) {
+      // Không lấy được vị trí thì giữ tâm mặc định Hà Nội.
+    }
+  }
 
   @override
   void dispose() {
@@ -196,22 +229,42 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
+          // Thumbnail bản đồ thật (Hình 14.21): mini FlutterMap không
+          // tương tác, căn giữa vị trí hiện tại (mặc định Hà Nội).
+          SizedBox(
             width: 64,
             height: 64,
-            decoration: BoxDecoration(
+            child: ClipRRect(
               borderRadius: BorderRadius.circular(16),
-              gradient: const LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [Color(0xFFD9EAD3), Color(0xFFA8D8EA)],
-              ),
-            ),
-            child: const Center(
-              child: Icon(
-                Icons.location_on,
-                size: 22,
-                color: Color(0xFF2196F3),
+              child: FlutterMap(
+                options: MapOptions(
+                  initialCenter: _mapCenter,
+                  initialZoom: 11,
+                  interactionOptions: const InteractionOptions(
+                    flags: InteractiveFlag.none,
+                  ),
+                ),
+                children: [
+                  TileLayer(
+                    urlTemplate:
+                        'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+                    userAgentPackageName: 'app.ondetour.goroute_fe',
+                  ),
+                  MarkerLayer(
+                    markers: [
+                      Marker(
+                        point: _mapCenter,
+                        width: 28,
+                        height: 28,
+                        child: const Icon(
+                          Icons.location_on,
+                          color: AppColors.accentPink,
+                          size: 26,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
               ),
             ),
           ),

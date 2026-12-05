@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/config/api_config.dart';
 import '../../../core/config/env_config.dart';
 import '../../../core/network/dio_client.dart';
+import 'device_models.dart';
 import 'notification_models.dart';
 
 abstract interface class NotificationsRepository {
@@ -14,6 +15,10 @@ abstract interface class NotificationsRepository {
   Future<void> respondInvitation(String id, bool accept);
   Future<List<TripAccessRequest>> getPendingAccessRequests();
   Future<void> respondAccessRequest(String id, bool approve);
+
+  /// §7.2: thiết bị đã đăng ký push của tôi
+  /// (`GET /v1/api/notifications/devices`).
+  Future<List<DeviceInfo>> getRegisteredDevices();
 }
 
 List<AppNotification> _parseNotifications(dynamic data) {
@@ -112,6 +117,9 @@ class MockNotificationsRepository implements NotificationsRepository {
   Future<void> respondAccessRequest(String id, bool approve) async {
     _requests.removeWhere((r) => r.id == id);
   }
+
+  @override
+  Future<List<DeviceInfo>> getRegisteredDevices() async => const [];
 }
 
 class RemoteNotificationsRepository implements NotificationsRepository {
@@ -188,6 +196,18 @@ class RemoteNotificationsRepository implements NotificationsRepository {
     await _dioClient.dio.post<Map<String, dynamic>>(
       '/v1/api/trips/access-requests/$id/${approve ? 'approve' : 'reject'}',
     );
+  }
+
+  @override
+  Future<List<DeviceInfo>> getRegisteredDevices() async {
+    final res = await _dioClient.dio.get<List<dynamic>>(
+      ApiConfig.notificationsDevices,
+      queryParameters: const {'limit': 50},
+    );
+    return (res.data ?? const [])
+        .whereType<Map<String, dynamic>>()
+        .map(DeviceInfo.fromJson)
+        .toList();
   }
 }
 
