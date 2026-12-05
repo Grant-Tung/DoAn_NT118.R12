@@ -6,6 +6,7 @@ import '../../../core/localization/app_strings.dart';
 import '../../../core/localization/locale_provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/theme_provider.dart';
+import '../../../shared/widgets/animated_widgets.dart';
 import '../../../shared/widgets/app_toast.dart';
 import '../../app_update/application/app_update_provider.dart';
 import '../../auth/application/auth_provider.dart';
@@ -172,6 +173,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   _QuickTile(
                     icon: Icons.auto_awesome,
                     label: '$credits',
+                    labelWidget: AnimatedNumber(
+                      value: credits,
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.textPrimary(context),
+                      ),
+                    ),
                     onTap: () {
                       // P2-7: flag aiTrip từ server — tắt thì không vào.
                       if (!ref
@@ -453,12 +462,14 @@ class _QuickTile extends StatelessWidget {
     required this.label,
     required this.onTap,
     this.isStar = false,
+    this.labelWidget,
   });
 
   final IconData icon;
   final String label;
   final VoidCallback onTap;
   final bool isStar;
+  final Widget? labelWidget;
 
   @override
   Widget build(BuildContext context) {
@@ -486,14 +497,15 @@ class _QuickTile extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 8),
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w600,
-                color: AppColors.textPrimary(context),
-              ),
-            ),
+            labelWidget ??
+                Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.textPrimary(context),
+                  ),
+                ),
           ],
         ),
       ),
