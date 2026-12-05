@@ -20,9 +20,17 @@ from app.middleware import AuthRateLimitMiddleware, SecurityHeadersMiddleware
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    from app.database import init_db
+    from app.admin_bootstrap import ensure_admin_user
+    from app.database import SessionLocal, init_db
 
     init_db()  # tạo bảng nếu chưa có; lỗi DB thì app không khởi động được
+    # Tài khoản admin demo: chỉ tạo khi APP_ENV != production và có đủ
+    # ADMIN_USERNAME + ADMIN_PASSWORD trong .env (xem admin_bootstrap.py).
+    db = SessionLocal()
+    try:
+        ensure_admin_user(db)
+    finally:
+        db.close()
     yield
 
 

@@ -19,6 +19,7 @@ Lệch khỏi hợp đồng (ghi rõ):
 - GET /trips/{id}: trip public thì ai (đã đăng nhập) cũng xem được;
   trip private chỉ owner/member.
 """
+import json
 import math
 import random
 import string
@@ -28,7 +29,7 @@ from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.database import Base, get_db
-from app.deps import get_current_user, pagination
+from app.deps import get_current_user, pagination, require_admin
 from app.envelope import ok, page
 from app.services_stars import deduct_stars
 from app.schemas_trips_places import (
@@ -36,6 +37,7 @@ from app.schemas_trips_places import (
     FoodOut,
     InvitationCreate,
     JoinByCodeRequest,
+    PlaceAdminUpdate,
     PlaceOut,
     PlaceTileOut,
     RouteDayOut,
@@ -822,6 +824,36 @@ def get_place(
     out = _dump(PlaceOut.model_validate(place))
     out["tripCount"] = int(trip_count)
     return ok(out)
+
+
+@router_places.patch("/{place_id}")
+def update_place_admin(
+    place_id: str,
+    body: PlaceAdminUpdate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_admin),
+):
+    """Admin sửa mô tả + ảnh của địa điểm (demo — BỔ SUNG, không có trong
+    hợp đồng: app gốc chưa thấy endpoint sửa place, tự thêm để demo quản
+    trị nội dung).
+
+    Chỉ 2 field được sửa: ``description`` (tối đa 5000 ký tự) và ``images``
+    (tối đa 20 URL, thay thế toàn bộ list cũ). Field nào None thì giữ
+    nguyên. Ảnh mới up trước qua POST /v1/api/files/upload (hoặc
+    POST /v1/api/location-images) rồi PATCH list URL nhận được.
+    401 khi chưa đăng nhập, 403 khi không phải admin, 404 khi place
+    không tồn tại, 422 khi vượt giới hạn độ dài/số ảnh.
+    """
+    place = db.get(Place, place_id)
+    if place is None:
+        raise HTTPException(status_code=404, detail="Không tìm thấy địa điểm")
+    if body.description is not None:
+        place.description = body.description
+    if body.images is not None:
+        place.images = json.dumps(body.images, ensure_ascii=False)
+    db.commit()
+    db.refresh(place)
+    return ok(_dump(PlaceOut.model_validate(place)))
 
 
 # ---------------------------------------------------------------- foods

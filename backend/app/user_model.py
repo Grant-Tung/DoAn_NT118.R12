@@ -33,6 +33,11 @@ class User(Base):
     # Mã giới thiệu user này đã nhập khi đăng ký (nếu có).
     referred_by = Column(String, nullable=True)
     is_pro = Column(Boolean, default=False)
+    # Vai trò toàn app: "user" (mặc định) / "admin". Admin CHỈ dùng để demo:
+    # được sửa mô tả + ảnh địa điểm (PATCH /v1/api/places/{id}). Tài khoản
+    # admin chỉ tạo từ biến môi trường khi APP_ENV != production (xem
+    # app/admin_bootstrap.py) — KHÔNG có mật khẩu mặc định, KHÔNG seed.
+    role = Column(String, default="user", nullable=False)
     pro_until = Column(DateTime(timezone=True), nullable=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), onupdate=func.now())

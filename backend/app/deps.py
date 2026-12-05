@@ -46,6 +46,22 @@ def get_current_user_optional(
         return None
 
 
+def require_admin(
+    current_user: User = Depends(get_current_user),
+) -> User:
+    """Chỉ tài khoản role == "admin" mới qua được.
+
+    Dùng cho các endpoint quản trị demo (hiện chỉ có PATCH /places/{id}).
+    DB cũ chưa có cột role thì init_db() đã thêm guard ALTER TABLE; phòng
+    thủ thêm: role None coi như "user".
+    """
+    if (current_user.role or "user") != "admin":
+        raise HTTPException(
+            status_code=403, detail="Chỉ tài khoản admin mới được làm việc này"
+        )
+    return current_user
+
+
 def pagination(skip: int = 0, limit: int = 20) -> tuple[int, int]:
     """skip/limit chuẩn cho mọi endpoint danh sách (limit tối đa 100)."""
     return max(skip, 0), min(max(limit, 1), 100)

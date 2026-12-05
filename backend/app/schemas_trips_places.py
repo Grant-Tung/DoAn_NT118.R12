@@ -234,6 +234,18 @@ class PlaceOut(CamelModel):
         return self
 
 
+class PlaceAdminUpdate(CamelModel):
+    """Body PATCH /v1/api/places/{id} (admin-only, demo).
+
+    Chỉ cho sửa 2 field: mô tả + danh sách ảnh (URL đầy đủ, thay thế toàn
+    bộ list cũ). Field nào None thì giữ nguyên. Ảnh mới up trước qua
+    POST /files/upload rồi PATCH list URL nhận được.
+    """
+
+    description: str | None = Field(default=None, max_length=5000)
+    images: list[str] | None = Field(default=None, max_length=20)
+
+
 class PlaceTileOut(CamelModel):
     """Place gọn nhẹ cho map-tiles (SUY LUẬN)."""
 
