@@ -105,6 +105,34 @@ class RemoteAuthRepository implements AuthRepository {
   final DioClient _dioClient;
   final SecureStorageService _secureStorage;
 
+  /// Bóc envelope backend-full {"ok": true, "data": {...}} -> {...}.
+  /// JSON phẳng (không có key "data") giữ nguyên. DioClient đã bóc
+  /// sẵn ở onResponse, helper này là lớp phòng thủ cho trường hợp
+  /// response đi đường khác.
+  static Map<String, dynamic> _unwrap(Map<String, dynamic>? map) {
+    if (map == null) return <String, dynamic>{};
+    final data = map['data'];
+    if (data is Map<String, dynamic>) return data;
+    if (data is Map) return Map<String, dynamic>.from(data);
+    return map;
+  }
+
+  /// Chỉ lưu token khi cả 2 đều không rỗng — không ghi đè token tốt
+  /// bằng chuỗi rỗng khi backend trả thiếu field.
+  Future<void> _saveTokensIfPresent(Map<String, dynamic> data) async {
+    final access = data['accessToken'] as String?;
+    final refresh = data['refreshToken'] as String?;
+    if (access != null &&
+        access.isNotEmpty &&
+        refresh != null &&
+        refresh.isNotEmpty) {
+      await _secureStorage.saveTokens(
+        accessToken: access,
+        refreshToken: refresh,
+      );
+    }
+  }
+
   Future<User> _enrichBalances(User base) async {
     var stars = base.stars;
     var credits = base.aiCredits;
@@ -147,11 +175,8 @@ class RemoteAuthRepository implements AuthRepository {
       ApiConfig.authLogin,
       data: {'email': _normalizeLoginEmail(email), 'password': password},
     );
-    final data = res.data ?? <String, dynamic>{};
-    await _secureStorage.saveTokens(
-      accessToken: data['accessToken'] as String? ?? '',
-      refreshToken: data['refreshToken'] as String? ?? '',
-    );
+    final data = _unwrap(res.data);
+    await _saveTokensIfPresent(data);
     final user = UserDto.fromJson(
       data['user'] as Map<String, dynamic>? ?? data,
     ).toDomain();
@@ -174,11 +199,8 @@ class RemoteAuthRepository implements AuthRepository {
         'password': password,
       },
     );
-    final data = res.data ?? <String, dynamic>{};
-    await _secureStorage.saveTokens(
-      accessToken: data['accessToken'] as String? ?? '',
-      refreshToken: data['refreshToken'] as String? ?? '',
-    );
+    final data = _unwrap(res.data);
+    await _saveTokensIfPresent(data);
     final user = UserDto.fromJson(
       data['user'] as Map<String, dynamic>? ?? data,
     ).toDomain();
@@ -196,11 +218,8 @@ class RemoteAuthRepository implements AuthRepository {
         'displayName': 'Tùng Công (Grunt)',
       },
     );
-    final data = res.data ?? <String, dynamic>{};
-    await _secureStorage.saveTokens(
-      accessToken: data['accessToken'] as String? ?? '',
-      refreshToken: data['refreshToken'] as String? ?? '',
-    );
+    final data = _unwrap(res.data);
+    await _saveTokensIfPresent(data);
     final user = UserDto.fromJson(
       data['user'] as Map<String, dynamic>? ?? data,
     ).toDomain();
@@ -214,7 +233,7 @@ class RemoteAuthRepository implements AuthRepository {
     final res = await _dioClient.dio.get<Map<String, dynamic>>(
       ApiConfig.usersMe,
     );
-    final user = UserDto.fromJson(res.data ?? <String, dynamic>{}).toDomain();
+    final user = UserDto.fromJson(_unwrap(res.data)).toDomain();
     return _enrichBalances(user);
   }
 

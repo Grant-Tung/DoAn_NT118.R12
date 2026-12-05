@@ -32,102 +32,153 @@ class _ShellScaffoldState extends State<ShellScaffold> {
       body: Stack(
         children: [
           widget.navigationShell,
-          if (_menuOpen) ...[
-            GestureDetector(
-              onTap: _toggleMenu,
-              child: Container(color: Colors.black.withValues(alpha: 0.52)),
-            ),
-            Positioned(
-              left: 24,
-              right: 24,
-              bottom: 20,
-              child: _PlusActionMenu(onSelect: _onSelectPlusAction),
-            ),
-          ],
-        ],
-      ),
-      bottomNavigationBar: SafeArea(
-        top: false,
-        child: Container(
-          height: 68,
-          decoration: BoxDecoration(
-            color: barBg,
-            border: Border(
-              top: BorderSide(
-                color: isDark
-                    ? Colors.white.withValues(alpha: 0.08)
-                    : AppColors.lightBorder,
-              ),
-            ),
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
-            children: [
-              _NavItem(
-                icon: LucideIcons.house,
-                label: 'Trang chủ',
-                selected: currentIndex == 0,
-                onTap: () {
-                  if (_menuOpen) setState(() => _menuOpen = false);
-                  widget.navigationShell.goBranch(0);
-                },
-              ),
-              _NavItem(
-                icon: LucideIcons.map,
-                label: 'Bản đồ',
-                selected: currentIndex == 1,
-                onTap: () {
-                  if (_menuOpen) setState(() => _menuOpen = false);
-                  widget.navigationShell.goBranch(1);
-                },
-              ),
-              // Nút + hồng ở giữa, đổi thành X đỏ khi menu mở (mục 14.7)
-              GestureDetector(
-                onTap: _toggleMenu,
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 180),
-                  width: 48,
-                  height: 48,
-                  decoration: BoxDecoration(
-                    color: _menuOpen ? AppColors.dangerRed : AppColors.accentPink,
-                    shape: BoxShape.circle,
-                    boxShadow: [
-                      BoxShadow(
-                        color: (_menuOpen
-                                ? AppColors.dangerRed
-                                : AppColors.accentPink)
-                            .withValues(alpha: 0.35),
-                        blurRadius: 12,
-                        offset: const Offset(0, 4),
-                      ),
-                    ],
-                  ),
-                  child: Icon(
-                    _menuOpen ? LucideIcons.x : LucideIcons.plus,
-                    color: Colors.white,
-                    size: 24,
+          // Lớp mờ phủ toàn bộ vùng body, mờ dần khi mở/đóng menu.
+          Positioned.fill(
+            child: AnimatedOpacity(
+              opacity: _menuOpen ? 1 : 0,
+              duration: const Duration(milliseconds: 200),
+              child: IgnorePointer(
+                ignoring: !_menuOpen,
+                child: GestureDetector(
+                  onTap: _toggleMenu,
+                  child: Container(
+                    color: Colors.black.withValues(alpha: 0.52),
                   ),
                 ),
               ),
-              _NavItem(
-                icon: LucideIcons.message_circle,
-                label: 'Trò chuyện',
-                selected: currentIndex == 2,
-                onTap: () {
-                  if (_menuOpen) setState(() => _menuOpen = false);
-                  widget.navigationShell.goBranch(2);
-                },
+            ),
+          ),
+          // Menu trượt lên từ dưới + fade khi mở, thu lại khi đóng.
+          Positioned(
+            left: 24,
+            right: 24,
+            bottom: 20,
+            child: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 250),
+              switchInCurve: Curves.easeOut,
+              switchOutCurve: Curves.easeIn,
+              transitionBuilder: (child, animation) => FadeTransition(
+                opacity: animation,
+                child: SlideTransition(
+                  position:
+                      Tween<Offset>(
+                        begin: const Offset(0, 0.15),
+                        end: Offset.zero,
+                      ).animate(animation),
+                  child: child,
+                ),
               ),
-              _NavItem(
-                icon: LucideIcons.user,
-                label: 'Hồ sơ',
-                selected: currentIndex == 3,
-                onTap: () {
-                  if (_menuOpen) setState(() => _menuOpen = false);
-                  widget.navigationShell.goBranch(3);
-                },
+              child: _menuOpen
+                  ? _PlusActionMenu(
+                      key: const ValueKey('plus-menu'),
+                      onSelect: _onSelectPlusAction,
+                    )
+                  : const SizedBox.shrink(key: ValueKey('plus-menu-closed')),
+            ),
+          ),
+        ],
+      ),
+      // Khi menu mở, thanh nav mờ đi (lớp mờ ở body không phủ được
+      // bottomNavigationBar nên nav được fade riêng).
+      bottomNavigationBar: SafeArea(
+        top: false,
+        child: AnimatedOpacity(
+          opacity: _menuOpen ? 0.35 : 1,
+          duration: const Duration(milliseconds: 200),
+          child: Container(
+            height: 68,
+            decoration: BoxDecoration(
+              color: barBg,
+              border: Border(
+                top: BorderSide(
+                  color: isDark
+                      ? Colors.white.withValues(alpha: 0.08)
+                      : AppColors.lightBorder,
+                ),
               ),
-            ],
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceAround,
+              children: [
+                _NavItem(
+                  icon: LucideIcons.house,
+                  label: 'Trang chủ',
+                  selected: currentIndex == 0,
+                  onTap: () {
+                    if (_menuOpen) setState(() => _menuOpen = false);
+                    widget.navigationShell.goBranch(0);
+                  },
+                ),
+                _NavItem(
+                  icon: LucideIcons.map,
+                  label: 'Bản đồ',
+                  selected: currentIndex == 1,
+                  onTap: () {
+                    if (_menuOpen) setState(() => _menuOpen = false);
+                    widget.navigationShell.goBranch(1);
+                  },
+                ),
+                // Nút + hồng ở giữa: xoay 90° thành X đỏ + thu nhỏ nhẹ
+                // khi menu mở (mục 14.7).
+                GestureDetector(
+                  onTap: _toggleMenu,
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 180),
+                    width: 48,
+                    height: 48,
+                    decoration: BoxDecoration(
+                      color: _menuOpen
+                          ? AppColors.dangerRed
+                          : AppColors.accentPink,
+                      shape: BoxShape.circle,
+                      boxShadow: [
+                        BoxShadow(
+                          color: (_menuOpen
+                                  ? AppColors.dangerRed
+                                  : AppColors.accentPink)
+                              .withValues(alpha: 0.35),
+                          blurRadius: 12,
+                          offset: const Offset(0, 4),
+                        ),
+                      ],
+                    ),
+                    child: AnimatedRotation(
+                      // + xoay 45° (0.125 vòng) thành ×, không phải 90°
+                      // (dấu + xoay 90° vẫn y hệt dấu +).
+                      turns: _menuOpen ? 0.125 : 0,
+                      duration: const Duration(milliseconds: 200),
+                      child: AnimatedScale(
+                        scale: _menuOpen ? 0.9 : 1,
+                        duration: const Duration(milliseconds: 200),
+                        child: const Icon(
+                          LucideIcons.plus,
+                          color: Colors.white,
+                          size: 24,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                _NavItem(
+                  icon: LucideIcons.message_circle,
+                  label: 'Trò chuyện',
+                  selected: currentIndex == 2,
+                  onTap: () {
+                    if (_menuOpen) setState(() => _menuOpen = false);
+                    widget.navigationShell.goBranch(2);
+                  },
+                ),
+                _NavItem(
+                  icon: LucideIcons.user,
+                  label: 'Hồ sơ',
+                  selected: currentIndex == 3,
+                  onTap: () {
+                    if (_menuOpen) setState(() => _menuOpen = false);
+                    widget.navigationShell.goBranch(3);
+                  },
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -178,14 +229,61 @@ class _NavItem extends StatelessWidget {
 
 /// Đúng 4 mục theo ảnh chụp thật mục 14.7:
 /// Check-in, Thêm chi tiêu, Tham gia chuyến đi, Tạo lịch trình.
-class _PlusActionMenu extends StatelessWidget {
-  const _PlusActionMenu({required this.onSelect});
+class _PlusActionMenu extends StatefulWidget {
+  const _PlusActionMenu({super.key, required this.onSelect});
 
   final ValueChanged<String> onSelect;
 
   @override
+  State<_PlusActionMenu> createState() => _PlusActionMenuState();
+}
+
+class _PlusActionMenuState extends State<_PlusActionMenu>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 320),
+  )..forward();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final rows = <_MenuRow>[
+      _MenuRow(
+        icon: LucideIcons.camera,
+        color: AppColors.accentPink,
+        title: 'Check-in',
+        subtitle: 'Ghi lại địa điểm & nhận sao thưởng',
+        onTap: () => widget.onSelect('/checkin'),
+      ),
+      _MenuRow(
+        icon: LucideIcons.receipt,
+        color: AppColors.greenPin,
+        title: 'Thêm chi tiêu',
+        subtitle: 'Ghi chi phí & chia tiền nhóm',
+        onTap: () => widget.onSelect('/budget/add'),
+      ),
+      _MenuRow(
+        icon: LucideIcons.ticket,
+        color: AppColors.primary,
+        title: 'Tham gia chuyến đi',
+        subtitle: 'Nhập mã mời để vào chuyến đi',
+        onTap: () => widget.onSelect('/trips/join'),
+      ),
+      _MenuRow(
+        icon: LucideIcons.route,
+        color: const Color(0xFFF59E0B),
+        title: 'Tạo lịch trình',
+        subtitle: 'Chọn điểm đến & lên kế hoạch ngày',
+        onTap: () => widget.onSelect('/trips/create'),
+      ),
+    ];
     return Material(
       color: isDark ? AppColors.darkCard : Colors.white,
       borderRadius: BorderRadius.circular(24),
@@ -195,37 +293,50 @@ class _PlusActionMenu extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            _MenuRow(
-              icon: LucideIcons.camera,
-              color: AppColors.accentPink,
-              title: 'Check-in',
-              subtitle: 'Ghi lại địa điểm & nhận sao thưởng',
-              onTap: () => onSelect('/checkin'),
-            ),
-            _MenuRow(
-              icon: LucideIcons.receipt,
-              color: AppColors.greenPin,
-              title: 'Thêm chi tiêu',
-              subtitle: 'Ghi chi phí & chia tiền nhóm',
-              onTap: () => onSelect('/budget/add'),
-            ),
-            _MenuRow(
-              icon: LucideIcons.ticket,
-              color: AppColors.primary,
-              title: 'Tham gia chuyến đi',
-              subtitle: 'Nhập mã mời để vào chuyến đi',
-              onTap: () => onSelect('/trips/join'),
-            ),
-            _MenuRow(
-              icon: LucideIcons.route,
-              color: const Color(0xFFF59E0B),
-              title: 'Tạo lịch trình',
-              subtitle: 'Chọn điểm đến & lên kế hoạch ngày',
-              onTap: () => onSelect('/trips/create'),
-            ),
+            for (var i = 0; i < rows.length; i++)
+              _StaggeredRow(controller: _controller, index: i, child: rows[i]),
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Một dòng menu hiện dần + trượt lên, mỗi dòng lệch nhau một nhịp
+/// (Interval theo index) để tạo hiệu ứng stagger.
+class _StaggeredRow extends StatelessWidget {
+  const _StaggeredRow({
+    required this.controller,
+    required this.index,
+    required this.child,
+  });
+
+  final AnimationController controller;
+  final int index;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: controller,
+      builder: (context, child) {
+        final t = CurvedAnimation(
+          parent: controller,
+          curve: Interval(
+            index * 0.12,
+            0.4 + index * 0.12,
+            curve: Curves.easeOut,
+          ),
+        ).value;
+        return Opacity(
+          opacity: t,
+          child: Transform.translate(
+            offset: Offset(0, 12 * (1 - t)),
+            child: child,
+          ),
+        );
+      },
+      child: child,
     );
   }
 }

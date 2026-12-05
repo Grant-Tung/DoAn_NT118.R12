@@ -94,3 +94,13 @@
 ## 8. Bước tiếp theo
 - Người dùng duyệt các mục trong **"Đã tự quyết"** ở trên; nếu muốn test trực tiếp APK live trên PKB110 thì cắm lại cáp USB, chạy `adb reverse tcp:8000 tcp:8000` và build/install với `--dart-define=USE_MOCK_DATA=false --dart-define=API_BASE_URL=http://127.0.0.1:8000`.
 - Khi có môi trường capture traffic từ app gốc: bắt traffic API thật để xác nhận Base URL, JSON schema 332 model, endpoint `/auth/*`, `/saved-places/*`, giá AI Trip / PRO / Marketplace, rồi cập nhật lại DTO chính thức.
+
+## 9. Vòng sửa của Muse (rebase lên backend-full, 2026-12-05)
+- Xóa 5 file chết (`home_screen.dart`, `feed_section.dart`, 3 placeholder screen).
+- `DioClient`: bóc envelope `{"ok": true, "data": ...}` (không bóc envelope lỗi `ok == false`), refresh token qua Dio riêng không interceptor, chống lặp 401 bằng cờ `__retried`, nhiều request 401 cùng chờ 1 lần refresh chung.
+- `AuthRepository`: giữ `_enrichBalances` (đọc `/me/stars`, `/me/ai-credits`) + `_normalizeLoginEmail` của backend-full, thêm `_unwrap` + chỉ lưu token khi cả 2 đều không rỗng.
+- `ApiConfig`: `authLogin` nay là `/v1/api/auth/login` (backend-full là chuẩn).
+- CORS: mặc định `CORS_ORIGINS` trong `backend/app/config.py` đổi từ `*` sang origin local cụ thể; `backend/.env.example` cập nhật theo (SECRET_KEY 32+ byte, `AI_TRIP_CREDIT_COST=0`).
+- Animation (chỉ dùng animation có sẵn của Flutter): menu `+` fade/slide/stagger, nút `+` xoay 45° thành `×`, Feed chuyển tab fade + lazy + kéo-refresh khi rỗng, `SegmentedToggle` 200ms, widget mới `FadeSlideIn`/`AnimatedNumber`/`SkeletonBox` (chưa gắn vào màn hình nào).
+- Localization vi/en (`flutter_localizations`); viết lại `README.md` theo backend-full.
+- Kiểm chứng sau rebase (Muse, 2026-12-05): `flutter analyze` 0 lỗi/0 warning (50 info, toàn deprecated `material.dart` có sẵn ở Flutter 3.50.1), `flutter test` **6/6 passed**, backend `pytest` **350 passed** (600 warning, phần lớn là `InsecureKeyLengthWarning` vì key dev 20 byte trong môi trường test — `.env` thật trên máy user đã dùng key 64 ký tự). Pytest sinh ra thư mục `uploads/` (3 ảnh test) nên đã thêm `uploads/` + `*.db` vào `.gitignore`.

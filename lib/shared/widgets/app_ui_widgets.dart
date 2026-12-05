@@ -29,7 +29,9 @@ class SegmentedToggle extends StatelessWidget {
           return Expanded(
             child: GestureDetector(
               onTap: () => onSelected(i),
-              child: Container(
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 200),
+                curve: Curves.easeOut,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
                   color: selected
