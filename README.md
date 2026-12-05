@@ -8,6 +8,25 @@ phí nhóm kiểu Splitwise, check-in nhận sao, chat với trợ lý AI Pengoo
 > `AGENTS.md`, nhật ký tiến độ xem `MEMORY.md`. Đặc tả chi tiết nằm trong
 > `VietDetour-Antigravity-Package/01-doc-dac-ta/`.
 
+## Trạng thái hiện tại
+
+- **HEAD `main`: `8f45ff7`** (2026-12-05) — đợt sửa tổng theo báo cáo Antigravity
+  (`da940a8` backend + `307bf3d` Flutter + `0f68092` sửa ảnh tour) rồi vòng gắn
+  animation (`8f45ff7`). Đã push lên GitHub, working tree sạch.
+- **Kiểm chứng trên VM (2026-12-05):** `flutter analyze` 0 lỗi / 0 warning
+  (125 info, toàn deprecated `material.dart` có sẵn); `flutter test` **109/109
+  passed**; backend pytest **372 passed** (1 warning anyio có sẵn).
+- **Chưa kiểm chứng trên máy thật** (VM không build được APK): deep link thật,
+  tile OSM, Ticket card Huế trên Feed, ví tổng hợp quyết toán, thread Pengoo,
+  màn Passport, build APK với `compileSdk 37`. Xem checklist trong
+  `~/workspace/vietdetour/prompt-test-sau-sua-all.md` (file ngoài repo).
+- **Việc cần làm trên PC trước khi test:** `git pull`, chạy 1 lần
+  `python -m app.seed --reset` trong `backend/` để dọn dòng quest trùng cũ
+  trong DB thật, rồi build APK debug với
+  `--dart-define=USE_MOCK_DATA=false --dart-define=API_BASE_URL=http://127.0.0.1:8000`.
+- Mọi endpoint/shape API trong backend vẫn là **SUY LUẬN** cho tới khi bắt được
+  traffic thật của app gốc (xem `~/workspace/vietdetour/huong-dan-bat-traffic-api.md`).
+
 ## Tech stack
 
 - **Flutter** (Dart) + **Riverpod** (state) + **go_router** (điều hướng) + **dio** (HTTP)
