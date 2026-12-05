@@ -102,30 +102,58 @@ class RemoteMarketplaceRepository implements MarketplaceRepository {
     final res = await _dioClient.dio.get<List<dynamic>>(
       ApiConfig.publicMarketplaceActivities,
     );
-    return (res.data ?? const [])
-        .map((e) => MarketplaceItem.fromJson(e as Map<String, dynamic>))
-        .toList();
+    return (res.data ?? const []).map((raw) {
+      final m = raw as Map<String, dynamic>;
+      return MarketplaceItem(
+        id: m['id'] as String? ?? '',
+        title: m['title'] as String? ?? '',
+        city: m['city'] as String? ?? '',
+        type: (m['category'] as String?)?.isNotEmpty == true
+            ? m['category'] as String
+            : 'Hoạt động',
+        priceVnd:
+            (m['priceMinor'] as num?)?.toInt() ??
+            (m['priceVnd'] as num?)?.toInt() ??
+            0,
+        rating: (m['rating'] as num?)?.toDouble() ?? 4.5,
+        partnerName:
+            (m['partnerName'] as String?) ??
+            (m['partnerId'] as String?) ??
+            'OnDetour Partner',
+      );
+    }).toList();
   }
 
   @override
   Future<List<CartEntry>> getCart() async {
-    final res = await _dioClient.dio.get<List<dynamic>>(
+    final res = await _dioClient.dio.get<Map<String, dynamic>>(
       ApiConfig.marketplaceCart,
     );
-    return (res.data ?? const [])
-        .map((e) => CartEntry.fromJson(e as Map<String, dynamic>))
-        .toList();
+    final rawItems = res.data?['items'] as List<dynamic>? ?? const [];
+    return rawItems.map((raw) {
+      final m = raw as Map<String, dynamic>;
+      return CartEntry(
+        item: MarketplaceItem(
+          id: m['itemId'] as String? ?? '',
+          title: m['title'] as String? ?? 'Hoạt động',
+          city: '',
+          type: m['itemType'] as String? ?? 'activity',
+          priceVnd: (m['priceMinor'] as num?)?.toInt() ?? 0,
+          rating: 4.5,
+          partnerName: 'OnDetour Partner',
+        ),
+        quantity: (m['quantity'] as num?)?.toInt() ?? 1,
+      );
+    }).toList();
   }
 
   @override
   Future<List<CartEntry>> mutateCart(String itemId, int delta) async {
-    final res = await _dioClient.dio.post<List<dynamic>>(
+    await _dioClient.dio.post<Map<String, dynamic>>(
       ApiConfig.marketplaceCartItems,
-      data: {'itemId': itemId, 'delta': delta},
+      data: {'itemId': itemId, 'itemType': 'activity', 'quantity': delta > 0 ? delta : 1},
     );
-    return (res.data ?? const [])
-        .map((e) => CartEntry.fromJson(e as Map<String, dynamic>))
-        .toList();
+    return getCart();
   }
 
   @override
@@ -133,17 +161,45 @@ class RemoteMarketplaceRepository implements MarketplaceRepository {
     final res = await _dioClient.dio.get<List<dynamic>>(
       ApiConfig.activityOrders,
     );
-    return (res.data ?? const [])
-        .map((e) => MarketplaceOrder.fromJson(e as Map<String, dynamic>))
-        .toList();
+    return (res.data ?? const []).map((raw) {
+      final m = raw as Map<String, dynamic>;
+      return MarketplaceOrder(
+        id: m['id'] as String? ?? '',
+        title:
+            (m['activityTitle'] as String?) ??
+            (m['title'] as String?) ??
+            'Đơn hàng',
+        totalVnd:
+            (m['totalMinor'] as num?)?.toInt() ??
+            (m['totalVnd'] as num?)?.toInt() ??
+            0,
+        status: m['status'] as String? ?? 'confirmed',
+        dateLabel: m['date'] as String? ?? 'Hôm nay',
+      );
+    }).toList();
   }
 
   @override
   Future<MarketplaceOrder> checkout(List<CartEntry> currentCart) async {
+    final first = currentCart.first;
     final res = await _dioClient.dio.post<Map<String, dynamic>>(
       ApiConfig.activityOrders,
+      data: {
+        'activityId': first.item.id,
+        'date': DateTime.now().toIso8601String().split('T').first,
+        'quantity': first.quantity,
+      },
     );
-    return MarketplaceOrder.fromJson(res.data ?? const {});
+    final m = res.data ?? const {};
+    return MarketplaceOrder(
+      id: m['id'] as String? ?? '',
+      title: (m['activityTitle'] as String?) ?? first.item.title,
+      totalVnd:
+          (m['totalMinor'] as num?)?.toInt() ??
+          (first.item.priceVnd * first.quantity),
+      status: m['status'] as String? ?? 'confirmed',
+      dateLabel: m['date'] as String? ?? 'Hôm nay',
+    );
   }
 }
 

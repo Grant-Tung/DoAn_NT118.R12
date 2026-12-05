@@ -397,6 +397,44 @@ class _TripDetailScreenState extends ConsumerState<TripDetailScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          Container(
+            margin: const EdgeInsets.only(bottom: 12),
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: AppColors.cardBg(context),
+              borderRadius: BorderRadius.circular(18),
+              boxShadow: AppColors.isDark(context)
+                  ? null
+                  : AppColors.cardShadow,
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        '${formatDotCount(trip.totalExpenseVnd)}đ',
+                        style: TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.w800,
+                          color: AppColors.textPrimary(context),
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        '${formatDotCount(trip.perPersonVnd)}đ/người · ${trip.expenses.length} khoản chi',
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: AppColors.textSecondary(context),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
           FilledButton.icon(
             onPressed: () => context.push('/budget/add?tripId=${trip.id}'),
             style: FilledButton.styleFrom(

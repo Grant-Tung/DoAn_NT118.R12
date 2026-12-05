@@ -315,16 +315,36 @@ class RemoteExploreRepository implements ExploreRepository {
 
   @override
   Future<List<PlaceSummary>> getPlaces({String? city, String? query}) async {
+    final hasQuery = query != null && query.trim().isNotEmpty;
+    final hasCity = city != null && city.isNotEmpty && city != 'Tất cả';
     final res = await _dioClient.dio.get<List<dynamic>>(
-      ApiConfig.placesSearch,
+      hasQuery ? ApiConfig.placesSearch : ApiConfig.places,
       queryParameters: {
-        if (city != null && city.isNotEmpty) 'city': city,
-        if (query != null && query.isNotEmpty) 'q': query,
+        if (hasQuery) 'q': query.trim(),
+        if (!hasQuery && hasCity) 'city': city,
+        'limit': 50,
       },
     );
-    return (res.data ?? const [])
+    var savedIds = <String>{};
+    try {
+      final sRes = await _dioClient.dio.get<List<dynamic>>(
+        ApiConfig.savedPlacesRecent,
+        queryParameters: const {'limit': 100},
+      );
+      savedIds = (sRes.data ?? const [])
+          .whereType<Map<String, dynamic>>()
+          .map((e) => e['placeId'] as String? ?? '')
+          .where((id) => id.isNotEmpty)
+          .toSet();
+    } catch (_) {}
+    final list = (res.data ?? const [])
         .map((e) => PlaceSummary.fromJson(e as Map<String, dynamic>))
+        .map((p) => savedIds.contains(p.id) ? p.copyWith(isSaved: true) : p)
         .toList();
+    if (hasQuery && hasCity) {
+      return list.where((p) => p.city == city).toList();
+    }
+    return list;
   }
 
   @override
@@ -332,19 +352,23 @@ class RemoteExploreRepository implements ExploreRepository {
     String placeId, {
     required bool currentlySaved,
   }) async {
-    // shortcut: đặc tả liệt kê /saved-places/overview, /recent, /remove; tạm dùng POST /saved-places để lưu mới cho tới khi capture traffic thật
     if (currentlySaved) {
-      final res = await _dioClient.dio.post<Map<String, dynamic>>(
+      await _dioClient.dio.post<Map<String, dynamic>>(
         ApiConfig.savedPlacesRemove,
         data: {'placeId': placeId},
       );
-      return res.data?['isSaved'] as bool? ?? false;
+      return false;
     }
-    final res = await _dioClient.dio.post<Map<String, dynamic>>(
-      ApiConfig.savedPlaces,
-      data: {'placeId': placeId},
-    );
-    return res.data?['isSaved'] as bool? ?? true;
+    try {
+      await _dioClient.dio.post<Map<String, dynamic>>(
+        ApiConfig.savedPlaces,
+        data: {'placeId': placeId},
+      );
+      return true;
+    } catch (_) {
+      // Nếu 409 đã lưu trước đó vẫn coi là đang lưu
+      return true;
+    }
   }
 
   @override

@@ -1,0 +1,536 @@
+"""Test cụm F (system): notifications, devices, files, goong, weather,
+search, saved, events, meetups, contributions, place-edit-suggestions,
+social-location, reports, public, ws.
+
+Mỗi endpoint: ít nhất 1 test đường hạnh phúc + 1 test lỗi
+(401/404/409/413/415/422). Chạy độc lập:
+venv/bin/pytest tests/test_system.py -q
+"""
+import io
+
+import pytest
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+from fastapi.websockets import WebSocketDisconnect
+
+import app.system_models  # noqa: F401  (đăng ký bảng cụm F)
+from app.config import settings
+from app.database import get_db
+from app.notify import notify
+from app.routers.system import routers
+from app.system_models import Notification
+
+
+@pytest.fixture()
+def client(db):
+    test_app = FastAPI()
+    for r in routers:
+        test_app.include_router(r)
+
+    def _override_get_db():
+        try:
+            yield db
+        finally:
+            pass
+
+    test_app.dependency_overrides[get_db] = _override_get_db
+    return TestClient(test_app, raise_server_exceptions=False)
+
+
+@pytest.fixture(autouse=True)
+def _tmp_upload_dir(tmp_path, monkeypatch):
+    monkeypatch.setattr(settings, "UPLOAD_DIR", str(tmp_path / "uploads"))
+
+
+def _data(resp):
+    return resp.json()["data"]
+
+
+def _seed_notification(db, user, type_="general", title="T"):
+    n = Notification(user_id=user.id, type=type_, title=title, body="b")
+    db.add(n)
+    db.commit()
+    db.refresh(n)
+    return n
+
+
+def _token(auth_headers):
+    headers, _user = auth_headers()
+    return headers["Authorization"].split(" ", 1)[1]
+
+
+# ---------------------------------------------------------------- notifications
+def test_notifications_list_and_filter(client, db, auth_headers):
+    headers, user = auth_headers()
+    _seed_notification(db, user, "invite", "Mời vào trip")
+    _seed_notification(db, user, "general", "Chào bạn")
+    resp = client.get("/v1/api/notifications", headers=headers)
+    assert resp.status_code == 200, resp.text
+    assert resp.json()["meta"]["total"] == 2
+    resp = client.get("/v1/api/notifications?type=invite", headers=headers)
+    assert resp.status_code == 200, resp.text
+    items = _data(resp)
+    assert len(items) == 1 and items[0]["type"] == "invite"
+
+
+def test_notifications_unauthorized(client):
+    assert client.get("/v1/api/notifications").status_code == 401
+
+
+def test_notifications_unread_count_and_read_all(client, db, auth_headers):
+    headers, user = auth_headers()
+    _seed_notification(db, user)
+    _seed_notification(db, user)
+    assert _data(client.get("/v1/api/notifications/unread-count", headers=headers))["count"] == 2
+    resp = client.post("/v1/api/notifications/read-all", headers=headers)
+    assert resp.status_code == 200, resp.text
+    assert _data(resp)["ok"] is True
+    assert _data(client.get("/v1/api/notifications/unread-count", headers=headers))["count"] == 0
+
+
+def test_notifications_read_one_and_404(client, db, auth_headers):
+    headers, user = auth_headers()
+    n = _seed_notification(db, user)
+    resp = client.post(f"/v1/api/notifications/{n.id}/read", headers=headers)
+    assert resp.status_code == 200, resp.text
+    assert _data(client.get("/v1/api/notifications/unread-count", headers=headers))["count"] == 0
+    assert client.post("/v1/api/notifications/nope/read", headers=headers).status_code == 404
+
+
+def test_notifications_devices_list(client, db, auth_headers):
+    headers, user = auth_headers()
+    client.post("/v1/api/devices/", json={"fcmToken": "tok1", "platform": "android"}, headers=headers)
+    resp = client.get("/v1/api/notifications/devices", headers=headers)
+    assert resp.status_code == 200, resp.text
+    assert resp.json()["meta"]["total"] == 1
+
+
+def test_notify_helper_creates_notification(db, make_user):
+    """notify() (app/notify.py) import Notification từ cụm F."""
+    user = make_user(username="n1", email="n1@example.com")
+    item = notify(db, user.id, "invite", "Mời bạn", "vào trip", "trip", "t1")
+    db.commit()
+    assert item is not None
+    assert db.query(Notification).filter(Notification.user_id == user.id).count() == 1
+
+
+# ---------------------------------------------------------------- devices
+def test_devices_register_and_dedup(client, auth_headers):
+    headers, _ = auth_headers()
+    payload = {"fcmToken": "abc", "platform": "ios"}
+    r1 = client.post("/v1/api/devices/", json=payload, headers=headers)
+    assert r1.status_code == 200, r1.text
+    r2 = client.post("/v1/api/devices/", json=payload, headers=headers)
+    assert r2.status_code == 200, r2.text
+    assert _data(r1)["id"] == _data(r2)["id"]  # trùng token → trả bản ghi cũ
+
+
+def test_devices_register_unauthorized(client):
+    assert client.post("/v1/api/devices/", json={"fcmToken": "x", "platform": "android"}).status_code == 401
+
+
+def test_devices_bad_platform_422(client, auth_headers):
+    headers, _ = auth_headers()
+    resp = client.post("/v1/api/devices/", json={"fcmToken": "x", "platform": "windows"}, headers=headers)
+    assert resp.status_code == 422, resp.text
+
+
+def test_devices_delete_and_404(client, auth_headers):
+    headers, _ = auth_headers()
+    did = _data(client.post("/v1/api/devices/", json={"fcmToken": "del", "platform": "android"}, headers=headers))["id"]
+    assert client.delete(f"/v1/api/devices/{did}", headers=headers).status_code == 200
+    assert client.delete(f"/v1/api/devices/{did}", headers=headers).status_code == 404
+
+
+# ---------------------------------------------------------------- files
+def test_files_upload_ok(client, auth_headers):
+    headers, _ = auth_headers()
+    resp = client.post(
+        "/v1/api/files/upload",
+        files={"file": ("anh.png", io.BytesIO(b"fake-png"), "image/png")},
+        headers=headers,
+    )
+    assert resp.status_code == 200, resp.text
+    data = _data(resp)
+    assert data["url"].startswith("/uploads/") and data["fileId"]
+
+
+def test_files_upload_unauthorized(client):
+    resp = client.post("/v1/api/files/upload", files={"file": ("a.png", io.BytesIO(b"x"), "image/png")})
+    assert resp.status_code == 401
+
+
+def test_files_upload_too_large_413(client, auth_headers, monkeypatch):
+    headers, _ = auth_headers()
+    monkeypatch.setattr(settings, "MAX_UPLOAD_MB", 0)  # mọi file > 0 byte đều quá giới hạn
+    resp = client.post(
+        "/v1/api/files/upload",
+        files={"file": ("a.png", io.BytesIO(b"x"), "image/png")},
+        headers=headers,
+    )
+    assert resp.status_code == 413, resp.text
+
+
+def test_files_upload_multiple(client, auth_headers):
+    headers, _ = auth_headers()
+    resp = client.post(
+        "/v1/api/files/upload-multiple",
+        files=[
+            ("files[]", ("a.png", io.BytesIO(b"1"), "image/png")),
+            ("files[]", ("b.png", io.BytesIO(b"2"), "image/png")),
+        ],
+        headers=headers,
+    )
+    assert resp.status_code == 200, resp.text
+    assert len(_data(resp)) == 2
+
+
+def test_files_upload_multiple_too_many(client, auth_headers):
+    headers, _ = auth_headers()
+    files = [("files[]", (f"{i}.png", io.BytesIO(b"x"), "image/png")) for i in range(11)]
+    resp = client.post("/v1/api/files/upload-multiple", files=files, headers=headers)
+    assert resp.status_code == 400, resp.text
+
+
+def test_files_upload_audio_ok_and_415(client, auth_headers):
+    headers, _ = auth_headers()
+    resp = client.post(
+        "/v1/api/files/upload-audio",
+        files={"file": ("a.mp3", io.BytesIO(b"audio"), "audio/mpeg")},
+        headers=headers,
+    )
+    assert resp.status_code == 200, resp.text
+    resp = client.post(
+        "/v1/api/files/upload-audio",
+        files={"file": ("a.png", io.BytesIO(b"x"), "image/png")},
+        headers=headers,
+    )
+    assert resp.status_code == 415, resp.text
+
+
+# ---------------------------------------------------------------- goong (MOCK)
+def test_goong_autocomplete_samples(client, auth_headers):
+    headers, _ = auth_headers()
+    resp = client.get("/v1/api/goong/autocomplete?input=Hoàn Kiếm", headers=headers)
+    assert resp.status_code == 200, resp.text
+    items = _data(resp)
+    assert len(items) == 3
+    assert items[0]["name"] == "Hồ Hoàn Kiếm" and "placeId" in items[0]
+
+
+def test_goong_autocomplete_unauthorized(client):
+    assert client.get("/v1/api/goong/autocomplete?input=x").status_code == 401
+
+
+def test_goong_geocode(client, auth_headers):
+    headers, _ = auth_headers()
+    data = _data(client.get("/v1/api/goong/geocode?address=Hoàn Kiếm", headers=headers))
+    assert data["lat"] == 21.0278 and data["lng"] == 105.8342
+    data = _data(client.get("/v1/api/goong/geocode?address=Đà Nẵng", headers=headers))
+    assert data["lat"] == 21.0278 and "MOCK" in data["note"]
+
+
+def test_goong_place_detail_sample_and_404(client, auth_headers):
+    headers, _ = auth_headers()
+    resp = client.get("/v1/api/goong/place-detail?placeId=goong-sample-hoan-kiem", headers=headers)
+    assert resp.status_code == 200, resp.text
+    assert _data(resp)["name"] == "Hồ Hoàn Kiếm"
+    assert client.get("/v1/api/goong/place-detail?placeId=khong-co", headers=headers).status_code == 404
+
+
+# ---------------------------------------------------------------- weather (MOCK)
+def test_weather_deterministic(client, auth_headers):
+    headers, _ = auth_headers()
+    r1 = client.get("/v1/api/weather?city=Hà Nội", headers=headers)
+    r2 = client.get("/v1/api/weather?city=Hà Nội", headers=headers)
+    assert r1.status_code == 200, r1.text
+    assert _data(r1) == _data(r2)  # cùng city → cùng kết quả
+    data = _data(r1)
+    assert 25 <= data["temperature"] <= 35
+    assert len(data["forecast"]) == 3
+    assert data["alerts"] == [] and "aqi" in data["airQuality"]
+
+
+def test_weather_latlon_and_missing_param(client, auth_headers):
+    headers, _ = auth_headers()
+    resp = client.get("/v1/api/weather?lat=21.0278&lon=105.8342", headers=headers)
+    assert resp.status_code == 200, resp.text
+    assert client.get("/v1/api/weather", headers=headers).status_code == 422
+
+
+# ---------------------------------------------------------------- search
+def test_search_users_and_counts(client, auth_headers):
+    headers, user = auth_headers(username="hanoifan", email="hn@example.com", display_name="Hà Nội Fan")
+    resp = client.get("/v1/api/search?q=hanoi", headers=headers)
+    assert resp.status_code == 200, resp.text
+    data = _data(resp)
+    assert data["counts"] == {"places": 0, "posts": 0, "users": 1, "foods": 0}
+    assert data["users"][0]["username"] == "hanoifan"
+
+
+def test_search_unauthorized(client):
+    assert client.get("/v1/api/search?q=x").status_code == 401
+
+
+# ---------------------------------------------------------------- saved-places
+def _save_place(client, headers, place_id="place-1", **kw):
+    payload = {"placeId": place_id}
+    payload.update(kw)
+    return client.post("/v1/api/saved-places", json=payload, headers=headers)
+
+
+def test_saved_places_flow(client, auth_headers):
+    headers, _ = auth_headers()
+    cat = _data(client.post("/v1/api/saved-categories", json={"name": "Muốn đến"}, headers=headers))
+    resp = _save_place(client, headers, category_id=cat["id"], note="đẹp")
+    assert resp.status_code == 200, resp.text
+    saved = _data(resp)
+    assert saved["placeId"] == "place-1" and saved["note"] == "đẹp"
+    # trùng → 409
+    assert _save_place(client, headers).status_code == 409
+    # overview + recent + detail
+    assert _data(client.get("/v1/api/saved-places/overview", headers=headers))["total"] == 1
+    assert _data(client.get("/v1/api/saved-places/recent", headers=headers))[0]["placeId"] == "place-1"
+    resp = client.get(f"/v1/api/saved-places/places/{saved['id']}", headers=headers)
+    assert resp.status_code == 200, resp.text
+    assert client.get("/v1/api/saved-places/places/nope", headers=headers).status_code == 404
+    # remove + remove lại → 404
+    assert client.post("/v1/api/saved-places/remove", json={"placeId": "place-1"}, headers=headers).status_code == 200
+    assert client.post("/v1/api/saved-places/remove", json={"placeId": "place-1"}, headers=headers).status_code == 404
+
+
+def test_saved_places_bad_category_404(client, auth_headers):
+    headers, _ = auth_headers()
+    resp = _save_place(client, headers, category_id="nope")
+    assert resp.status_code == 404, resp.text
+
+
+def test_saved_places_unauthorized(client):
+    assert client.get("/v1/api/saved-places/overview").status_code == 401
+    assert client.post("/v1/api/saved-places", json={"placeId": "x"}).status_code == 401
+
+
+# ---------------------------------------------------------------- saved-posts
+def test_saved_posts_flow(client, auth_headers):
+    headers, _ = auth_headers()
+    resp = client.post("/v1/api/saved-posts", json={"postId": "post-1"}, headers=headers)
+    assert resp.status_code == 200, resp.text
+    saved = _data(resp)
+    assert client.post("/v1/api/saved-posts", json={"postId": "post-1"}, headers=headers).status_code == 409
+    assert _data(client.get("/v1/api/saved-posts", headers=headers))[0]["postId"] == "post-1"
+    assert client.delete(f"/v1/api/saved-posts/{saved['id']}", headers=headers).status_code == 200
+    assert client.delete(f"/v1/api/saved-posts/{saved['id']}", headers=headers).status_code == 404
+
+
+# ---------------------------------------------------------------- saved-categories
+def test_saved_categories_flow(client, auth_headers):
+    headers, _ = auth_headers()
+    resp = client.post("/v1/api/saved-categories", json={"name": "Đã đến"}, headers=headers)
+    assert resp.status_code == 200, resp.text
+    assert client.post("/v1/api/saved-categories", json={"name": "Đã đến"}, headers=headers).status_code == 409
+    items = _data(client.get("/v1/api/saved-categories", headers=headers))
+    assert len(items) == 1 and items[0]["name"] == "Đã đến"
+    assert client.post("/v1/api/saved-categories", json={"name": ""}, headers=headers).status_code == 422
+
+
+# ---------------------------------------------------------------- events
+def _make_event(client, headers, **kw):
+    payload = {
+        "title": "Hội chợ",
+        "description": "Vui",
+        "city": "Hà Nội",
+        "startTime": "2026-12-20T09:00:00Z",
+        "endTime": "2026-12-20T12:00:00Z",
+    }
+    payload.update(kw)
+    return client.post("/v1/api/events", json=payload, headers=headers)
+
+
+def test_events_flow(client, auth_headers):
+    headers, _ = auth_headers()
+    resp = _make_event(client, headers)
+    assert resp.status_code == 200, resp.text
+    event = _data(resp)
+    assert event["title"] == "Hội chợ" and event["city"] == "Hà Nội"
+    # list + filter city + detail + mine
+    assert _data(client.get("/v1/api/events?city=Hà Nội", headers=headers))[0]["id"] == event["id"]
+    assert _data(client.get("/v1/api/events?city=Đà Nẵng", headers=headers)) == []
+    detail = _data(client.get(f"/v1/api/events/{event['id']}", headers=headers))
+    assert detail["event"]["id"] == event["id"] and detail["attendees"] == []
+    assert _data(client.get("/v1/api/events/mine", headers=headers))[0]["id"] == event["id"]
+    # attend (BỔ SUNG) + upsert status
+    r = client.post(f"/v1/api/events/{event['id']}/attend", json={"status": "going"}, headers=headers)
+    assert r.status_code == 200, r.text
+    r = client.post(f"/v1/api/events/{event['id']}/attend", json={"status": "interested"}, headers=headers)
+    assert _data(r)["status"] == "interested"
+    assert client.get(f"/v1/api/events/khong-co", headers=headers).status_code == 404
+    assert client.post("/v1/api/events/khong-co/attend", json={"status": "going"}, headers=headers).status_code == 404
+
+
+def test_events_validation_422(client, auth_headers):
+    headers, _ = auth_headers()
+    resp = _make_event(client, headers, startTime="2026-12-20T12:00:00Z", endTime="2026-12-20T09:00:00Z")
+    assert resp.status_code == 422, resp.text
+    resp = _make_event(client, headers, title="")
+    assert resp.status_code == 422, resp.text
+
+
+# ---------------------------------------------------------------- meetups
+def _make_meetup(client, headers, **kw):
+    payload = {"title": "Cà phê", "description": "", "lat": 21.0278, "lng": 105.8342, "time": "2026-12-20T09:00:00Z"}
+    payload.update(kw)
+    return client.post("/v1/api/meetups", json=payload, headers=headers)
+
+
+def test_meetups_flow_and_context(client, auth_headers):
+    headers, _ = auth_headers()
+    resp = _make_meetup(client, headers)
+    assert resp.status_code == 200, resp.text
+    meetup = _data(resp)
+    assert _data(client.get("/v1/api/meetups", headers=headers))[0]["id"] == meetup["id"]
+    assert _data(client.get("/v1/api/meetups/mine", headers=headers))[0]["id"] == meetup["id"]
+    ctx = _data(client.get("/v1/api/meetups/context?lat=21.0278&lon=105.8342", headers=headers))
+    assert ctx["nearby"][0]["distanceKm"] == 0.0
+    assert "suggestedTime" in ctx
+
+
+def test_meetups_unauthorized(client):
+    assert client.get("/v1/api/meetups").status_code == 401
+    assert client.post("/v1/api/meetups", json={}).status_code == 401
+
+
+# ---------------------------------------------------------------- contributions
+def test_contributions_flow(client, auth_headers):
+    headers, _ = auth_headers()
+    resp = client.post("/v1/api/contributions", json={"mapsUrl": "https://maps.google.com/?q=abc", "placeId": "p1"}, headers=headers)
+    assert resp.status_code == 200, resp.text
+    assert _data(resp)["status"] == "pending"
+    check = _data(client.get("/v1/api/contributions/check?mapsUrl=https://maps.google.com/?q=abc", headers=headers))
+    assert check["exists"] is True and check["placeId"] == "p1"
+    check = _data(client.get("/v1/api/contributions/check?mapsUrl=https://maps.google.com/?q=zzz", headers=headers))
+    assert check["exists"] is False
+    assert len(_data(client.get("/v1/api/contributions/me", headers=headers))) == 1
+    assert len(_data(client.get("/v1/api/contributions/me/places", headers=headers))) == 1
+    assert len(_data(client.get("/v1/api/contributions/places/p1", headers=headers))) == 1
+    assert len(_data(client.get("/v1/api/contributions", headers=headers))) == 1
+
+
+def test_contributions_unauthorized(client):
+    assert client.get("/v1/api/contributions/me").status_code == 401
+
+
+# ---------------------------------------------------------------- place-edit-suggestions
+def test_place_edits_flow(client, auth_headers):
+    headers, _ = auth_headers()
+    resp = client.post(
+        "/v1/api/place-edit-suggestions/",
+        json={"placeId": "p1", "field": "name", "suggestedValue": "Hồ Gươm"},
+        headers=headers,
+    )
+    assert resp.status_code == 200, resp.text
+    assert _data(resp)["status"] == "pending"
+    items = _data(client.get("/v1/api/place-edit-suggestions/me", headers=headers))
+    assert len(items) == 1 and items[0]["suggestedValue"] == "Hồ Gươm"
+    assert client.post("/v1/api/place-edit-suggestions/", json={"placeId": "p1"}, headers=headers).status_code == 422
+
+
+# ---------------------------------------------------------------- social-location (MOCK)
+def test_social_location_flow(client, auth_headers):
+    headers, _ = auth_headers()
+    resp = client.post("/v1/api/social-location/jobs/", json={"url": "https://tiktok.com/@x/video/1"}, headers=headers)
+    assert resp.status_code == 200, resp.text
+    job = _data(resp)
+    assert job["status"] == "done" and job["candidates"] == []
+    items = _data(client.get("/v1/api/social-location/jobs/me", headers=headers))
+    assert len(items) == 1 and items[0]["status"] == "done"
+
+
+# ---------------------------------------------------------------- reports
+def test_reports_ok_and_422(client, auth_headers):
+    headers, _ = auth_headers()
+    resp = client.post("/v1/api/reports", json={"targetType": "post", "targetId": "p1", "reason": "spam"}, headers=headers)
+    assert resp.status_code == 200, resp.text
+    assert _data(resp)["ok"] is True
+    assert client.post("/v1/api/reports", json={"targetType": "post"}, headers=headers).status_code == 422
+    assert client.post("/v1/api/reports", json={"targetType": "post", "targetId": "p1", "reason": "x"}).status_code == 401
+
+
+# ---------------------------------------------------------------- public (không cần token)
+def test_public_configs_no_token(client):
+    resp = client.get("/v1/api/public/configs")
+    assert resp.status_code == 200, resp.text
+    assert _data(resp)["minVersion"] == "1.0.0" and _data(resp)["announcement"] is None
+
+
+def test_public_geo_and_province(client):
+    resp = client.get("/v1/api/public/geo")
+    assert resp.status_code == 200, resp.text
+    names = [p["name"] for p in _data(resp)["provinces"]]
+    assert "Hà Nội" in names and "TP. Hồ Chí Minh" in names
+    assert _data(client.get("/v1/api/public/geo/provinces/hn"))["name"] == "Hà Nội"
+    assert client.get("/v1/api/public/geo/provinces/xx").status_code == 404
+    ward = _data(client.get("/v1/api/public/geo/wards/at?lat=21.03&lon=105.85"))
+    assert ward["name"] == "Phường Hàng Trống"
+
+
+def test_public_events_no_token(client, auth_headers):
+    headers, _ = auth_headers()
+    event = _data(_make_event(client, headers))
+    resp = client.get("/v1/api/public/events")
+    assert resp.status_code == 200, resp.text
+    assert _data(resp)[0]["id"] == event["id"]
+    assert client.get(f"/v1/api/public/events/{event['id']}").status_code == 200
+    assert client.get("/v1/api/public/events/khong-co").status_code == 404
+
+
+def test_public_hotels_activities_defensive(client):
+    # Bảng cụm E chưa tồn tại → [] / 404 kèm note, vẫn 200/404 đúng nghĩa
+    assert _data(client.get("/v1/api/public/hotels")) == []
+    assert client.get("/v1/api/public/hotels/abc").status_code == 404
+    assert _data(client.get("/v1/api/public/marketplace-activities")) == []
+    assert client.get("/v1/api/public/marketplace-activities/abc").status_code == 404
+    assert client.get("/v1/api/public/marketplace-activities/packages/abc").status_code == 404
+
+
+def test_public_music_tracks(client):
+    resp = client.get("/v1/api/public/music-tracks")
+    assert resp.status_code == 200, resp.text
+    assert len(_data(resp)["tracks"]) == 3
+
+
+def test_public_trips_defensive_404(client):
+    assert client.get("/v1/api/public/trips/abc").status_code == 404
+    assert _data(client.get("/v1/api/public/trips/search?q=ha-noi")) == []
+
+
+def test_public_user_profile(client, auth_headers):
+    _headers, user = auth_headers()
+    resp = client.get(f"/v1/api/public/users/{user.id}")
+    assert resp.status_code == 200, resp.text
+    assert _data(resp)["username"] == user.username
+    assert client.get("/v1/api/public/users/khong-co").status_code == 404
+
+
+# ---------------------------------------------------------------- websocket
+def test_ws_invalid_token_closed(client):
+    with pytest.raises(WebSocketDisconnect) as exc:
+        with client.websocket_connect("/v1/api/ws?token=sai"):
+            pass
+    assert exc.value.code == 4401
+
+
+def test_ws_no_token_closed(client):
+    with pytest.raises(WebSocketDisconnect) as exc:
+        with client.websocket_connect("/v1/api/ws"):
+            pass
+    assert exc.value.code == 4401
+
+
+def test_ws_ping_pong_and_echo(client, auth_headers):
+    token = _token(auth_headers)
+    with client.websocket_connect(f"/v1/api/ws?token={token}") as ws:
+        ws.send_json({"type": "ping"})
+        assert ws.receive_json() == {"type": "pong"}
+        ws.send_json({"type": "hello", "x": 1})
+        msg = ws.receive_json()
+        assert msg["type"] == "echo" and msg["data"] == {"type": "hello", "x": 1}

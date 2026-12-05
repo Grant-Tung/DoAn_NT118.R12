@@ -1,0 +1,470 @@
+"""Seed dữ liệu demo cho backend OnDetour/GoRoute.
+
+Nguồn số liệu: ảnh thật + Hình 13/14 trong đặc tả
+``~/workspace/vietdetour/VietDetour-Rebuild-Spec.docx``.
+Mọi con số dưới đây đều lấy từ đặc tả; chỗ nào đặc tả không nêu thì
+ghi rõ trong comment (giá trị 0 / None / ngày giờ minh họa).
+
+Chạy::
+
+    python -m app.seed          # tạo ondetour.db nếu chưa có, rồi seed
+    python -m app.seed --reset  # xóa dữ liệu demo cũ rồi seed lại
+
+Idempotent: nếu user ``tung`` đã tồn tại thì dừng (đã seed rồi),
+trừ khi dùng ``--reset``.
+
+Mật khẩu demo cho MỌI tài khoản: ``demo1234`` — CHỈ dùng cho demo local,
+không phải tài khoản thật.
+
+Quy ước tiền: VND, số nguyên (minor). Tổng trip Huế = 9.868.104 VND,
+chia đều 12 người = 822.342 VND/người (đúng số trong đặc tả §13/§14).
+"""
+
+from __future__ import annotations
+
+import json
+import sys
+from datetime import date, datetime, timezone
+
+from app.commerce_ai_models import Activity, Quest
+from app.database import Base, SessionLocal, engine, init_db
+from app.economy_models import AiCreditWallet, StarWallet
+from app.feed_checkins_models import Checkin, CityStory, Post, Review
+from app.money_models import Expense, ExpenseSplit
+from app.security import hash_password
+from app.services_stars import award_stars, deduct_stars
+from app.system_models import Event
+from app.trips_places_models import Food, Place, Trip, TripDestination, TripMember
+from app.user_model import User
+
+DEMO_PASSWORD = "demo1234"
+STARTER_STARS = 50  # PLACEHOLDER — xem app/config.py
+TRIP_CREATE_STAR_COST = 10
+
+
+# --------------------------------------------------------------------- users
+USERS = [
+    # (username, display_name, email, referral_code)
+    ("tung", "Tùng Công (Grunt)", "tung@demo.local", "TUNG01"),
+    ("kimdidau", "kimdidau", "kimdidau@demo.local", "KIM001"),
+    ("nghia0183", "Nghia0183", "nghia0183@demo.local", "NGHI01"),
+    ("quyennguyen", "quyen nguyen", "quyen@demo.local", "QUYE01"),
+    ("nhungoc", "Nhu Ngoc Nguyen", "nhungoc@demo.local", "NHUN01"),
+    ("matchaa", "Matchaa", "matchaa@demo.local", "MAT001"),
+    ("linsie", "Linsie", "linsie@demo.local", "LINS01"),
+    ("demo01", "Thành viên 01", "demo01@demo.local", "DEM001"),
+    ("demo02", "Thành viên 02", "demo02@demo.local", "DEM002"),
+    ("demo03", "Thành viên 03", "demo03@demo.local", "DEM003"),
+    ("demo04", "Thành viên 04", "demo04@demo.local", "DEM004"),
+    ("demo05", "Thành viên 05", "demo05@demo.local", "DEM005"),
+]
+
+
+# -------------------------------------------------------------------- places
+# (id, name, city, category, rating, review_count, lat, lng, description)
+PLACES = [
+    ("hoan-kiem", "Hồ Hoàn Kiếm", "Hà Nội", "Thiên nhiên", 4.7, 12641,
+     21.0278, 105.8342, "Có trong 154 lịch trình · 34 tour · 12.641 đánh giá"),
+    ("nha-tho-lon", "Nhà Thờ Lớn Hà Nội", "Hà Nội", "Di tích", 4.6, 7586,
+     21.0285, 105.8536, "Cách Hồ Hoàn Kiếm 554 m"),
+    ("lang-bac", "Lăng Chủ tịch Hồ Chí Minh", "Hà Nội", "Di tích", 4.5, 0,
+     21.0368, 105.8347, "Số đánh giá không có trong đặc tả"),
+    ("tram-tra-su", "Rừng Tràm Trà Sư", "An Giang", "Thiên nhiên", 4.4, 7654,
+     10.5833, 105.0833, ""),
+    ("lang-tu-duc", "Lăng vua Tự Đức", "Huế", "Di tích", 0.0, 0,
+     16.4333, 107.5667, "Điểm dừng ngày 1 trip Huế 3N2D"),
+    ("cung-an-dinh", "Cung An Định", "Huế", "Di tích", 0.0, 0,
+     16.4637, 107.5909, "Điểm dừng ngày 1 trip Huế 3N2D"),
+    ("chua-thien-mu", "Chùa Thiên Mụ", "Huế", "Di tích", 0.0, 0,
+     16.4533, 107.5442, "Điểm dừng ngày 1 trip Huế 3N2D"),
+    ("quoc-hoc-hue", "Trường Quốc Học Huế", "Huế", "Di tích", 0.0, 0,
+     16.4621, 107.5845, "Điểm dừng ngày 2 trip Huế 3N2D"),
+    ("lang-gia-long", "Lăng vua Gia Long", "Huế", "Di tích", 0.0, 0,
+     16.3667, 107.5167, "Điểm dừng ngày 1 trip Huế 3N2D"),
+    ("sala-hue", "Sala Huế – Nhà hàng Chay", "Huế", "Ẩm thực", 0.0, 0,
+     None, None, "Điểm dừng ngày 1 trip Huế 3N2D"),
+    ("gao-coffee", "Gao Coffee", "Huế", "Cà phê", 0.0, 0,
+     None, None, "Điểm dừng ngày 1 trip Huế 3N2D"),
+    ("com-nieu-chan", "Cơm niêu Chạn", "Huế", "Ẩm thực", 0.0, 0,
+     None, None, "Điểm dừng ngày 1 trip Huế 3N2D"),
+    ("che-hem", "Chè Hẻm", "Huế", "Ẩm thực", 0.0, 0,
+     None, None, "Điểm dừng ngày 1 trip Huế 3N2D"),
+    ("oc-trieu-thuy", "Ốc triều thủy", "Huế", "Ẩm thực", 0.0, 0,
+     None, None, "Điểm dừng ngày 1 trip Huế 3N2D"),
+    ("quan-huong-beo", "Quán Hương – Bèo", "Huế", "Ẩm thực", 0.0, 0,
+     None, None, "Điểm dừng ngày 1 trip Huế 3N2D"),
+    ("melia-vinpearl-hue", "Meliá Vinpearl Hue", "Huế", "Khách sạn", 0.0, 0,
+     16.4637, 107.5909, "Điểm dừng ngày 1 trip Huế 3N2D"),
+    ("san-bay-phu-bai", "Cảng hàng không Quốc tế Phú Bài", "Huế", "Sân bay",
+     0.0, 0, 16.3983, 107.7029, "Điểm dừng ngày 1 trip Huế 3N2D"),
+]
+
+
+# --------------------------------------------------------------------- foods
+# (id, name, city, rating, review_count, description)
+FOODS = [
+    ("kem-trang-tien", "Kem Tràng Tiền", "Hà Nội", 4.4, 12542,
+     "Kem ốc quế, kem que — món ăn vặt biểu tượng Hà Nội"),
+    ("bun-cha-74-hang-quat", "Bún chả 74 Hàng Quạt", "Hà Nội", 4.3, 681,
+     "Bún chả Hà Nội"),
+    ("pho-ha-noi", "Phở Hà Nội", "Hà Nội", 4.5, 0,
+     "Tên trong đặc tả bị cắt ('Phở C... 4.5'); số đánh giá không có"),
+]
+
+
+# ---------------------------------------------------------------- activities
+# (id, title, city, price_minor, rating, review_count, place_id)
+ACTIVITIES = [
+    ("water-puppet", "Thang Long Water Puppet Show Ticket", "Hà Nội",
+     119802, 4.5, 3300, None),
+    ("double-decker", "Hanoi Sightseeing Double-Decker Bus Ticket", "Hà Nội",
+     135600, 4.3, 2500, None),
+]
+
+
+def _make_users(db) -> dict[str, User]:
+    users = {}
+    for username, display_name, email, code in USERS:
+        user = User(
+            username=username,
+            display_name=display_name,
+            email=email,
+            password_hash=hash_password(DEMO_PASSWORD),
+            referral_code=code,
+            bio="Tài khoản demo (seed)",
+        )
+        db.add(user)
+        users[username] = user
+    db.flush()
+    # Ví sao khởi đầu: đặt trực tiếp (không tạo StarTransaction, để khỏi
+    # ăn mất hạn mức 50 sao/ngày của award_stars — xem services_stars).
+    for user in users.values():
+        db.add(StarWallet(user_id=user.id, balance=STARTER_STARS))
+    db.add(AiCreditWallet(user_id=users["tung"].id, balance=5))
+    db.flush()
+    return users
+
+
+def _make_places(db) -> None:
+    for pid, name, city, category, rating, count, lat, lng, desc in PLACES:
+        db.add(Place(
+            id=pid, name=name, city=city, category=category,
+            rating=rating, review_count=count, lat=lat, lng=lng,
+            description=desc,
+        ))
+    for fid, name, city, rating, count, desc in FOODS:
+        db.add(Food(
+            id=fid, name=name, city=city, rating=rating,
+            review_count=count, description=desc,
+        ))
+    for aid, title, city, price, rating, count, place_id in ACTIVITIES:
+        db.add(Activity(
+            id=aid, title=title, city=city, price_minor=price,
+            rating=rating, review_count=count, place_id=place_id,
+        ))
+    db.flush()
+
+
+def _make_trip_hue(db, users: dict[str, User]) -> Trip:
+    """Trip Huế 3N2D — số liệu thật từ Hình 14.4/14.5/14.7.
+
+    12 người, 27 điểm (đặc tả chỉ nêu tên 12 điểm ngày 1–2 nên seed 12),
+    tổng ngân sách 9.868.104 VND. Ngày 1 có 11 điểm, giá từng điểm theo
+    Hình 14.7; 4 điểm cuối ngày 1 không có giá trong ảnh nên để None.
+    """
+    owner = users["kimdidau"]
+    trip = Trip(
+        title="Huế 3N2D",
+        owner_id=owner.id,
+        start_date=date(2026, 11, 13),
+        end_date=date(2026, 11, 15),
+        budget_minor=9868104,
+        status="done",
+        visibility="public",
+        invite_code="HUE3N2",
+    )
+    db.add(trip)
+    db.flush()
+    deduct_stars(db, owner.id, TRIP_CREATE_STAR_COST,
+                 "trip_create", "trip", trip.id)
+
+    members = list(users.values())  # đủ 12 người
+    for member in members:
+        db.add(TripMember(
+            trip_id=trip.id, user_id=member.id,
+            role="owner" if member.id == owner.id else "member",
+        ))
+
+    # Ngày 1 — 11 điểm, theo thứ tự + giá trong Hình 14.7.
+    day1 = [
+        ("san-bay-phu-bai", "Cảng hàng không Quốc tế", "08:00", 200000),
+        ("melia-vinpearl-hue", "Meliá Vinpearl Hue", "09:00", 285000),
+        ("che-hem", "Chè Hẻm", "10:30", 420000),
+        ("lang-gia-long", "Lăng vua Gia Long", "11:30", 1130000),
+        ("lang-tu-duc", "Lăng vua Tự Đức", "14:00", 1090000),
+        ("sala-hue", "Sala Huế – Nhà hàng Chay", "16:00", 57000),
+        ("cung-an-dinh", "Cung An Định", "17:30", 564000),
+        ("chua-thien-mu", "Thiên Mụ Pagoda", "19:00", 671000),
+        ("com-nieu-chan", "Cơm niêu Chạn", "20:00", None),
+        ("gao-coffee", "Gao Coffee", "21:00", None),
+        ("oc-trieu-thuy", "Ốc triều thủy", "21:30", None),
+    ]
+    for order, (pid, name, start, price) in enumerate(day1):
+        db.add(TripDestination(
+            trip_id=trip.id, place_id=pid, name=name,
+            day_index=1, order_index=order, start_time=start,
+            price_minor=price,
+        ))
+    # Ngày 2 — chỉ có 1 điểm nêu tên trong đặc tả (Quốc Học Huế);
+    # 15 điểm còn lại của trip (đủ 27) không có tên trong ảnh.
+    db.add(TripDestination(
+        trip_id=trip.id, place_id="quoc-hoc-hue", name="Trường Quốc Học Huế",
+        day_index=2, order_index=0, start_time="09:00", price_minor=None,
+    ))
+    db.flush()
+
+    # Chi tiêu — tổng đúng 9.868.104, chia đều 12 người = 822.342/người.
+    expenses = [
+        ("Ăn uống", 2680000, owner.id),
+        ("Di chuyển", 158000, users["tung"].id),
+        ("Hoạt động", 2900000, users["nghia0183"].id),
+        ("Khác", 4130104, users["quyennguyen"].id),
+    ]
+    member_ids = [m.id for m in members]
+    for category, amount, payer_id in expenses:
+        expense = Expense(
+            trip_id=trip.id, payer_id=payer_id, amount_minor=amount,
+            currency="VND", description=f"Chi tiêu {category} — trip Huế",
+            category=category, date=date(2026, 11, 14),
+        )
+        db.add(expense)
+        db.flush()
+        share, remainder = divmod(amount, len(member_ids))
+        for mid in member_ids:
+            db.add(ExpenseSplit(
+                expense_id=expense.id, user_id=mid,
+                # phần dư chia cho người trả (đúng quy ước cụm D)
+                share_minor=share + (remainder if mid == payer_id else 0),
+                settled=False,
+            ))
+    db.flush()
+    return trip
+
+
+def _make_trip_quang_tri(db, users: dict[str, User]) -> Trip:
+    """Trip Quảng Trị 4 ngày của Nghia0183 (Hình 14.5).
+
+    Đặc tả chỉ nêu: 4 ngày, 29 địa điểm, 1 người — không nêu tên điểm nào
+    nên seed trip rỗng điểm đến, ghi rõ trong comment này.
+    """
+    owner = users["nghia0183"]
+    trip = Trip(
+        title="Quảng Trị 4 ngày",
+        owner_id=owner.id,
+        start_date=date(2026, 12, 1),
+        end_date=date(2026, 12, 4),
+        status="done",
+        visibility="public",
+        invite_code="QT4D26",
+    )
+    db.add(trip)
+    db.flush()
+    deduct_stars(db, owner.id, TRIP_CREATE_STAR_COST,
+                 "trip_create", "trip", trip.id)
+    db.add(TripMember(trip_id=trip.id, user_id=owner.id, role="owner"))
+    db.flush()
+    return trip
+
+
+def _make_trip_hanoi(db, users: dict[str, User]) -> Trip:
+    """Trip Hà Nội của tung (Hình 14.19): 10/12–24/12/2026, 1 người,
+    0 hoạt động, chưa có ngân sách."""
+    owner = users["tung"]
+    trip = Trip(
+        title="Hà Nội",
+        owner_id=owner.id,
+        start_date=date(2026, 12, 10),
+        end_date=date(2026, 12, 24),
+        budget_minor=None,
+        status="upcoming",
+        visibility="private",
+        invite_code="HN1226",
+    )
+    db.add(trip)
+    db.flush()
+    deduct_stars(db, owner.id, TRIP_CREATE_STAR_COST,
+                 "trip_create", "trip", trip.id)
+    db.add(TripMember(trip_id=trip.id, user_id=owner.id, role="owner"))
+    for order, (pid, name, day) in enumerate([
+        ("hoan-kiem", "Hồ Hoàn Kiếm", 1),
+        ("nha-tho-lon", "Nhà Thờ Lớn Hà Nội", 2),
+    ]):
+        db.add(TripDestination(
+            trip_id=trip.id, place_id=pid, name=name,
+            day_index=day, order_index=order, start_time="09:00",
+            price_minor=None,
+        ))
+    db.flush()
+    return trip
+
+
+def _make_social(db, users: dict[str, User], hue_trip: Trip) -> None:
+    # Check-in đã xác thực bằng camera → 5 sao (đúng bảng mức sao).
+    checkins = [
+        (users["tung"], "hoan-kiem", "Hồ Gươm mùa thu"),
+        (users["quyennguyen"], "hoan-kiem", "Ngỡ như mùa Thu Hà Nội về lần nữa"),
+        (users["kimdidau"], "lang-tu-duc", "Lăng vua Tự Đức — Huế"),
+        (users["nghia0183"], "tram-tra-su", "Rừng Tràm Trà Sư"),
+    ]
+    for user, place_id, caption in checkins:
+        checkin = Checkin(
+            user_id=user.id, place_id=place_id, caption=caption,
+            photo_urls="[]", photo_source="camera", location_verified=True,
+            stars_awarded=5, visibility="public", ratings="{}",
+        )
+        db.add(checkin)
+        db.flush()
+        award_stars(db, user.id, 5, "checkin", "checkin", checkin.id)
+
+    db.add(Post(
+        user_id=users["nhungoc"].id,
+        text="Airdream Forest Station",
+        photo_urls="[]", video_urls="[]",
+    ))
+    db.add(Post(
+        user_id=users["kimdidau"].id,
+        text="Huế 3N2D — 12 người, 27 điểm đến, tổng 9,87 triệu",
+        photo_urls="[]", video_urls="[]", trip_id=hue_trip.id,
+    ))
+    db.add(Review(
+        user_id=users["quyennguyen"].id, target_type="place",
+        target_id="hoan-kiem", scores=json.dumps({"overall": 5}),
+        text="Ngỡ như mùa Thu Hà Nội về lần nữa",
+        photo_urls="[]",
+    ))
+    db.add(Review(
+        user_id=users["kimdidau"].id, target_type="place",
+        target_id="hoan-kiem", scores=json.dumps({"overall": 5}),
+        text="Hồ Gươm mùa thu bây giờ mới đến sao",
+        photo_urls="[]",
+    ))
+    db.add(CityStory(
+        city="Hà Nội", title="Hồ Hoàn Kiếm", image_url="",
+        place_id="hoan-kiem", author_id=users["tung"].id,
+    ))
+    db.add(CityStory(
+        city="Hà Nội", title="Nhà Thờ Lớn Hà Nội", image_url="",
+        place_id="nha-tho-lon", author_id=users["kimdidau"].id,
+    ))
+    # Quest demo (nội dung câu hỏi do seed tự soạn — MOCK).
+    db.add(Quest(
+        title="Khám phá Phố cổ Hà Nội",
+        description="Đi qua 3 điểm nổi tiếng quanh Hồ Gươm và trả lời câu hỏi.",
+        city="Hà Nội", difficulty="easy", reward_stars=20, is_public=True,
+        checkpoints=json.dumps([
+            {"place_id": "hoan-kiem",
+             "question": "Hồ Hoàn Kiếm còn có tên gọi khác là gì?",
+             "answer": "Hồ Gươm"},
+            {"place_id": "nha-tho-lon",
+             "question": "Nhà Thờ Lớn Hà Nội thờ vị thánh nào?",
+             "answer": "Thánh Giuse"},
+            {"place_id": "kem-trang-tien",
+             "question": "Kem Tràng Tiền nổi tiếng nhất với loại kem nào?",
+             "answer": "Kem ốc quế"},
+        ]),
+    ))
+    # Sự kiện từ feed (ngày giờ minh họa — đặc tả không nêu).
+    db.add(Event(
+        creator_id=users["tung"].id,
+        title="Lễ hội Đèn lồng Quốc tế Hội An 2026",
+        description="Lễ hội đèn lồng tại phố cổ Hội An.",
+        city="Hội An", place_id=None,
+        start_time=datetime(2026, 12, 25, 18, 0, tzinfo=timezone.utc),
+        end_time=datetime(2026, 12, 25, 22, 0, tzinfo=timezone.utc),
+    ))
+    db.flush()
+
+
+def seed() -> None:
+    init_db()
+    db = SessionLocal()
+    try:
+        existing = db.query(User).filter(User.username == "tung").first()
+        if existing is not None:
+            print("Đã seed rồi (user 'tung' đã tồn tại) — bỏ qua.")
+            return
+        users = _make_users(db)
+        _make_places(db)
+        hue_trip = _make_trip_hue(db, users)
+        _make_trip_quang_tri(db, users)
+        _make_trip_hanoi(db, users)
+        _make_social(db, users, hue_trip)
+        db.commit()
+        print("Seed xong:")
+        print(f"  - {len(USERS)} users (mật khẩu demo: {DEMO_PASSWORD})")
+        print(f"  - {len(PLACES)} places, {len(FOODS)} foods, "
+              f"{len(ACTIVITIES)} activities")
+        print("  - 3 trips (Huế 3N2D 12 người / Quảng Trị 4 ngày / Hà Nội)")
+        print("  - 4 expenses trip Huế, tổng 9.868.104 VND "
+              "(822.342 VND/người)")
+        print("  - 4 check-ins đã xác thực (5 sao mỗi cái), 2 posts, "
+              "2 reviews, 2 city stories, 1 quest, 1 event")
+        print("  - Ví sao khởi đầu 50; chủ trip đã trừ 10 sao phí tạo trip")
+    finally:
+        db.close()
+
+
+def reset_demo() -> None:
+    """Xóa dữ liệu demo cũ (theo username/id đã seed) rồi seed lại."""
+    init_db()
+    db = SessionLocal()
+    try:
+        usernames = [u[0] for u in USERS]
+        demo_users = db.query(User).filter(User.username.in_(usernames)).all()
+        demo_ids = {u.id for u in demo_users}
+        place_ids = [p[0] for p in PLACES]
+        food_ids = [f[0] for f in FOODS]
+        activity_ids = [a[0] for a in ACTIVITIES]
+        for model, col, values in [
+            (ExpenseSplit, ExpenseSplit.user_id, demo_ids),
+            (Expense, Expense.payer_id, demo_ids),
+            (TripMember, TripMember.user_id, demo_ids),
+            (Checkin, Checkin.user_id, demo_ids),
+            (Post, Post.user_id, demo_ids),
+            (Review, Review.user_id, demo_ids),
+            (CityStory, CityStory.author_id, demo_ids),
+            (Event, Event.creator_id, demo_ids),
+            (Quest, Quest.id, set()),
+        ]:
+            if values:
+                db.query(model).filter(col.in_(values)).delete(
+                    synchronize_session=False)
+        db.query(TripDestination).filter(
+            TripDestination.trip_id.in_(
+                db.query(Trip.id).filter(Trip.owner_id.in_(demo_ids)))).delete(
+            synchronize_session=False)
+        db.query(Trip).filter(Trip.owner_id.in_(demo_ids)).delete(
+            synchronize_session=False)
+        db.query(StarWallet).filter(StarWallet.user_id.in_(demo_ids)).delete(
+            synchronize_session=False)
+        db.query(AiCreditWallet).filter(
+            AiCreditWallet.user_id.in_(demo_ids)).delete(
+            synchronize_session=False)
+        db.query(Place).filter(Place.id.in_(place_ids)).delete(
+            synchronize_session=False)
+        db.query(Food).filter(Food.id.in_(food_ids)).delete(
+            synchronize_session=False)
+        db.query(Activity).filter(Activity.id.in_(activity_ids)).delete(
+            synchronize_session=False)
+        db.query(User).filter(User.id.in_(demo_ids)).delete(
+            synchronize_session=False)
+        db.commit()
+        print("Đã xóa dữ liệu demo cũ.")
+    finally:
+        db.close()
+
+
+if __name__ == "__main__":
+    if "--reset" in sys.argv:
+        reset_demo()
+    seed()

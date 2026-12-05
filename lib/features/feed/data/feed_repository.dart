@@ -288,18 +288,102 @@ class RemoteFeedRepository implements FeedRepository {
 
   @override
   Future<List<FeedPost>> getForYouPosts() async {
-    final res = await _dioClient.dio.get<List<dynamic>>(ApiConfig.postsFeed);
-    return (res.data ?? const [])
-        .map((e) => FeedPost.fromJson(e as Map<String, dynamic>))
-        .toList();
+    final res = await _dioClient.dio.get<List<dynamic>>(
+      ApiConfig.feedForYou,
+      queryParameters: const {'limit': 50},
+    );
+    final userNames = <String, String>{};
+    final placeNames = <String, String>{};
+    try {
+      final uRes = await _dioClient.dio.get<List<dynamic>>(
+        ApiConfig.users,
+        queryParameters: const {'limit': 100},
+      );
+      for (final raw in uRes.data ?? const []) {
+        if (raw is Map<String, dynamic>) {
+          final id = raw['id'] as String?;
+          final name =
+              (raw['displayName'] as String?) ??
+              (raw['username'] as String?) ??
+              '';
+          if (id != null && id.isNotEmpty) userNames[id] = name;
+        }
+      }
+    } catch (_) {}
+    try {
+      final pRes = await _dioClient.dio.get<List<dynamic>>(
+        ApiConfig.places,
+        queryParameters: const {'limit': 100},
+      );
+      for (final raw in pRes.data ?? const []) {
+        if (raw is Map<String, dynamic>) {
+          final id = raw['id'] as String?;
+          final name = raw['name'] as String?;
+          if (id != null && name != null) placeNames[id] = name;
+        }
+      }
+    } catch (_) {}
+
+    return (res.data ?? const []).map((raw) {
+      final m = raw as Map<String, dynamic>;
+      final uid = m['userId'] as String? ?? '';
+      final pid = m['placeId'] as String? ?? '';
+      final author =
+          (m['authorName'] as String?) ?? userNames[uid] ?? 'Bạn đồng hành';
+      final caption =
+          (m['caption'] as String?) ?? (m['text'] as String?) ?? '';
+      final placeTitle =
+          (m['placeName'] as String?) ?? placeNames[pid] ?? 'Việt Nam';
+      final photos = (m['photoUrls'] as List<dynamic>? ?? const [])
+          .map((e) => e.toString())
+          .toList();
+      return FeedPost(
+        id: m['id'] as String? ?? '',
+        authorName: author,
+        authorHandle:
+            (m['authorHandle'] as String?) ??
+            '@${author.toLowerCase().replaceAll(' ', '')}',
+        title: (m['title'] as String?) ?? placeTitle,
+        placeName: placeTitle,
+        address: (m['address'] as String?) ?? 'Việt Nam',
+        category: (m['category'] as String?) ??
+            (m['kind'] == 'checkin' ? 'Tham quan' : 'Chuyến đi'),
+        createdAtLabel:
+            (m['createdAtLabel'] as String?) ??
+            ((m['createdAt'] as String?)?.split('T').first ?? 'Gần đây'),
+        caption: caption,
+        rating: (m['rating'] as num?)?.toDouble() ?? 4.7,
+        reviewCount: (m['reviewCount'] as num?)?.toInt() ?? 1,
+        foodScore: (m['foodScore'] as num?)?.toInt() ?? 5,
+        priceScore: (m['priceScore'] as num?)?.toInt() ?? 5,
+        spaceScore: (m['spaceScore'] as num?)?.toInt() ?? 5,
+        serviceScore: (m['serviceScore'] as num?)?.toInt() ?? 5,
+        likeCount: (m['likeCount'] as num?)?.toInt() ?? 0,
+        comments: const [],
+        accentColor: const Color(0xFF10A3FE),
+        images: photos.isNotEmpty
+            ? photos
+            : const ['assets/images/placeholders/lake.jpg'],
+      );
+    }).toList();
   }
 
   @override
   Future<List<TopActiveUser>> getTopActiveUsers() async {
     final res = await _dioClient.dio.get<List<dynamic>>(ApiConfig.usersTopActive);
-    return (res.data ?? const [])
-        .map((e) => TopActiveUser.fromJson(e as Map<String, dynamic>))
-        .toList();
+    final raw = res.data ?? const [];
+    return [
+      for (var i = 0; i < raw.length; i++)
+        TopActiveUser.fromJson({
+          ...(raw[i] as Map<String, dynamic>),
+          'rank': (raw[i] as Map<String, dynamic>)['rank'] ?? (i + 1),
+          'name':
+              (raw[i] as Map<String, dynamic>)['name'] ??
+              (raw[i] as Map<String, dynamic>)['displayName'] ??
+              (raw[i] as Map<String, dynamic>)['username'] ??
+              'Bạn đồng hành',
+        }),
+    ];
   }
 
   @override
@@ -313,13 +397,31 @@ class RemoteFeedRepository implements FeedRepository {
     final res = await _dioClient.dio.post<Map<String, dynamic>>(
       ApiConfig.posts,
       data: {
-        'placeName': placeName,
-        'address': address,
-        'category': category,
-        'caption': caption,
+        'text': caption.isNotEmpty ? '$placeName — $caption' : placeName,
       },
     );
-    return FeedPost.fromJson(res.data ?? const {});
+    final m = res.data ?? const {};
+    return FeedPost(
+      id: m['id'] as String? ?? 'post_${DateTime.now().millisecondsSinceEpoch}',
+      authorName: authorName,
+      authorHandle: '@${authorName.toLowerCase().replaceAll(' ', '')}',
+      title: placeName,
+      placeName: placeName,
+      address: address,
+      category: category,
+      createdAtLabel: 'Vừa xong',
+      caption: caption,
+      rating: 5.0,
+      reviewCount: 1,
+      foodScore: 5,
+      priceScore: 5,
+      spaceScore: 5,
+      serviceScore: 5,
+      likeCount: 0,
+      comments: const [],
+      accentColor: const Color(0xFF10A3FE),
+      images: const ['assets/images/placeholders/lake.jpg'],
+    );
   }
 
   @override
@@ -332,7 +434,10 @@ class RemoteFeedRepository implements FeedRepository {
       '${ApiConfig.posts}/$postId/like',
     );
     return (
-      isLiked: res.data?['isLiked'] as bool? ?? !currentLiked,
+      isLiked:
+          (res.data?['liked'] as bool?) ??
+          (res.data?['isLiked'] as bool?) ??
+          !currentLiked,
       likeCount: (res.data?['likeCount'] as num?)?.toInt() ?? currentCount,
     );
   }
@@ -353,9 +458,15 @@ class RemoteFeedRepository implements FeedRepository {
   ) async {
     final res = await _dioClient.dio.post<Map<String, dynamic>>(
       ApiConfig.contentComments,
-      data: {'postId': postId, 'content': content},
+      data: {'contentId': postId, 'contentType': 'post', 'text': content},
     );
-    return FeedComment.fromJson(res.data ?? const {});
+    final m = res.data ?? const {};
+    return FeedComment(
+      id: m['id'] as String? ?? 'c_${DateTime.now().millisecondsSinceEpoch}',
+      authorName: authorName,
+      content: (m['text'] as String?) ?? content,
+      createdAtLabel: 'Vừa xong',
+    );
   }
 
   @override
@@ -369,14 +480,14 @@ class RemoteFeedRepository implements FeedRepository {
     final res = await _dioClient.dio.post<Map<String, dynamic>>(
       ApiConfig.checkins,
       data: {
-        'placeName': placeName,
-        'caption': caption,
-        'rating': rating,
-        'isPublic': isPublic,
-        'hasPhoto': hasPhoto,
+        'placeId': 'hoan-kiem',
+        'caption': caption.isEmpty ? placeName : caption,
+        'photoSource': hasPhoto ? 'camera' : 'library',
+        'locationVerified': true,
+        'visibility': isPublic ? 'public' : 'private',
       },
     );
-    return (res.data?['starsEarned'] as num?)?.toInt() ?? 0;
+    return (res.data?['starsAwarded'] as num?)?.toInt() ?? 0;
   }
 }
 

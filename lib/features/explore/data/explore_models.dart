@@ -54,29 +54,39 @@ class PlaceSummary {
   final String? originalName;
   final int itineraryCount;
 
-  factory PlaceSummary.fromJson(Map<String, dynamic> json) => PlaceSummary(
-    id: json['id'] as String? ?? '',
-    name: json['name'] as String? ?? '',
-    city: json['city'] as String? ?? '',
-    category: json['category'] as String? ?? 'Tham quan',
-    address: json['address'] as String? ?? '',
-    rating: (json['rating'] as num?)?.toDouble() ?? 4.5,
-    reviewCount: (json['reviewCount'] as num?)?.toInt() ?? 0,
-    lat: (json['lat'] as num?)?.toDouble() ?? 21.0285,
-    lng: (json['lng'] as num?)?.toDouble() ?? 105.8542,
-    openHours: json['openHours'] as String? ?? 'Cả ngày',
-    description: json['description'] as String? ?? '',
-    accentColor: parseHexColor(json['accentColor'] as String?),
-    foodScore: (json['foodScore'] as num?)?.toDouble() ?? 4.6,
-    priceScore: (json['priceScore'] as num?)?.toDouble() ?? 4.5,
-    spaceScore: (json['spaceScore'] as num?)?.toDouble() ?? 4.7,
-    serviceScore: (json['serviceScore'] as num?)?.toDouble() ?? 4.6,
-    isSaved: json['isSaved'] as bool? ?? false,
-    image:
-        json['image'] as String? ?? 'assets/images/placeholders/lake.jpg',
-    originalName: json['originalName'] as String?,
-    itineraryCount: (json['itineraryCount'] as num?)?.toInt() ?? 154,
-  );
+  factory PlaceSummary.fromJson(Map<String, dynamic> json) {
+    final id = json['id'] as String? ?? '';
+    final city = json['city'] as String? ?? '';
+    final category = json['category'] as String? ?? 'Tham quan';
+    return PlaceSummary(
+      id: id,
+      name: json['name'] as String? ?? '',
+      city: city,
+      category: category,
+      address: (json['address'] as String?) ?? city,
+      rating: (json['rating'] as num?)?.toDouble() ?? 4.5,
+      reviewCount: (json['reviewCount'] as num?)?.toInt() ?? 0,
+      lat: (json['lat'] as num?)?.toDouble() ?? 21.0285,
+      lng: (json['lng'] as num?)?.toDouble() ?? 105.8542,
+      openHours: json['openHours'] as String? ?? 'Cả ngày',
+      description: json['description'] as String? ?? '',
+      accentColor: parseHexColor(json['accentColor'] as String?),
+      foodScore: (json['foodScore'] as num?)?.toDouble() ?? 4.6,
+      priceScore: (json['priceScore'] as num?)?.toDouble() ?? 4.5,
+      spaceScore: (json['spaceScore'] as num?)?.toDouble() ?? 4.7,
+      serviceScore: (json['serviceScore'] as num?)?.toDouble() ?? 4.6,
+      isSaved: json['isSaved'] as bool? ?? false,
+      image:
+          json['image'] as String? ??
+          (id.contains('nha-tho')
+              ? 'assets/images/placeholders/cathedral.jpg'
+              : id.contains('lang')
+              ? 'assets/images/placeholders/mausoleum.jpg'
+              : 'assets/images/placeholders/lake.jpg'),
+      originalName: json['originalName'] as String?,
+      itineraryCount: (json['itineraryCount'] as num?)?.toInt() ?? 154,
+    );
+  }
 
   PlaceSummary copyWith({bool? isSaved}) => PlaceSummary(
     id: id,
@@ -129,22 +139,29 @@ class FoodItem {
   final Color accentColor;
   final String image;
 
-  factory FoodItem.fromJson(Map<String, dynamic> json) => FoodItem(
-    id: json['id'] as String? ?? '',
-    name: json['name'] as String? ?? '',
-    city: json['city'] as String? ?? '',
-    placeName: json['placeName'] as String? ?? '',
-    rating: (json['rating'] as num?)?.toDouble() ?? 4.5,
-    reviewCount: (json['reviewCount'] as num?)?.toInt() ?? 0,
-    ingredients: (json['ingredients'] as List<dynamic>? ?? const [])
-        .map((e) => e.toString())
-        .toList(),
-    howToEat: json['howToEat'] as String? ?? '',
-    regionalVariant: json['regionalVariant'] as String? ?? '',
-    accentColor: parseHexColor(json['accentColor'] as String?),
-    image:
-        json['image'] as String? ?? 'assets/images/placeholders/street_food.jpg',
-  );
+  factory FoodItem.fromJson(Map<String, dynamic> json) {
+    final city = json['city'] as String? ?? '';
+    return FoodItem(
+      id: json['id'] as String? ?? '',
+      name: json['name'] as String? ?? '',
+      city: city,
+      placeName: (json['placeName'] as String?) ?? city,
+      rating: (json['rating'] as num?)?.toDouble() ?? 4.5,
+      reviewCount: (json['reviewCount'] as num?)?.toInt() ?? 0,
+      ingredients: (json['ingredients'] as List<dynamic>? ?? const [])
+          .map((e) => e.toString())
+          .toList(),
+      howToEat:
+          (json['howToEat'] as String?) ??
+          (json['description'] as String?) ??
+          '',
+      regionalVariant: json['regionalVariant'] as String? ?? '',
+      accentColor: parseHexColor(json['accentColor'] as String?),
+      image:
+          json['image'] as String? ??
+          'assets/images/placeholders/street_food.jpg',
+    );
+  }
 }
 
 class CityWeather {
@@ -166,15 +183,29 @@ class CityWeather {
   final int windKmh;
   final String aqiLabel;
 
-  factory CityWeather.fromJson(Map<String, dynamic> json) => CityWeather(
-    city: json['city'] as String? ?? 'Hà Nội',
-    tempC: (json['tempC'] as num?)?.toInt() ?? 24,
-    feelsLikeC: (json['feelsLikeC'] as num?)?.toInt() ?? 25,
-    condition: json['condition'] as String? ?? 'Trời quang',
-    humidity: (json['humidity'] as num?)?.toInt() ?? 68,
-    windKmh: (json['windKmh'] as num?)?.toInt() ?? 12,
-    aqiLabel: json['aqiLabel'] as String? ?? 'Tốt',
-  );
+  factory CityWeather.fromJson(Map<String, dynamic> json) {
+    final aq = json['airQuality'] as Map<String, dynamic>?;
+    final aqiVal = aq?['aqi'];
+    return CityWeather(
+      city: json['city'] as String? ?? 'Hà Nội',
+      tempC:
+          (json['tempC'] as num?)?.toInt() ??
+          (json['temperature'] as num?)?.toInt() ??
+          24,
+      feelsLikeC: (json['feelsLikeC'] as num?)?.toInt() ??
+          (json['feelsLike'] as num?)?.toInt() ??
+          25,
+      condition: json['condition'] as String? ?? 'Trời quang',
+      humidity: (json['humidity'] as num?)?.toInt() ?? 68,
+      windKmh:
+          (json['windKmh'] as num?)?.toInt() ??
+          (json['windSpeed'] as num?)?.toInt() ??
+          12,
+      aqiLabel:
+          json['aqiLabel'] as String? ??
+          (aqiVal != null ? 'AQI $aqiVal' : 'Tốt'),
+    );
+  }
 }
 
 class CityStoryGroup {

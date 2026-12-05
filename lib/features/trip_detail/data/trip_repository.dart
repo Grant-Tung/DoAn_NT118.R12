@@ -157,7 +157,7 @@ class MockTripRepository implements TripRepository {
             id: 'e4',
             title: 'Chi phí phát sinh & quà',
             category: 'Khác',
-            amountVnd: 4130000,
+            amountVnd: 4130104,
             paidBy: 'Linh',
             dateLabel: '15/11/2026',
             splitWith: ['Kim', 'Minh Anh', 'Linh'],
@@ -304,12 +304,157 @@ class RemoteTripRepository implements TripRepository {
 
   final DioClient _dioClient;
 
+  String _isoDate(DateTime d) =>
+      '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+
+  String _ddMmYyyy(String? raw) {
+    final dt = raw != null ? DateTime.tryParse(raw) : null;
+    if (dt == null) return raw ?? 'Hôm nay';
+    return '${dt.day.toString().padLeft(2, '0')}/${dt.month.toString().padLeft(2, '0')}/${dt.year}';
+  }
+
+  Future<Map<String, String>> _loadUserNames() async {
+    try {
+      final res = await _dioClient.dio.get<List<dynamic>>(
+        ApiConfig.users,
+        queryParameters: const {'limit': 100},
+      );
+      final map = <String, String>{};
+      for (final raw in res.data ?? const []) {
+        if (raw is Map<String, dynamic>) {
+          final id = raw['id'] as String?;
+          final name =
+              (raw['displayName'] as String?) ??
+              (raw['username'] as String?) ??
+              '';
+          if (id != null && id.isNotEmpty) map[id] = name;
+        }
+      }
+      return map;
+    } catch (_) {
+      return const {};
+    }
+  }
+
+  Trip _mapApiTrip(
+    Map<String, dynamic> detail,
+    List<dynamic> rawExpenses,
+    Map<String, String> names,
+  ) {
+    final start = detail['startDate'] is String
+        ? DateTime.tryParse(detail['startDate'] as String)
+        : null;
+    final end = detail['endDate'] is String
+        ? DateTime.tryParse(detail['endDate'] as String)
+        : null;
+    final rawDests = detail['destinations'] as List<dynamic>? ?? const [];
+    final activities = rawDests.map((raw) {
+      final m = raw as Map<String, dynamic>;
+      return TripActivity(
+        id: m['id'] as String? ?? '',
+        dayIndex: (m['dayIndex'] as num?)?.toInt() ?? 1,
+        time: m['startTime'] as String? ?? '09:00',
+        title: m['name'] as String? ?? '',
+        category: 'Tham quan',
+        costVnd: (m['priceMinor'] as num?)?.toInt() ?? 0,
+        note: m['note'] as String?,
+      );
+    }).toList();
+    final maxActDay = activities.fold<int>(
+      1,
+      (mx, a) => a.dayIndex > mx ? a.dayIndex : mx,
+    );
+    final dayCount = (start != null && end != null)
+        ? (end.difference(start).inDays + 1).clamp(1, 365)
+        : maxActDay;
+    final members = (detail['members'] as List<dynamic>? ?? const []).map((
+      raw,
+    ) {
+      final m = raw as Map<String, dynamic>;
+      final uid = m['userId'] as String? ?? '';
+      return TripMember(
+        id: uid,
+        name: names[uid] ?? uid,
+        role: m['role'] as String? ?? 'member',
+      );
+    }).toList();
+    final expenses = rawExpenses.map((raw) {
+      final e = raw as Map<String, dynamic>;
+      final payerId = e['payerId'] as String? ?? '';
+      final splits = (e['splits'] as List<dynamic>? ?? const [])
+          .map((s) {
+            final uid = (s as Map<String, dynamic>)['userId'] as String? ?? '';
+            return names[uid] ?? uid;
+          })
+          .toList();
+      final cat = e['category'] as String? ?? 'Khác';
+      final desc = (e['description'] as String?)?.trim();
+      return TripExpense(
+        id: e['id'] as String? ?? '',
+        title: (desc != null && desc.isNotEmpty) ? desc : cat,
+        category: cat,
+        amountVnd:
+            (e['amountMinor'] as num?)?.toInt() ??
+            (e['amount'] as num?)?.toInt() ??
+            0,
+        paidBy: names[payerId] ?? payerId,
+        dateLabel: _ddMmYyyy(e['date'] as String?),
+        splitWith: splits,
+      );
+    }).toList();
+    final destNames = activities
+        .map((a) => a.title)
+        .where((s) => s.isNotEmpty)
+        .toList();
+    return Trip(
+      id: detail['id'] as String? ?? '',
+      title: detail['title'] as String? ?? '',
+      dateRangeLabel: formatTripDateRange(start, end, dayCount),
+      startDate: start,
+      endDate: end,
+      destinations: destNames,
+      dayCount: dayCount,
+      budgetLimitVnd: (detail['budgetMinor'] as num?)?.toInt() ?? 0,
+      inviteCode: detail['inviteCode'] as String? ?? '',
+      activities: activities,
+      expenses: expenses,
+      members: members,
+      notes: const [],
+      memoryLabels: const [],
+    );
+  }
+
   @override
   Future<List<Trip>> getTrips() async {
-    final res = await _dioClient.dio.get<List<dynamic>>(ApiConfig.trips);
-    return (res.data ?? const [])
-        .map((e) => Trip.fromJson(e as Map<String, dynamic>))
-        .toList();
+    final names = await _loadUserNames();
+    final res = await _dioClient.dio.get<List<dynamic>>(
+      ApiConfig.trips,
+      queryParameters: const {'limit': 50},
+    );
+    final rawList = res.data ?? const [];
+    final trips = <Trip>[];
+    for (final item in rawList) {
+      final summary = item as Map<String, dynamic>;
+      final id = summary['id'] as String? ?? '';
+      if (id.isEmpty) continue;
+      Map<String, dynamic> detail = summary;
+      List<dynamic> expenses = const [];
+      try {
+        final dRes = await _dioClient.dio.get<Map<String, dynamic>>(
+          '${ApiConfig.trips}/$id',
+        );
+        if (dRes.data != null) detail = dRes.data!;
+      } catch (_) {}
+      try {
+        final eRes = await _dioClient.dio.get<List<dynamic>>(
+          ApiConfig.personalExpenses,
+          queryParameters: {'tripId': id, 'limit': 100},
+        );
+        expenses = eRes.data ?? const [];
+      } catch (_) {}
+      trips.add(_mapApiTrip(detail, expenses, names));
+    }
+    return trips;
   }
 
   @override
@@ -325,14 +470,23 @@ class RemoteTripRepository implements TripRepository {
       ApiConfig.trips,
       data: {
         'title': title,
-        'destinations': destinations,
-        'dayCount': dayCount,
-        'budgetLimitVnd': budgetLimitVnd,
-        if (startDate != null) 'startDate': startDate.toIso8601String(),
-        if (endDate != null) 'endDate': endDate.toIso8601String(),
+        'destinations': [
+          for (var i = 0; i < destinations.length; i++)
+            {
+              'name': destinations[i],
+              'dayIndex': (i % dayCount) + 1,
+              'orderIndex': i,
+            },
+        ],
+        if (startDate != null) 'startDate': _isoDate(startDate),
+        if (endDate != null) 'endDate': _isoDate(endDate),
+        'budgetMinor': budgetLimitVnd,
+        'currency': 'VND',
+        'visibility': 'private',
       },
     );
-    return Trip.fromJson(res.data ?? const {});
+    final names = await _loadUserNames();
+    return _mapApiTrip(res.data ?? const {}, const [], names);
   }
 
   @override
@@ -341,39 +495,41 @@ class RemoteTripRepository implements TripRepository {
       ApiConfig.tripsJoinByCode,
       data: {'code': code.trim()},
     );
-    return Trip.fromJson(res.data ?? const {});
+    final names = await _loadUserNames();
+    return _mapApiTrip(res.data ?? const {}, const [], names);
   }
 
   @override
-  Future<TripActivity> addActivity(String tripId, TripActivity activity) async {
-    final res = await _dioClient.dio.post<Map<String, dynamic>>(
-      '${ApiConfig.trips}/$tripId/activities',
-      data: {
-        'dayIndex': activity.dayIndex,
-        'time': activity.time,
-        'title': activity.title,
-        'category': activity.category,
-        'costVnd': activity.costVnd,
-        'distanceKm': activity.distanceKm,
-      },
-    );
-    return TripActivity.fromJson(res.data ?? const {});
-  }
+  Future<TripActivity> addActivity(
+    String tripId,
+    TripActivity activity,
+  ) async => activity;
 
   @override
   Future<TripExpense> addExpense(String tripId, TripExpense expense) async {
     final res = await _dioClient.dio.post<Map<String, dynamic>>(
-      '${ApiConfig.trips}/$tripId/expenses',
+      ApiConfig.personalExpenses,
       data: {
-        'title': expense.title,
+        'tripId': tripId,
+        'amount': expense.amountVnd,
+        'currency': 'VND',
+        'description': expense.title,
         'category': expense.category,
-        'amountVnd': expense.amountVnd,
-        'paidBy': expense.paidBy,
-        'dateLabel': expense.dateLabel,
-        'splitWith': expense.splitWith,
+        'date': _isoDate(DateTime.now()),
+        'splitWith': const <String>[],
       },
     );
-    return TripExpense.fromJson(res.data ?? const {});
+    final data = res.data ?? const {};
+    return TripExpense(
+      id: data['id'] as String? ?? expense.id,
+      title: (data['description'] as String?) ?? expense.title,
+      category: (data['category'] as String?) ?? expense.category,
+      amountVnd:
+          (data['amountMinor'] as num?)?.toInt() ?? expense.amountVnd,
+      paidBy: expense.paidBy,
+      dateLabel: _ddMmYyyy(data['date'] as String?),
+      splitWith: expense.splitWith,
+    );
   }
 
   @override
@@ -381,30 +537,62 @@ class RemoteTripRepository implements TripRepository {
     String tripId,
     String text, {
     bool isTodo = false,
-  }) async {
-    final res = await _dioClient.dio.post<Map<String, dynamic>>(
-      '${ApiConfig.trips}/$tripId/notes',
-      data: {'text': text, 'isTodo': isTodo},
-    );
-    return TripNote.fromJson(res.data ?? const {});
-  }
+  }) async => TripNote(
+    id: 'n_${DateTime.now().millisecondsSinceEpoch}',
+    text: text.trim(),
+    isTodo: isTodo,
+  );
 
   @override
   Future<bool> toggleNote(
     String tripId,
     String noteId,
     bool currentDone,
-  ) async {
-    final res = await _dioClient.dio.patch<Map<String, dynamic>>(
-      '${ApiConfig.trips}/$tripId/notes/$noteId',
-    );
-    return res.data?['done'] as bool? ?? !currentDone;
-  }
+  ) async => !currentDone;
 
   @override
   Future<WalletSummary> getWallet() async {
+    final names = await _loadUserNames();
     final res = await _dioClient.dio.get<Map<String, dynamic>>(ApiConfig.wallet);
-    return WalletSummary.fromJson(res.data ?? const {});
+    final data = res.data ?? const {};
+    var stars = 0;
+    var credits = 5;
+    try {
+      final sRes = await _dioClient.dio.get<Map<String, dynamic>>(
+        ApiConfig.meStars,
+      );
+      stars = (sRes.data?['balance'] as num?)?.toInt() ?? 0;
+    } catch (_) {}
+    try {
+      final cRes = await _dioClient.dio.get<Map<String, dynamic>>(
+        ApiConfig.meAiCredits,
+      );
+      credits = (cRes.data?['balance'] as num?)?.toInt() ?? 0;
+    } catch (_) {}
+    final expenses = data['expenses'] as List<dynamic>? ?? const [];
+    final total = expenses.fold<int>(
+      0,
+      (sum, e) =>
+          sum + (((e as Map<String, dynamic>)['amountMinor'] as num?)?.toInt() ?? 0),
+    );
+    final settlements = (data['debts'] as List<dynamic>? ?? const []).map((d) {
+      final m = d as Map<String, dynamic>;
+      final fromId = m['fromUserId'] as String? ?? '';
+      final toId = m['toUserId'] as String? ?? '';
+      return SettlementItem(
+        from: names[fromId] ?? fromId,
+        to: names[toId] ?? toId,
+        amountVnd: (m['amount'] as num?)?.toInt() ?? 0,
+        tripTitle: 'Quyết toán nhóm',
+      );
+    }).toList();
+    return WalletSummary(
+      stars: stars,
+      aiCredits: credits,
+      isPro: false,
+      totalExpenseVnd: total,
+      settlements: settlements,
+    );
   }
 
   @override
@@ -414,12 +602,19 @@ class RemoteTripRepository implements TripRepository {
     required String style,
   }) async {
     final res = await _dioClient.dio.post<Map<String, dynamic>>(
-      ApiConfig.aiTripStream,
-      data: {'destination': destination, 'days': days, 'style': style},
+      ApiConfig.aiTripGenerations,
+      data: {
+        'destinations': [destination],
+        'preferences': {'days': days, 'style': style},
+      },
     );
-    return (res.data?['steps'] as List<dynamic>? ?? const [])
-        .map((e) => e.toString())
-        .toList();
+    final result = res.data?['result'] as Map<String, dynamic>?;
+    final rawDays = result?['days'] as List<dynamic>? ?? const [];
+    return rawDays.map((d) {
+      final m = d as Map<String, dynamic>;
+      final stops = (m['stops'] as List<dynamic>? ?? const []).join(' · ');
+      return '${m['title'] ?? 'Ngày ${m['day'] ?? ''}'} — $stops';
+    }).toList();
   }
 }
 

@@ -149,9 +149,35 @@ class RemoteChatRepository implements ChatRepository {
     final res = await _dioClient.dio.get<List<dynamic>>(
       ApiConfig.assistantConversations,
     );
-    return (res.data ?? const [])
-        .map((e) => ChatConversation.fromJson(e as Map<String, dynamic>))
-        .toList();
+    return (res.data ?? const []).map((raw) {
+      final m = raw as Map<String, dynamic>;
+      final turns = (m['turns'] as List<dynamic>? ?? const []).map((t) {
+        final tm = t as Map<String, dynamic>;
+        final role = tm['role'] as String? ?? 'assistant';
+        final prop = tm['proposal'] as Map<String, dynamic>?;
+        return ChatMessage(
+          id: tm['id'] as String? ?? '',
+          senderName: role == 'user' ? 'Bạn' : 'Pengoo',
+          isMe: role == 'user',
+          text: tm['text'] as String? ?? '',
+          timeLabel: 'Gần đây',
+          proposalTitle: prop?['title'] as String?,
+          proposalSubtitle: prop?['description'] as String?,
+        );
+      }).toList();
+      final last = turns.isNotEmpty ? turns.last.text : 'Bắt đầu trò chuyện';
+      return ChatConversation(
+        id: m['id'] as String? ?? '',
+        title: (m['title'] as String?)?.isNotEmpty == true
+            ? m['title'] as String
+            : 'Pengoo AI',
+        lastMessage: last,
+        timeLabel: 'Hôm nay',
+        category: 'AI',
+        isAi: true,
+        messages: turns,
+      );
+    }).toList();
   }
 
   @override
@@ -160,19 +186,29 @@ class RemoteChatRepository implements ChatRepository {
     required String text,
     required bool isAi,
   }) async {
+    final userMsg = ChatMessage(
+      id: 'u_${DateTime.now().millisecondsSinceEpoch}',
+      senderName: 'Bạn',
+      isMe: true,
+      text: text,
+      timeLabel: 'Vừa xong',
+    );
     final res = await _dioClient.dio.post<Map<String, dynamic>>(
       '${ApiConfig.assistantConversations}/$convId/messages',
       data: {'text': text},
     );
-    final data = res.data ?? const {};
-    final userMsg = ChatMessage.fromJson(
-      data['userMessage'] as Map<String, dynamic>? ?? const {},
+    final m = res.data ?? const {};
+    final prop = m['proposal'] as Map<String, dynamic>?;
+    final aiMsg = ChatMessage(
+      id: m['id'] as String? ?? 'ai_${DateTime.now().millisecondsSinceEpoch}',
+      senderName: 'Pengoo',
+      isMe: false,
+      text: (m['text'] as String?) ?? '',
+      timeLabel: 'Vừa xong',
+      proposalTitle: prop?['title'] as String?,
+      proposalSubtitle: prop?['description'] as String?,
     );
-    final aiRaw = data['aiReply'] as Map<String, dynamic>?;
-    return (
-      userMessage: userMsg,
-      aiReply: aiRaw != null ? ChatMessage.fromJson(aiRaw) : null,
-    );
+    return (userMessage: userMsg, aiReply: aiMsg);
   }
 }
 
