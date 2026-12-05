@@ -54,6 +54,8 @@ dependencies:
   geolocator: ^14.1.2
   mobile_scanner: ^7.5.0
   qr_flutter: ^4.1.0
+  # P1-B1: Chế độ offline — theo dõi trạng thái mạng
+  connectivity_plus: ^7.0.0
 
 dev_dependencies:
   flutter_test:

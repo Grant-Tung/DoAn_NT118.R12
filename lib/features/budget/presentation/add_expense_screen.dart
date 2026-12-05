@@ -3,6 +3,10 @@ import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
+import '../../../core/config/api_config.dart';
+import '../../../core/offline/offline_cache.dart';
+import '../../../core/offline/offline_provider.dart';
+import '../../../core/offline/offline_queue.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../shared/widgets/app_toast.dart';
 import '../../auth/application/auth_provider.dart';
@@ -366,7 +370,40 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
                       showTopAppToast(context, 'Đã thêm chi tiêu');
                       context.pop();
                     } catch (e) {
-                      if (context.mounted) {
+                      if (!context.mounted) return;
+                      // Mất mạng (P1-10): xếp chi tiêu vào hàng đợi để tự
+                      // gửi lại khi có mạng, thay vì bắt nhập lại từ đầu.
+                      if (OfflineCache.isNetworkError(e)) {
+                        final now = DateTime.now();
+                        final op = OfflineQueueOp(
+                          id: OfflineQueue.instance.newId(),
+                          method: 'POST',
+                          path: ApiConfig.personalExpenses,
+                          body: {
+                            'tripId': targetTripId,
+                            'amount': amount,
+                            'currency': 'VND',
+                            'description': _descCtrl.text.trim(),
+                            'category': _category,
+                            'date':
+                                '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}',
+                            'splitWith': const <String>[],
+                          },
+                          label:
+                              'Thêm chi tiêu ${_descCtrl.text.trim()} (${amount}đ)',
+                          createdAt: now,
+                        );
+                        await ref
+                            .read(offlineProvider.notifier)
+                            .enqueue(op);
+                        if (context.mounted) {
+                          showTopAppToast(
+                            context,
+                            'Mất mạng — đã lưu vào hàng đợi, sẽ gửi khi có mạng',
+                          );
+                          context.pop();
+                        }
+                      } else {
                         showTopAppToast(context, 'Lưu chi tiêu thất bại: $e');
                       }
                     }

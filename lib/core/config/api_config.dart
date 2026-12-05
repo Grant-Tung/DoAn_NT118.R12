@@ -68,6 +68,30 @@ class ApiConfig {
   static const String usersMeAvatar = '/v1/api/users/me/avatar';
   static const String usersSearch = '/v1/api/users/search';
 
+  // P1-B1: Đóng góp địa điểm + đề xuất sửa địa điểm
+  static const String contributions = '/v1/api/contributions';
+  static const String contributionsCheck = '/v1/api/contributions/check';
+  static const String contributionsMe = '/v1/api/contributions/me';
+  static const String contributionsMePlaces = '/v1/api/contributions/me/places';
+  static const String placeEditSuggestions =
+      '/v1/api/place-edit-suggestions';
+  static const String placeEditSuggestionsMe =
+      '/v1/api/place-edit-suggestions/me';
+
+  // P1-B1: Quyết toán + ví
+  static const String walletConverted = '/v1/api/wallet/converted';
+  static const String walletReminders = '/v1/api/wallet/reminders';
+
+  // P1-B1: Chia sẻ vị trí xã hội + vùng riêng tư
+  static const String socialLocationJobs = '/v1/api/social-location/jobs/';
+  static const String socialLocationJobsMe = '/v1/api/social-location/jobs/me';
+  static const String mePrivacyZones = '/v1/api/me/privacy-zones';
+
+  // P1-B1: Moments bạn bè
+  static const String followingMoments = '/v1/api/following/moments';
+  static const String followingMomentsRead = '/v1/api/following/moments/read';
+  static const String following = '/v1/api/following';
+
   // Trips, Budget, Check-in, Tracker, Quest
   static const String trips = '/v1/api/trips';
   static const String tripsJoinByCode = '/v1/api/trips/join-by-code';

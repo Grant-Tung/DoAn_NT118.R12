@@ -174,13 +174,17 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 _ActivityRow(
                   icon: Icons.add_location_alt_outlined,
                   label: 'Đóng góp địa điểm',
-                  onTap: () =>
-                      showTopAppToast(context, 'Mở đóng góp địa điểm'),
+                  onTap: () => context.push('/contributions'),
                 ),
                 _ActivityRow(
                   icon: Icons.format_list_bulleted,
                   label: 'Đóng góp của tôi',
-                  onTap: () => showTopAppToast(context, 'Chưa có đóng góp nào'),
+                  onTap: () => context.push('/contributions?tab=1'),
+                ),
+                _ActivityRow(
+                  icon: Icons.share_location_outlined,
+                  label: 'Chia sẻ vị trí',
+                  onTap: () => context.push('/social-location'),
                 ),
                 _ActivityRow(
                   icon: Icons.mail_outlined,

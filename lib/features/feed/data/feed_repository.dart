@@ -1,9 +1,11 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/config/api_config.dart';
 import '../../../core/config/env_config.dart';
 import '../../../core/network/dio_client.dart';
+import '../../../core/offline/offline_cache.dart';
 import '../../../shared/widgets/app_images.dart';
 import 'feed_models.dart';
 
@@ -322,10 +324,21 @@ class RemoteFeedRepository implements FeedRepository {
 
   @override
   Future<List<FeedPost>> getForYouPosts() async {
-    final res = await _dioClient.dio.get<List<dynamic>>(
-      ApiConfig.feedForYou,
-      queryParameters: const {'limit': 50},
-    );
+    // P1-10: lưu response để hiển thị lại khi mất mạng.
+    List<dynamic> rawFeed;
+    try {
+      final res = await _dioClient.dio.get<List<dynamic>>(
+        ApiConfig.feedForYou,
+        queryParameters: const {'limit': 50},
+      );
+      rawFeed = res.data ?? const [];
+      await OfflineCache.instance.put('feed:for_you', rawFeed);
+    } on DioException catch (e) {
+      if (!OfflineCache.isNetworkError(e)) rethrow;
+      final cached = await OfflineCache.instance.get('feed:for_you');
+      if (cached == null) rethrow;
+      rawFeed = (cached as List?) ?? const [];
+    }
     final userNames = <String, String>{};
     final placeNames = <String, String>{};
     try {
@@ -358,7 +371,7 @@ class RemoteFeedRepository implements FeedRepository {
       }
     } catch (_) {}
 
-    return (res.data ?? const []).map((raw) {
+    return rawFeed.map((raw) {
       final m = raw as Map<String, dynamic>;
       final uid = m['userId'] as String? ?? '';
       final pid = m['placeId'] as String? ?? '';

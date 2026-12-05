@@ -9,6 +9,7 @@ import '../../../shared/widgets/pengoo_mascot.dart';
 import '../../../shared/widgets/sky_background.dart';
 import '../application/feed_provider.dart';
 import '../data/feed_models.dart';
+import 'moments_strip.dart';
 
 /// Tab "Bạn bè" trong Feed (Hình 14.8): chip lọc riêng ("Chuyến đi" hồng mặc định),
 /// Top tích cực tuần này + Pengoo empty state.
@@ -55,6 +56,10 @@ class _FriendsTabState extends ConsumerState<FriendsTab> {
               selectedIndex: _selectedFilter,
               onSelected: (i) => setState(() => _selectedFilter = i),
             ),
+            const SizedBox(height: 20),
+            // Khoảnh khắc bạn bè (P1-12): bài đăng + check-in mới của người
+            // tôi theo dõi, qua GET /following/moments.
+            const MomentsStrip(),
             const SizedBox(height: 20),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),

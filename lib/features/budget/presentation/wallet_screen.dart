@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../shared/widgets/app_toast.dart';
+import '../../../shared/widgets/app_ui_widgets.dart';
 import '../../auth/application/auth_provider.dart';
 import '../../trip_detail/application/trip_provider.dart';
 import '../../trip_detail/data/trip_models.dart';
+import '../application/settlement_provider.dart';
 
 /// Ví, Sao, AI Credits & Quyết toán Splitwise (mục 4.5 & 4.11 đặc tả).
 class WalletScreen extends ConsumerWidget {
@@ -94,10 +97,21 @@ class WalletScreen extends ConsumerWidget {
                             title: Text('${s.from} → ${s.to}'),
                             subtitle: Text(s.tripTitle),
                             trailing: TextButton(
-                              onPressed: () => showTopAppToast(
-                                context,
-                                'Đã gửi nhắc nợ tới ${s.from}',
-                              ),
+                              // Backend chưa có endpoint gửi nhắc nợ tới
+                              // người khác: nút "Nhắc" sao chép tin nhắn
+                              // để người dùng tự gửi qua chat (P1-8).
+                              onPressed: () {
+                                Clipboard.setData(
+                                  ClipboardData(
+                                    text:
+                                        'Nhắc nợ: bạn còn nợ ${formatVndShort(s.amountVnd)} trong chuyến “${s.tripTitle}”. Quyết toán giúp mình nhé!',
+                                  ),
+                                );
+                                showTopAppToast(
+                                  context,
+                                  'Đã sao chép tin nhắn nhắc nợ tới ${s.from}',
+                                );
+                              },
                               child: Text('${formatVndShort(s.amountVnd)} · Nhắc'),
                             ),
                           ),
@@ -111,6 +125,101 @@ class WalletScreen extends ConsumerWidget {
                 child: ListTile(title: Text('Không tải được quyết toán: $e')),
               ),
             ),
+            const SizedBox(height: 16),
+            const Text(
+              'Nhắc nợ',
+              style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
+            ),
+            const SizedBox(height: 8),
+            // Nhắc nợ thật từ GET /wallet/reminders (P1-8).
+            ref
+                .watch(walletRemindersProvider)
+                .when(
+                  data: (reminders) {
+                    if (reminders.isEmpty) {
+                      return const Card(
+                        child: ListTile(
+                          leading: Icon(
+                            Icons.check_circle,
+                            color: AppColors.greenPin,
+                          ),
+                          title: Text('Không có khoản nhắc nợ nào'),
+                        ),
+                      );
+                    }
+                    return Column(
+                      children: reminders
+                          .map(
+                            (r) => Card(
+                              margin: const EdgeInsets.only(bottom: 8),
+                              child: ListTile(
+                                leading: const Icon(
+                                  Icons.notifications_outlined,
+                                  color: AppColors.primary,
+                                ),
+                                title: Text(
+                                  '${r.fromUserId} nợ ${r.toUserId}',
+                                ),
+                                subtitle: Text(
+                                  '${formatDotCount(r.amountVnd)}đ',
+                                ),
+                                trailing: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    TextButton(
+                                      onPressed: () {
+                                        Clipboard.setData(
+                                          ClipboardData(
+                                            text:
+                                                'Nhắc nợ: bạn còn nợ ${formatDotCount(r.amountVnd)}đ. Quyết toán giúp mình nhé!',
+                                          ),
+                                        );
+                                        showTopAppToast(
+                                          context,
+                                          'Đã sao chép tin nhắn nhắc nợ',
+                                        );
+                                      },
+                                      child: const Text('Nhắc'),
+                                    ),
+                                    TextButton(
+                                      onPressed: () async {
+                                        final ok = await ref
+                                            .read(
+                                              settlementProvider.notifier,
+                                            )
+                                            .confirmPaid(r.id);
+                                        if (ok) {
+                                          ref.invalidate(
+                                            walletRemindersProvider,
+                                          );
+                                        }
+                                        if (context.mounted) {
+                                          showTopAppToast(
+                                            context,
+                                            ok
+                                                ? 'Đã xác nhận đã trả'
+                                                : 'Xác nhận thất bại',
+                                          );
+                                        }
+                                      },
+                                      child: const Text('Đã trả'),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          )
+                          .toList(),
+                    );
+                  },
+                  loading: () =>
+                      const Center(child: CircularProgressIndicator()),
+                  error: (e, _) => Card(
+                    child: ListTile(
+                      title: Text('Không tải được nhắc nợ: $e'),
+                    ),
+                  ),
+                ),
             const SizedBox(height: 16),
             Card(
               color: AppColors.onboardingLightBlue,

@@ -1,8 +1,10 @@
+import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/config/api_config.dart';
 import '../../../core/config/env_config.dart';
 import '../../../core/network/dio_client.dart';
+import '../../../core/offline/offline_cache.dart';
 import '../../../shared/widgets/app_images.dart';
 import 'trip_models.dart';
 
@@ -683,11 +685,22 @@ class RemoteTripRepository implements TripRepository {
   @override
   Future<List<Trip>> getTrips() async {
     final names = await _loadUserNames();
-    final res = await _dioClient.dio.get<List<dynamic>>(
-      ApiConfig.trips,
-      queryParameters: const {'limit': 50},
-    );
-    final rawList = res.data ?? const [];
+    // P1-10: lưu danh sách + chi tiết + chi phí từng trip để hiển thị
+    // lại khi mất mạng.
+    List<dynamic> rawList;
+    try {
+      final res = await _dioClient.dio.get<List<dynamic>>(
+        ApiConfig.trips,
+        queryParameters: const {'limit': 50},
+      );
+      rawList = res.data ?? const [];
+      await OfflineCache.instance.put('trips:list', rawList);
+    } on DioException catch (e) {
+      if (!OfflineCache.isNetworkError(e)) rethrow;
+      final cached = await OfflineCache.instance.get('trips:list');
+      if (cached == null) rethrow;
+      rawList = (cached as List?) ?? const [];
+    }
     final trips = <Trip>[];
     for (final item in rawList) {
       final summary = item as Map<String, dynamic>;
@@ -699,15 +712,27 @@ class RemoteTripRepository implements TripRepository {
         final dRes = await _dioClient.dio.get<Map<String, dynamic>>(
           '${ApiConfig.trips}/$id',
         );
-        if (dRes.data != null) detail = dRes.data!;
-      } catch (_) {}
+        if (dRes.data != null) {
+          detail = dRes.data!;
+          await OfflineCache.instance.put('trips:detail:$id', detail);
+        }
+      } catch (_) {
+        final cachedDetail =
+            await OfflineCache.instance.get('trips:detail:$id');
+        if (cachedDetail is Map<String, dynamic>) detail = cachedDetail;
+      }
       try {
         final eRes = await _dioClient.dio.get<List<dynamic>>(
           ApiConfig.personalExpenses,
           queryParameters: {'tripId': id, 'limit': 100},
         );
         expenses = eRes.data ?? const [];
-      } catch (_) {}
+        await OfflineCache.instance.put('trips:expenses:$id', expenses);
+      } catch (_) {
+        final cachedExpenses =
+            await OfflineCache.instance.get('trips:expenses:$id');
+        if (cachedExpenses is List) expenses = cachedExpenses;
+      }
       trips.add(_mapApiTrip(detail, expenses, names));
     }
     return trips;
