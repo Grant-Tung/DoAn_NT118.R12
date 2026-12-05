@@ -16,6 +16,14 @@ Không sửa: `app/main.py`, `app/config.py`, `app/database.py`, `app/security.p
 `app/economy_models.py`, `app/services_stars.py`, `app/notify.py`,
 `tests/conftest.py`, `tests/test_health.py`. Cần gì thêm thì ghi vào báo cáo.
 
+> Ngoại lệ Phase 3 production (05/12/2026, commit sau): user chốt đưa backend
+> lên production nên các file `app/main.py`, `app/config.py`, `app/database.py`,
+> `tests/conftest.py` ĐƯỢC sửa trong đợt này để làm fail-fast SECRET_KEY, DB file
+> bền vững, middleware bảo mật/rate limit, sửa lỗ hổng `POST /auth/google`
+> (xem `DEPLOY.md` + `tests/test_production.py`). Quy tắc "Không sửa" ở trên vẫn
+> áp dụng cho công việc theo cụm sau này — mọi thay đổi vào các file này ngoài
+> Phase 3 đều phải ghi rõ lý do vào báo cáo.
+
 ## 2. Import dùng chung (đã có sẵn trong skeleton)
 
 ```python

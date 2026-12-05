@@ -43,8 +43,10 @@ class LoginRequest(CamelModel):
 
 
 class GoogleAuthRequest(CamelModel):
-    """MOCK: idToken KHÔNG được verify thật (chưa có key Google).
-    google_id suy ra = "google:" + idToken — chỉ dùng cho demo."""
+    """Đăng nhập Google. Production verify id_token thật qua Google
+    tokeninfo khi có GOOGLE_CLIENT_ID (xem app/routers/auth_users.py);
+    chưa cấu hình thì production trả 503, dev/test giữ hành vi MOCK cũ
+    (google_id = "google:" + idToken — chỉ dùng cho demo)."""
 
     id_token: str
     email: str | None = None

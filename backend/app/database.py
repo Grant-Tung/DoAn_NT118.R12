@@ -1,13 +1,35 @@
-"""SQLAlchemy engine + session. SQLite mặc định (file ondetour.db).
+"""SQLAlchemy engine + session. SQLite mặc định (file ./data/app.db).
+
+Production: DB là FILE bền vững (tạo thư mục chứa nếu chưa có) + tạo bảng
+khi app khởi động (lifespan trong app/main.py gọi init_db()). Test vẫn
+dùng sqlite :memory: qua fixture riêng (tests/conftest.py).
 
 Các model của từng cụm nằm ở app/<cluster>_models.py và được import tập trung
 ở app/models.py (bước tích hợp) để Base.metadata biết đủ bảng.
 """
+from pathlib import Path
+
 from sqlalchemy import create_engine
 from sqlalchemy.orm import DeclarativeBase, sessionmaker
 
 from app.config import settings
 
+
+def _ensure_sqlite_dir(database_url: str) -> None:
+    """Tạo thư mục chứa file SQLite (vd ./data/) nếu chưa có.
+
+    Bỏ qua :memory: và URL không phải file SQLite.
+    """
+    if not database_url.startswith("sqlite:///"):
+        return
+    path = database_url[len("sqlite:///"):]
+    if not path or path == ":memory:":
+        return
+    parent = Path(path).expanduser().parent
+    parent.mkdir(parents=True, exist_ok=True)
+
+
+_ensure_sqlite_dir(settings.DATABASE_URL)
 _connect_args = (
     {"check_same_thread": False} if settings.DATABASE_URL.startswith("sqlite") else {}
 )

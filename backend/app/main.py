@@ -1,7 +1,13 @@
 """App FastAPI. Router của từng cụm được khai báo trong app/routers_registry.py
 (bước tích hợp) — mỗi cụm chỉ cần xuất biến `router` (APIRouter) từ file của mình.
+
+Production (Phase 3):
+- lifespan: tạo bảng DB khi khởi động (init_db) — fail-fast nếu DB lỗi.
+- Security headers + rate limit auth (app/middleware.py).
+- CORS lấy từ settings (mặc định chỉ localhost; production liệt kê domain).
 """
 import os
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -9,11 +15,26 @@ from fastapi.staticfiles import StaticFiles
 
 from app.config import settings
 from app.errors import register_exception_handlers
+from app.middleware import AuthRateLimitMiddleware, SecurityHeadersMiddleware
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    from app.database import init_db
+
+    init_db()  # tạo bảng nếu chưa có; lỗi DB thì app không khởi động được
+    yield
 
 
 def create_app() -> FastAPI:
-    app = FastAPI(title="OnDetour API (rebuild)", version="0.1.0")
+    app = FastAPI(
+        title="OnDetour API (rebuild)", version="0.1.0", lifespan=lifespan
+    )
     register_exception_handlers(app)
+    app.add_middleware(SecurityHeadersMiddleware)
+    app.add_middleware(AuthRateLimitMiddleware)
+    # CORSMiddleware thêm cuối để nằm ngoài cùng: preflight OPTIONS được
+    # trả lời trước khi chạm tới rate limit.
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.CORS_ORIGINS,

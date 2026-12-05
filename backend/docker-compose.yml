@@ -1,0 +1,27 @@
+# Chạy:  cp .env.example .env  (điền SECRET_KEY + CORS_ORIGINS) rồi:
+#   docker compose up -d --build
+#   docker compose exec api python -m app.seed   # lần đầu (dữ liệu demo)
+#   curl http://127.0.0.1:8000/health
+services:
+  api:
+    build: .
+    container_name: ondetour-api
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      # Ghi đè đường dẫn DB trong container (volume ./data mount vào /app/data).
+      - DATABASE_URL=sqlite:///./data/app.db
+      - UPLOAD_DIR=./uploads
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - ./data:/app/data
+      - ./uploads:/app/uploads
+      - ./backups:/app/backups
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=4)"]
+      interval: 30s
+      timeout: 5s
+      start-period: 10s
+      retries: 3

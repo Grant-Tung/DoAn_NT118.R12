@@ -20,7 +20,7 @@ python3 -m venv venv
 Kiểm tra:
 
 ```bash
-./venv/bin/pytest -q               # 349 test — toàn bộ phải pass
+./venv/bin/pytest -q               # 350 test + test production — toàn bộ phải pass
 curl http://127.0.0.1:8000/health
 ```
 
@@ -32,10 +32,28 @@ chia đều 822.342 VND/người; Quảng Trị 4 ngày; Hà Nội 10–24/12/20
 đã xác thực, 2 post, 2 review, 2 city story, 1 quest, 1 event. Chạy lại sẽ
 bỏ qua (đã seed rồi); `--reset` để xóa dữ liệu demo cũ rồi seed lại.
 Tài khoản chính: `tung` / `demo1234` (Tùng Công (Grunt), @tungnguyen1562006).
+DB mặc định là file `./data/app.db` (bền vững, còn nguyên sau khi restart);
+backup bằng `python scripts/backup_db.py` (xem `DEPLOY.md`).
+
+### Production (Phase 3 — bản backend-prod)
+
+- `APP_ENV=production` bắt buộc `SECRET_KEY` từ biến môi trường, >= 32 ký tự
+  (thiếu/ngắn -> app fail-fast khi khởi động). Tạo key bằng `openssl rand -hex 32`.
+- Security headers mọi response (nosniff, DENY frame, Referrer-Policy...),
+  `Cache-Control: no-store` cho `/v1/api/*`.
+- Rate limit sliding-window cho endpoint auth (mặc định 10 lần/phút/IP),
+  quá giới hạn trả 429 + `Retry-After`. Cấu hình qua `RATE_LIMIT_*` trong `.env`.
+- `/auth/google` verify id_token thật qua Google tokeninfo khi có
+  `GOOGLE_CLIENT_ID`; chưa cấu hình thì production trả 503 (không tin
+  id_token/email do client tự khai như bản MOCK cũ).
+- Deploy: `Dockerfile` + `docker-compose.yml` + hướng dẫn từng bước trong
+  `DEPLOY.md` (VPS Docker/systemd, nginx + HTTPS, Render/Railway, backup/restore).
+- Test production: `tests/test_production.py` (SECRET_KEY fail-fast, CORS,
+  security headers, rate limit, Google verify, seed idempotent + bền vững).
 
 ### Kiểm chứng đã chạy (2026-12-05)
 
-- **pytest toàn bộ: 349 passed, 0 failed** (chạy ~3,5 phút, chủ yếu do bcrypt).
+- **pytest toàn bộ: 350 passed, 0 failed** (chạy ~3,5 phút, chủ yếu do bcrypt).
 - **Smoke test bằng curl/urllib trên uvicorn thật (port 8001, bản copy DB):
   18/18 PASS** — đăng ký → đăng nhập → ví khởi đầu 50 sao → tạo trip trừ
   đúng 10 sao → thêm chi tiêu → quyết toán → check-in camera + xác thực
@@ -55,7 +73,7 @@ Tài khoản chính: `tung` / `demo1234` (Tùng Công (Grunt), @tungnguyen156200
 app/
   main.py            FastAPI app (gắn router qua routers_registry.py)
   config.py          Cấu hình qua biến môi trường (.env)
-  database.py        SQLAlchemy engine/session (SQLite ondetour.db)
+  database.py        SQLAlchemy engine/session (SQLite data/app.db)
   security.py        bcrypt + JWT (PyJWT)
   deps.py            get_current_user / phân trang
   envelope.py        Envelope response {"ok": true, "data": ...} (SUY LUẬN)
@@ -74,7 +92,8 @@ app/
   models.py          Import tất cả model (đăng ký bảng)
   seed.py            Dữ liệu mẫu từ số liệu thật trong đặc tả
                      (python -m app.seed; mật khẩu demo: demo1234)
-tests/               pytest từng cụm — 349 test (conftest: DB :memory: + auth helper)
+tests/               pytest từng cụm — 350 test (conftest: DB :memory: + auth helper)
+                     + tests/test_production.py (cấu hình, bảo mật, seed bền vững)
 CONVENTIONS.md       Quy ước bắt buộc cho mọi cụm (đọc trước khi sửa code)
 ```
 
@@ -104,7 +123,8 @@ CONVENTIONS.md       Quy ước bắt buộc cho mọi cụm (đọc trước kh
 - Tên field JSON, method HTTP, envelope, phân trang: toàn bộ là suy luận.
 - Công thức thưởng sao check-in theo mức xác thực: dùng bảng PLACEHOLDER
   (`services_stars.py`), chỉ chắc chắn giới hạn 50 sao/ngày + phí mở trip 10 sao.
-- Chi phí AI trip: `AI_TRIP_CREDIT_COST` mặc định 1 (PLACEHOLDER).
+- Chi phí AI trip: `AI_TRIP_CREDIT_COST` mặc định 0 (PLACEHOLDER — đã tự quyết
+  không trừ credit cho tới khi bắt traffic thật).
 - Số sao tặng tài khoản mới: `STARTER_STARS` mặc định 50 (PLACEHOLDER).
 - Goong / thời tiết / AI Pengoo / AI trip / quét hóa đơn: MOCK dữ liệu xác định,
   chưa có key thật, chưa gọi dịch vụ ngoài nào.

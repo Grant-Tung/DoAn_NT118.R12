@@ -7,7 +7,7 @@ ghi rõ trong comment (giá trị 0 / None / ngày giờ minh họa).
 
 Chạy::
 
-    python -m app.seed          # tạo ondetour.db nếu chưa có, rồi seed
+    python -m app.seed          # tạo data/app.db nếu chưa có, rồi seed
     python -m app.seed --reset  # xóa dữ liệu demo cũ rồi seed lại
 
 Idempotent: nếu user ``tung`` đã tồn tại thì dừng (đã seed rồi),
