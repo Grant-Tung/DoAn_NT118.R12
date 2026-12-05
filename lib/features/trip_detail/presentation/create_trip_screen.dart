@@ -7,6 +7,8 @@ import '../../../core/theme/app_colors.dart';
 import '../../../shared/widgets/app_image.dart';
 import '../../../shared/widgets/app_images.dart';
 import '../../../shared/widgets/app_toast.dart';
+import '../../goong/application/goong_provider.dart';
+import '../../goong/data/goong_models.dart';
 import '../application/trip_provider.dart';
 
 /// Tạo lịch trình 4 bước (Hình 14.15, 14.17, 14.18).
@@ -282,7 +284,10 @@ class _CreateTripScreenState extends ConsumerState<CreateTripScreen> {
         ),
         const SizedBox(height: 16),
         TextField(
-          onChanged: (v) => setState(() => _query = v),
+          onChanged: (v) {
+            setState(() => _query = v);
+            ref.read(goongProvider.notifier).suggest(v);
+          },
           decoration: InputDecoration(
             hintText: 'Tìm điểm đến...',
             prefixIcon: const Icon(Icons.search),
@@ -367,7 +372,99 @@ class _CreateTripScreenState extends ConsumerState<CreateTripScreen> {
             ),
           );
         }),
+        // P2-8: gợi ý địa điểm qua Goong proxy (backend MOCK — chưa có key
+        // Goong). Chạm để thêm địa điểm đó vào danh sách đã chọn.
+        if (_query.trim().isNotEmpty) _buildGoongSuggestions(context),
       ],
+    );
+  }
+
+  /// Gợi ý địa điểm từ Goong proxy theo từ khóa đang gõ.
+  Widget _buildGoongSuggestions(BuildContext context) {
+    final goong = ref.watch(goongProvider);
+    if (goong.isLoading && goong.suggestions.isEmpty) {
+      return const Padding(
+        padding: EdgeInsets.symmetric(vertical: 12),
+        child: Center(child: CircularProgressIndicator()),
+      );
+    }
+    if (goong.suggestions.isEmpty) return const SizedBox.shrink();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const SizedBox(height: 12),
+        Text(
+          'Gợi ý địa điểm (Goong)',
+          style: TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.w700,
+            color: AppColors.textSecondary(context),
+          ),
+        ),
+        const SizedBox(height: 4),
+        ...goong.suggestions.map((s) => _goongSuggestionTile(context, s)),
+      ],
+    );
+  }
+
+  Widget _goongSuggestionTile(BuildContext context, GoongSuggestion s) {
+    final alreadyAdded = _selected.any((d) => d.$1 == s.name);
+    return InkWell(
+      onTap: alreadyAdded
+          ? null
+          : () {
+              // Địa điểm Goong chưa có ảnh riêng — dùng ảnh placeholder
+              // chung, tên + địa chỉ thật từ server.
+              setState(() {
+                _selected.add((
+                  s.name,
+                  s.address.isEmpty ? 'Việt Nam' : s.address,
+                  AppImages.placeholderLake,
+                ));
+              });
+              ref.read(goongProvider.notifier).clear();
+              showTopAppToast(context, 'Đã thêm ${s.name} vào điểm đến');
+            },
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 10),
+        child: Row(
+          children: [
+            AppImage(
+              path: AppImages.placeholderLake,
+              width: 56,
+              height: 56,
+              borderRadius: 12,
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    s.name,
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.textPrimary(context),
+                    ),
+                  ),
+                  Text(
+                    s.address.isEmpty ? 'Việt Nam' : s.address,
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: AppColors.textSecondary(context),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            if (alreadyAdded)
+              const Icon(Icons.check_circle, color: AppColors.primary)
+            else
+              const Icon(Icons.add_circle_outline),
+          ],
+        ),
+      ),
     );
   }
 

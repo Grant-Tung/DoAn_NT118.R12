@@ -26,6 +26,13 @@ class QuestListScreen extends ConsumerWidget {
       appBar: AppBar(
         title: const Text('Quest Truy Tìm'),
         actions: [
+          // P2-2: AR chưa có thật — nút này mở màn giải thích lý do,
+          // không giả vờ mở camera AR.
+          IconButton(
+            onPressed: () => context.push('/quests/ar'),
+            icon: const Icon(Icons.view_in_ar),
+            tooltip: 'Chế độ AR',
+          ),
           TextButton.icon(
             onPressed: () => context.push('/quests/builder'),
             icon: const Icon(LucideIcons.plus, size: 18),

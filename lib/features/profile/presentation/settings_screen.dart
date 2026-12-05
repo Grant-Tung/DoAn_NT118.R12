@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/config/app_config_provider.dart';
+import '../../../core/localization/app_strings.dart';
+import '../../../core/localization/locale_provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/theme_provider.dart';
 import '../../../shared/widgets/app_toast.dart';
@@ -21,6 +23,60 @@ class SettingsScreen extends ConsumerStatefulWidget {
 class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   bool _autoTranslate = true;
   bool _announcementDismissed = false;
+
+  /// P2-12: chọn 1 trong 12 locale, hoặc để theo ngôn ngữ hệ thống.
+  /// Chỉ đổi ngôn ngữ giao diện + chuỗi hệ thống (date picker...); các màn
+  /// chi tiết vẫn dùng chuỗi tiếng Việt cứng và sẽ chuyển dần sang bảng
+  /// `AppStrings` — xem MEMORY.md §16.
+  Future<void> _showLanguagePicker(BuildContext context) async {
+    final current = ref.read(localeProvider);
+    // `chose` phân biệt "bấm chọn 1 mục" với "bấm ngoài dialog để đóng"
+    // (cả hai đều khiến showDialog trả về, nhưng chỉ mục đầu mới đổi).
+    var chose = false;
+    Locale? chosen;
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Ngôn ngữ'),
+        content: SizedBox(
+          width: double.maxFinite,
+          child: ListView(
+            shrinkWrap: true,
+            children: [
+              RadioListTile<Locale?>(
+                title: const Text('Theo hệ thống'),
+                value: null,
+                groupValue: current,
+                onChanged: (v) {
+                  chose = true;
+                  chosen = v;
+                  Navigator.of(ctx).pop();
+                },
+              ),
+              ...AppStrings.supportedLocales.map(
+                (locale) => RadioListTile<Locale?>(
+                  title: Text(
+                    AppStrings.localeNames[locale.languageCode] ??
+                        locale.languageCode,
+                  ),
+                  value: locale,
+                  groupValue: current,
+                  onChanged: (v) {
+                    chose = true;
+                    chosen = v;
+                    Navigator.of(ctx).pop();
+                  },
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (chose && chosen != current && mounted) {
+      await ref.read(localeProvider.notifier).setLocale(chosen);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -142,8 +198,15 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 _OptionRow(
                   icon: Icons.translate,
                   label: 'Ngôn ngữ',
-                  trailingText: 'Tiếng Việt',
-                  onTap: () => showTopAppToast(context, 'Ngôn ngữ: Tiếng Việt'),
+                  // P2-12: hiện ngôn ngữ đang dùng; bấm để chọn 1 trong
+                  // 12 locale (hoặc theo hệ thống).
+                  trailingText:
+                      AppStrings.localeNames[ref
+                          .watch(localeProvider)
+                          ?.languageCode ??
+                      Localizations.localeOf(context).languageCode] ??
+                      'Tiếng Việt',
+                  onTap: () => _showLanguagePicker(context),
                 ),
                 _OptionRow(
                   icon: Icons.g_translate,

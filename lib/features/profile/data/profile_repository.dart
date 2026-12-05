@@ -123,6 +123,10 @@ abstract interface class ProfileRepository {
   Future<ReferralStatus> getReferralStatus();
   Future<void> applyReferralCode(String code);
   Future<List<SearchedUser>> searchUsers(String query);
+
+  /// Hồ sơ công khai của người khác (cho deep link /goroute/u/{id}).
+  /// Shape server là SUY LUẬN — UserProfile.fromJson chịu được field thiếu.
+  Future<UserProfile> getPublicUser(String userId);
 }
 
 class MockProfileRepository implements ProfileRepository {
@@ -188,6 +192,20 @@ class MockProfileRepository implements ProfileRepository {
         displayName: 'Người dùng ${query.trim()}',
       ),
     ];
+  }
+
+  @override
+  Future<UserProfile> getPublicUser(String userId) async {
+    await Future<void>.delayed(const Duration(milliseconds: 120));
+    return UserProfile(
+      id: userId,
+      username: 'kimdidau',
+      displayName: 'Kim Đi Đâu',
+      bio: 'Đi đâu cũng được, miễn là đi.',
+      tripCount: 12,
+      checkinCount: 48,
+      reviewCount: 9,
+    );
   }
 }
 
@@ -262,6 +280,14 @@ class RemoteProfileRepository implements ProfileRepository {
         .whereType<Map<String, dynamic>>()
         .map(SearchedUser.fromJson)
         .toList();
+  }
+
+  @override
+  Future<UserProfile> getPublicUser(String userId) async {
+    final res = await _dioClient.dio.get<Map<String, dynamic>>(
+      '${ApiConfig.publicUsers}/$userId',
+    );
+    return UserProfile.fromJson(res.data ?? const {});
   }
 }
 

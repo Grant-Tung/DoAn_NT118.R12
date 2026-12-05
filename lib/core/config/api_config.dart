@@ -137,6 +137,13 @@ class ApiConfig {
   static const String meSubscription = '/v1/api/me/subscription';
   static const String reports = '/v1/api/reports';
 
+  // P2-B: Goong proxy (MOCK trên backend — chưa có key Goong, không gọi
+  // api goong thật) + hồ sơ công khai cho deep link /goroute/u/{id}
+  static const String goongAutocomplete = '/v1/api/goong/autocomplete';
+  static const String goongGeocode = '/v1/api/goong/geocode';
+  static const String goongPlaceDetail = '/v1/api/goong/place-detail';
+  static const String publicUsers = '/v1/api/public/users';
+
   // Trips, Budget, Check-in, Tracker, Quest
   static const String trips = '/v1/api/trips';
   static const String tripsJoinByCode = '/v1/api/trips/join-by-code';

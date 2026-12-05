@@ -59,6 +59,10 @@ dependencies:
   # P1-B2: Xuất lịch trình PDF — chia sẻ file đã xuất
   share_plus: ^13.3.1
   package_info_plus: ^10.2.2
+  # P2-B: Home widget Android + deep link + nhận link chia sẻ từ app khác
+  home_widget: ^0.10.0
+  app_links: ^7.0.0
+  receive_sharing_intent: ^1.8.1
 
 dev_dependencies:
   flutter_test:

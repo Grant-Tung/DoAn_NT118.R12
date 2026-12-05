@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../home_widget/data/home_widget_service.dart';
 import '../data/stars_models.dart';
 import '../data/stars_repository.dart';
 
@@ -52,6 +55,10 @@ class StarsNotifier extends Notifier<StarsState> {
         credits: credits,
         creditTransactions: creditTx,
         isLoading: false,
+      );
+      // P2-4: đẩy số sao lên widget màn hình chính Android.
+      unawaited(
+        ref.read(homeWidgetServiceProvider).updateStars(stars.balance),
       );
     } catch (e) {
       state = state.copyWith(

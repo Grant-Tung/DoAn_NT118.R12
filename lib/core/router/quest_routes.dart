@@ -1,4 +1,5 @@
 import 'package:go_router/go_router.dart';
+import '../../features/quest/presentation/quest_ar_screen.dart';
 import '../../features/quest/presentation/quest_builder_screen.dart';
 import '../../features/quest/presentation/quest_screen.dart';
 
@@ -13,5 +14,11 @@ List<RouteBase> buildQuestRoutes() => [
     path: '/quests/builder',
     name: 'questBuilder',
     builder: (context, state) => const QuestBuilderScreen(),
+  ),
+  GoRoute(
+    // P2-2: màn giải thích AR chưa khả dụng (không có endpoint/marker thật).
+    path: '/quests/ar',
+    name: 'questAr',
+    builder: (context, state) => const QuestArScreen(),
   ),
 ];

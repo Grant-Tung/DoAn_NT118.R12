@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:go_router/go_router.dart';
+import '../localization/app_strings.dart';
 import '../offline/offline_banner.dart';
 import '../theme/app_colors.dart';
 
@@ -112,7 +113,7 @@ class _ShellScaffoldState extends State<ShellScaffold> {
               children: [
                 _NavItem(
                   icon: LucideIcons.house,
-                  label: 'Trang chủ',
+                  label: AppStrings.of(context, 'navHome'),
                   selected: currentIndex == 0,
                   onTap: () {
                     if (_menuOpen) setState(() => _menuOpen = false);
@@ -121,7 +122,7 @@ class _ShellScaffoldState extends State<ShellScaffold> {
                 ),
                 _NavItem(
                   icon: LucideIcons.map,
-                  label: 'Bản đồ',
+                  label: AppStrings.of(context, 'navMap'),
                   selected: currentIndex == 1,
                   onTap: () {
                     if (_menuOpen) setState(() => _menuOpen = false);
@@ -171,7 +172,7 @@ class _ShellScaffoldState extends State<ShellScaffold> {
                 ),
                 _NavItem(
                   icon: LucideIcons.message_circle,
-                  label: 'Trò chuyện',
+                  label: AppStrings.of(context, 'navChat'),
                   selected: currentIndex == 2,
                   onTap: () {
                     if (_menuOpen) setState(() => _menuOpen = false);
@@ -180,7 +181,7 @@ class _ShellScaffoldState extends State<ShellScaffold> {
                 ),
                 _NavItem(
                   icon: LucideIcons.user,
-                  label: 'Hồ sơ',
+                  label: AppStrings.of(context, 'navProfile'),
                   selected: currentIndex == 3,
                   onTap: () {
                     if (_menuOpen) setState(() => _menuOpen = false);
