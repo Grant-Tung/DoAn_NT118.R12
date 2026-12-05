@@ -76,6 +76,9 @@ abstract interface class ReviewRepository {
     required Map<String, int> scores,
     String? text,
     List<String> photoUrls = const [],
+    // 'place' (mặc định) hoặc 'activity' — khớp ReviewCreate.targetType
+    // của backend (đánh giá sau khi dùng cho booking hoạt động).
+    String targetType = 'place',
   });
   Future<({bool eligible, String? reason})> checkEligibility(String placeId);
   Future<String> uploadPhoto(XFile file);
@@ -115,6 +118,7 @@ class MockReviewRepository implements ReviewRepository {
     required Map<String, int> scores,
     String? text,
     List<String> photoUrls = const [],
+    String targetType = 'place',
   }) async {
     final review = PlaceReview(
       id: 'r_${DateTime.now().millisecondsSinceEpoch}',
@@ -160,11 +164,12 @@ class RemoteReviewRepository implements ReviewRepository {
     required Map<String, int> scores,
     String? text,
     List<String> photoUrls = const [],
+    String targetType = 'place',
   }) async {
     final res = await _dioClient.dio.post<Map<String, dynamic>>(
       ApiConfig.reviews,
       data: {
-        'targetType': 'place',
+        'targetType': targetType,
         'targetId': placeId,
         'scores': scores,
         'text': text ?? '',

@@ -1,13 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../shared/widgets/app_image.dart';
 import '../../../shared/widgets/app_images.dart';
 import '../../../shared/widgets/app_toast.dart';
+import '../../explore/data/review_repository.dart';
 import '../../trip_detail/data/trip_models.dart';
 import '../application/marketplace_provider.dart';
+import '../data/marketplace_models.dart';
 
 class MarketplaceScreen extends ConsumerWidget {
   const MarketplaceScreen({super.key});
@@ -24,6 +27,11 @@ class MarketplaceScreen extends ConsumerWidget {
       appBar: AppBar(
         title: const Text('Marketplace'),
         actions: [
+          IconButton(
+            onPressed: () => context.push('/marketplace/chat'),
+            icon: const Icon(LucideIcons.message_circle),
+            tooltip: 'Chat đối tác',
+          ),
           Stack(
             alignment: Alignment.topRight,
             children: [
@@ -135,15 +143,8 @@ class MarketplaceScreen extends ConsumerWidget {
                               ),
                             const SizedBox(width: 8),
                             FilledButton(
-                              onPressed: () {
-                                ref
-                                    .read(marketplaceProvider.notifier)
-                                    .addToCart(item);
-                                showTopAppToast(
-                                  context,
-                                  'Đã thêm vào giỏ hàng',
-                                );
-                              },
+                              onPressed: () =>
+                                  _openBookingSheet(context, ref, item),
                               style: FilledButton.styleFrom(
                                 backgroundColor: AppColors.accentPink,
                               ),
@@ -155,6 +156,68 @@ class MarketplaceScreen extends ConsumerWidget {
                     ),
                   ),
                 ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 16),
+          const Text(
+            'Đơn đặt của tôi',
+            style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
+          ),
+          const SizedBox(height: 8),
+          if (state.hotelBookings.isEmpty &&
+              state.activityBookings.isEmpty)
+            const Card(
+              child: Padding(
+                padding: EdgeInsets.all(14),
+                child: Text(
+                  'Chưa có đơn đặt nào. Chọn "Đặt chỗ" ở một khách sạn hoặc '
+                  'hoạt động để đặt thật qua backend.',
+                ),
+              ),
+            ),
+          ...state.hotelBookings.map(
+            (b) => Card(
+              child: ListTile(
+                leading: const Icon(LucideIcons.bed_double),
+                title: Text(
+                  b.hotelName.isNotEmpty ? b.hotelName : 'Khách sạn',
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
+                subtitle: Text(
+                  '${b.checkIn} → ${b.checkOut} · ${b.rooms} phòng · ${b.guests} khách · ${b.status}',
+                ),
+                trailing: Text(
+                  formatVndShort(b.totalVnd),
+                  style: const TextStyle(fontWeight: FontWeight.w800),
+                ),
+              ),
+            ),
+          ),
+          ...state.activityBookings.map(
+            (b) => Card(
+              child: ListTile(
+                leading: const Icon(LucideIcons.ticket),
+                title: Text(
+                  b.activityTitle.isNotEmpty ? b.activityTitle : 'Hoạt động',
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
+                subtitle: Text(
+                  '${b.date} · x${b.quantity} · ${b.status}',
+                ),
+                trailing: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      formatVndShort(b.totalVnd),
+                      style: const TextStyle(fontWeight: FontWeight.w800),
+                    ),
+                    TextButton(
+                      onPressed: () => _openReviewSheet(context, ref, b),
+                      child: const Text('Đánh giá'),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -180,6 +243,275 @@ class MarketplaceScreen extends ConsumerWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  /// Sheet đặt thật: khách sạn chọn ngày nhận/trả + phòng/khách,
+  /// hoạt động chọn ngày + số lượng. Gọi API, báo lỗi nếu thất bại.
+  void _openBookingSheet(
+    BuildContext context,
+    WidgetRef ref,
+    MarketplaceItem item,
+  ) {
+    final isHotel = item.type == 'Khách sạn';
+    var checkIn = DateTime.now().add(const Duration(days: 1));
+    var checkOut = DateTime.now().add(const Duration(days: 2));
+    var rooms = 1;
+    var guests = 2;
+    var quantity = 1;
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheetState) {
+          final nights = checkOut.difference(checkIn).inDays;
+          final total = isHotel
+              ? item.priceVnd * (nights > 0 ? nights : 1) * rooms
+              : item.priceVnd * quantity;
+          Future<void> pickDate(bool isCheckIn) async {
+            final picked = await showDatePicker(
+              context: ctx,
+              initialDate: isCheckIn ? checkIn : checkOut,
+              firstDate: DateTime.now(),
+              lastDate: DateTime.now().add(const Duration(days: 365)),
+            );
+            if (picked == null) return;
+            setSheetState(() {
+              if (isCheckIn) {
+                checkIn = picked;
+                if (!checkOut.isAfter(checkIn)) {
+                  checkOut = checkIn.add(const Duration(days: 1));
+                }
+              } else {
+                checkOut = picked;
+              }
+            });
+          }
+
+          String fmt(DateTime d) =>
+              '${d.day}/${d.month}/${d.year}';
+          return Padding(
+            padding: EdgeInsets.only(
+              left: 16,
+              right: 16,
+              top: 16,
+              bottom: MediaQuery.of(ctx).viewInsets.bottom + 16,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  'Đặt: ${item.title}',
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w800,
+                    fontSize: 17,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                if (isHotel) ...[
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton(
+                          onPressed: () => pickDate(true),
+                          child: Text('Nhận phòng: ${fmt(checkIn)}'),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: OutlinedButton(
+                          onPressed: () => pickDate(false),
+                          child: Text('Trả phòng: ${fmt(checkOut)}'),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  _StepperRow(
+                    label: 'Số phòng',
+                    value: rooms,
+                    onChanged: (v) =>
+                        setSheetState(() => rooms = v.clamp(1, 10)),
+                  ),
+                  _StepperRow(
+                    label: 'Số khách',
+                    value: guests,
+                    onChanged: (v) =>
+                        setSheetState(() => guests = v.clamp(1, 20)),
+                  ),
+                ] else ...[
+                  OutlinedButton(
+                    onPressed: () => pickDate(true),
+                    child: Text('Ngày tham gia: ${fmt(checkIn)}'),
+                  ),
+                  const SizedBox(height: 8),
+                  _StepperRow(
+                    label: 'Số lượng',
+                    value: quantity,
+                    onChanged: (v) =>
+                        setSheetState(() => quantity = v.clamp(1, 20)),
+                  ),
+                ],
+                const SizedBox(height: 12),
+                Text(
+                  'Tổng dự kiến: ${formatVndShort(total)}',
+                  style: const TextStyle(fontWeight: FontWeight.w800),
+                ),
+                const SizedBox(height: 12),
+                Consumer(
+                  builder: (ctx, btnRef, _) {
+                    final booking = btnRef.watch(
+                      marketplaceProvider.select((s) => s.isBooking),
+                    );
+                    return FilledButton(
+                      onPressed: booking
+                          ? null
+                          : () async {
+                              final notifier = ref.read(
+                                marketplaceProvider.notifier,
+                              );
+                              final ok = isHotel
+                                  ? await notifier.bookHotel(
+                                      hotelId: item.id,
+                                      checkIn: checkIn
+                                          .toIso8601String()
+                                          .split('T')
+                                          .first,
+                                      checkOut: checkOut
+                                          .toIso8601String()
+                                          .split('T')
+                                          .first,
+                                      rooms: rooms,
+                                      guests: guests,
+                                    )
+                                  : await notifier.bookActivity(
+                                      activityId: item.id,
+                                      date: checkIn
+                                          .toIso8601String()
+                                          .split('T')
+                                          .first,
+                                      quantity: quantity,
+                                    );
+                              if (!ctx.mounted) return;
+                              Navigator.pop(ctx);
+                              if (ok) {
+                                showTopAppToast(
+                                  context,
+                                  'Đặt chỗ thành công!',
+                                );
+                              } else {
+                                showTopAppToast(
+                                  context,
+                                  'Đặt chỗ thất bại — thử lại sau.',
+                                );
+                              }
+                            },
+                      style: FilledButton.styleFrom(
+                        backgroundColor: AppColors.primary,
+                      ),
+                      child: booking
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.white,
+                              ),
+                            )
+                          : const Text('Xác nhận đặt'),
+                    );
+                  },
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  /// Đánh giá sau khi dùng hoạt động (targetType 'activity').
+  void _openReviewSheet(
+    BuildContext context,
+    WidgetRef ref,
+    ActivityBooking booking,
+  ) {
+    var stars = 5;
+    final textCtrl = TextEditingController();
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheetState) => Padding(
+          padding: EdgeInsets.only(
+            left: 16,
+            right: 16,
+            top: 16,
+            bottom: MediaQuery.of(ctx).viewInsets.bottom + 16,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                'Đánh giá: ${booking.activityTitle}',
+                style: const TextStyle(
+                  fontWeight: FontWeight.w800,
+                  fontSize: 17,
+                ),
+              ),
+              const SizedBox(height: 12),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: List.generate(5, (i) {
+                  final filled = i < stars;
+                  return IconButton(
+                    onPressed: () => setSheetState(() => stars = i + 1),
+                    icon: Icon(
+                      LucideIcons.star,
+                      color: filled ? Colors.amber : Colors.grey,
+                    ),
+                  );
+                }),
+              ),
+              TextField(
+                controller: textCtrl,
+                maxLines: 3,
+                decoration: const InputDecoration(
+                  hintText: 'Chia sẻ trải nghiệm của bạn...',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 12),
+              FilledButton(
+                onPressed: () async {
+                  try {
+                    await ref.read(reviewRepositoryProvider).createReview(
+                      placeId: booking.activityId,
+                      scores: {
+                        'service': stars,
+                        'space': stars,
+                        'food': stars,
+                        'price': stars,
+                      },
+                      text: textCtrl.text.trim(),
+                      targetType: 'activity',
+                    );
+                    if (!ctx.mounted) return;
+                    Navigator.pop(ctx);
+                    showTopAppToast(context, 'Cảm ơn bạn đã đánh giá!');
+                  } catch (_) {
+                    if (!ctx.mounted) return;
+                    showTopAppToast(context, 'Gửi đánh giá thất bại.');
+                  }
+                },
+                child: const Text('Gửi đánh giá'),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -251,6 +583,38 @@ class MarketplaceScreen extends ConsumerWidget {
           );
         },
       ),
+    );
+  }
+}
+
+/// Hàng tăng/giảm số lượng dùng trong sheet đặt chỗ.
+class _StepperRow extends StatelessWidget {
+  const _StepperRow({
+    required this.label,
+    required this.value,
+    required this.onChanged,
+  });
+
+  final String label;
+  final int value;
+  final ValueChanged<int> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Text(label),
+        const Spacer(),
+        IconButton(
+          onPressed: () => onChanged(value - 1),
+          icon: const Icon(LucideIcons.minus, size: 16),
+        ),
+        Text('$value', style: const TextStyle(fontWeight: FontWeight.w700)),
+        IconButton(
+          onPressed: () => onChanged(value + 1),
+          icon: const Icon(LucideIcons.plus, size: 16),
+        ),
+      ],
     );
   }
 }

@@ -10,6 +10,7 @@ import '../../../shared/widgets/app_ui_widgets.dart';
 import '../../../shared/widgets/pengoo_mascot.dart';
 import '../application/trip_provider.dart';
 import '../data/trip_models.dart';
+import 'trip_members_sheet.dart';
 
 /// Chi tiết trip của chính mình (Hình 14.19 & 14.5–14.7) — ĐÚNG 4 tab:
 /// Lịch trình / Chi tiêu / Kỷ niệm / Ghi chú.
@@ -107,6 +108,7 @@ class _TripDetailScreenState extends ConsumerState<TripDetailScreen> {
               tab: _tab,
               tabs: _tabs,
               onTabSelected: (i) => setState(() => _tab = i),
+              onMembersTap: () => showTripMembersSheet(context, ref, trip),
             ),
             const SizedBox(height: 16),
             if (_tab == 0) _buildItineraryTab(context, trip),
@@ -482,53 +484,67 @@ class _TripDetailScreenState extends ConsumerState<TripDetailScreen> {
   }
 
   Widget _buildMemoriesTab(BuildContext context, Trip trip) {
-    if (trip.memoryLabels.isEmpty) {
-      return const _TabEmptyState(message: 'Chưa có kỷ niệm nào');
-    }
-    return GridView.builder(
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 2,
-        mainAxisSpacing: 10,
-        crossAxisSpacing: 10,
-      ),
-      itemCount: trip.memoryLabels.length,
-      itemBuilder: (_, i) {
-        final gallery = trip.galleryImages;
-        final img = gallery.isNotEmpty
-            ? gallery[i % gallery.length]
-            : (trip.coverImage.isNotEmpty
-                  ? trip.coverImage
-                  : AppImages.placeholderLake);
-        return Stack(
-          children: [
-            Positioned.fill(child: AppImage(path: img, borderRadius: 18)),
-            const Positioned.fill(child: HeroGradient(height: 90)),
-            Positioned(
-              left: 12,
-              right: 12,
-              bottom: 12,
-              child: Text(
-                trip.memoryLabels[i],
-                style: const TextStyle(
-                  fontWeight: FontWeight.w700,
-                  fontSize: 13,
-                  color: Colors.white,
-                  shadows: [
-                    Shadow(
-                      color: Colors.black45,
-                      blurRadius: 6,
-                      offset: Offset(0, 1),
-                    ),
-                  ],
-                ),
-              ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+          child: OutlinedButton.icon(
+            onPressed: () =>
+                context.push('/travel-book?tripId=${trip.id}'),
+            icon: const Icon(Icons.auto_stories_outlined, size: 18),
+            label: const Text('Tạo sách ảnh từ chuyến này'),
+          ),
+        ),
+        if (trip.memoryLabels.isEmpty)
+          const _TabEmptyState(message: 'Chưa có kỷ niệm nào')
+        else
+          GridView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 2,
+              mainAxisSpacing: 10,
+              crossAxisSpacing: 10,
             ),
-          ],
-        );
-      },
+            itemCount: trip.memoryLabels.length,
+            itemBuilder: (_, i) {
+              final gallery = trip.galleryImages;
+              final img = gallery.isNotEmpty
+                  ? gallery[i % gallery.length]
+                  : (trip.coverImage.isNotEmpty
+                        ? trip.coverImage
+                        : AppImages.placeholderLake);
+              return Stack(
+                children: [
+                  Positioned.fill(child: AppImage(path: img, borderRadius: 18)),
+                  const Positioned.fill(child: HeroGradient(height: 90)),
+                  Positioned(
+                    left: 12,
+                    right: 12,
+                    bottom: 12,
+                    child: Text(
+                      trip.memoryLabels[i],
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 13,
+                        color: Colors.white,
+                        shadows: [
+                          Shadow(
+                            color: Colors.black45,
+                            blurRadius: 6,
+                            offset: Offset(0, 1),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              );
+            },
+          ),
+      ],
     );
   }
 
@@ -598,12 +614,16 @@ class _HeroHeader extends StatelessWidget {
     required this.tab,
     required this.tabs,
     required this.onTabSelected,
+    required this.onMembersTap,
   });
 
   final Trip trip;
   final int tab;
   final List<String> tabs;
   final ValueChanged<int> onTabSelected;
+
+  /// Mở sheet quản lý thành viên (P1-6).
+  final VoidCallback onMembersTap;
 
   @override
   Widget build(BuildContext context) {
@@ -688,15 +708,26 @@ class _HeroHeader extends StatelessWidget {
                       style: const TextStyle(fontSize: 13, color: Colors.white),
                     ),
                     const SizedBox(width: 12),
-                    const Icon(
-                      Icons.people_outline,
-                      size: 15,
-                      color: Colors.white,
-                    ),
-                    const SizedBox(width: 4),
-                    Text(
-                      '${trip.members.length}',
-                      style: const TextStyle(fontSize: 13, color: Colors.white),
+                    GestureDetector(
+                      onTap: onMembersTap,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(
+                            Icons.people_outline,
+                            size: 15,
+                            color: Colors.white,
+                          ),
+                          const SizedBox(width: 4),
+                          Text(
+                            '${trip.members.length}',
+                            style: const TextStyle(
+                              fontSize: 13,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                     const SizedBox(width: 12),
                     Text(

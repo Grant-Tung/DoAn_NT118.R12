@@ -340,3 +340,61 @@ String formatVndShort(int vnd) {
   }
   return '$vnd đ';
 }
+
+/// Lời mời vào trip — khớp TripInvitationOut (schemas_trips_places.py).
+class TripInvitation {
+  const TripInvitation({
+    required this.id,
+    required this.tripId,
+    this.tripTitle = '',
+    this.inviterId = '',
+    this.inviteeId = '',
+    this.status = 'pending',
+  });
+
+  factory TripInvitation.fromJson(Map<String, dynamic> json) =>
+      TripInvitation(
+        id: (json['id'] as Object?)?.toString() ?? '',
+        tripId: (json['tripId'] as Object?)?.toString() ?? '',
+        tripTitle: (json['tripTitle'] as String?) ?? '',
+        inviterId: (json['inviterId'] as Object?)?.toString() ?? '',
+        inviteeId: (json['inviteeId'] as Object?)?.toString() ?? '',
+        status: (json['status'] as String?) ?? 'pending',
+      );
+
+  final String id;
+  final String tripId;
+  final String tripTitle;
+  final String inviterId;
+  final String inviteeId;
+  final String status;
+}
+
+/// Yêu cầu xin vào trip — khớp TripAccessRequestOut.
+class TripAccessRequest {
+  const TripAccessRequest({
+    required this.id,
+    required this.tripId,
+    this.tripTitle = '',
+    this.requesterId = '',
+    this.message,
+    this.status = 'pending',
+  });
+
+  factory TripAccessRequest.fromJson(Map<String, dynamic> json) =>
+      TripAccessRequest(
+        id: (json['id'] as Object?)?.toString() ?? '',
+        tripId: (json['tripId'] as Object?)?.toString() ?? '',
+        tripTitle: (json['tripTitle'] as String?) ?? '',
+        requesterId: (json['requesterId'] as Object?)?.toString() ?? '',
+        message: json['message'] as String?,
+        status: (json['status'] as String?) ?? 'pending',
+      );
+
+  final String id;
+  final String tripId;
+  final String tripTitle;
+  final String requesterId;
+  final String? message;
+  final String status;
+}

@@ -12,6 +12,27 @@ abstract interface class MarketplaceRepository {
   Future<List<CartEntry>> mutateCart(String itemId, int delta);
   Future<List<MarketplaceOrder>> getOrders();
   Future<MarketplaceOrder> checkout(List<CartEntry> currentCart);
+
+  // P1-4: đặt thật (khách sạn / hoạt động), chat đối tác.
+  Future<List<HotelBooking>> getHotelBookings();
+  Future<HotelBooking> bookHotel({
+    required String hotelId,
+    required String checkIn,
+    required String checkOut,
+    int rooms = 1,
+    int guests = 2,
+  });
+  Future<List<ActivityBooking>> getActivityBookings();
+  Future<ActivityBooking> bookActivity({
+    required String activityId,
+    required String date,
+    int quantity = 1,
+  });
+  Future<List<PartnerConversation>> getPartnerConversations();
+  Future<PartnerMessage> sendPartnerMessage(
+    String conversationId,
+    String text,
+  );
 }
 
 class MockMarketplaceRepository implements MarketplaceRepository {
@@ -117,6 +138,107 @@ class MockMarketplaceRepository implements MarketplaceRepository {
       status: 'Đang xử lý',
       dateLabel: 'Hôm nay',
     );
+  }
+
+  // --- P1-4 mock: đặt thật lưu local ---
+
+  final List<HotelBooking> _hotelBookings = [];
+  final List<ActivityBooking> _activityBookings = [];
+  final List<PartnerConversation> _conversations = [
+    const PartnerConversation(
+      id: 'conv_partner_1',
+      title: 'Meliá Partner',
+      partnerName: 'Meliá Partner',
+      lastMessage: 'Chào bạn, phòng Deluxe còn trống cuối tuần này nhé!',
+    ),
+  ];
+  final Map<String, List<PartnerMessage>> _messages = {};
+
+  @override
+  Future<List<HotelBooking>> getHotelBookings() async {
+    await Future<void>.delayed(const Duration(milliseconds: 120));
+    return List.of(_hotelBookings);
+  }
+
+  @override
+  Future<HotelBooking> bookHotel({
+    required String hotelId,
+    required String checkIn,
+    required String checkOut,
+    int rooms = 1,
+    int guests = 2,
+  }) async {
+    await Future<void>.delayed(const Duration(milliseconds: 150));
+    final item = _catalog.firstWhere(
+      (i) => i.id == hotelId,
+      orElse: () => _catalog.first,
+    );
+    final nights =
+        DateTime.parse(checkOut).difference(DateTime.parse(checkIn)).inDays;
+    final booking = HotelBooking(
+      id: 'HB-${DateTime.now().millisecondsSinceEpoch}',
+      hotelId: hotelId,
+      hotelName: item.title,
+      checkIn: checkIn,
+      checkOut: checkOut,
+      rooms: rooms,
+      guests: guests,
+      totalVnd: item.priceVnd * (nights > 0 ? nights : 1) * rooms,
+      status: 'pending',
+    );
+    _hotelBookings.insert(0, booking);
+    return booking;
+  }
+
+  @override
+  Future<List<ActivityBooking>> getActivityBookings() async {
+    await Future<void>.delayed(const Duration(milliseconds: 120));
+    return List.of(_activityBookings);
+  }
+
+  @override
+  Future<ActivityBooking> bookActivity({
+    required String activityId,
+    required String date,
+    int quantity = 1,
+  }) async {
+    await Future<void>.delayed(const Duration(milliseconds: 150));
+    final item = _catalog.firstWhere(
+      (i) => i.id == activityId,
+      orElse: () => _catalog.first,
+    );
+    final booking = ActivityBooking(
+      id: 'AB-${DateTime.now().millisecondsSinceEpoch}',
+      activityId: activityId,
+      activityTitle: item.title,
+      date: date,
+      quantity: quantity,
+      totalVnd: item.priceVnd * quantity,
+      status: 'pending',
+    );
+    _activityBookings.insert(0, booking);
+    return booking;
+  }
+
+  @override
+  Future<List<PartnerConversation>> getPartnerConversations() async {
+    await Future<void>.delayed(const Duration(milliseconds: 120));
+    return List.of(_conversations);
+  }
+
+  @override
+  Future<PartnerMessage> sendPartnerMessage(
+    String conversationId,
+    String text,
+  ) async {
+    await Future<void>.delayed(const Duration(milliseconds: 120));
+    final msg = PartnerMessage(
+      id: 'msg_${DateTime.now().millisecondsSinceEpoch}',
+      text: text,
+      isMine: true,
+    );
+    _messages.putIfAbsent(conversationId, () => []).add(msg);
+    return msg;
   }
 }
 
@@ -231,6 +353,96 @@ class RemoteMarketplaceRepository implements MarketplaceRepository {
           (first.item.priceVnd * first.quantity),
       status: m['status'] as String? ?? 'confirmed',
       dateLabel: m['date'] as String? ?? 'Hôm nay',
+    );
+  }
+
+  // --- P1-4: đặt thật + chat đối tác ---
+
+  @override
+  Future<List<HotelBooking>> getHotelBookings() async {
+    final res = await _dioClient.dio.get<List<dynamic>>(
+      ApiConfig.hotelBookings,
+      queryParameters: const {'limit': 50},
+    );
+    return (res.data ?? const [])
+        .whereType<Map<String, dynamic>>()
+        .map(HotelBooking.fromJson)
+        .toList();
+  }
+
+  @override
+  Future<HotelBooking> bookHotel({
+    required String hotelId,
+    required String checkIn,
+    required String checkOut,
+    int rooms = 1,
+    int guests = 2,
+  }) async {
+    final res = await _dioClient.dio.post<Map<String, dynamic>>(
+      ApiConfig.hotelBookings,
+      data: {
+        'hotelId': hotelId,
+        'checkIn': checkIn,
+        'checkOut': checkOut,
+        'rooms': rooms,
+        'guests': guests,
+      },
+    );
+    return HotelBooking.fromJson(res.data ?? const {});
+  }
+
+  @override
+  Future<List<ActivityBooking>> getActivityBookings() async {
+    final res = await _dioClient.dio.get<List<dynamic>>(
+      ApiConfig.activityBookings,
+      queryParameters: const {'limit': 50},
+    );
+    return (res.data ?? const [])
+        .whereType<Map<String, dynamic>>()
+        .map(ActivityBooking.fromJson)
+        .toList();
+  }
+
+  @override
+  Future<ActivityBooking> bookActivity({
+    required String activityId,
+    required String date,
+    int quantity = 1,
+  }) async {
+    final res = await _dioClient.dio.post<Map<String, dynamic>>(
+      ApiConfig.activityOrders,
+      data: {'activityId': activityId, 'date': date, 'quantity': quantity},
+    );
+    return ActivityBooking.fromJson(res.data ?? const {});
+  }
+
+  @override
+  Future<List<PartnerConversation>> getPartnerConversations() async {
+    final res = await _dioClient.dio.get<List<dynamic>>(
+      '${ApiConfig.marketplaceChat}/conversations',
+      queryParameters: const {'limit': 50},
+    );
+    return (res.data ?? const [])
+        .whereType<Map<String, dynamic>>()
+        .map(PartnerConversation.fromJson)
+        .toList();
+  }
+
+  @override
+  Future<PartnerMessage> sendPartnerMessage(
+    String conversationId,
+    String text,
+  ) async {
+    final res = await _dioClient.dio.post<Map<String, dynamic>>(
+      '${ApiConfig.marketplaceChat}/conversations/$conversationId/messages',
+      data: {'text': text},
+    );
+    final m = res.data ?? const {};
+    return PartnerMessage(
+      id: (m['id'] as Object?)?.toString() ?? '',
+      text: (m['text'] as String?) ?? text,
+      senderId: (m['senderId'] as Object?)?.toString() ?? '',
+      isMine: true,
     );
   }
 }
