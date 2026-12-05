@@ -1,0 +1,515 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/theme_provider.dart';
+import '../../../shared/widgets/app_toast.dart';
+import '../../auth/application/auth_provider.dart';
+
+/// Màn hình Cài đặt riêng (Hình 14.12).
+/// Ô thứ 4 chỉ hiện icon tia sáng + số 500 — KHÔNG gắn nhãn "AI Credits".
+class SettingsScreen extends ConsumerStatefulWidget {
+  const SettingsScreen({super.key});
+
+  @override
+  ConsumerState<SettingsScreen> createState() => _SettingsScreenState();
+}
+
+class _SettingsScreenState extends ConsumerState<SettingsScreen> {
+  bool _autoTranslate = true;
+
+  @override
+  Widget build(BuildContext context) {
+    final themeMode = ref.watch(themeProvider);
+    final user = ref.watch(authProvider).user;
+    final stars = user?.stars ?? 0;
+    final credits = user?.aiCredits ?? 500;
+
+    return Scaffold(
+      backgroundColor: AppColors.settingsScreenBg(context),
+      appBar: AppBar(
+        backgroundColor: AppColors.settingsScreenBg(context),
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        leading: IconButton(
+          icon: Icon(Icons.arrow_back, color: AppColors.textPrimary(context)),
+          onPressed: () => context.pop(),
+        ),
+        title: Text(
+          'Cài đặt',
+          style: TextStyle(
+            fontSize: 20,
+            fontWeight: FontWeight.w800,
+            color: AppColors.textPrimary(context),
+          ),
+        ),
+      ),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 48),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Hàng 4 ô trên cùng (Hình 14.12): Ví / Thông báo / ★0 / ✨500
+            Container(
+              padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 8),
+              decoration: BoxDecoration(
+                color: AppColors.cardBg(context),
+                borderRadius: BorderRadius.circular(AppColors.cardRadius),
+                boxShadow: AppColors.isDark(context)
+                    ? null
+                    : AppColors.cardShadow,
+              ),
+              child: Row(
+                children: [
+                  _QuickTile(
+                    icon: Icons.account_balance_wallet_outlined,
+                    label: 'Ví',
+                    onTap: () => context.push('/wallet'),
+                  ),
+                  _QuickTile(
+                    icon: Icons.notifications_outlined,
+                    label: 'Thông báo',
+                    onTap: () => context.push('/notifications'),
+                  ),
+                  _QuickTile(
+                    icon: Icons.star,
+                    label: '$stars',
+                    isStar: true,
+                    onTap: () => context.push('/wallet'),
+                  ),
+                  _QuickTile(
+                    icon: Icons.auto_awesome,
+                    label: '$credits',
+                    onTap: () => context.push('/ai-trip'),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 22),
+            const _SectionLabel('Tùy chọn'),
+            const SizedBox(height: 8),
+            _WhiteCard(
+              children: [
+                _OptionRow(
+                  icon: Icons.translate,
+                  label: 'Ngôn ngữ',
+                  trailingText: 'Tiếng Việt',
+                  onTap: () => showTopAppToast(context, 'Ngôn ngữ: Tiếng Việt'),
+                ),
+                _OptionRow(
+                  icon: Icons.g_translate,
+                  label: 'Tự động dịch bài viết',
+                  trailingWidget: Switch(
+                    value: _autoTranslate,
+                    activeThumbColor: Colors.white,
+                    activeTrackColor: AppColors.isDark(context)
+                        ? AppColors.primary
+                        : Colors.black,
+                    onChanged: (v) => setState(() => _autoTranslate = v),
+                  ),
+                ),
+                _OptionRow(
+                  icon: Icons.currency_exchange_outlined,
+                  label: 'Tiền tệ',
+                  trailingText: 'VND',
+                  onTap: () => showTopAppToast(context, 'Tiền tệ mặc định: VND'),
+                ),
+                _OptionRow(
+                  icon: Icons.public,
+                  label: 'Quốc gia của bạn',
+                  trailingText: 'Việt Nam',
+                  chevron: true,
+                  onTap: () => showTopAppToast(context, 'Quốc gia: Việt Nam'),
+                ),
+                _OptionRow(
+                  icon: Icons.card_giftcard_outlined,
+                  label: 'Nhập mã giới thiệu',
+                  subtitle: 'Bạn còn 3 ngày để nhập mã giới thiệu',
+                  onTap: () =>
+                      showTopAppToast(context, 'Đã mở nhập mã giới thiệu'),
+                ),
+                _OptionRow(
+                  icon: Icons.wb_sunny_outlined,
+                  label: 'Giao diện',
+                  trailingWidget: _ThemePill(
+                    themeMode: themeMode,
+                    onChanged: (m) =>
+                        ref.read(themeProvider.notifier).setThemeMode(m),
+                  ),
+                ),
+                _OptionRow(
+                  icon: Icons.tune,
+                  label: 'Nâng cao',
+                  chevron: true,
+                  showDivider: false,
+                  onTap: () => showTopAppToast(context, 'Cài đặt nâng cao'),
+                ),
+              ],
+            ),
+            const SizedBox(height: 22),
+            const _SectionLabel('Hoạt động của bạn'),
+            const SizedBox(height: 8),
+            _WhiteCard(
+              children: [
+                _ActivityRow(
+                  icon: Icons.luggage_outlined,
+                  label: 'Chuyến đi của tôi',
+                  onTap: () => context.push('/trips'),
+                ),
+                _ActivityRow(
+                  icon: Icons.navigation_outlined,
+                  label: 'Ghi hành trình (Tracker)',
+                  onTap: () => context.push('/tracker'),
+                ),
+                _ActivityRow(
+                  icon: Icons.emoji_events_outlined,
+                  label: 'Quest Truy Tìm',
+                  onTap: () => context.push('/quests'),
+                ),
+                _ActivityRow(
+                  icon: Icons.storefront_outlined,
+                  label: 'Marketplace',
+                  onTap: () => context.push('/marketplace'),
+                ),
+                _ActivityRow(
+                  icon: Icons.add_location_alt_outlined,
+                  label: 'Đóng góp địa điểm',
+                  onTap: () =>
+                      showTopAppToast(context, 'Mở đóng góp địa điểm'),
+                ),
+                _ActivityRow(
+                  icon: Icons.format_list_bulleted,
+                  label: 'Đóng góp của tôi',
+                  onTap: () => showTopAppToast(context, 'Chưa có đóng góp nào'),
+                ),
+                _ActivityRow(
+                  icon: Icons.mail_outlined,
+                  label: 'Lời mời',
+                  onTap: () => context.push('/trips/join'),
+                ),
+                _ActivityRow(
+                  icon: Icons.hourglass_empty,
+                  label: 'Yêu cầu',
+                  showDivider: false,
+                  onTap: () => context.push('/notifications'),
+                ),
+              ],
+            ),
+            const SizedBox(height: 20),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                onPressed: () async {
+                  await ref.read(authProvider.notifier).logout();
+                  if (context.mounted) context.go('/auth');
+                },
+                icon: const Icon(Icons.logout, color: AppColors.dangerRed),
+                label: const Text(
+                  'Đăng xuất',
+                  style: TextStyle(color: AppColors.dangerRed),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _QuickTile extends StatelessWidget {
+  const _QuickTile({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    this.isStar = false,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  final bool isStar;
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = AppColors.isDark(context);
+    return Expanded(
+      child: GestureDetector(
+        onTap: onTap,
+        child: Column(
+          children: [
+            Container(
+              width: 52,
+              height: 52,
+              decoration: BoxDecoration(
+                color: isStar
+                    ? const Color(0xFFFEF3C7)
+                    : (isDark ? AppColors.darkSurface : const Color(0xFFF5F5F9)),
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Icon(
+                icon,
+                size: 26,
+                color: isStar
+                    ? AppColors.starAmber
+                    : AppColors.textPrimary(context),
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+                color: AppColors.textPrimary(context),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SectionLabel extends StatelessWidget {
+  const _SectionLabel(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(
+      text,
+      style: TextStyle(
+        fontSize: 14,
+        fontWeight: FontWeight.w600,
+        color: AppColors.textSecondary(context),
+      ),
+    );
+  }
+}
+
+class _WhiteCard extends StatelessWidget {
+  const _WhiteCard({required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      decoration: BoxDecoration(
+        color: AppColors.cardBg(context),
+        borderRadius: BorderRadius.circular(AppColors.cardRadius),
+        boxShadow: AppColors.isDark(context) ? null : AppColors.cardShadow,
+      ),
+      child: Column(children: children),
+    );
+  }
+}
+
+class _OptionRow extends StatelessWidget {
+  const _OptionRow({
+    required this.icon,
+    required this.label,
+    this.subtitle,
+    this.trailingText,
+    this.trailingWidget,
+    this.chevron = false,
+    this.showDivider = true,
+    this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final String? subtitle;
+  final String? trailingText;
+  final Widget? trailingWidget;
+  final bool chevron;
+  final bool showDivider;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 14),
+            child: Row(
+              children: [
+                Icon(icon, size: 22, color: AppColors.textPrimary(context)),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        label,
+                        style: TextStyle(
+                          fontSize: 15.5,
+                          fontWeight: FontWeight.w500,
+                          color: AppColors.textPrimary(context),
+                        ),
+                      ),
+                      if (subtitle != null) ...[
+                        const SizedBox(height: 2),
+                        Text(
+                          subtitle!,
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            color: AppColors.textSecondary(context),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+                if (trailingWidget != null)
+                  trailingWidget!
+                else if (trailingText != null)
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        trailingText!,
+                        style: TextStyle(
+                          fontSize: 14.5,
+                          color: AppColors.textSecondary(context),
+                        ),
+                      ),
+                      const SizedBox(width: 2),
+                      Icon(
+                        chevron
+                            ? Icons.chevron_right
+                            : Icons.keyboard_arrow_down,
+                        size: 20,
+                        color: AppColors.muted,
+                      ),
+                    ],
+                  )
+                else if (chevron)
+                  const Icon(
+                    Icons.chevron_right,
+                    size: 22,
+                    color: AppColors.muted,
+                  ),
+              ],
+            ),
+          ),
+        ),
+        if (showDivider) Divider(height: 1, color: AppColors.border(context)),
+      ],
+    );
+  }
+}
+
+class _ThemePill extends StatelessWidget {
+  const _ThemePill({required this.themeMode, required this.onChanged});
+
+  final ThemeMode themeMode;
+  final ValueChanged<ThemeMode> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = AppColors.isDark(context);
+    return Container(
+      padding: const EdgeInsets.all(3),
+      decoration: BoxDecoration(
+        color: isDark ? AppColors.darkSurface : const Color(0xFFF0F0F3),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _pill(context, 'Sáng', themeMode == ThemeMode.light,
+              () => onChanged(ThemeMode.light)),
+          _pill(context, 'Tối', themeMode == ThemeMode.dark,
+              () => onChanged(ThemeMode.dark)),
+        ],
+      ),
+    );
+  }
+
+  Widget _pill(
+    BuildContext context,
+    String label,
+    bool selected,
+    VoidCallback onTap,
+  ) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        decoration: BoxDecoration(
+          color: selected ? AppColors.cardBg(context) : Colors.transparent,
+          borderRadius: BorderRadius.circular(16),
+          boxShadow: selected && !AppColors.isDark(context)
+              ? AppColors.cardShadow
+              : null,
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            fontSize: 13,
+            fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+            color: selected
+                ? AppColors.textPrimary(context)
+                : AppColors.textSecondary(context),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ActivityRow extends StatelessWidget {
+  const _ActivityRow({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    this.showDivider = true,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  final bool showDivider;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 14),
+            child: Row(
+              children: [
+                Icon(icon, size: 22, color: AppColors.textPrimary(context)),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Text(
+                    label,
+                    style: TextStyle(
+                      fontSize: 15.5,
+                      fontWeight: FontWeight.w500,
+                      color: AppColors.textPrimary(context),
+                    ),
+                  ),
+                ),
+                const Icon(
+                  Icons.chevron_right,
+                  size: 22,
+                  color: AppColors.muted,
+                ),
+              ],
+            ),
+          ),
+        ),
+        if (showDivider) Divider(height: 1, color: AppColors.border(context)),
+      ],
+    );
+  }
+}

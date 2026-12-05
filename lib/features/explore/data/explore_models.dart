@@ -1,0 +1,216 @@
+import 'package:flutter/material.dart';
+
+Color parseHexColor(String? raw, {Color fallback = const Color(0xFF10A3FE)}) {
+  if (raw == null || raw.isEmpty) return fallback;
+  final clean = raw.replaceFirst('#', '');
+  final normalized = clean.length == 6 ? 'FF$clean' : clean;
+  final value = int.tryParse(normalized, radix: 16);
+  return value != null ? Color(value) : fallback;
+}
+
+/// Khớp nhóm model `CityWeather`, `CityStoryGroup`, `CityStoryItem` và địa điểm/món ăn trong mục 6 đặc tả.
+class PlaceSummary {
+  const PlaceSummary({
+    required this.id,
+    required this.name,
+    required this.city,
+    required this.category,
+    required this.address,
+    required this.rating,
+    required this.reviewCount,
+    required this.lat,
+    required this.lng,
+    required this.openHours,
+    required this.description,
+    required this.accentColor,
+    this.foodScore = 4.6,
+    this.priceScore = 4.5,
+    this.spaceScore = 4.7,
+    this.serviceScore = 4.6,
+    this.isSaved = false,
+    this.image = 'assets/images/placeholders/lake.jpg',
+    this.originalName,
+    this.itineraryCount = 154,
+  });
+
+  final String id;
+  final String name;
+  final String city;
+  final String category;
+  final String address;
+  final double rating;
+  final int reviewCount;
+  final double lat;
+  final double lng;
+  final String openHours;
+  final String description;
+  final Color accentColor;
+  final double foodScore;
+  final double priceScore;
+  final double spaceScore;
+  final double serviceScore;
+  final bool isSaved;
+  final String image;
+  final String? originalName;
+  final int itineraryCount;
+
+  factory PlaceSummary.fromJson(Map<String, dynamic> json) => PlaceSummary(
+    id: json['id'] as String? ?? '',
+    name: json['name'] as String? ?? '',
+    city: json['city'] as String? ?? '',
+    category: json['category'] as String? ?? 'Tham quan',
+    address: json['address'] as String? ?? '',
+    rating: (json['rating'] as num?)?.toDouble() ?? 4.5,
+    reviewCount: (json['reviewCount'] as num?)?.toInt() ?? 0,
+    lat: (json['lat'] as num?)?.toDouble() ?? 21.0285,
+    lng: (json['lng'] as num?)?.toDouble() ?? 105.8542,
+    openHours: json['openHours'] as String? ?? 'Cả ngày',
+    description: json['description'] as String? ?? '',
+    accentColor: parseHexColor(json['accentColor'] as String?),
+    foodScore: (json['foodScore'] as num?)?.toDouble() ?? 4.6,
+    priceScore: (json['priceScore'] as num?)?.toDouble() ?? 4.5,
+    spaceScore: (json['spaceScore'] as num?)?.toDouble() ?? 4.7,
+    serviceScore: (json['serviceScore'] as num?)?.toDouble() ?? 4.6,
+    isSaved: json['isSaved'] as bool? ?? false,
+    image:
+        json['image'] as String? ?? 'assets/images/placeholders/lake.jpg',
+    originalName: json['originalName'] as String?,
+    itineraryCount: (json['itineraryCount'] as num?)?.toInt() ?? 154,
+  );
+
+  PlaceSummary copyWith({bool? isSaved}) => PlaceSummary(
+    id: id,
+    name: name,
+    city: city,
+    category: category,
+    address: address,
+    rating: rating,
+    reviewCount: reviewCount,
+    lat: lat,
+    lng: lng,
+    openHours: openHours,
+    description: description,
+    accentColor: accentColor,
+    foodScore: foodScore,
+    priceScore: priceScore,
+    spaceScore: spaceScore,
+    serviceScore: serviceScore,
+    isSaved: isSaved ?? this.isSaved,
+    image: image,
+    originalName: originalName,
+    itineraryCount: itineraryCount,
+  );
+}
+
+class FoodItem {
+  const FoodItem({
+    required this.id,
+    required this.name,
+    required this.city,
+    required this.placeName,
+    required this.rating,
+    required this.reviewCount,
+    required this.ingredients,
+    required this.howToEat,
+    required this.regionalVariant,
+    required this.accentColor,
+    this.image = 'assets/images/placeholders/street_food.jpg',
+  });
+
+  final String id;
+  final String name;
+  final String city;
+  final String placeName;
+  final double rating;
+  final int reviewCount;
+  final List<String> ingredients;
+  final String howToEat;
+  final String regionalVariant;
+  final Color accentColor;
+  final String image;
+
+  factory FoodItem.fromJson(Map<String, dynamic> json) => FoodItem(
+    id: json['id'] as String? ?? '',
+    name: json['name'] as String? ?? '',
+    city: json['city'] as String? ?? '',
+    placeName: json['placeName'] as String? ?? '',
+    rating: (json['rating'] as num?)?.toDouble() ?? 4.5,
+    reviewCount: (json['reviewCount'] as num?)?.toInt() ?? 0,
+    ingredients: (json['ingredients'] as List<dynamic>? ?? const [])
+        .map((e) => e.toString())
+        .toList(),
+    howToEat: json['howToEat'] as String? ?? '',
+    regionalVariant: json['regionalVariant'] as String? ?? '',
+    accentColor: parseHexColor(json['accentColor'] as String?),
+    image:
+        json['image'] as String? ?? 'assets/images/placeholders/street_food.jpg',
+  );
+}
+
+class CityWeather {
+  const CityWeather({
+    required this.city,
+    required this.tempC,
+    required this.feelsLikeC,
+    required this.condition,
+    required this.humidity,
+    required this.windKmh,
+    required this.aqiLabel,
+  });
+
+  final String city;
+  final int tempC;
+  final int feelsLikeC;
+  final String condition;
+  final int humidity;
+  final int windKmh;
+  final String aqiLabel;
+
+  factory CityWeather.fromJson(Map<String, dynamic> json) => CityWeather(
+    city: json['city'] as String? ?? 'Hà Nội',
+    tempC: (json['tempC'] as num?)?.toInt() ?? 24,
+    feelsLikeC: (json['feelsLikeC'] as num?)?.toInt() ?? 25,
+    condition: json['condition'] as String? ?? 'Trời quang',
+    humidity: (json['humidity'] as num?)?.toInt() ?? 68,
+    windKmh: (json['windKmh'] as num?)?.toInt() ?? 12,
+    aqiLabel: json['aqiLabel'] as String? ?? 'Tốt',
+  );
+}
+
+class CityStoryGroup {
+  const CityStoryGroup({
+    required this.id,
+    required this.city,
+    required this.highlight,
+    required this.color,
+    this.viewed = false,
+  });
+
+  final String id;
+  final String city;
+  final String highlight;
+  final Color color;
+  final bool viewed;
+}
+
+class FriendMapPin {
+  const FriendMapPin({
+    required this.id,
+    required this.name,
+    required this.initials,
+    required this.placeName,
+    required this.tripTitle,
+    required this.lat,
+    required this.lng,
+    required this.color,
+  });
+
+  final String id;
+  final String name;
+  final String initials;
+  final String placeName;
+  final String tripTitle;
+  final double lat;
+  final double lng;
+  final Color color;
+}

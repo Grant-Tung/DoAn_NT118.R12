@@ -1,0 +1,63 @@
+/// Đường dẫn endpoint chuẩn `/v1/api/...` theo đặc tả OnDetour.
+class ApiConfig {
+  const ApiConfig._();
+
+  // Auth & Consents
+  static const String authLogin = '/v1/api/auth';
+  static const String authRegister = '/v1/api/auth/register';
+  static const String authGoogle = '/v1/api/auth/google';
+  static const String authLogout = '/v1/api/auth/logout';
+  static const String authRefresh = '/v1/api/auth/refresh';
+  static const String consents = '/v1/api/consents';
+  static const String consentsMe = '/v1/api/consents/me';
+
+  // Users & Public
+  static const String usersMe = '/v1/api/users/me';
+  static const String usersMeSettings = '/v1/api/users/me/settings';
+  static const String usersTopActive = '/v1/api/users/top-active';
+  static const String publicConfigs = '/v1/api/public/configs';
+  static const String publicMarketplaceActivities =
+      '/v1/api/public/marketplace-activities';
+
+  // Places, Explore, Food, Weather
+  static const String places = '/v1/api/places';
+  static const String placesSearch = '/v1/api/places/search';
+  static const String placesTrending = '/v1/api/places/trending';
+  static const String foods = '/v1/api/foods';
+  static const String weather = '/v1/api/weather';
+  static const String savedPlaces = '/v1/api/saved-places';
+  static const String savedPlacesOverview = '/v1/api/saved-places/overview';
+  static const String savedPlacesRecent = '/v1/api/saved-places/recent';
+  static const String savedPlacesRemove = '/v1/api/saved-places/remove';
+
+  // Feed, Posts, Stories, Comments
+  static const String cityStoriesFeed = '/v1/api/city-stories/feed';
+  static const String feedForYou = '/v1/api/feed/for-your';
+  static const String posts = '/v1/api/posts';
+  static const String postsFeed = '/v1/api/posts/feed';
+  static const String postsFollowing = '/v1/api/posts/following';
+  static const String contentComments = '/v1/api/content-comments';
+
+  // Trips, Budget, Check-in, Tracker, Quest
+  static const String trips = '/v1/api/trips';
+  static const String tripsJoinByCode = '/v1/api/trips/join-by-code';
+  static const String checkins = '/v1/api/checkins';
+  static const String expensesReceiptScan = '/v1/api/expenses/receipt-scan';
+  static const String settlements = '/v1/api/settlements';
+  static const String meTracks = '/v1/api/me/tracks';
+  static const String quests = '/v1/api/quests';
+  static const String questRuns = '/v1/api/quest-runs/';
+
+  // Phase 4: Marketplace, Wallet, Stars, AI Credits, AI Trip, Chat & Assistant
+  static const String activityBookings = '/v1/api/activity-bookings/';
+  static const String activityOrders = '/v1/api/activity-orders';
+  static const String hotelBookings = '/v1/api/hotel-bookings';
+  static const String marketplaceCart = '/v1/api/marketplace-cart';
+  static const String marketplaceCartItems = '/v1/api/marketplace-cart/items';
+  static const String wallet = '/v1/api/wallet';
+  static const String meStars = '/v1/api/me/stars';
+  static const String meAiCredits = '/v1/api/me/ai-credits';
+  static const String aiTripStream = '/v1/api/ai-trip-generations/stream';
+  static const String assistantConversations = '/v1/api/assistant/conversations';
+  static const String marketplaceChat = '/v1/api/marketplace-chat/conversations';
+}

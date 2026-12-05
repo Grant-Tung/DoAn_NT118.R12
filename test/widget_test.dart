@@ -1,0 +1,209 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:goroute_fe/core/storage/prefs_service.dart';
+import 'package:goroute_fe/core/theme/app_theme.dart';
+import 'package:goroute_fe/features/auth/presentation/auth_screen.dart';
+import 'package:goroute_fe/features/budget/presentation/add_expense_screen.dart';
+import 'package:goroute_fe/features/checkin/presentation/checkin_screen.dart';
+import 'package:goroute_fe/features/feed/presentation/feed_screen.dart';
+import 'package:goroute_fe/features/notifications/presentation/notifications_screen.dart';
+import 'package:goroute_fe/features/profile/presentation/profile_screen.dart';
+import 'package:goroute_fe/features/profile/presentation/settings_screen.dart';
+import 'package:goroute_fe/features/trip_detail/data/trip_models.dart';
+import 'package:goroute_fe/features/trip_detail/data/trip_repository.dart';
+import 'package:goroute_fe/features/trip_detail/presentation/shared_trip_screen.dart';
+import 'package:goroute_fe/features/trip_detail/presentation/trip_detail_screen.dart';
+import 'package:goroute_fe/main.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+Widget _wrap(Widget child, SharedPreferences prefs) {
+  return ProviderScope(
+    overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
+    child: MaterialApp(
+      theme: AppTheme.lightTheme,
+      darkTheme: AppTheme.darkTheme,
+      home: child,
+    ),
+  );
+}
+
+void main() {
+  testWidgets('OnDetourApp renders splash without crashing', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
+        child: const OnDetourApp(),
+      ),
+    );
+
+    expect(find.text('OnDetour'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+    expect(find.byType(MaterialApp), findsOneWidget);
+  });
+
+  testWidgets('Core UI/UX audit fixes render accurately', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+
+    // 1 & 2. Trip detail của mình: 4 tab, không có Tổng quan / Ngân sách
+    await tester.pumpWidget(
+      _wrap(const TripDetailScreen(tripId: 'trip_hue_2026'), prefs),
+    );
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pumpAndSettle();
+    for (final tab in ['Lịch trình', 'Chi tiêu', 'Kỷ niệm', 'Ghi chú']) {
+      expect(find.text(tab), findsOneWidget);
+    }
+    expect(find.text('Tổng quan'), findsNothing);
+    expect(find.text('Ngân sách'), findsNothing);
+    expect(
+      find.textContaining('9,87 Tr đ', findRichText: true),
+      findsOneWidget,
+    );
+
+    // 3. Trip được chia sẻ: không tab, 8 nhóm điểm đến
+    await tester.pumpWidget(
+      _wrap(const SharedTripDetailScreen(tripId: 'trip_hue_2026'), prefs),
+    );
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pumpAndSettle();
+    expect(find.text('Copy'), findsOneWidget);
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -350));
+    await tester.pumpAndSettle();
+    expect(find.text('27 ĐIỂM ĐẾN'), findsOneWidget);
+
+    // 4 & 5 & 9. Profile đơn giản, Settings riêng (không nhãn AI Credits), Notifications
+    await tester.pumpWidget(_wrap(const ProfileScreen(), prefs));
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pumpAndSettle();
+    expect(find.text('Viết bài'), findsOneWidget);
+    expect(find.textContaining('Passport'), findsNothing);
+
+    await tester.pumpWidget(_wrap(const SettingsScreen(), prefs));
+    await tester.pumpAndSettle();
+    expect(find.text('500'), findsOneWidget);
+    expect(find.text('AI Credits'), findsNothing);
+
+    await tester.pumpWidget(_wrap(const NotificationsScreen(), prefs));
+    await tester.pumpAndSettle();
+    expect(find.text('Bật ngay'), findsOneWidget);
+    expect(find.text('Chưa có thông báo nào cả'), findsOneWidget);
+
+    // 7, 8, 13, 14. Check-in bỏ +10 sao, Auth bỏ email, Feed bỏ Đăng bài
+    await tester.pumpWidget(_wrap(const CheckinScreen(), prefs));
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('+10 sao'), findsNothing);
+
+    await tester.pumpWidget(_wrap(const AuthScreen(), prefs));
+    await tester.pumpAndSettle();
+    expect(find.text('Tiếp tục với Google'), findsOneWidget);
+    expect(find.text('Tiếp tục với Apple'), findsOneWidget);
+    expect(find.text('Email'), findsNothing);
+
+    await tester.pumpWidget(_wrap(const FeedScreen(), prefs));
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pumpAndSettle();
+    expect(find.text('Dành cho bạn'), findsOneWidget);
+    expect(find.text('Đăng bài'), findsNothing);
+  });
+
+  test('pickNearestUpcomingOrActiveTrip picks active then nearest upcoming', () {
+    Trip mk(String id, DateTime s, DateTime e) => Trip(
+      id: id,
+      title: id,
+      dateRangeLabel: '',
+      destinations: const [],
+      dayCount: 2,
+      budgetLimitVnd: 0,
+      inviteCode: '',
+      activities: const [],
+      expenses: const [],
+      members: const [],
+      notes: const [],
+      memoryLabels: const [],
+      startDate: s,
+      endDate: e,
+    );
+    final today = DateTime(2026, 12, 5);
+    final past = mk('past', DateTime(2026, 11, 13), DateTime(2026, 11, 15));
+    final farFuture = mk('far', DateTime(2026, 12, 20), DateTime(2026, 12, 22));
+    final nearFuture = mk('near', DateTime(2026, 12, 7), DateTime(2026, 12, 9));
+    final active = mk('active', DateTime(2026, 12, 4), DateTime(2026, 12, 6));
+
+    expect(
+      pickNearestUpcomingOrActiveTrip([past, farFuture, nearFuture], now: today)?.id,
+      'near',
+    );
+    expect(
+      pickNearestUpcomingOrActiveTrip([past, nearFuture, active], now: today)?.id,
+      'active',
+    );
+    expect(
+      pickNearestUpcomingOrActiveTrip([past], now: today)?.id,
+      'past',
+    );
+  });
+
+  testWidgets('Expense & Profile trip flows handle 2 cases properly', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+
+    // Case 1: mở từ trong chuyến đi -> không hiện ô chọn Chuyến đi
+    await tester.pumpWidget(
+      _wrap(const AddExpenseScreen(tripId: 'trip_hue_2026'), prefs),
+    );
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pumpAndSettle();
+    expect(find.text('Chuyến đi *'), findsNothing);
+
+    // Case 2a: mở từ menu + chung -> hiện ô chọn Chuyến đi * ở đầu form
+    await tester.pumpWidget(_wrap(const AddExpenseScreen(), prefs));
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pumpAndSettle();
+    expect(find.text('Chuyến đi *'), findsOneWidget);
+
+    // Profile hiển thị danh sách chuyến đi ngay dưới Viết bài
+    await tester.pumpWidget(_wrap(const ProfileScreen(), prefs));
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pumpAndSettle();
+    expect(find.text('Chuyến đi của bạn (1)'), findsOneWidget);
+    expect(find.text('Huế 3N2D 2026'), findsOneWidget);
+  });
+
+  testWidgets('AddExpenseScreen shows empty-trip reminder when no trips exist', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          sharedPreferencesProvider.overrideWithValue(prefs),
+          tripRepositoryProvider.overrideWithValue(_EmptyTripRepository()),
+        ],
+        child: MaterialApp(
+          theme: AppTheme.lightTheme,
+          home: const AddExpenseScreen(),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pumpAndSettle();
+    expect(find.text('Chưa có chuyến đi nào'), findsOneWidget);
+    expect(find.text('Tạo chuyến đi ngay'), findsOneWidget);
+  });
+}
+
+class _EmptyTripRepository extends MockTripRepository {
+  @override
+  Future<List<Trip>> getTrips() async => const [];
+}
