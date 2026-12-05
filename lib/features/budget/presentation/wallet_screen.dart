@@ -9,6 +9,68 @@ import '../../auth/application/auth_provider.dart';
 import '../../trip_detail/application/trip_provider.dart';
 import '../../trip_detail/data/trip_models.dart';
 import '../application/settlement_provider.dart';
+import '../data/settlement_models.dart';
+import '../data/settlement_repository.dart';
+
+/// Quyết toán của tôi gộp qua MỌI trip (§6.2-10b).
+///
+/// `GET /v1/api/wallet` chỉ trả nợ đã lưu thành `SettlementRecord`
+/// (chỉ có sau khi ai đó bấm "Quyết toán" trong 1 trip) nên ví tổng
+/// báo "không có khoản nợ" dù thành viên vẫn đang nợ trong trip —
+/// đã kiểm chứng bằng response thật: `/wallet` trả `debts: []` trong
+/// khi `GET /settlements?tripId=<Huế>` trả 11 khoản, gồm tung nợ
+/// kimdidau 664.348đ. Vì vậy ví tự tổng hợp: với mỗi trip của tôi,
+/// gọi `GET /settlements?tripId=` (tính live, không lưu DB) rồi gộp
+/// lại, khử trùng theo (người nợ, người được trả, số tiền).
+/// Trả về rỗng khi chưa có trip / lỗi mạng — màn hình fallback về
+/// `WalletSummary.settlements` như trước.
+/// Gộp quyết toán từng trip thành 1 danh sách duy nhất: khử trùng theo
+/// (người nợ, người được trả, số tiền) — cùng 1 khoản có thể xuất hiện
+/// ở nhiều trip (mock bỏ qua tripId) hoặc vừa trong `/wallet` vừa
+/// trong `/settlements?tripId=`. Giữ lại `tripTitle` của lần gặp đầu.
+/// Hàm thuần để test được (xem `test/group_a_fixes_test.dart`).
+List<SettlementItem> mergeSettlementItems(
+  List<(List<SettlementDebt> debts, String tripTitle)> perTrip,
+  Map<String, String> names,
+) {
+  final seen = <String>{};
+  final out = <SettlementItem>[];
+  for (final (debts, tripTitle) in perTrip) {
+    for (final d in debts) {
+      if (d.amountVnd <= 0) continue;
+      if (!seen.add('${d.fromUserId}|${d.toUserId}|${d.amountVnd}')) {
+        continue;
+      }
+      out.add(
+        SettlementItem(
+          from: names[d.fromUserId] ?? d.fromUserId,
+          to: names[d.toUserId] ?? d.toUserId,
+          amountVnd: d.amountVnd,
+          tripTitle: tripTitle,
+        ),
+      );
+    }
+  }
+  return out;
+}
+
+final _walletAllSettlementsProvider = FutureProvider<List<SettlementItem>>((
+  ref,
+) async {
+  final trips = ref.watch(tripListProvider);
+  if (trips.isEmpty) return const [];
+  final repo = ref.read(settlementRepositoryProvider);
+  final names = await repo.loadUserNames();
+  final perTrip = <(List<SettlementDebt>, String)>[];
+  for (final trip in trips) {
+    try {
+      perTrip.add((await repo.getSettlements(trip.id), trip.title));
+    } catch (_) {
+      continue;
+    }
+  }
+  return mergeSettlementItems(perTrip, names);
+});
 
 /// Ví, Sao, AI Credits & Quyết toán Splitwise (mục 4.5 & 4.11 đặc tả).
 class WalletScreen extends ConsumerWidget {
@@ -19,12 +81,17 @@ class WalletScreen extends ConsumerWidget {
     final user = ref.watch(authProvider).user;
     final trips = ref.watch(tripListProvider);
     final walletAsync = ref.watch(walletProvider);
+    // Quyết toán gộp qua mọi trip (§6.2-10b) — xem provider ở đầu file.
+    final allSettlementsAsync = ref.watch(_walletAllSettlementsProvider);
     final fallbackTotal = trips.fold<int>(0, (s, t) => s + t.totalExpenseVnd);
 
     return Scaffold(
       appBar: AppBar(title: const Text('Ví & Quyết toán')),
       body: RefreshIndicator(
-        onRefresh: () async => ref.invalidate(walletProvider),
+        onRefresh: () async {
+          ref.invalidate(walletProvider);
+          ref.invalidate(_walletAllSettlementsProvider);
+        },
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
@@ -36,21 +103,25 @@ class WalletScreen extends ConsumerWidget {
                     mainAxisAlignment: MainAxisAlignment.spaceAround,
                     children: [
                       _WalletStat('Sao', '${user?.stars ?? w.stars} ★'),
+                      // §6.2-10a: ô giữa là số dư AI credits — đọc từ
+                      // GET /me/ai-credits (xem RemoteTripRepository
+                      // .getWallet) nên đặt tên đúng là 'AI Credits'
+                      // thay vì chuỗi thô '(chưa rõ tên)'.
                       _WalletStat(
-                        '✨ (chưa rõ tên)',
-                        '${user?.aiCredits ?? w.aiCredits}',
+                        'AI Credits',
+                        '✨ ${user?.aiCredits ?? w.aiCredits}',
                       ),
-                      _WalletStat('Tổng chi', formatVndShort(w.totalExpenseVnd)),
+                      _WalletStat(
+                        'Tổng chi',
+                        formatVndShort(w.totalExpenseVnd),
+                      ),
                     ],
                   ),
                   loading: () => Row(
                     mainAxisAlignment: MainAxisAlignment.spaceAround,
                     children: [
                       _WalletStat('Sao', '${user?.stars ?? 0} ★'),
-                      _WalletStat(
-                        '✨ (chưa rõ tên)',
-                        '${user?.aiCredits ?? 500}',
-                      ),
+                      _WalletStat('AI Credits', '✨ ${user?.aiCredits ?? 500}'),
                       _WalletStat('Tổng chi', formatVndShort(fallbackTotal)),
                     ],
                   ),
@@ -58,10 +129,7 @@ class WalletScreen extends ConsumerWidget {
                     mainAxisAlignment: MainAxisAlignment.spaceAround,
                     children: [
                       _WalletStat('Sao', '${user?.stars ?? 0} ★'),
-                      _WalletStat(
-                        '✨ (chưa rõ tên)',
-                        '${user?.aiCredits ?? 500}',
-                      ),
+                      _WalletStat('AI Credits', '✨ ${user?.aiCredits ?? 500}'),
                       _WalletStat('Tổng chi', formatVndShort(fallbackTotal)),
                     ],
                   ),
@@ -76,16 +144,27 @@ class WalletScreen extends ConsumerWidget {
             const SizedBox(height: 8),
             walletAsync.when(
               data: (w) {
-                if (w.settlements.isEmpty) {
+                // Ưu tiên quyết toán gộp qua mọi trip; khi chưa tải
+                // được (mất mạng / chưa có trip) thì dùng danh sách
+                // nợ kèm trong /wallet như trước.
+                final aggregated = allSettlementsAsync.asData?.value;
+                final settlements =
+                    (aggregated != null && aggregated.isNotEmpty)
+                    ? aggregated
+                    : w.settlements;
+                if (settlements.isEmpty) {
                   return const Card(
                     child: ListTile(
-                      leading: Icon(Icons.check_circle, color: AppColors.greenPin),
+                      leading: Icon(
+                        Icons.check_circle,
+                        color: AppColors.greenPin,
+                      ),
                       title: Text('Không có khoản nợ nào cần quyết toán'),
                     ),
                   );
                 }
                 return Column(
-                  children: w.settlements
+                  children: settlements
                       .map(
                         (s) => Card(
                           margin: const EdgeInsets.only(bottom: 8),
@@ -112,7 +191,9 @@ class WalletScreen extends ConsumerWidget {
                                   'Đã sao chép tin nhắn nhắc nợ tới ${s.from}',
                                 );
                               },
-                              child: Text('${formatVndShort(s.amountVnd)} · Nhắc'),
+                              child: Text(
+                                '${formatVndShort(s.amountVnd)} · Nhắc',
+                              ),
                             ),
                           ),
                         ),
@@ -157,9 +238,7 @@ class WalletScreen extends ConsumerWidget {
                                   Icons.notifications_outlined,
                                   color: AppColors.primary,
                                 ),
-                                title: Text(
-                                  '${r.fromUserId} nợ ${r.toUserId}',
-                                ),
+                                title: Text('${r.fromUserId} nợ ${r.toUserId}'),
                                 subtitle: Text(
                                   '${formatDotCount(r.amountVnd)}đ',
                                 ),
@@ -184,9 +263,7 @@ class WalletScreen extends ConsumerWidget {
                                     TextButton(
                                       onPressed: () async {
                                         final ok = await ref
-                                            .read(
-                                              settlementProvider.notifier,
-                                            )
+                                            .read(settlementProvider.notifier)
                                             .confirmPaid(r.id);
                                         if (ok) {
                                           ref.invalidate(
@@ -215,16 +292,17 @@ class WalletScreen extends ConsumerWidget {
                   loading: () =>
                       const Center(child: CircularProgressIndicator()),
                   error: (e, _) => Card(
-                    child: ListTile(
-                      title: Text('Không tải được nhắc nợ: $e'),
-                    ),
+                    child: ListTile(title: Text('Không tải được nhắc nợ: $e')),
                   ),
                 ),
             const SizedBox(height: 16),
             Card(
               color: AppColors.onboardingLightBlue,
               child: ListTile(
-                leading: const Icon(LucideIcons.crown, color: Color(0xFFF59E0B)),
+                leading: const Icon(
+                  LucideIcons.crown,
+                  color: Color(0xFFF59E0B),
+                ),
                 title: const Text(
                   'Nâng cấp OnDetour PRO',
                   style: TextStyle(

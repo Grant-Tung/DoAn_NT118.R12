@@ -17,6 +17,23 @@ class ChatInboxScreen extends ConsumerStatefulWidget {
 class _ChatInboxScreenState extends ConsumerState<ChatInboxScreen> {
   static const _tabs = ['Tất cả', 'Chưa đọc', 'Nhóm', 'Tin nhắn', 'Đặt chỗ'];
   String _selectedTab = 'Tất cả';
+  bool _startingPengoo = false;
+
+  /// Mở chat Pengoo (§6.2-11): lấy/tạo thread rồi vào màn hội thoại.
+  Future<void> _openPengooChat() async {
+    if (_startingPengoo) return;
+    setState(() => _startingPengoo = true);
+    final id = await ref.read(chatProvider.notifier).startPengooChat();
+    if (!mounted) return;
+    setState(() => _startingPengoo = false);
+    if (id == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Không mở được chat Pengoo, thử lại sau')),
+      );
+      return;
+    }
+    context.push('/chat/$id');
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -48,9 +65,24 @@ class _ChatInboxScreenState extends ConsumerState<ChatInboxScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
-                    'Trò chuyện',
-                    style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
+                  Row(
+                    children: [
+                      const Expanded(
+                        child: Text(
+                          'Trò chuyện',
+                          style: TextStyle(
+                            fontSize: 22,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
+                      // §6.2-11: icon tìm kiếm ở đầu màn Trò chuyện.
+                      IconButton(
+                        icon: const Icon(Icons.search),
+                        tooltip: 'Tìm kiếm',
+                        onPressed: () => context.push('/search'),
+                      ),
+                    ],
                   ),
                   const SizedBox(height: 10),
                   SizedBox(
@@ -82,9 +114,14 @@ class _ChatInboxScreenState extends ConsumerState<ChatInboxScreen> {
             Expanded(
               child: ListView.separated(
                 padding: const EdgeInsets.symmetric(horizontal: 12),
-                itemCount: filtered.length,
+                // §6.2-11: danh sách rỗng thì 1 item duy nhất là empty
+                // state có lối vào chat Pengoo, thay vì màn hình trắng.
+                itemCount: filtered.isEmpty ? 1 : filtered.length,
                 separatorBuilder: (_, _) => const Divider(height: 1),
                 itemBuilder: (context, i) {
+                  if (filtered.isEmpty) {
+                    return _buildEmptyState(context, conversations.isEmpty);
+                  }
                   final conv = filtered[i];
                   return ListTile(
                     onTap: () {
@@ -166,6 +203,52 @@ class _ChatInboxScreenState extends ConsumerState<ChatInboxScreen> {
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildEmptyState(BuildContext context, bool noConversations) {
+    // Column (không phải ListView lồng) vì đây là 1 item trong
+    // ListView.separated của inbox.
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(24, 48, 24, 24),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Center(child: PengooMascot(size: 116)),
+          const SizedBox(height: 16),
+          Text(
+            noConversations
+                ? 'Chưa có cuộc trò chuyện nào'
+                : 'Không có hội thoại trong mục này',
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            noConversations
+                ? 'Chat với Pengoo để được gợi ý quán ăn, lịch trình và điểm đến cho chuyến đi của bạn.'
+                : 'Thử chọn tab khác để xem các cuộc trò chuyện còn lại.',
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 13, color: AppColors.textMuted),
+          ),
+          if (noConversations) ...[
+            const SizedBox(height: 20),
+            Center(
+              child: FilledButton.icon(
+                onPressed: _startingPengoo ? null : _openPengooChat,
+                icon: _startingPengoo
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.chat_bubble_outline, size: 18),
+                label: Text(_startingPengoo ? 'Đang mở...' : 'Chat với Pengoo'),
+              ),
+            ),
+          ],
+        ],
       ),
     );
   }

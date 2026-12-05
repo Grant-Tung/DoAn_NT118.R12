@@ -36,6 +36,9 @@ class ApiConfig {
   // Feed, Posts, Stories, Comments
   static const String cityStoriesFeed = '/v1/api/city-stories/feed';
   static const String feedForYou = '/v1/api/feed/for-your';
+  static const String feedEvents = '/v1/api/feed/events';
+  static const String feedFeedback = '/v1/api/feed/feedback';
+  static const String feedImpressions = '/v1/api/feed/impressions';
   static const String posts = '/v1/api/posts';
   static const String postsFeed = '/v1/api/posts/feed';
   static const String postsFollowing = '/v1/api/posts/following';
@@ -46,6 +49,7 @@ class ApiConfig {
   static const String notificationsUnreadCount =
       '/v1/api/notifications/unread-count';
   static const String notificationsReadAll = '/v1/api/notifications/read-all';
+  static const String notificationsDevices = '/v1/api/notifications/devices';
   static const String tripsInvitationsPending =
       '/v1/api/trips/invitations/pending';
   static const String tripsAccessRequestsPending =
@@ -53,7 +57,10 @@ class ApiConfig {
 
   // Reviews & files (P0-6)
   static const String reviews = '/v1/api/reviews';
+  static const String reviewsEligibility = '/v1/api/reviews/eligibility';
+  static const String reviewsFeed = '/v1/api/reviews/feed';
   static const String filesUpload = '/v1/api/files/upload';
+  static const String filesUploadMultiple = '/v1/api/files/upload-multiple';
 
   // Travel book (P1-1)
   static const String travelBook = '/v1/api/book';
@@ -147,7 +154,9 @@ class ApiConfig {
   // Trips, Budget, Check-in, Tracker, Quest
   static const String trips = '/v1/api/trips';
   static const String tripsJoinByCode = '/v1/api/trips/join-by-code';
+  static const String tripsFollowing = '/v1/api/trips/following';
   static const String checkins = '/v1/api/checkins';
+  static const String checkinsMine = '/v1/api/checkins/mine';
   static const String personalExpenses = '/v1/api/personal-expenses';
   static const String personalExpensesBudget =
       '/v1/api/personal-expenses/budget';
@@ -170,5 +179,24 @@ class ApiConfig {
   static const String aiTripGenerations = '/v1/api/ai-trip-generations';
   static const String aiTripStream = '/v1/api/ai-trip-generations/stream';
   static const String assistantConversations = '/v1/api/assistant/conversations';
+  static const String assistantConversation = '/v1/api/assistant/conversation';
   static const String marketplaceChat = '/v1/api/marketplace-chat/conversations';
+  static const String marketplaceChatUnreadCount =
+      '/v1/api/marketplace-chat/conversations/unread-count';
+  static const String publicHotels = '/v1/api/public/hotels';
+  static const String publicEvents = '/v1/api/public/events';
+  static const String publicTripsSearch = '/v1/api/public/trips/search';
+
+  // §7.1: devices (đăng ký push), location-images, passport, routes/day,
+  // WebSocket realtime. Ghi chú: các hằng này MỚI ở vòng §7.1 — trước đây
+  // chưa từng được định nghĩa trong ApiConfig (không trùng với 13 hằng
+  // chưa dùng mà audit cũ liệt kê).
+  static const String devices = '/v1/api/devices';
+  static const String locationImages = '/v1/api/location-images';
+  static const String passport = '/v1/api/passport';
+  static const String passportTimeline = '/v1/api/passport/timeline';
+  static const String passportMap = '/v1/api/passport/map';
+  static const String passportLocationsMap = '/v1/api/passport/locations-map';
+  static const String routesDay = '/v1/api/routes/day';
+  static const String ws = '/v1/api/ws';
 }

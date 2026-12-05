@@ -5,6 +5,9 @@ import 'package:go_router/go_router.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../shared/widgets/app_toast.dart';
 import '../../../shared/widgets/app_ui_widgets.dart';
+import '../../trip_detail/application/trip_provider.dart';
+import '../../trip_detail/data/trip_models.dart';
+import '../../trips/application/public_trips_provider.dart';
 import '../application/search_provider.dart';
 import '../data/search_models.dart';
 
@@ -21,12 +24,52 @@ class SearchScreen extends ConsumerStatefulWidget {
 
 class _SearchScreenState extends ConsumerState<SearchScreen> {
   final _ctrl = TextEditingController();
-  static const _filters = ['Tất cả', 'Địa điểm', 'Bài đăng', 'Người dùng', 'Món ăn'];
+  // 5 tab: "Chuyến đi" là tab thứ 5 (báo cáo §4: trước đây chỉ có 4 tab).
+  static const _filters = [
+    'Tất cả',
+    'Địa điểm',
+    'Bài đăng',
+    'Người dùng',
+    'Món ăn',
+    'Chuyến đi',
+  ];
+
+  /// Gộp dấu tiếng Việt về chữ không dấu để "hue" tìm được "Huế".
+  static String _fold(String input) {
+    const dia = {
+      'à': 'a', 'á': 'a', 'ả': 'a', 'ã': 'a', 'ạ': 'a',
+      'ă': 'a', 'ằ': 'a', 'ắ': 'a', 'ẳ': 'a', 'ẵ': 'a', 'ặ': 'a',
+      'â': 'a', 'ầ': 'a', 'ấ': 'a', 'ẩ': 'a', 'ẫ': 'a', 'ậ': 'a',
+      'đ': 'd',
+      'è': 'e', 'é': 'e', 'ẻ': 'e', 'ẽ': 'e', 'ẹ': 'e',
+      'ê': 'e', 'ề': 'e', 'ế': 'e', 'ể': 'e', 'ễ': 'e', 'ệ': 'e',
+      'ì': 'i', 'í': 'i', 'ỉ': 'i', 'ĩ': 'i', 'ị': 'i',
+      'ò': 'o', 'ó': 'o', 'ỏ': 'o', 'õ': 'o', 'ọ': 'o',
+      'ô': 'o', 'ồ': 'o', 'ố': 'o', 'ổ': 'o', 'ỗ': 'o', 'ộ': 'o',
+      'ơ': 'o', 'ờ': 'o', 'ớ': 'o', 'ở': 'o', 'ỡ': 'o', 'ợ': 'o',
+      'ù': 'u', 'ú': 'u', 'ủ': 'u', 'ũ': 'u', 'ụ': 'u',
+      'ư': 'u', 'ừ': 'u', 'ứ': 'u', 'ử': 'u', 'ữ': 'u', 'ự': 'u',
+      'ỳ': 'y', 'ý': 'y', 'ỷ': 'y', 'ỹ': 'y', 'ỵ': 'y',
+    };
+    final buf = StringBuffer();
+    for (final ch in input.toLowerCase().runes) {
+      final c = String.fromCharCode(ch);
+      buf.write(dia[c] ?? c);
+    }
+    return buf.toString();
+  }
 
   @override
   void dispose() {
     _ctrl.dispose();
     super.dispose();
+  }
+
+  String _tripDateLabel(DateTime? start, DateTime? end) {
+    String f(DateTime d) => '${d.day}/${d.month}/${d.year}';
+    if (start == null && end == null) return '';
+    if (start != null && end != null) return '${f(start)} – ${f(end)}';
+    return f(start ?? end!);
   }
 
   @override
@@ -35,6 +78,29 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     final notifier = ref.read(searchProvider.notifier);
     final hasQuery = state.query.trim().isNotEmpty;
     final results = state.results;
+    // Tab "Chuyến đi": kết quả server (GET /public/trips/search, nối ở
+    // đợt sửa tổng 05/12/2026) lên trước, kết quả local từ các trip đã tải
+    // làm fallback khi server chưa trả.
+    final serverTrips = ref.watch(publicTripsProvider);
+    final serverTripResults = serverTrips.searchResults;
+    final localTripIds =
+        ref.watch(tripListProvider).map((t) => t.id).toSet();
+    final List<Trip> localTrips = hasQuery
+        ? ref
+              .watch(tripListProvider)
+              .where(
+                (t) =>
+                    _fold(t.title).contains(_fold(state.query.trim())) ||
+                    _fold(
+                      t.destinations.join(' '),
+                    ).contains(_fold(state.query.trim())),
+              )
+              .toList()
+        : const [];
+    final showTrips =
+        hasQuery &&
+        (state.filter == 0 || state.filter == 5) &&
+        (localTrips.isNotEmpty || serverTripResults.isNotEmpty);
 
     return Scaffold(
       appBar: AppBar(
@@ -43,9 +109,14 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
           autofocus: true,
           textInputAction: TextInputAction.search,
           onChanged: notifier.setQuery,
-          onSubmitted: (v) => notifier.submitQuery(v),
+          onSubmitted: (v) {
+            notifier.submitQuery(v);
+            if (v.trim().isNotEmpty) {
+              ref.read(publicTripsProvider.notifier).search(v.trim());
+            }
+          },
           decoration: InputDecoration(
-            hintText: 'Tìm địa điểm, bài đăng, người dùng…',
+            hintText: 'Tìm địa điểm, chuyến đi, bài đăng, người dùng…',
             border: InputBorder.none,
             suffixIcon: hasQuery
                 ? IconButton(
@@ -73,7 +144,15 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                     child: AppFilterChip(
                       label: _filters[i],
                       selected: state.filter == i,
-                      onTap: () => notifier.setFilter(i),
+                      onTap: () {
+                        notifier.setFilter(i);
+                        // Mở tab "Chuyến đi" thì tìm server luôn (nếu có từ khóa).
+                        if (i == 5 && state.query.trim().isNotEmpty) {
+                          ref
+                              .read(publicTripsProvider.notifier)
+                              .search(state.query.trim());
+                        }
+                      },
                     ),
                   ),
                 ),
@@ -84,27 +163,86 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
               const Center(child: CircularProgressIndicator())
             else if (state.error != null)
               Center(child: Text(state.error!))
-            else if (results == null)
+            else if (results == null && !showTrips)
               const Center(child: Text('Đang tìm…'))
-            else if (results.isEmpty)
+            else if (!showTrips &&
+                (state.filter == 5 ||
+                    (results != null && results.isEmpty)))
               const Padding(
                 padding: EdgeInsets.symmetric(vertical: 32),
                 child: Center(child: Text('Không tìm thấy kết quả nào.')),
               )
             else ...[
+              if (showTrips) ...[
+                const _GroupLabel('Chuyến đi'),
+                ...serverTripResults.map((trip) {
+                  final dateLabel =
+                      _tripDateLabel(trip.startDate, trip.endDate);
+                  return ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.route_outlined),
+                    title: Text(trip.title),
+                    subtitle: Text(
+                      dateLabel.isNotEmpty
+                          ? dateLabel
+                          : trip.description,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () {
+                      // Trip công khai chưa có màn chi tiết riêng (màn
+                      // /shared-trip/:id hiện hardcode trip Huế) nên chỉ mở
+                      // được trip đã có trên máy; trip khác báo rõ.
+                      if (localTripIds.contains(trip.id)) {
+                        context.push('/trips/${trip.id}');
+                      } else {
+                        showTopAppToast(
+                          context,
+                          'Chuyến đi công khai chưa mở được chi tiết trong bản này.',
+                        );
+                      }
+                    },
+                  );
+                }),
+                if (localTrips.isNotEmpty) ...[
+                  const Padding(
+                    padding: EdgeInsets.only(bottom: 4),
+                    child: Text(
+                      'Kết quả local tạm thời — chỉ tìm trong các chuyến đi đã tải trên máy.',
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        color: AppColors.textMuted,
+                      ),
+                    ),
+                  ),
+                  ...localTrips.map(
+                    (trip) => ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: const Icon(Icons.route_outlined),
+                      title: Text(trip.title),
+                      subtitle: Text(
+                        '${trip.dateRangeLabel} · ${trip.destinations.join(', ')}',
+                      ),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => context.push('/trips/${trip.id}'),
+                    ),
+                  ),
+                ],
+              ],
               if ((state.filter == 0 || state.filter == 1) &&
-                  results.places.isNotEmpty)
+                  (results?.places.isNotEmpty ?? false))
                 _ResultGroup(
                   title: 'Địa điểm',
-                  items: results.places,
+                  items: results?.places ?? const <SearchResultItem>[],
                   icon: Icons.place_outlined,
                   onTap: (id) => context.push('/place/$id'),
                 ),
               if ((state.filter == 0 || state.filter == 2) &&
-                  results.posts.isNotEmpty)
+                  (results?.posts.isNotEmpty ?? false))
                 _ResultGroup(
                   title: 'Bài đăng',
-                  items: results.posts,
+                  items: results?.posts ?? const <SearchResultItem>[],
                   icon: Icons.article_outlined,
                   onTap: (id) => context.push('/home/post/$id'),
                 ),
@@ -115,10 +253,10 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                   ...state.users.map((u) => _UserRow(user: u)),
                 ],
               if ((state.filter == 0 || state.filter == 4) &&
-                  results.foods.isNotEmpty)
+                  (results?.foods.isNotEmpty ?? false))
                 _ResultGroup(
                   title: 'Món ăn',
-                  items: results.foods,
+                  items: results?.foods ?? const <SearchResultItem>[],
                   icon: Icons.restaurant_outlined,
                   onTap: (_) {},
                 ),

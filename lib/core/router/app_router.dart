@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../features/chat/presentation/chat_inbox_screen.dart';
@@ -7,6 +8,7 @@ import '../../features/feed/presentation/post_detail_screen.dart';
 import '../../features/map/presentation/map_screen.dart';
 import '../../features/profile/presentation/profile_screen.dart';
 import '../../features/profile/presentation/settings_screen.dart';
+import '../deeplink/deep_link_parser.dart';
 import 'chat_routes.dart';
 import 'app_update_routes.dart';
 import 'contribution_routes.dart';
@@ -17,6 +19,7 @@ import 'itinerary_export_routes.dart';
 import 'marketplace_routes.dart';
 import 'moderation_routes.dart';
 import 'partner_routes.dart';
+import 'passport_routes.dart';
 import 'photo_viewer_routes.dart';
 import 'profile_routes.dart';
 import 'quest_routes.dart';
@@ -33,6 +36,26 @@ import 'trip_routes.dart';
 final appRouterProvider = Provider<GoRouter>((ref) {
   return GoRouter(
     initialLocation: '/splash',
+    // §6.2-1: deep link mở app lạnh đi qua initial route của hệ thống nên
+    // GoRouter nhận thẳng location dạng `ondetour://trip/...` (không phải
+    // path nội bộ) rồi báo "no routes for location". Chuẩn hóa ở redirect
+    // — trước khi match route — về path nội bộ qua cùng parser mà
+    // DeepLinkService dùng. Location `/` (nút "Go to home page" mặc định
+    // của GoRouter) cũng không có route nào nên đưa về `/home` hợp lệ.
+    redirect: (context, state) {
+      final uri = state.uri;
+      if (uri.scheme == 'ondetour' ||
+          (uri.scheme == 'https' && uri.host == 'onestudy.id.vn')) {
+        return parseDeepLinkToRoute(uri);
+      }
+      if (uri.path == '/' && uri.scheme.isEmpty) return '/home';
+      return null;
+    },
+    // §6.2-1: trang lỗi mặc định của GoRouter có nút "Go to home page"
+    // đi về `/` (không tồn tại) và tràn `BOTTOM OVERFLOWED BY 25 PIXELS`
+    // trên màn hẹp. Trang lỗi riêng: cuộn được + nút về `/home` hợp lệ.
+    errorBuilder: (context, state) =>
+        AppErrorScreen(error: state.error.toString()),
     routes: [
       ...buildCoreRoutes(),
       ...buildDiscoveryRoutes(),
@@ -46,6 +69,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ...buildTravelBookRoutes(),
       ...buildContributionRoutes(),
       ...buildPartnerRoutes(),
+      ...buildPassportRoutes(),
       ...buildSubscriptionRoutes(),
       ...buildModerationRoutes(),
       ...buildAppUpdateRoutes(),
@@ -123,3 +147,54 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     ],
   );
 });
+
+/// Trang lỗi route (§6.2-1): thay trang mặc định của GoRouter.
+///
+/// - Nút về `/home` (route hợp lệ) thay vì `/` (không có route nào).
+/// - Nội dung cuộn được (`SingleChildScrollView`) để không tràn
+///   `BOTTOM OVERFLOWED BY 25 PIXELS` trên màn hẹp như trang mặc định.
+class AppErrorScreen extends StatelessWidget {
+  const AppErrorScreen({super.key, this.error = ''});
+
+  final String error;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('OnDetour')),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Icon(Icons.error_outline, size: 56, color: Colors.grey),
+            const SizedBox(height: 16),
+            const Text(
+              'Không tìm thấy trang',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              'Liên kết này đã hết hạn hoặc không còn tồn tại.',
+              textAlign: TextAlign.center,
+            ),
+            if (error.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              Text(
+                error,
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 12, color: Colors.grey),
+              ),
+            ],
+            const SizedBox(height: 24),
+            FilledButton(
+              onPressed: () => context.go('/home'),
+              child: const Text('Về trang chủ'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

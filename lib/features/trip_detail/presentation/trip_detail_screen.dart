@@ -13,6 +13,108 @@ import '../application/trip_provider.dart';
 import '../data/trip_models.dart';
 import 'trip_members_sheet.dart';
 
+/// Hash ổn định theo chuỗi (dùng để xoay vòng ảnh fallback theo id,
+/// không dùng Random để cùng một trip luôn hiện cùng một ảnh).
+int _stableHash(String value) {
+  var hash = 0;
+  for (final unit in value.codeUnits) {
+    hash = (hash * 31 + unit) & 0x7fffffff;
+  }
+  return hash;
+}
+
+/// Ảnh bìa trip: ưu tiên `coverImage` từ backend (agent backend đang bổ
+/// sung field này — hiện backend trả rỗng nên mock/server đều rơi về đây).
+/// Khi `coverImage` rỗng thì fallback bằng ẢNH THẬT theo điểm đến, xoay
+/// vòng theo id trip (không dùng placeholder, không để mọi trip cùng một
+/// ảnh hồ như trước).
+String _coverImageForTrip(Trip trip) {
+  if (trip.coverImage.isNotEmpty) return trip.coverImage;
+  final haystack =
+      '${trip.title} ${trip.destinations.join(' ')}'.toLowerCase();
+  const byDestination = <String, List<String>>{
+    'huế': [AppImages.hueCitadel, AppImages.hueTemple],
+    'hue': [AppImages.hueCitadel, AppImages.hueTemple],
+    'hội an': [AppImages.hoiAnLanterns, AppImages.hoiAnTown],
+    'hoi an': [AppImages.hoiAnLanterns, AppImages.hoiAnTown],
+    'hạ long': [AppImages.halong, AppImages.halongKayak],
+    'ha long': [AppImages.halong, AppImages.halongKayak],
+    'đà nẵng': [AppImages.daNangBeach, AppImages.goldenBridge],
+    'da nang': [AppImages.daNangBeach, AppImages.goldenBridge],
+    'sa pa': [AppImages.saPaTerraces, AppImages.mountainClouds],
+    'sapa': [AppImages.saPaTerraces, AppImages.mountainClouds],
+    'hà giang': [AppImages.haGiang, AppImages.mountainClouds],
+    'ha giang': [AppImages.haGiang, AppImages.mountainClouds],
+    'ninh bình': [AppImages.ninhBinh, AppImages.banGioc],
+    'ninh binh': [AppImages.ninhBinh, AppImages.banGioc],
+    'hà nội': [AppImages.hanoiLake, AppImages.hanoiCathedral, AppImages.hanoiOld],
+    'ha noi': [AppImages.hanoiLake, AppImages.hanoiCathedral, AppImages.hanoiOld],
+    'hồ': [AppImages.hanoiLake, AppImages.hanoiCathedral],
+  };
+  for (final entry in byDestination.entries) {
+    if (haystack.contains(entry.key)) {
+      return entry.value[_stableHash(trip.id) % entry.value.length];
+    }
+  }
+  const pool = [
+    AppImages.hanoiLake,
+    AppImages.hueCitadel,
+    AppImages.hoiAnLanterns,
+    AppImages.halong,
+    AppImages.saPaTerraces,
+    AppImages.daNangBeach,
+  ];
+  return pool[_stableHash(trip.id) % pool.length];
+}
+
+/// Ảnh thật cho một hoạt động trong chế độ Câu chuyện (model
+/// `TripActivity` không có field ảnh): chọn theo nhóm danh mục rồi xoay
+/// vòng theo id hoạt động để các thẻ kề nhau không trùng ảnh.
+String _storyPhotoFor(TripActivity activity) {
+  final title = activity.title.toLowerCase();
+  final category = activity.category.toLowerCase();
+  const food = [
+    AppImages.pho,
+    AppImages.noodle,
+    AppImages.bunCha,
+    AppImages.banhMi,
+    AppImages.hotpot,
+    AppImages.coffee,
+    AppImages.seafood,
+  ];
+  const stay = [
+    AppImages.resortPool,
+    AppImages.saigon,
+    AppImages.daNangBeach,
+  ];
+  const places = [
+    AppImages.hueCitadel,
+    AppImages.hueTemple,
+    AppImages.hanoiLake,
+    AppImages.hanoiCathedral,
+    AppImages.hoiAnLanterns,
+    AppImages.halong,
+    AppImages.saPaTerraces,
+    AppImages.haGiang,
+    AppImages.ninhBinh,
+    AppImages.goldenBridge,
+    AppImages.banGioc,
+    AppImages.mekong,
+  ];
+  final pool = (category.contains('ăn') ||
+          category.contains('nhà hàng') ||
+          title.contains('quán') ||
+          title.contains('cơm') ||
+          title.contains('chè') ||
+          title.contains('ốc') ||
+          title.contains('coffee'))
+      ? food
+      : (category.contains('khách sạn') || category.contains('lưu trú')
+            ? stay
+            : places);
+  return pool[_stableHash(activity.id + activity.title) % pool.length];
+}
+
 /// Chi tiết trip của chính mình (Hình 14.19 & 14.5–14.7) — ĐÚNG 4 tab:
 /// Lịch trình / Chi tiêu / Kỷ niệm / Ghi chú.
 class TripDetailScreen extends ConsumerStatefulWidget {
@@ -263,7 +365,14 @@ class _TripDetailScreenState extends ConsumerState<TripDetailScreen> {
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: Column(
               children: dayActivities
-                  .map((a) => _StoryActivityCard(activity: a))
+                  .asMap()
+                  .entries
+                  .map(
+                    (e) => _StoryActivityCard(
+                      activity: e.value,
+                      index: e.key,
+                    ),
+                  )
                   .toList(),
             ),
           ),
@@ -532,9 +641,7 @@ class _TripDetailScreenState extends ConsumerState<TripDetailScreen> {
               final gallery = trip.galleryImages;
               final img = gallery.isNotEmpty
                   ? gallery[i % gallery.length]
-                  : (trip.coverImage.isNotEmpty
-                        ? trip.coverImage
-                        : AppImages.hanoiLake);
+                  : _coverImageForTrip(trip);
               // Chạm ảnh kỷ niệm -> xem ảnh toàn màn hình, lướt hết gallery.
               return GestureDetector(
                 onTap: () => openPhotoViewer(
@@ -666,9 +773,7 @@ class _HeroHeader extends StatelessWidget {
       child: Stack(
         children: [
           AppImage(
-            path: trip.coverImage.isNotEmpty
-                ? trip.coverImage
-                : AppImages.hanoiLake,
+            path: _coverImageForTrip(trip),
             width: double.infinity,
             height: 290,
           ),
@@ -972,67 +1077,143 @@ class _SplitRow extends StatelessWidget {
   }
 }
 
+/// Thẻ ảnh kiểu Polaroid nghiêng (Hình 14.6, phone_05): ảnh thật, viền
+/// trắng dày, caption + chip giá, huy hiệu giờ tròn chồng lên góc phải,
+/// xoay nhẹ xen kẽ trái/phải.
 class _StoryActivityCard extends StatelessWidget {
-  const _StoryActivityCard({required this.activity});
+  const _StoryActivityCard({required this.activity, required this.index});
 
   final TripActivity activity;
+  final int index;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: AppColors.cardBg(context),
-        borderRadius: BorderRadius.circular(18),
-        boxShadow: AppColors.isDark(context) ? null : AppColors.cardShadow,
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 50,
-            height: 50,
-            alignment: Alignment.center,
-            decoration: const BoxDecoration(
-              color: Color(0xFFE8590C),
-              shape: BoxShape.circle,
+    final tilt = index.isEven ? -0.018 : 0.018;
+    return Transform.rotate(
+      angle: tilt,
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 22),
+        padding: const EdgeInsets.fromLTRB(10, 10, 10, 12),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(6),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.16),
+              blurRadius: 12,
+              offset: const Offset(0, 5),
             ),
-            child: Text(
-              activity.time,
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 11.5,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
+          ],
+        ),
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(4),
+                  child: AppImage(
+                    path: _storyPhotoFor(activity),
+                    width: double.infinity,
+                    height: 190,
+                  ),
+                ),
+                const SizedBox(height: 10),
                 Text(
                   activity.title,
-                  style: TextStyle(
-                    fontWeight: FontWeight.w700,
-                    fontSize: 15,
-                    color: AppColors.textPrimary(context),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w800,
+                    fontSize: 16,
+                    color: Colors.black87,
                   ),
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  activity.costVnd > 0
-                      ? '${activity.category} · ${formatVndShort(activity.costVnd)}'
+                  activity.note?.trim().isNotEmpty == true
+                      ? activity.note!
                       : activity.category,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontSize: 13,
-                    color: AppColors.textSecondary(context),
+                    color: Colors.grey.shade600,
                   ),
                 ),
+                if (activity.costVnd > 0) ...[
+                  const SizedBox(height: 8),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF1F5F9),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          Icons.account_balance_wallet_outlined,
+                          size: 15,
+                          color: Colors.black54,
+                        ),
+                        const SizedBox(width: 5),
+                        Text(
+                          formatVndShort(activity.costVnd),
+                          style: const TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                            color: Colors.black87,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ],
             ),
-          ),
-        ],
+            // Huy hiệu giờ tròn chồng lên góc phải (như 05:30 ở Hình 14.6).
+            Positioned(
+              top: -16,
+              right: 2,
+              child: Transform.rotate(
+                angle: -0.12,
+                child: Container(
+                  width: 56,
+                  height: 56,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: AppColors.accentPink,
+                      width: 2,
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.14),
+                        blurRadius: 8,
+                        offset: const Offset(0, 3),
+                      ),
+                    ],
+                  ),
+                  child: Text(
+                    activity.time,
+                    style: const TextStyle(
+                      color: AppColors.accentPink,
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

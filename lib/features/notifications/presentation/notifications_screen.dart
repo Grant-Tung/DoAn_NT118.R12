@@ -442,11 +442,13 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                 ),
               ),
               ElevatedButton(
-                // Chưa có FCM push thật: chỉ bật thông báo trong app,
-                // không giả vờ đăng ký push.
+                // §7.1 /devices: chưa có FCM push thật nên chỉ bật thông
+                // báo trong app — KHÔNG giả vờ đăng ký push. Trạng thái
+                // đăng ký thiết bị xem ở `deviceRegistrationProvider`
+                // (hiện là "Thông báo đẩy chưa thiết lập").
                 onPressed: () => showTopAppToast(
                   context,
-                  'Đã bật thông báo trong app (push sẽ có sau khi nối FCM)',
+                  'Thông báo đẩy chưa thiết lập — đã bật thông báo trong app',
                 ),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.accentPink,

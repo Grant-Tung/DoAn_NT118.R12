@@ -13,6 +13,7 @@ import '../../../shared/widgets/app_ui_widgets.dart';
 import '../../../shared/widgets/pengoo_mascot.dart';
 import '../../../shared/widgets/sky_background.dart';
 import '../../auth/application/auth_provider.dart';
+import '../../checkins/application/my_checkins_provider.dart';
 import '../../feed/application/feed_provider.dart';
 import '../../feed/presentation/post_card.dart';
 import '../../quest/application/quest_provider.dart';
@@ -647,9 +648,64 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           ],
         );
       case 2:
-        // Chưa có endpoint lấy lịch sử check-in của tôi (backend chỉ có
-        // POST /checkins + feed) nên tab này chỉ có empty state + nút đi
-        // check-in. Xem MEMORY.md P1-5.
+        // Lịch sử check-in của tôi (GET /checkins/mine — nối ở đợt sửa
+        // tổng 05/12/2026); chưa có thì giữ empty state + nút đi check-in.
+        final myCheckins = ref.watch(myCheckinsProvider);
+        if (myCheckins.isLoading) {
+          return const Center(
+            child: Padding(
+              padding: EdgeInsets.only(top: 32),
+              child: CircularProgressIndicator(),
+            ),
+          );
+        }
+        if (myCheckins.checkins.isNotEmpty) {
+          return ListView.separated(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            itemCount: myCheckins.checkins.length,
+            separatorBuilder: (_, _) => const SizedBox(height: 10),
+            itemBuilder: (context, i) {
+              final c = myCheckins.checkins[i];
+              final photo = c.photoUrls.isNotEmpty ? c.photoUrls.first : null;
+              final date = c.createdAt;
+              return ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: photo != null
+                    ? ClipRRect(
+                        borderRadius: BorderRadius.circular(10),
+                        child: AppImage(
+                          path: photo.startsWith('/')
+                              ? '${EnvConfig.apiBaseUrl}$photo'
+                              : photo,
+                          width: 52,
+                          height: 52,
+                        ),
+                      )
+                    : const CircleAvatar(
+                        child: Icon(Icons.place_outlined),
+                      ),
+                title: Text(
+                  c.caption?.isNotEmpty ?? false
+                      ? c.caption!
+                      : 'Check-in tại ${c.placeId}',
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                subtitle: Text(
+                  [
+                    if (c.starsAwarded > 0) '+${c.starsAwarded} sao',
+                    if (date != null)
+                      '${date.day}/${date.month}/${date.year}',
+                    if (c.locationVerified) 'Đã xác thực vị trí',
+                  ].join(' · '),
+                ),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => context.push('/place/${c.placeId}'),
+              );
+            },
+          );
+        }
         return Column(
           children: [
             const SizedBox(height: 8),
@@ -663,7 +719,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             ),
             const SizedBox(height: 6),
             Text(
-              'Lịch sử check-in chưa có endpoint riêng để tải.',
+              'Bạn chưa check-in ở đâu cả. Check-in để lưu lại những nơi đã đến.',
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 14,

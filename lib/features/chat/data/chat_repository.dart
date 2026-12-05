@@ -6,6 +6,13 @@ import 'chat_models.dart';
 
 abstract interface class ChatRepository {
   Future<List<ChatConversation>> getConversations();
+
+  /// Thread Pengoo của tôi (§6.2-11): `GET /assistant/conversation`
+  /// trả thread mới nhất, chưa có thì server tự tạo mới — để màn Trò
+  /// chuyện luôn có lối vào chat Pengoo thay vì trống trơn khi
+  /// `GET /assistant/conversations` trả `[]`.
+  Future<ChatConversation> getOrCreatePengooThread();
+
   Future<({ChatMessage userMessage, ChatMessage? aiReply})> sendMessage({
     required String convId,
     required String text,
@@ -87,6 +94,10 @@ class MockChatRepository implements ChatRepository {
   ];
 
   @override
+  Future<ChatConversation> getOrCreatePengooThread() async =>
+      (await getConversations()).firstWhere((c) => c.isAi);
+
+  @override
   Future<({ChatMessage userMessage, ChatMessage? aiReply})> sendMessage({
     required String convId,
     required String text,
@@ -149,35 +160,17 @@ class RemoteChatRepository implements ChatRepository {
     final res = await _dioClient.dio.get<List<dynamic>>(
       ApiConfig.assistantConversations,
     );
-    return (res.data ?? const []).map((raw) {
-      final m = raw as Map<String, dynamic>;
-      final turns = (m['turns'] as List<dynamic>? ?? const []).map((t) {
-        final tm = t as Map<String, dynamic>;
-        final role = tm['role'] as String? ?? 'assistant';
-        final prop = tm['proposal'] as Map<String, dynamic>?;
-        return ChatMessage(
-          id: tm['id'] as String? ?? '',
-          senderName: role == 'user' ? 'Bạn' : 'Pengoo',
-          isMe: role == 'user',
-          text: tm['text'] as String? ?? '',
-          timeLabel: 'Gần đây',
-          proposalTitle: prop?['title'] as String?,
-          proposalSubtitle: prop?['description'] as String?,
-        );
-      }).toList();
-      final last = turns.isNotEmpty ? turns.last.text : 'Bắt đầu trò chuyện';
-      return ChatConversation(
-        id: m['id'] as String? ?? '',
-        title: (m['title'] as String?)?.isNotEmpty == true
-            ? m['title'] as String
-            : 'Pengoo AI',
-        lastMessage: last,
-        timeLabel: 'Hôm nay',
-        category: 'AI',
-        isAi: true,
-        messages: turns,
-      );
-    }).toList();
+    return (res.data ?? const [])
+        .map((raw) => _threadToConversation(raw as Map<String, dynamic>))
+        .toList();
+  }
+
+  @override
+  Future<ChatConversation> getOrCreatePengooThread() async {
+    final res = await _dioClient.dio.get<Map<String, dynamic>>(
+      ApiConfig.assistantConversation,
+    );
+    return _threadToConversation(res.data ?? const {});
   }
 
   @override
@@ -210,6 +203,41 @@ class RemoteChatRepository implements ChatRepository {
     );
     return (userMessage: userMsg, aiReply: aiMsg);
   }
+}
+
+/// Map 1 assistant thread (`AssistantThreadOut`: id, title, turns[])
+/// thành [ChatConversation] hiển thị trong inbox.
+ChatConversation _threadToConversation(Map<String, dynamic> m) {
+  final turns = (m['turns'] as List<dynamic>? ?? const []).map((t) {
+    final tm = t as Map<String, dynamic>;
+    final role = tm['role'] as String? ?? 'assistant';
+    final prop = tm['proposal'] as Map<String, dynamic>?;
+    return ChatMessage(
+      id: tm['id'] as String? ?? '',
+      senderName: role == 'user' ? 'Bạn' : 'Pengoo',
+      isMe: role == 'user',
+      text: tm['text'] as String? ?? '',
+      timeLabel: 'Gần đây',
+      proposalTitle: prop?['title'] as String?,
+      proposalSubtitle: prop?['description'] as String?,
+    );
+  }).toList();
+  final last = turns.isNotEmpty ? turns.last.text : 'Bắt đầu trò chuyện';
+  final rawTitle = m['title'] as String?;
+  return ChatConversation(
+    id: m['id'] as String? ?? '',
+    // Thread mới server đặt tên mặc định 'Hội thoại mới' — hiển thị
+    // tên trợ lý 'Pengoo' cho rõ đây là chat với Pengoo.
+    title:
+        (rawTitle != null && rawTitle.isNotEmpty && rawTitle != 'Hội thoại mới')
+        ? rawTitle
+        : 'Pengoo',
+    lastMessage: last,
+    timeLabel: 'Hôm nay',
+    category: 'AI',
+    isAi: true,
+    messages: turns,
+  );
 }
 
 final chatRepositoryProvider = Provider<ChatRepository>((ref) {

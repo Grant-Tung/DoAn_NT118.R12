@@ -38,7 +38,12 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
   final _amountCtrl = TextEditingController();
   final _descCtrl = TextEditingController();
   String _category = 'Ăn uống';
-  bool _splitWithGroup = false;
+  // Tiền tệ: chỉ VND dùng được; các tiền tệ khác ghi "Sắp có" — không bịa
+  // tỷ giá, không convert giả (Hình 14.14).
+  final String _currency = 'VND';
+  // Tên những người cùng chia (không tính "Bạn"); rỗng = chỉ mình bạn.
+  // Trước đây là Switch "Chia đều nhóm" với 2 tên cứng Kim/Linh.
+  final _splitWith = <String>{};
   String? _selectedTripId;
   bool _scanning = false;
   String? _scanMessage;
@@ -47,6 +52,19 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
   bool get _canSubmit =>
       (int.tryParse(_amountCtrl.text.replaceAll(RegExp(r'\D'), '')) ?? 0) > 0 &&
       _descCtrl.text.trim().isNotEmpty;
+
+  /// Các trường còn thiếu, hiện ở dòng "Còn thiếu: ..." trên 2 nút đáy
+  /// (Hình 14.14). Nhóm chi phí luôn có mặc định "Ăn uống" nên không liệt
+  /// kê ở đây.
+  List<String> get _missingFields {
+    final missing = <String>[];
+    if ((int.tryParse(_amountCtrl.text.replaceAll(RegExp(r'\D'), '')) ?? 0) <=
+        0) {
+      missing.add('Số tiền');
+    }
+    if (_descCtrl.text.trim().isEmpty) missing.add('Mô tả');
+    return missing;
+  }
 
   Future<void> _pickAndScan(ImageSource source) async {
     final picked = await ImagePicker().pickImage(
@@ -105,6 +123,152 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
               },
             ),
           ],
+        ),
+      ),
+    );
+  }
+
+  /// Bottom sheet chọn tiền tệ (Hình 14.14: nút "₫ VND" ở cạnh ô số
+  /// tiền). Chỉ VND khả dụng; các tiền tệ khác ghi "Sắp có" và bấm vào
+  /// chỉ báo chưa hỗ trợ — không đổi tiền tệ, không convert số tiền.
+  void _openCurrencySheet() {
+    const currencies = [
+      ('VND', '₫', 'Đồng Việt Nam'),
+      ('USD', '\$', 'Đô la Mỹ'),
+      ('EUR', '€', 'Euro'),
+      ('JPY', '¥', 'Yên Nhật'),
+      ('KRW', '₩', 'Won Hàn Quốc'),
+      ('THB', '฿', 'Baht Thái'),
+      ('SGD', '\$', 'Đô la Singapore'),
+    ];
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: AppColors.cardBg(context),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const SizedBox(height: 8),
+              const Text(
+                'Chọn tiền tệ',
+                style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+              ),
+              const SizedBox(height: 8),
+              ...currencies.map((c) {
+                final isActive = c.$1 == _currency;
+                return ListTile(
+                  leading: CircleAvatar(
+                    backgroundColor: AppColors.primary.withValues(alpha: 0.12),
+                    child: Text(
+                      c.$2,
+                      style: const TextStyle(fontWeight: FontWeight.w800),
+                    ),
+                  ),
+                  title: Text('${c.$1} · ${c.$3}'),
+                  trailing: isActive
+                      ? const Icon(
+                          Icons.check_circle,
+                          color: AppColors.greenPin,
+                        )
+                      : Text(
+                          'Sắp có',
+                          style: TextStyle(
+                            fontSize: 13,
+                            color: AppColors.textSecondary(context),
+                          ),
+                        ),
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    if (!isActive) {
+                      showTopAppToast(
+                        context,
+                        '${c.$1} sắp có — hiện chỉ hỗ trợ VND, số tiền không đổi.',
+                      );
+                    }
+                  },
+                );
+              }),
+              const SizedBox(height: 8),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Bộ chọn thành viên để chia tiền (thay Switch cũ): chip "Bạn" luôn
+  /// có, bấm "+ Thêm người" mở sheet chọn từ thành viên chuyến đi hiện tại.
+  Future<void> _openSplitPicker(List<String> memberNames) async {
+    final selected = Set<String>.of(_splitWith);
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: AppColors.cardBg(context),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheetState) => SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const SizedBox(height: 8),
+              const Text(
+                'Chia với ai?',
+                style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+              ),
+              const SizedBox(height: 4),
+              const Text(
+                'Chia đều cho những người đã chọn (kể cả bạn).',
+                style: TextStyle(fontSize: 13, color: AppColors.textMuted),
+              ),
+              const SizedBox(height: 8),
+              if (memberNames.isEmpty)
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 16),
+                  child: Text(
+                    'Chuyến đi này chưa có thành viên khác — chỉ chia với bạn.',
+                  ),
+                )
+              else
+                ...memberNames.map(
+                  (name) => CheckboxListTile(
+                    value: selected.contains(name),
+                    onChanged: (v) => setSheetState(() {
+                      if (v == true) {
+                        selected.add(name);
+                      } else {
+                        selected.remove(name);
+                      }
+                    }),
+                    title: Text(name),
+                  ),
+                ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+                child: SizedBox(
+                  width: double.infinity,
+                  child: FilledButton(
+                    onPressed: () {
+                      setState(() {
+                        _splitWith
+                          ..clear()
+                          ..addAll(selected);
+                      });
+                      Navigator.pop(ctx);
+                    },
+                    style: FilledButton.styleFrom(
+                      backgroundColor: AppColors.primary,
+                    ),
+                    child: const Text('Xong'),
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -180,6 +344,16 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
         : (_selectedTripId != null && trips.any((t) => t.id == _selectedTripId)
               ? _selectedTripId
               : defaultTripId);
+    final me = ref.watch(authProvider).user?.displayName ?? 'Bạn';
+    Trip? targetTrip;
+    for (final t in trips) {
+      if (t.id == targetTripId) targetTrip = t;
+    }
+    // Thành viên chuyến đi để chia tiền (trừ chính mình).
+    final memberNames = (targetTrip?.members ?? const [])
+        .map((m) => m.name)
+        .where((n) => n.isNotEmpty && n != me)
+        .toList();
 
     return Scaffold(
       appBar: AppBar(title: const Text('Thêm chi phí')),
@@ -249,13 +423,77 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
               const SizedBox(height: 12),
             ],
           ],
-          TextField(
-            controller: _amountCtrl,
-            keyboardType: TextInputType.number,
-            onChanged: (_) => setState(() {}),
-            decoration: const InputDecoration(
-              labelText: 'Số tiền *',
-              suffixText: 'VND',
+          // Ô số tiền + nút chọn tiền tệ (Hình 14.14).
+          Container(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+            decoration: BoxDecoration(
+              color: AppColors.cardBg(context),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: AppColors.border(context)),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    const Text(
+                      'Số tiền *',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 15,
+                      ),
+                    ),
+                    const Spacer(),
+                    InkWell(
+                      onTap: _openCurrencySheet,
+                      borderRadius: BorderRadius.circular(999),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 6,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.primary.withValues(alpha: 0.08),
+                          borderRadius: BorderRadius.circular(999),
+                          border: Border.all(
+                            color: AppColors.primary.withValues(alpha: 0.3),
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              '₫ $_currency',
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w800,
+                                fontSize: 14,
+                              ),
+                            ),
+                            const SizedBox(width: 2),
+                            const Icon(Icons.keyboard_arrow_down, size: 18),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                TextField(
+                  controller: _amountCtrl,
+                  keyboardType: TextInputType.number,
+                  onChanged: (_) => setState(() {}),
+                  style: const TextStyle(
+                    fontSize: 28,
+                    fontWeight: FontWeight.w800,
+                  ),
+                  decoration: const InputDecoration(
+                    hintText: '0',
+                    border: InputBorder.none,
+                    enabledBorder: InputBorder.none,
+                    focusedBorder: InputBorder.none,
+                    contentPadding: EdgeInsets.zero,
+                  ),
+                ),
+              ],
             ),
           ),
           const SizedBox(height: 12),
@@ -290,27 +528,49 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
             title: Text('Ngày chi'),
             subtitle: Text('Hôm nay'),
           ),
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            value: _splitWithGroup,
-            onChanged: (v) => setState(() => _splitWithGroup = v),
-            title: const Text('Chia với *'),
-            subtitle: Text(
-              _splitWithGroup ? 'Chia đều nhóm' : 'Mặc định: Chỉ mình bạn',
+          // Chia với: chip "Bạn" + chip "+ Thêm người" (Hình 14.14),
+          // thay cho Switch cũ.
+          const Text(
+            'Chia với *',
+            style: TextStyle(fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              Chip(
+                avatar: const CircleAvatar(
+                  radius: 11,
+                  child: Icon(Icons.person, size: 14),
+                ),
+                label: const Text('Bạn'),
+                backgroundColor: AppColors.primary.withValues(alpha: 0.1),
+              ),
+              for (final name in _splitWith)
+                Chip(
+                  label: Text(name),
+                  deleteIcon: const Icon(Icons.close, size: 16),
+                  onDeleted: () => setState(() => _splitWith.remove(name)),
+                ),
+              ActionChip(
+                avatar: const Icon(LucideIcons.user_plus, size: 16),
+                label: const Text('Thêm người'),
+                onPressed: () => _openSplitPicker(memberNames),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text(
+            _splitWith.isEmpty
+                ? 'Chỉ mình bạn — thêm người để chia tiền như Splitwise'
+                : 'Chia đều cho bạn và ${_splitWith.length} người',
+            style: const TextStyle(
+              fontSize: 13,
+              color: AppColors.textMuted,
             ),
           ),
           const SizedBox(height: 8),
-          OutlinedButton.icon(
-            onPressed: _scanning ? null : _openScanSheet,
-            icon: _scanning
-                ? const SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : const Icon(LucideIcons.scan_line),
-            label: Text(_scanning ? 'Đang quét...' : 'Quét hóa đơn'),
-          ),
           if (_scanMessage != null) ...[
             const SizedBox(height: 8),
             Container(
@@ -343,83 +603,125 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
             ),
           ],
           const SizedBox(height: 20),
-          FilledButton(
-            onPressed: _canSubmit && targetTripId != null
-                ? () async {
-                    final amount = int.parse(
-                      _amountCtrl.text.replaceAll(RegExp(r'\D'), ''),
-                    );
-                    final me =
-                        ref.read(authProvider).user?.displayName ?? 'Bạn';
-                    try {
-                      await ref.read(tripListProvider.notifier).addExpense(
-                        targetTripId,
-                        TripExpense(
-                          id: 'e_${DateTime.now().millisecondsSinceEpoch}',
-                          title: _descCtrl.text.trim(),
-                          category: _category,
-                          amountVnd: amount,
-                          paidBy: me,
-                          dateLabel: 'Hôm nay',
-                          splitWith: _splitWithGroup
-                              ? [me, 'Kim', 'Linh']
-                              : [me],
-                        ),
-                      );
-                      if (!context.mounted) return;
-                      showTopAppToast(context, 'Đã thêm chi tiêu');
-                      context.pop();
-                    } catch (e) {
-                      if (!context.mounted) return;
-                      // Mất mạng (P1-10): xếp chi tiêu vào hàng đợi để tự
-                      // gửi lại khi có mạng, thay vì bắt nhập lại từ đầu.
-                      if (OfflineCache.isNetworkError(e)) {
-                        final now = DateTime.now();
-                        final op = OfflineQueueOp(
-                          id: OfflineQueue.instance.newId(),
-                          method: 'POST',
-                          path: ApiConfig.personalExpenses,
-                          body: {
-                            'tripId': targetTripId,
-                            'amount': amount,
-                            'currency': 'VND',
-                            'description': _descCtrl.text.trim(),
-                            'category': _category,
-                            'date':
-                                '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}',
-                            'splitWith': const <String>[],
-                          },
-                          label:
-                              'Thêm chi tiêu ${_descCtrl.text.trim()} (${amount}đ)',
-                          createdAt: now,
-                        );
-                        await ref
-                            .read(offlineProvider.notifier)
-                            .enqueue(op);
-                        if (context.mounted) {
-                          showTopAppToast(
-                            context,
-                            'Mất mạng — đã lưu vào hàng đợi, sẽ gửi khi có mạng',
-                          );
-                          context.pop();
-                        }
-                      } else {
-                        showTopAppToast(context, 'Lưu chi tiêu thất bại: $e');
-                      }
-                    }
-                  }
-                : null,
-            style: FilledButton.styleFrom(
-              backgroundColor: AppColors.greenPin,
-              padding: const EdgeInsets.symmetric(vertical: 15),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(999),
+          // Dòng "Còn thiếu: ..." + 2 nút CẠNH NHAU ở đáy (Hình 14.14).
+          if (_missingFields.isNotEmpty) ...[
+            Center(
+              child: Text(
+                'Còn thiếu: ${_missingFields.join(', ')}',
+                style: const TextStyle(
+                  fontSize: 13,
+                  color: AppColors.textMuted,
+                ),
               ),
             ),
-            child: const Text(
-              'Thêm chi tiêu',
-              style: TextStyle(fontWeight: FontWeight.w700),
-            ),
+            const SizedBox(height: 10),
+          ],
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: _scanning ? null : _openScanSheet,
+                  icon: _scanning
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(LucideIcons.scan_line),
+                  label: Text(_scanning ? 'Đang quét...' : 'Quét hóa đơn'),
+                  style: OutlinedButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(vertical: 15),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: FilledButton(
+                  onPressed: _canSubmit && targetTripId != null
+                      ? () async {
+                          final amount = int.parse(
+                            _amountCtrl.text.replaceAll(RegExp(r'\D'), ''),
+                          );
+                          try {
+                            await ref
+                                .read(tripListProvider.notifier)
+                                .addExpense(
+                                  targetTripId,
+                                  TripExpense(
+                                    id:
+                                        'e_${DateTime.now().millisecondsSinceEpoch}',
+                                    title: _descCtrl.text.trim(),
+                                    category: _category,
+                                    amountVnd: amount,
+                                    paidBy: me,
+                                    dateLabel: 'Hôm nay',
+                                    splitWith: [me, ..._splitWith],
+                                  ),
+                                );
+                            if (!context.mounted) return;
+                            showTopAppToast(context, 'Đã thêm chi tiêu');
+                            context.pop();
+                          } catch (e) {
+                            if (!context.mounted) return;
+                            // Mất mạng (P1-10): xếp chi tiêu vào hàng đợi
+                            // để tự gửi lại khi có mạng, thay vì bắt nhập
+                            // lại từ đầu.
+                            if (OfflineCache.isNetworkError(e)) {
+                              final now = DateTime.now();
+                              final op = OfflineQueueOp(
+                                id: OfflineQueue.instance.newId(),
+                                method: 'POST',
+                                path: ApiConfig.personalExpenses,
+                                body: {
+                                  'tripId': targetTripId,
+                                  'amount': amount,
+                                  'currency': 'VND',
+                                  'description': _descCtrl.text.trim(),
+                                  'category': _category,
+                                  'date':
+                                      '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}',
+                                  'splitWith': [me, ..._splitWith],
+                                },
+                                label:
+                                    'Thêm chi tiêu ${_descCtrl.text.trim()} ($amountđ)',
+                                createdAt: now,
+                              );
+                              await ref
+                                  .read(offlineProvider.notifier)
+                                  .enqueue(op);
+                              if (context.mounted) {
+                                showTopAppToast(
+                                  context,
+                                  'Mất mạng — đã lưu vào hàng đợi, sẽ gửi khi có mạng',
+                                );
+                                context.pop();
+                              }
+                            } else {
+                              showTopAppToast(
+                                context,
+                                'Lưu chi tiêu thất bại: $e',
+                              );
+                            }
+                          }
+                        }
+                      : null,
+                  style: FilledButton.styleFrom(
+                    backgroundColor: AppColors.greenPin,
+                    padding: const EdgeInsets.symmetric(vertical: 15),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                  ),
+                  child: const Text(
+                    'Thêm chi tiêu',
+                    style: TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                ),
+              ),
+            ],
           ),
         ],
       ),

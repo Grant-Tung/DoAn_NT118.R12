@@ -14,6 +14,7 @@ import '../../../shared/widgets/app_ui_widgets.dart';
 import '../../../shared/widgets/photo_viewer.dart';
 import '../../../shared/widgets/sky_background.dart';
 import '../application/explore_provider.dart';
+import '../application/location_images_provider.dart';
 import '../application/review_provider.dart';
 import '../data/explore_models.dart';
 import '../../contribution/presentation/place_edit_sheet.dart';
@@ -39,6 +40,31 @@ class _PlaceDetailScreenState extends ConsumerState<PlaceDetailScreen> {
   bool _showPosts = false;
   bool _mapTileError = false;
   int _mapTileKey = 0;
+
+  // Mô tả kiểu Wikipedia cho Hồ Hoàn Kiếm (Hình 14.23): server chỉ trả
+  // một dòng thống kê ("Có trong 154 lịch trình · ...") chứ không có đoạn
+  // mô tả, còn mock trả bản tiếng Anh. Hiển thị bản tiếng Việt này cho
+  // Hồ Hoàn Kiếm; các địa điểm khác vẫn dùng mô tả từ server.
+  // Chỉ gồm sự thật phổ quát theo truyền thuyết Hoàn Kiếm (năm 1428,
+  // vua Lê Lợi trả gươm cho Rùa thần; tên cũ Lục Thủy; rùa lớn Cụ Rùa),
+  // không bịa số liệu — số lịch trình/rating lấy từ backend.
+  static const _hoanKiemDescriptionVi =
+      'Hồ Hoàn Kiếm nằm ở trung tâm Hà Nội. Theo truyền thuyết, năm 1428, '
+      'sau khi đánh đuổi quân Minh, vua Lê Lợi đi thuyền trên hồ — khi đó '
+      'còn gọi là Lục Thủy — thì Rùa thần nổi lên xin lại thanh gươm báu '
+      'đã giúp nhà vua thắng trận, và nhà vua đã trả gươm cho Long Vương; '
+      'từ đó hồ mang tên Hoàn Kiếm, nghĩa là hồ trả gươm. Trong nhiều thế '
+      'kỷ, những con rùa mai mềm khổng lồ sống ở hồ được người Hà Nội gọi '
+      'là Cụ Rùa, và mỗi lần rùa nổi lên mặt nước đều được xem là điềm lành.';
+
+  static bool _isHoanKiem(PlaceSummary place) {
+    final name = place.name.toLowerCase();
+    final original = (place.originalName ?? '').toLowerCase();
+    return name.contains('hoan kiem') ||
+        name.contains('hoàn kiếm') ||
+        original.contains('hoàn kiếm') ||
+        place.id == 'hoan-kiem';
+  }
 
   static const _tours = [
     (
@@ -264,7 +290,12 @@ class _PlaceDetailScreenState extends ConsumerState<PlaceDetailScreen> {
       );
     }
 
-    final gallery = place.gallery.isNotEmpty ? place.gallery : [place.image];
+    // Ảnh địa điểm từ server (/location-images) ưu tiên hơn gallery cục
+    // bộ; server chưa trả ảnh thì giữ gallery cũ.
+    final serverImages = ref.watch(locationImagesProvider(place.id));
+    final gallery = serverImages.images.isNotEmpty
+        ? serverImages.images.map((i) => _resolvePhotoUrl(i.url)).toList()
+        : (place.gallery.isNotEmpty ? place.gallery : [place.image]);
     final reviewState = ref.watch(placeReviewsProvider);
 
     return Scaffold(
@@ -519,7 +550,9 @@ class _PlaceDetailScreenState extends ConsumerState<PlaceDetailScreen> {
                         children: [
                           Expanded(
                             child: Text(
-                              place.description,
+                              _isHoanKiem(place)
+                                  ? _hoanKiemDescriptionVi
+                                  : place.description,
                               maxLines: _expandedDesc ? null : 6,
                               overflow: _expandedDesc
                                   ? TextOverflow.visible

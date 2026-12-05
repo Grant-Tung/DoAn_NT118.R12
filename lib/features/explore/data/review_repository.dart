@@ -82,6 +82,10 @@ abstract interface class ReviewRepository {
   });
   Future<({bool eligible, String? reason})> checkEligibility(String placeId);
   Future<String> uploadPhoto(XFile file);
+
+  /// §7.2: feed đánh giá mới nhất (`GET /reviews/feed`).
+  /// `reviews/eligibility` ĐÃ nối sẵn từ P0-6 (checkEligibility trên).
+  Future<List<PlaceReview>> getReviewFeed({int limit = 20});
 }
 
 class MockReviewRepository implements ReviewRepository {
@@ -139,6 +143,12 @@ class MockReviewRepository implements ReviewRepository {
 
   @override
   Future<String> uploadPhoto(XFile file) async => file.path;
+
+  @override
+  Future<List<PlaceReview>> getReviewFeed({int limit = 20}) async {
+    await Future<void>.delayed(const Duration(milliseconds: 150));
+    return List.of(_reviews.take(limit));
+  }
 }
 
 class RemoteReviewRepository implements ReviewRepository {
@@ -184,7 +194,7 @@ class RemoteReviewRepository implements ReviewRepository {
     String placeId,
   ) async {
     final res = await _dioClient.dio.get<Map<String, dynamic>>(
-      '${ApiConfig.reviews}/eligibility',
+      ApiConfig.reviewsEligibility,
       queryParameters: {'targetId': placeId, 'targetType': 'place'},
     );
     final m = res.data ?? const {};
@@ -207,6 +217,18 @@ class RemoteReviewRepository implements ReviewRepository {
       data: form,
     );
     return (res.data?['url'] as String?) ?? '';
+  }
+
+  @override
+  Future<List<PlaceReview>> getReviewFeed({int limit = 20}) async {
+    final res = await _dioClient.dio.get<List<dynamic>>(
+      ApiConfig.reviewsFeed,
+      queryParameters: {'limit': limit},
+    );
+    return (res.data ?? const [])
+        .whereType<Map<String, dynamic>>()
+        .map(PlaceReview.fromJson)
+        .toList();
   }
 }
 

@@ -64,10 +64,17 @@ class _MapScreenState extends ConsumerState<MapScreen> {
   Widget build(BuildContext context) {
     final explore = ref.watch(exploreProvider);
     final home = ref.watch(homeProvider);
-    final places = explore.places.where((p) {
-      if (_selectedChip == 3) return p.category == 'Tham quan';
-      return true;
-    }).toList();
+    // §6.2-6: khử trùng theo place id — server có thể trả trùng id
+    // (hoặc cache gộp), và cùng 1 địa điểm không được hiện 2 lần
+    // trong dải điểm đến lẫn mục Tour bên dưới.
+    final places = <PlaceSummary>[];
+    {
+      final seenIds = <String>{};
+      for (final p in explore.places) {
+        if (_selectedChip == 3 && p.category != 'Tham quan') continue;
+        if (seenIds.add(p.id)) places.add(p);
+      }
+    }
     final showFriends = _selectedChip == 1 || _selectedChip == 0;
 
     return Scaffold(
@@ -412,9 +419,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                                 width: 36,
                                 height: 4,
                                 decoration: BoxDecoration(
-                                  color: AppColors.muted.withValues(
-                                    alpha: 0.4,
-                                  ),
+                                  color: AppColors.muted.withValues(alpha: 0.4),
                                   borderRadius: BorderRadius.circular(2),
                                 ),
                               ),
@@ -450,91 +455,137 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                         const SizedBox(height: 14),
                       ],
                       if (_sheetExpanded) ...[
-                      Text(
-                        'Khuya rồi, ăn gì đây?',
-                        style: TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.w800,
-                          color: AppColors.textPrimary(context),
+                        Text(
+                          'Khuya rồi, ăn gì đây?',
+                          style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w800,
+                            color: AppColors.textPrimary(context),
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 10),
-                      SingleChildScrollView(
-                        scrollDirection: Axis.horizontal,
-                        child: Row(
-                          children: [
-                            AppFilterChip(
-                              icon: LucideIcons.moon,
-                              label: 'Ăn đêm',
-                              onTap: () => context.push('/map/explore'),
-                            ),
-                            const SizedBox(width: 8),
-                            AppFilterChip(
-                              icon: LucideIcons.coffee,
-                              label: 'Đi uống',
-                              onTap: () => context.push('/map/explore'),
-                            ),
-                            const SizedBox(width: 8),
-                            AppFilterChip(
-                              icon: LucideIcons.sparkles,
-                              label: 'Hỏi Pengoo',
-                              onTap: () => context.go('/chat'),
-                            ),
-                          ],
+                        const SizedBox(height: 10),
+                        SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
+                          child: Row(
+                            children: [
+                              AppFilterChip(
+                                icon: LucideIcons.moon,
+                                label: 'Ăn đêm',
+                                onTap: () => context.push('/map/explore'),
+                              ),
+                              const SizedBox(width: 8),
+                              AppFilterChip(
+                                icon: LucideIcons.coffee,
+                                label: 'Đi uống',
+                                onTap: () => context.push('/map/explore'),
+                              ),
+                              const SizedBox(width: 8),
+                              AppFilterChip(
+                                icon: LucideIcons.sparkles,
+                                label: 'Hỏi Pengoo',
+                                onTap: () => context.go('/chat'),
+                              ),
+                            ],
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 14),
-                      GestureDetector(
-                        onTap: () => context.push('/map/explore'),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                'Điểm đến quanh ${explore.selectedCity}',
-                                style: TextStyle(
-                                  fontSize: 17,
-                                  fontWeight: FontWeight.w800,
-                                  color: AppColors.textPrimary(context),
+                        const SizedBox(height: 14),
+                        GestureDetector(
+                          onTap: () => context.push('/map/explore'),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  'Điểm đến quanh ${explore.selectedCity}',
+                                  style: TextStyle(
+                                    fontSize: 17,
+                                    fontWeight: FontWeight.w800,
+                                    color: AppColors.textPrimary(context),
+                                  ),
                                 ),
                               ),
-                            ),
-                            CircleIconButton(
-                              icon: Icons.arrow_forward,
-                              size: 32,
-                              onTap: () => context.push('/map/explore'),
-                            ),
-                          ],
+                              CircleIconButton(
+                                icon: Icons.arrow_forward,
+                                size: 32,
+                                onTap: () => context.push('/map/explore'),
+                              ),
+                            ],
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 10),
-                      SizedBox(
-                        height: 204,
-                        child: ListView.separated(
-                          scrollDirection: Axis.horizontal,
-                          itemCount: places.length,
-                          separatorBuilder: (_, _) =>
-                              const SizedBox(width: 12),
-                          itemBuilder: (context, i) {
-                            final p = places[i];
-                            return _PlaceStripCard(
-                              place: p,
-                              onTap: () => context.push('/place/${p.id}'),
-                              onBookmark: () {
-                                ref
-                                    .read(exploreProvider.notifier)
-                                    .toggleSavePlace(p.id);
-                                showTopAppToast(
-                                  context,
-                                  p.isSaved ? 'Đã bỏ lưu' : 'Đã thêm',
+                        const SizedBox(height: 10),
+                        SizedBox(
+                          height: 204,
+                          child: ListView.separated(
+                            scrollDirection: Axis.horizontal,
+                            itemCount: places.length,
+                            separatorBuilder: (_, _) =>
+                                const SizedBox(width: 12),
+                            itemBuilder: (context, i) {
+                              final p = places[i];
+                              return _PlaceStripCard(
+                                place: p,
+                                onTap: () => context.push('/place/${p.id}'),
+                                onBookmark: () {
+                                  ref
+                                      .read(exploreProvider.notifier)
+                                      .toggleSavePlace(p.id);
+                                  showTopAppToast(
+                                    context,
+                                    p.isSaved ? 'Đã bỏ lưu' : 'Đã thêm',
+                                  );
+                                },
+                              );
+                            },
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        // §6.2-6: mục "Đặc sản {city} có gì ngon?" — dùng
+                        // dữ liệu món ăn sẵn có của explore provider
+                        // (cùng nguồn với màn Khám phá), chạm để mở
+                        // chi tiết món ăn.
+                        if (explore.foods.isNotEmpty) ...[
+                          GestureDetector(
+                            onTap: () => context.push('/map/explore'),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    'Đặc sản ${explore.selectedCity} có gì ngon?',
+                                    style: TextStyle(
+                                      fontSize: 17,
+                                      fontWeight: FontWeight.w800,
+                                      color: AppColors.textPrimary(context),
+                                    ),
+                                  ),
+                                ),
+                                CircleIconButton(
+                                  icon: Icons.arrow_forward,
+                                  size: 32,
+                                  onTap: () => context.push('/map/explore'),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          SizedBox(
+                            height: 196,
+                            child: ListView.separated(
+                              scrollDirection: Axis.horizontal,
+                              itemCount: explore.foods.length,
+                              separatorBuilder: (_, _) =>
+                                  const SizedBox(width: 12),
+                              itemBuilder: (context, i) {
+                                final f = explore.foods[i];
+                                return _FoodStripCard(
+                                  food: f,
+                                  onTap: () => context.push('/food/${f.id}'),
                                 );
                               },
-                            );
-                          },
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                      // Tour & hoạt động công khai gần bạn (§4.1).
-                      HomeNearbyToursSection(places: places),
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+                        ],
+                        // Tour & hoạt động công khai gần bạn (§4.1).
+                        HomeNearbyToursSection(places: places),
                       ],
                     ],
                   ),
@@ -637,6 +688,63 @@ class _PlaceStripCard extends StatelessWidget {
             const SizedBox(height: 2),
             Text(
               place.address,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 11.5,
+                color: AppColors.textSecondary(context),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Thẻ món ăn ngang trong mục "Đặc sản {city} có gì ngon?" (§6.2-6) —
+/// cùng cỡ/kiểu với [_PlaceStripCard], chạm để mở chi tiết món ăn.
+class _FoodStripCard extends StatelessWidget {
+  const _FoodStripCard({required this.food, required this.onTap});
+
+  final FoodItem food;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: SizedBox(
+        width: 162,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            AppImage(
+              path: food.image,
+              width: 162,
+              height: 112,
+              borderRadius: 16,
+            ),
+            const SizedBox(height: 6),
+            Text(
+              food.name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w700,
+                color: AppColors.textPrimary(context),
+              ),
+            ),
+            const SizedBox(height: 2),
+            RatingText(
+              rating: food.rating,
+              count: formatDotCount(food.reviewCount),
+              size: 12.5,
+            ),
+            const SizedBox(height: 2),
+            Text(
+              food.placeName,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(

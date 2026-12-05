@@ -125,7 +125,10 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
               ],
             ),
           ),
-          CircleIconButton(icon: Icons.search, onTap: () => context.push('/search')),
+          CircleIconButton(
+            icon: Icons.search,
+            onTap: () => context.push('/search'),
+          ),
           const SizedBox(width: 10),
           CircleIconButton(
             icon: Icons.notifications_outlined,
@@ -147,36 +150,20 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
         children: [
           Row(
             children: [
-              SkeletonBox(
-                width: 40,
-                height: 40,
-                borderRadius: 20,
-              ),
+              SkeletonBox(width: 40, height: 40, borderRadius: 20),
               const SizedBox(width: 10),
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  SkeletonBox(
-                    width: 120,
-                    height: 14,
-                    borderRadius: 7,
-                  ),
+                  SkeletonBox(width: 120, height: 14, borderRadius: 7),
                   const SizedBox(height: 6),
-                  SkeletonBox(
-                    width: 80,
-                    height: 11,
-                    borderRadius: 6,
-                  ),
+                  SkeletonBox(width: 80, height: 11, borderRadius: 6),
                 ],
               ),
             ],
           ),
           const SizedBox(height: 10),
-          SkeletonBox(
-            width: double.infinity,
-            height: 220,
-            borderRadius: 16,
-          ),
+          SkeletonBox(width: double.infinity, height: 220, borderRadius: 16),
         ],
       ),
     );
@@ -231,8 +218,12 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
         return PostCard(
           post: post,
           onTap: () => context.push('/home/post/${post.id}'),
-          onTripTap: () =>
-              context.push('/shared-trip/${post.tripId ?? 'trip_hue_2026'}'),
+          // §6.2-7b: chỉ mở Ticket card khi bài thật sự gắn trip (backend
+          // trả tripId); trước đây fallback id mock 'trip_hue_2026' nên
+          // bấm bài không có trip cũng mở nhầm chi tiết trip Huế.
+          onTripTap: post.tripId == null
+              ? null
+              : () => context.push('/shared-trip/${post.tripId}'),
           onLike: () => ref.read(feedProvider.notifier).toggleLike(post.id),
           onComment: () => context.push('/home/post/${post.id}'),
           onHide: () => ref.read(feedProvider.notifier).hidePost(post.id),

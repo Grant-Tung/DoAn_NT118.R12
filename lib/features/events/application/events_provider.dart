@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../marketplace/data/public_catalog_repository.dart';
 import '../data/events_models.dart';
 import '../data/events_repository.dart';
 
@@ -48,7 +49,23 @@ class EventsNotifier extends Notifier<EventsState> {
     state = state.copyWith(isLoading: true, error: null);
     final repo = ref.read(eventsRepositoryProvider);
     try {
-      final events = await repo.listEvents(city: state.selectedCity);
+      var events = await repo.listEvents(city: state.selectedCity);
+      // §7.2: fallback sang sự kiện công khai (`GET /public/events`)
+      // khi `/events` trả rỗng — cùng shape EventOut nên hiển thị được
+      // ngay trên màn Sự kiện mà không cần sửa màn hình.
+      if (events.isEmpty) {
+        try {
+          final publicEvents = await ref
+              .read(publicCatalogRepositoryProvider)
+              .getPublicEvents();
+          final city = state.selectedCity;
+          events = city == 'Tất cả'
+              ? publicEvents
+              : publicEvents
+                    .where((e) => e.city == city || e.city.isEmpty)
+                    .toList();
+        } catch (_) {}
+      }
       final meetups = await repo.listMeetups();
       final mine = await repo.myEvents();
       state = state.copyWith(

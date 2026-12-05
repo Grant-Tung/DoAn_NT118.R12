@@ -275,6 +275,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   label: 'Chuyến đi của tôi',
                   onTap: () => context.push('/trips'),
                 ),
+                // §7.1: Hộ chiếu du lịch — 1 lối vào duy nhất trong Cài đặt.
+                _ActivityRow(
+                  icon: Icons.book_outlined,
+                  label: 'Hộ chiếu du lịch',
+                  onTap: () => context.push('/passport'),
+                ),
                 _ActivityRow(
                   icon: Icons.navigation_outlined,
                   label: 'Ghi hành trình (Tracker)',
