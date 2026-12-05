@@ -124,7 +124,15 @@ class MarketplaceScreen extends ConsumerWidget {
                           ),
                         ),
                         const SizedBox(height: 10),
-                        Row(
+                        // Wrap thay Row: màn hẹp (320px) giá dài +
+                        // 2 nút vượt ~26px — nút xuống dòng dưới thay
+                        // vì tràn; màn rộng vẫn 1 dòng như cũ. Giá
+                        // KHÔNG ellipsis (phải hiện đúng số tiền).
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          alignment: WrapAlignment.spaceBetween,
+                          crossAxisAlignment: WrapCrossAlignment.center,
                           children: [
                             Text(
                               formatVndExact(item.priceVnd),
@@ -134,23 +142,28 @@ class MarketplaceScreen extends ConsumerWidget {
                                 color: AppColors.primary,
                               ),
                             ),
-                            const Spacer(),
-                            if (item.isKlook)
-                              OutlinedButton(
-                                onPressed: () => showTopAppToast(
-                                  context,
-                                  'Mở liên kết Klook (Mock)',
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                if (item.isKlook)
+                                  OutlinedButton(
+                                    onPressed: () => showTopAppToast(
+                                      context,
+                                      'Mở liên kết Klook (Mock)',
+                                    ),
+                                    child: const Text('Klook'),
+                                  ),
+                                if (item.isKlook)
+                                  const SizedBox(width: 8),
+                                FilledButton(
+                                  onPressed: () =>
+                                      _openBookingSheet(context, ref, item),
+                                  style: FilledButton.styleFrom(
+                                    backgroundColor: AppColors.accentPink,
+                                  ),
+                                  child: const Text('Đặt chỗ'),
                                 ),
-                                child: const Text('Klook'),
-                              ),
-                            const SizedBox(width: 8),
-                            FilledButton(
-                              onPressed: () =>
-                                  _openBookingSheet(context, ref, item),
-                              style: FilledButton.styleFrom(
-                                backgroundColor: AppColors.accentPink,
-                              ),
-                              child: const Text('Đặt chỗ'),
+                              ],
                             ),
                           ],
                         ),

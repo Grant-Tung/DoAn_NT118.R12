@@ -83,13 +83,25 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
                                 setState(() => _filterIndex = -1),
                           ),
                           const SizedBox(height: 16),
+                          // Đang tải lại khi đã có bài: thanh loading mảnh
+                          // dưới chip lọc (giữ nguyên 2px để layout không
+                          // nhảy khi thanh hiện/ẩn).
+                          SizedBox(
+                            height: 2,
+                            child: feedState.isRefreshing
+                                ? const LinearProgressIndicator(minHeight: 2)
+                                : null,
+                          ),
+                          // Tải lại lỗi khi đã có bài: banner lỗi + thử lại,
+                          // bài cũ vẫn hiển thị phía dưới.
+                          if (feedState.error != null &&
+                              feedState.posts.isNotEmpty)
+                            _buildInlineErrorBanner(context, feedState.error!),
                           Expanded(
                             child: RefreshIndicator(
                               onRefresh: () =>
                                   ref.read(feedProvider.notifier).load(),
-                              child: feedState.isLoading && posts.isEmpty
-                                  ? _buildFeedSkeleton(context)
-                                  : _buildFeedList(context, posts),
+                              child: _buildFeedBody(context, feedState, posts),
                             ),
                           ),
                         ],
@@ -111,16 +123,20 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
           Expanded(
             child: Row(
               children: [
-                _TopTab(
-                  label: 'Dành cho bạn',
-                  selected: _tabIndex == 0,
-                  onTap: () => setState(() => _tabIndex = 0),
+                Flexible(
+                  child: _TopTab(
+                    label: 'Dành cho bạn',
+                    selected: _tabIndex == 0,
+                    onTap: () => setState(() => _tabIndex = 0),
+                  ),
                 ),
-                const SizedBox(width: 20),
-                _TopTab(
-                  label: 'Bạn bè',
-                  selected: _tabIndex == 1,
-                  onTap: () => setState(() => _tabIndex = 1),
+                const SizedBox(width: 12),
+                Flexible(
+                  child: _TopTab(
+                    label: 'Bạn bè',
+                    selected: _tabIndex == 1,
+                    onTap: () => setState(() => _tabIndex = 1),
+                  ),
                 ),
               ],
             ),
@@ -133,6 +149,100 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
           CircleIconButton(
             icon: Icons.notifications_outlined,
             onTap: () => context.push('/notifications'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Chọn nội dung vùng bài viết theo trạng thái tải.
+  ///
+  /// Dùng `feedState.posts` (chưa lọc theo chip) để quyết định skeleton /
+  /// màn lỗi: chip lọc không được làm skeleton hiện nhầm khi đã có bài
+  /// nhưng lọc ra rỗng.
+  Widget _buildFeedBody(
+    BuildContext context,
+    FeedState feedState,
+    List<FeedPost> posts,
+  ) {
+    // Đang tải lần đầu (chưa có bài): skeleton — provider giữ tối thiểu
+    // 600ms để skeleton kịp hiện rõ thay vì tắt ngay khi mạng nhanh.
+    if (feedState.isLoading && feedState.posts.isEmpty) {
+      return _buildFeedSkeleton(context);
+    }
+    // Tải lỗi mà chưa có bài nào: màn lỗi có nút thử lại — không hiện
+    // màn trống im lặng ("Chưa có bài đăng") như trước.
+    if (feedState.error != null && feedState.posts.isEmpty) {
+      return _buildFeedError(context, feedState.error!);
+    }
+    return _buildFeedList(context, posts);
+  }
+
+  /// Màn lỗi khi tải bài thất bại và chưa có bài nào. Cuộn được để kéo
+  /// refresh vẫn hoạt động ngay cả từ màn lỗi.
+  Widget _buildFeedError(BuildContext context, String message) {
+    return ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      padding: const EdgeInsets.fromLTRB(24, 64, 24, 110),
+      children: [
+        Icon(
+          Icons.cloud_off_outlined,
+          size: 56,
+          color: AppColors.textSecondary(context),
+        ),
+        const SizedBox(height: 16),
+        Center(
+          child: Text(
+            message,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.w600,
+              color: AppColors.textPrimary(context),
+            ),
+          ),
+        ),
+        const SizedBox(height: 20),
+        Center(
+          child: FilledButton(
+            onPressed: () => ref.read(feedProvider.notifier).load(),
+            child: const Text('Thử lại'),
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// Banner lỗi gọn khi tải lại thất bại nhưng bài cũ vẫn còn: hiện lỗi +
+  /// nút thử lại mà không che danh sách.
+  Widget _buildInlineErrorBanner(BuildContext context, String message) {
+    return Container(
+      margin: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+      decoration: BoxDecoration(
+        color: AppColors.accentSoft,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
+        children: [
+          const Icon(
+            Icons.cloud_off_outlined,
+            size: 18,
+            color: AppColors.dangerRed,
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              message,
+              style: const TextStyle(
+                fontSize: 13,
+                color: AppColors.dangerRed,
+              ),
+            ),
+          ),
+          TextButton(
+            onPressed: () => ref.read(feedProvider.notifier).load(),
+            child: const Text('Thử lại'),
           ),
         ],
       ),
@@ -270,6 +380,9 @@ class _TopTab extends StatelessWidget {
         ),
         child: Text(
           label,
+          maxLines: 1,
+          softWrap: false,
+          overflow: TextOverflow.ellipsis,
           style: TextStyle(
             fontSize: 18,
             fontWeight: selected ? FontWeight.w800 : FontWeight.w500,

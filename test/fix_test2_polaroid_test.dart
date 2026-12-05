@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:goroute_fe/features/trip_detail/presentation/shared_trip_screen.dart';
+import 'package:goroute_fe/features/trip_detail/presentation/stop_photo.dart';
 import 'package:goroute_fe/shared/widgets/app_images.dart';
 
 void main() {
@@ -38,7 +38,7 @@ void main() {
 
     test('stop lạ không khớp từ khóa -> fallback xoay vòng trong _stopPhotos',
         () {
-      // _stopPhotos gồm đúng các hằng này (xem shared_trip_screen.dart).
+      // stopPhotoFallback gồm đúng các hằng này (xem stop_photo.dart).
       const stopPhotos = [
         AppImages.hueTemple,
         AppImages.bunCha,

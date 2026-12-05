@@ -1,0 +1,268 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:goroute_fe/core/theme/app_theme.dart';
+import 'package:goroute_fe/features/feed/application/feed_provider.dart';
+import 'package:goroute_fe/features/feed/data/feed_models.dart';
+import 'package:goroute_fe/features/feed/data/feed_repository.dart';
+import 'package:goroute_fe/features/feed/presentation/feed_screen.dart';
+import 'package:goroute_fe/shared/widgets/animated_widgets.dart';
+import 'package:goroute_fe/shared/widgets/app_images.dart';
+
+/// Loading của Feed (vòng sửa 2026-12-06): skeleton phải hiện rõ khi đang
+/// tải (kể cả khi repo trả ngay như cache), lỗi tải phải hiện màn lỗi có
+/// nút thử lại thay vì màn trống im lặng, refresh phải hiện indicator
+/// trong khi vẫn giữ bài cũ.
+
+const _post1 = FeedPost(
+  id: 'post_test_1',
+  authorName: 'Tester Một',
+  authorHandle: '@tester1',
+  title: 'Quán Test Một',
+  placeName: 'Quán Test Một',
+  address: 'Hà Nội',
+  category: 'Nhà hàng',
+  createdAtLabel: 'Vừa xong',
+  caption: 'Ngon',
+  rating: 4.5,
+  reviewCount: 10,
+  foodScore: 5,
+  priceScore: 5,
+  spaceScore: 5,
+  serviceScore: 5,
+  likeCount: 3,
+  comments: [],
+  accentColor: Color(0xFF10A3FE),
+  images: [AppImages.camping],
+);
+
+const _post2 = FeedPost(
+  id: 'post_test_2',
+  authorName: 'Tester Hai',
+  authorHandle: '@tester2',
+  title: 'Quán Test Hai',
+  placeName: 'Quán Test Hai',
+  address: 'Đà Lạt',
+  category: 'Đồ uống',
+  createdAtLabel: 'Vừa xong',
+  caption: 'View đẹp',
+  rating: 4.0,
+  reviewCount: 5,
+  foodScore: 4,
+  priceScore: 4,
+  spaceScore: 5,
+  serviceScore: 4,
+  likeCount: 1,
+  comments: [],
+  accentColor: Color(0xFF22A06B),
+  images: [AppImages.coffee],
+);
+
+const _loadErrorText =
+    'Không tải được bài viết. Kiểm tra kết nối mạng rồi thử lại.';
+
+/// Repo giả: điều khiển tay được độ trễ / lỗi của `getForYouPosts`.
+class _FakeFeedRepository implements FeedRepository {
+  /// Khi đặt, `getForYouPosts` chờ completer này (giả lập repo chậm).
+  Completer<List<FeedPost>>? postsCompleter;
+
+  /// Kết quả trả ngay khi không dùng completer.
+  List<FeedPost> postsResult = const [_post1];
+
+  /// Khi true, `getForYouPosts` throw (giả lập mất mạng / lỗi server).
+  bool throwPosts = false;
+
+  @override
+  Future<List<FeedPost>> getForYouPosts() async {
+    if (throwPosts) throw Exception('no network');
+    if (postsCompleter != null) return postsCompleter!.future;
+    return postsResult;
+  }
+
+  @override
+  Future<List<TopActiveUser>> getTopActiveUsers() async => const [];
+
+  @override
+  Future<FeedPost> createPost({
+    required String authorName,
+    required String placeName,
+    required String address,
+    required String category,
+    required String caption,
+  }) async => _post1;
+
+  @override
+  Future<({bool isLiked, int likeCount})> toggleLike(
+    String postId,
+    bool currentLiked,
+    int currentCount,
+  ) async => (isLiked: !currentLiked, likeCount: currentCount);
+
+  @override
+  Future<bool> toggleSave(String postId, bool currentSaved) async =>
+      !currentSaved;
+
+  @override
+  Future<FeedComment> addComment(
+    String postId,
+    String authorName,
+    String content,
+  ) async => FeedComment(
+    id: 'c_test',
+    authorName: authorName,
+    content: content,
+    createdAtLabel: 'Vừa xong',
+  );
+
+  @override
+  Future<int> createCheckin({
+    required String placeName,
+    required String caption,
+    required int rating,
+    required bool isPublic,
+    required bool hasPhoto,
+  }) async => 0;
+
+  @override
+  Future<List<FeedEvent>> getFeedEvents() async => const [];
+
+  @override
+  Future<void> sendFeedback({
+    required String contentId,
+    required String action,
+  }) async {}
+
+  @override
+  Future<void> recordImpressions(List<String> contentIds) async {}
+}
+
+Future<ProviderContainer> _pumpFeed(
+  WidgetTester tester,
+  _FakeFeedRepository repo,
+) async {
+  final container = ProviderContainer(
+    overrides: [feedRepositoryProvider.overrideWithValue(repo)],
+  );
+  addTearDown(container.dispose);
+  await tester.pumpWidget(
+    UncontrolledProviderScope(
+      container: container,
+      child: MaterialApp(
+        theme: AppTheme.lightTheme,
+        home: const FeedScreen(),
+      ),
+    ),
+  );
+  return container;
+}
+
+void main() {
+  testWidgets('repo chậm → skeleton hiện cho tới khi có bài', (tester) async {
+    final repo = _FakeFeedRepository()
+      ..postsCompleter = Completer<List<FeedPost>>();
+    await _pumpFeed(tester, repo);
+    await tester.pump();
+
+    expect(find.byType(SkeletonBox), findsWidgets);
+    expect(find.text('Quán Test Một'), findsNothing);
+
+    repo.postsCompleter!.complete([_post1]);
+    await tester.pump(const Duration(milliseconds: 700));
+
+    expect(find.byType(SkeletonBox), findsNothing);
+    expect(find.text('Quán Test Một'), findsWidgets);
+  });
+
+  testWidgets(
+    'repo trả ngay (như cache) → skeleton vẫn hiện tối thiểu 600ms',
+    (tester) async {
+      final repo = _FakeFeedRepository();
+      await _pumpFeed(tester, repo);
+      await tester.pump();
+
+      // Repo trả ngay nhưng skeleton vẫn phải thấy rõ, không tắt tức thì.
+      expect(find.byType(SkeletonBox), findsWidgets);
+      expect(find.text('Quán Test Một'), findsNothing);
+
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.byType(SkeletonBox), findsWidgets);
+      expect(find.text('Quán Test Một'), findsNothing);
+
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.byType(SkeletonBox), findsNothing);
+      expect(find.text('Quán Test Một'), findsWidgets);
+    },
+  );
+
+  testWidgets(
+    'repo lỗi → hiện màn lỗi có nút thử lại, không hiện màn trống',
+    (tester) async {
+      final repo = _FakeFeedRepository()..throwPosts = true;
+      await _pumpFeed(tester, repo);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+
+      expect(find.text(_loadErrorText), findsOneWidget);
+      expect(find.text('Thử lại'), findsOneWidget);
+      expect(find.byType(SkeletonBox), findsNothing);
+      // Không hiện màn trống im lặng "Chưa có bài đăng trong mục này".
+      expect(find.text('Chưa có bài đăng trong mục này'), findsNothing);
+
+      // Bấm thử lại khi mạng đã khỏi → hiện bài, hết lỗi.
+      repo.throwPosts = false;
+      await tester.tap(find.text('Thử lại'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 700));
+      expect(find.text('Quán Test Một'), findsWidgets);
+      expect(find.text(_loadErrorText), findsNothing);
+    },
+  );
+
+  testWidgets('refresh khi đã có bài → hiện indicator, giữ bài cũ', (
+    tester,
+  ) async {
+    final repo = _FakeFeedRepository();
+    final container = await _pumpFeed(tester, repo);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 700));
+    expect(find.text('Quán Test Một'), findsWidgets);
+
+    // Lần load sau chậm: refresh phải báo đang tải rõ ràng.
+    repo.postsCompleter = Completer<List<FeedPost>>();
+    container.read(feedProvider.notifier).load();
+    await tester.pump();
+
+    expect(find.byType(LinearProgressIndicator), findsOneWidget);
+    expect(find.text('Quán Test Một'), findsWidgets);
+    expect(find.byType(SkeletonBox), findsNothing);
+
+    repo.postsCompleter!.complete([_post2]);
+    await tester.pump();
+    expect(find.byType(LinearProgressIndicator), findsNothing);
+    expect(find.text('Quán Test Hai'), findsWidgets);
+  });
+
+  testWidgets('refresh lỗi khi đã có bài → banner lỗi + giữ bài cũ', (
+    tester,
+  ) async {
+    final repo = _FakeFeedRepository();
+    final container = await _pumpFeed(tester, repo);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 700));
+    expect(find.text('Quán Test Một'), findsWidgets);
+
+    repo.throwPosts = true;
+    container.read(feedProvider.notifier).load();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    // Bài cũ vẫn hiện, có banner lỗi + nút thử lại, không màn trống.
+    expect(find.text('Quán Test Một'), findsWidgets);
+    expect(find.text(_loadErrorText), findsOneWidget);
+    expect(find.text('Thử lại'), findsOneWidget);
+    expect(find.text('Chưa có bài đăng trong mục này'), findsNothing);
+    expect(find.byType(SkeletonBox), findsNothing);
+  });
+}

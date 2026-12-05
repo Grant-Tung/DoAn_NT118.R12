@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/config/api_config.dart';
 import '../../../core/config/env_config.dart';
@@ -56,6 +57,7 @@ class MockAuthRepository implements AuthRepository {
       displayName: email.split('@').first,
       username: email.split('@').first.toLowerCase(),
       bio: _mockUser.bio,
+      role: _mockUser.role,
       stars: _mockUser.stars,
       aiCredits: _mockUser.aiCredits,
     );
@@ -77,6 +79,7 @@ class MockAuthRepository implements AuthRepository {
       email: email,
       displayName: displayName,
       username: email.split('@').first.toLowerCase(),
+      role: _mockUser.role,
       stars: 0,
       aiCredits: 500,
     );
@@ -166,24 +169,37 @@ class RemoteAuthRepository implements AuthRepository {
       avatarUrl: base.avatarUrl,
       bio: base.bio,
       isPro: base.isPro,
+      // P0 (BAO-CAO-TEST-3 §5.1): giữ nguyên role — trước đây thiếu dòng
+      // này nên admin_demo bị reset về 'user' và mất mục Quản trị.
+      role: base.role,
       stars: stars,
       aiCredits: credits,
     );
   }
 
+  /// Email đăng ký: nhập username (không có @) thì mặc định `@demo.local`.
+  /// Chỉ dùng cho đăng ký — đăng nhập dùng [_loginEmailCandidates] để
+  /// thử cả 2 domain.
   String _normalizeLoginEmail(String raw) {
     final trimmed = raw.trim().toLowerCase();
     return trimmed.contains('@') ? trimmed : '$trimmed@demo.local';
   }
 
-  @override
-  Future<User> loginWithEmail({
-    required String email,
-    required String password,
-  }) async {
+  /// Email đăng nhập: nhập đủ email thì chỉ thử đúng email đó; nhập
+  /// username (không có @) thì thử `@demo.local` trước, 401 thì thử
+  /// `@admin.local` (admin_demo được backend tạo với email đó —
+  /// BAO-CAO-TEST-3 P1).
+  List<String> _loginEmailCandidates(String raw) {
+    final trimmed = raw.trim().toLowerCase();
+    if (trimmed.contains('@')) return [trimmed];
+    return ['$trimmed@demo.local', '$trimmed@admin.local'];
+  }
+
+  /// Một lần thử đăng nhập với đúng 1 email đầy đủ.
+  Future<User> _attemptLogin(String email, String password) async {
     final res = await _dioClient.dio.post<Map<String, dynamic>>(
       ApiConfig.authLogin,
-      data: {'email': _normalizeLoginEmail(email), 'password': password},
+      data: {'email': email, 'password': password},
     );
     final data = _unwrap(res.data);
     await _saveTokensIfPresent(data);
@@ -191,6 +207,28 @@ class RemoteAuthRepository implements AuthRepository {
       data['user'] as Map<String, dynamic>? ?? data,
     ).toDomain();
     return _enrichBalances(user);
+  }
+
+  @override
+  Future<User> loginWithEmail({
+    required String email,
+    required String password,
+  }) async {
+    final candidates = _loginEmailCandidates(email);
+    for (final candidate in candidates) {
+      try {
+        return await _attemptLogin(candidate, password);
+      } on DioException catch (e) {
+        // Sai tài khoản ở domain đầu thì thử domain còn lại; lỗi khác
+        // (mạng, 500...) hoặc đã hết ứng viên thì throw ngay.
+        final isUnauthorized = e.response?.statusCode == 401;
+        final isLast = candidate == candidates.last;
+        if (isUnauthorized && !isLast) continue;
+        rethrow;
+      }
+    }
+    // Không tới được: vòng lặp luôn return hoặc rethrow.
+    throw StateError('loginWithEmail: không có ứng viên email');
   }
 
   @override

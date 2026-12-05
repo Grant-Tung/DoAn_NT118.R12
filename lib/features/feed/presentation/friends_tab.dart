@@ -65,16 +65,24 @@ class _FriendsTabState extends ConsumerState<FriendsTab> {
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: Row(
                 children: [
-                  Text(
-                    'Top tích cực tuần này',
-                    style: TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.w800,
-                      color: AppColors.textPrimary(context),
+                  Flexible(
+                    child: Text(
+                      'Top tích cực tuần này',
+                      maxLines: 1,
+                      softWrap: false,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.textPrimary(context),
+                      ),
                     ),
                   ),
                   const Spacer(),
                   IconButton(
+                    padding: EdgeInsets.zero,
+                    constraints:
+                        const BoxConstraints(minWidth: 40, minHeight: 40),
                     icon: Icon(
                       Icons.search,
                       color: AppColors.textPrimary(context),
@@ -83,6 +91,9 @@ class _FriendsTabState extends ConsumerState<FriendsTab> {
                         showTopAppToast(context, 'Tìm kiếm bạn bè'),
                   ),
                   IconButton(
+                    padding: EdgeInsets.zero,
+                    constraints:
+                        const BoxConstraints(minWidth: 40, minHeight: 40),
                     icon: Icon(
                       Icons.close,
                       color: AppColors.textPrimary(context),
