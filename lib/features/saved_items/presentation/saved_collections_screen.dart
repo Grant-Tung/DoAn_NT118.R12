@@ -1,0 +1,215 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../core/theme/app_colors.dart';
+import '../../../shared/widgets/app_image.dart';
+import '../../../shared/widgets/app_toast.dart';
+import '../../explore/application/explore_provider.dart';
+import '../../explore/data/explore_models.dart';
+import '../application/saved_items_provider.dart';
+import '../data/saved_items_models.dart';
+
+/// Bộ sưu tập đã lưu (P1-18).
+/// Danh mục qua `/saved-categories` (tạo + liệt kê), địa điểm qua
+/// `/saved-places/overview` + `/recent` + `POST /saved-places` +
+/// `/saved-places/remove`. Server không có endpoint đổi tên/xóa danh
+/// mục — UI không có 2 thao tác đó (ghi rõ ở cuối màn hình).
+class SavedCollectionsScreen extends ConsumerWidget {
+  const SavedCollectionsScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final state = ref.watch(savedItemsProvider);
+    final explore = ref.watch(exploreProvider);
+    final placesById = {
+      for (final p in explore.places) p.id: p,
+    };
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('Bộ sưu tập đã lưu')),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => _openCreateCategoryDialog(context, ref),
+        icon: const Icon(Icons.create_new_folder_outlined),
+        label: const Text('Danh mục mới'),
+      ),
+      body: RefreshIndicator(
+        onRefresh: () =>
+            ref.read(savedItemsProvider.notifier).loadAll(),
+        child: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            if (state.isLoading && state.entries.isEmpty)
+              const Center(child: CircularProgressIndicator())
+            else if (state.error != null && state.entries.isEmpty)
+              Center(child: Text(state.error!))
+            else ...[
+              Text(
+                'Tổng ${state.overview?.total ?? state.entries.length} '
+                'địa điểm đã lưu · ${state.categories.length} danh mục',
+                style: TextStyle(
+                  fontSize: 14,
+                  color: AppColors.textSecondary(context),
+                ),
+              ),
+              const SizedBox(height: 12),
+              ...state.categories.map(
+                (c) => _CategorySection(
+                  title: c.name,
+                  entries: state.entries
+                      .where((e) => e.categoryId == c.id)
+                      .toList(),
+                  placesById: placesById,
+                ),
+              ),
+              _CategorySection(
+                title: 'Chưa phân loại',
+                entries: state.entries
+                    .where((e) => e.categoryId == null)
+                    .toList(),
+                placesById: placesById,
+              ),
+              if (state.entries.isEmpty)
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 32),
+                  child: Center(
+                    child: Text(
+                      'Chưa lưu địa điểm nào. Mở Chi tiết địa điểm rồi '
+                      'chọn "Lưu hoặc thêm" nhé.',
+                    ),
+                  ),
+                ),
+              const SizedBox(height: 16),
+              Text(
+                'Chưa hỗ trợ đổi tên/xóa danh mục — server chưa có '
+                'endpoint cho 2 thao tác này.',
+                style: TextStyle(
+                  fontSize: 12,
+                  color: AppColors.textSecondary(context),
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _openCreateCategoryDialog(BuildContext context, WidgetRef ref) {
+    final ctrl = TextEditingController();
+    showDialog<void>(
+      context: context,
+      builder: (dCtx) => AlertDialog(
+        title: const Text('Danh mục mới'),
+        content: TextField(
+          controller: ctrl,
+          autofocus: true,
+          decoration: const InputDecoration(
+            hintText: 'VD: Muốn đi, Đã đi, Ăn ngon…',
+            border: OutlineInputBorder(),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dCtx).pop(),
+            child: const Text('Hủy'),
+          ),
+          FilledButton(
+            onPressed: () async {
+              final name = ctrl.text.trim();
+              if (name.isEmpty) return;
+              Navigator.of(dCtx).pop();
+              final err = await ref
+                  .read(savedItemsProvider.notifier)
+                  .createCategory(name);
+              if (!context.mounted) return;
+              showTopAppToast(context, err ?? 'Đã tạo danh mục "$name".');
+            },
+            child: const Text('Tạo'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _CategorySection extends ConsumerWidget {
+  const _CategorySection({
+    required this.title,
+    required this.entries,
+    required this.placesById,
+  });
+
+  final String title;
+  final List<SavedPlaceEntry> entries;
+  final Map<String, PlaceSummary> placesById;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final categories = ref.watch(savedItemsProvider).categories;
+    return ExpansionTile(
+      title: Text(
+        '$title (${entries.length})',
+        style: const TextStyle(fontWeight: FontWeight.w700),
+      ),
+      children: [
+        if (entries.isEmpty)
+          const ListTile(title: Text('Trống.')),
+        ...entries.map((e) {
+          final place = placesById[e.placeId];
+          return ListTile(
+            leading: AppImage(
+              path: place?.image ?? '',
+              width: 48,
+              height: 48,
+              borderRadius: 8,
+            ),
+            title: Text(place?.name ?? e.placeId),
+            subtitle: e.note != null && e.note!.isNotEmpty
+                ? Text(e.note!)
+                : (place == null
+                      ? null
+                      : Text(place.city)),
+            trailing: PopupMenuButton<String>(
+              onSelected: (v) async {
+                final notifier = ref.read(savedItemsProvider.notifier);
+                if (v == 'remove') {
+                  final err = await notifier.removePlace(e.placeId);
+                  if (!context.mounted) return;
+                  showTopAppToast(context, err ?? 'Đã bỏ lưu địa điểm.');
+                  return;
+                }
+                if (v.startsWith('move:')) {
+                  final target = v.substring(5);
+                  final err = await notifier.movePlace(
+                    e.placeId,
+                    target.isEmpty ? null : target,
+                  );
+                  if (!context.mounted) return;
+                  showTopAppToast(context, err ?? 'Đã chuyển danh mục.');
+                }
+              },
+              itemBuilder: (_) => [
+                ...categories.map(
+                  (c) => PopupMenuItem(
+                    value: 'move:${c.id}',
+                    child: Text('Chuyển sang "${c.name}"'),
+                  ),
+                ),
+                const PopupMenuItem(
+                  value: 'move:',
+                  child: Text('Chuyển sang "Chưa phân loại"'),
+                ),
+                const PopupMenuItem(
+                  value: 'remove',
+                  child: Text('Bỏ lưu'),
+                ),
+              ],
+            ),
+            onTap: () => context.push('/place/${e.placeId}'),
+          );
+        }),
+      ],
+    );
+  }
+}

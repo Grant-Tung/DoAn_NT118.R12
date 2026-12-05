@@ -717,7 +717,17 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         );
       case 3:
         final saved = ref.watch(savedPlacesProvider);
-        return saved.when(
+        return Column(
+          children: [
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton.icon(
+                onPressed: () => context.push('/saved-collections'),
+                icon: const Icon(Icons.collections_bookmark_outlined),
+                label: const Text('Bộ sưu tập'),
+              ),
+            ),
+            saved.when(
           loading: () => const Center(
             child: Padding(
               padding: EdgeInsets.all(24),
@@ -753,6 +763,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   .toList(),
             );
           },
+            ),
+          ],
         );
       case 4:
         final quests = ref.watch(questProvider).quests;

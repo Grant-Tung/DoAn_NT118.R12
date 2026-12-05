@@ -11,6 +11,8 @@ import '../../../shared/widgets/app_image.dart';
 import '../../../shared/widgets/app_ui_widgets.dart';
 import '../../explore/application/explore_provider.dart';
 import '../../explore/data/explore_models.dart';
+import '../../home/application/home_provider.dart';
+import '../../home/presentation/home_sections.dart';
 
 /// Trang chủ / Bản đồ (Hình 14.9): bản đồ sáng OpenStreetMap, chọn thành phố,
 /// tìm địa điểm, chuông, chip Đề xuất/Bạn bè/Sự kiện, bottom sheet
@@ -28,6 +30,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
   int _selectedChip = 0; // 0 = Đề xuất (mặc định hồng như Hình 14.9)
   PlaceSummary? _selectedPlace;
   FriendMapPin? _selectedFriend;
+  bool _sheetExpanded = true; // Thu gọn = xem bản đồ, mở rộng = xem danh sách
 
   static const _cities = ['Hà Nội', 'Đà Lạt', 'Huế', 'Tất cả'];
   static const _filterLabels = ['Đề xuất', 'Bạn bè', 'Sự kiện', 'Tham quan'];
@@ -54,6 +57,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
   @override
   Widget build(BuildContext context) {
     final explore = ref.watch(exploreProvider);
+    final home = ref.watch(homeProvider);
     final places = explore.places.where((p) {
       if (_selectedChip == 3) return p.category == 'Tham quan';
       return true;
@@ -336,17 +340,52 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Center(
-                        child: Container(
-                          width: 36,
-                          height: 4,
-                          decoration: BoxDecoration(
-                            color: AppColors.muted.withValues(alpha: 0.4),
-                            borderRadius: BorderRadius.circular(2),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Center(
+                              child: Container(
+                                width: 36,
+                                height: 4,
+                                decoration: BoxDecoration(
+                                  color: AppColors.muted.withValues(
+                                    alpha: 0.4,
+                                  ),
+                                  borderRadius: BorderRadius.circular(2),
+                                ),
+                              ),
+                            ),
                           ),
-                        ),
+                          // Chuyển bản đồ / danh sách (§4.1): thu gọn sheet
+                          // để xem bản đồ, mở rộng để xem danh sách.
+                          GestureDetector(
+                            onTap: () => setState(
+                              () => _sheetExpanded = !_sheetExpanded,
+                            ),
+                            child: Icon(
+                              _sheetExpanded
+                                  ? Icons.keyboard_arrow_down
+                                  : Icons.keyboard_arrow_up,
+                              color: AppColors.textSecondary(context),
+                            ),
+                          ),
+                        ],
                       ),
                       const SizedBox(height: 12),
+                      // Home (§4.1): chuyến đi sắp tới + hoạt động tiếp theo.
+                      if (home.upcomingTrip != null) ...[
+                        HomeUpcomingTripCard(trip: home.upcomingTrip!),
+                        const SizedBox(height: 10),
+                      ],
+                      if (home.nextActivity != null &&
+                          home.nextTripTitle != null) ...[
+                        HomeNextActivityCard(
+                          activity: home.nextActivity!,
+                          tripTitle: home.nextTripTitle!,
+                        ),
+                        const SizedBox(height: 14),
+                      ],
+                      if (_sheetExpanded) ...[
                       Text(
                         'Khuya rồi, ăn gì đây?',
                         style: TextStyle(
@@ -409,7 +448,8 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                         child: ListView.separated(
                           scrollDirection: Axis.horizontal,
                           itemCount: places.length,
-                          separatorBuilder: (_, _) => const SizedBox(width: 12),
+                          separatorBuilder: (_, _) =>
+                              const SizedBox(width: 12),
                           itemBuilder: (context, i) {
                             final p = places[i];
                             return _PlaceStripCard(
@@ -428,6 +468,10 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                           },
                         ),
                       ),
+                      const SizedBox(height: 16),
+                      // Tour & hoạt động công khai gần bạn (§4.1).
+                      HomeNearbyToursSection(places: places),
+                      ],
                     ],
                   ),
                 ),

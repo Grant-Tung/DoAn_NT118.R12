@@ -125,7 +125,7 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
               ],
             ),
           ),
-          CircleIconButton(icon: Icons.search, onTap: () => context.go('/map')),
+          CircleIconButton(icon: Icons.search, onTap: () => context.push('/search')),
           const SizedBox(width: 10),
           CircleIconButton(
             icon: Icons.notifications_outlined,

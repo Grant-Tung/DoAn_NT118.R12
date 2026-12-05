@@ -686,6 +686,11 @@ class _HeroHeader extends StatelessWidget {
                     ),
                     const Spacer(),
                     CircleIconButton(
+                      icon: Icons.picture_as_pdf_outlined,
+                      onTap: () => context.push('/trips/${trip.id}/export'),
+                    ),
+                    const SizedBox(width: 8),
+                    CircleIconButton(
                       icon: Icons.more_vert,
                       onTap: () => showTopAppToast(
                         context,

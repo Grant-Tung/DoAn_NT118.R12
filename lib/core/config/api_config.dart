@@ -92,6 +92,27 @@ class ApiConfig {
   static const String followingMomentsRead = '/v1/api/following/moments/read';
   static const String following = '/v1/api/following';
 
+  // P1-B2: Trung tâm sao + ví AI credits
+  static const String meStarsExchange = '/v1/api/me/stars/exchange';
+  static const String meAiCreditsTransactions =
+      '/v1/api/me/ai-credits/transactions';
+
+  // P1-B2: Events + Meetups
+  static const String events = '/v1/api/events';
+  static const String eventsMine = '/v1/api/events/mine';
+  static const String meetups = '/v1/api/meetups';
+  static const String meetupsMine = '/v1/api/meetups/mine';
+  static const String meetupsContext = '/v1/api/meetups/context';
+
+  // P1-B2: Tìm kiếm tổng + tìm người dùng + chặn
+  static const String search = '/v1/api/search';
+  static const String usersDiscover = '/v1/api/users/discover';
+  static const String usersBlocks = '/v1/api/users/blocks';
+
+  // P1-B2: Bộ sưu tập đã lưu
+  static const String savedCategories = '/v1/api/saved-categories';
+  static const String savedPosts = '/v1/api/saved-posts';
+
   // Trips, Budget, Check-in, Tracker, Quest
   static const String trips = '/v1/api/trips';
   static const String tripsJoinByCode = '/v1/api/trips/join-by-code';
