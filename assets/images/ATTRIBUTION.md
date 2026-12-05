@@ -53,6 +53,9 @@ Tải từ `upload.wikimedia.org` (bản thumb 800px, đã kiểm tra từng URL
 | `places/hue_temple.jpg` | Chùa Thiên Mụ, Huế | File:Hue Vietnam Thien-Mu-Temple-and-Pagoda-01.jpg — CC BY-SA 3.0 |
 | `places/sapa_terraces.jpg` | Ruộng bậc thang Sa Pa | File:Rice terraces in Sa Pa 02.jpg — CC BY-SA 4.0 |
 | `places/hanoi_train.jpg` | Phố đường tàu Hà Nội về đêm | File:Hanoi Train Street - HanoiTrainStreet10289.jpg — CC0 |
+| `places/hanoi_cathedral.jpg` | Tượng Đức Mẹ trước mặt tiền Nhà Thờ Lớn Hà Nội, cửa sổ hoa hồng | File:Statue of our Lady, St. Joseph's Cathedral, Hanoi.jpg — CC BY 2.0, ảnh: Eustaquio Santimano |
+| `places/hanoi_mausoleum.jpg` | Lăng Chủ tịch Hồ Chí Minh, trời xanh | File:Ho chi minh mausoleum.jpg — CC BY-SA 2.0, ảnh: Gregor Dodson |
+| `places/hanoi_puppet.jpg` | Múa rối nước Thăng Long, rối màu trên mặt nước | File:Water Puppet Theater Show.JPG — CC BY-SA 3.0, ảnh: Idan Robbins |
 | `places/mekong.jpg` | Chợ nổi Cái Răng, ghe bán trái cây | File:Cai Rang Floating Market 1.jpg — CC BY-SA 4.0 |
 | `places/ban_gioc.jpg` | Thác Bản Giốc | File:Ban Gioc - Detian Falls14.jpg — CC BY 2.0 |
 | `places/saigon_street.jpg` | Dòng xe máy TP.HCM | File:Ho Chi Minh City, Vietnam, Life on the streets.jpg — CC BY 4.0 |

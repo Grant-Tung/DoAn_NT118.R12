@@ -8,6 +8,7 @@ import '../../../shared/widgets/app_image.dart';
 import '../../../shared/widgets/app_images.dart';
 import '../../../shared/widgets/app_toast.dart';
 import '../../../shared/widgets/app_ui_widgets.dart';
+import '../../../shared/widgets/photo_viewer.dart';
 import '../application/explore_provider.dart';
 import '../data/explore_models.dart';
 
@@ -244,7 +245,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                       scrollDirection: Axis.horizontal,
                       children: [
                         _ExploreCard(
-                          image: 'assets/images/placeholders/puppet.jpg',
+                          image: AppImages.hanoiPuppet,
                           title: 'Thang Long Water Puppet Show Ticket in Hanoi',
                           rating: 4.5,
                           reviewCount: 3300,
@@ -380,10 +381,24 @@ class _ExploreCard extends StatelessWidget {
           children: [
             Stack(
               children: [
-                AppImage(path: image,
-                  width: 168,
-                  height: 118,
-                  borderRadius: 16,
+                // Chạm ảnh -> xem ảnh toàn màn hình; chạm phần còn lại
+                // của card vẫn mở màn chi tiết/marketplace như cũ.
+                GestureDetector(
+                  onTap: () => openPhotoViewer(
+                    context,
+                    PhotoViewerArgs(
+                      images: [image],
+                      placeName: title,
+                      placeRating: rating,
+                      placeReviewCount: reviewCount,
+                      placeThumb: image,
+                    ),
+                  ),
+                  child: AppImage(path: image,
+                    width: 168,
+                    height: 118,
+                    borderRadius: 16,
+                  ),
                 ),
                 Positioned(
                   top: 8,

@@ -275,13 +275,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  AppImage(
-                    path: AppImages.friendsSea,
-                    width: double.infinity,
-                    height: 170,
-                    borderRadius: 20,
-                  ),
-                  const SizedBox(height: 16),
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -427,13 +420,22 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   const SizedBox(height: 24),
                   // Thống kê từ server (GET /users/me). Server không trả
                   // followers và hạng nên 2 mục này không hiển thị.
+                  // Mỗi mục Expanded + chữ căn giữa để đủ 4 mục vừa mọi
+                  // chiều rộng màn hình (trước đây mục "Sao" bị cắt mép).
                   Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceAround,
                     children: [
-                      _StatItem(label: 'Chuyến đi', value: '$tripCount'),
-                      _StatItem(label: 'Check-in', value: '$checkinCount'),
-                      _StatItem(label: 'Đánh giá', value: '$reviewCount'),
-                      _StatItem(label: 'Sao', value: '$stars'),
+                      Expanded(
+                        child: _StatItem(label: 'Chuyến đi', value: '$tripCount'),
+                      ),
+                      Expanded(
+                        child: _StatItem(label: 'Check-in', value: '$checkinCount'),
+                      ),
+                      Expanded(
+                        child: _StatItem(label: 'Đánh giá', value: '$reviewCount'),
+                      ),
+                      Expanded(
+                        child: _StatItem(label: 'Sao', value: '$stars'),
+                      ),
                     ],
                   ),
                   const SizedBox(height: 16),
@@ -523,49 +525,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 ],
               ),
             ),
-            // Nút chat Pengoo nổi góc dưới-phải (Hình 14.16)
-            Positioned(
-              right: 16,
-              bottom: 24,
-              child: GestureDetector(
-                onTap: () => context.go('/chat'),
-                child: Stack(
-                  clipBehavior: Clip.none,
-                  children: [
-                    Container(
-                      width: 56,
-                      height: 56,
-                      decoration: BoxDecoration(
-                        color: AppColors.cardBg(context),
-                        shape: BoxShape.circle,
-                        boxShadow: AppColors.isDark(context)
-                            ? null
-                            : AppColors.cardShadow,
-                      ),
-                      padding: const EdgeInsets.all(7),
-                      child: const PengooMascot(size: 42),
-                    ),
-                    Positioned(
-                      right: -2,
-                      top: -2,
-                      child: Container(
-                        width: 20,
-                        height: 20,
-                        decoration: const BoxDecoration(
-                          color: AppColors.primary,
-                          shape: BoxShape.circle,
-                        ),
-                        child: const Icon(
-                          Icons.chat_bubble,
-                          size: 11,
-                          color: Colors.white,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
+            // Bỏ nút chat Pengoo nổi góc dưới-phải: khi cuộn tới thẻ
+            // "Giới thiệu bạn bè" nó đè lên nút "Nhập mã" khiến user
+            // không bấm được; chat đã có sẵn ở tab dưới cùng.
           ],
         ),
       ),
@@ -848,9 +810,11 @@ class _StatItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         Text(
           value,
+          textAlign: TextAlign.center,
           style: TextStyle(
             fontSize: 18,
             fontWeight: FontWeight.w800,
@@ -860,6 +824,9 @@ class _StatItem extends StatelessWidget {
         const SizedBox(height: 2),
         Text(
           label,
+          textAlign: TextAlign.center,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
           style: TextStyle(
             fontSize: 12.5,
             color: AppColors.textSecondary(context),
@@ -913,23 +880,28 @@ class _ReferralCardState extends State<_ReferralCard> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          // Tiêu đề + số người đã nhập mã để riêng 2 dòng: dòng đếm dài
+          // ("N người đã nhập mã của bạn") từng tràn 37px khi để chung
+          // một Row với Spacer ở màn hẹp.
           Row(
             children: [
               const Icon(Icons.group_add_outlined, size: 18),
               const SizedBox(width: 6),
-              const Text(
-                'Giới thiệu bạn bè',
-                style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
-              ),
-              const Spacer(),
-              Text(
-                '${widget.invitedCount} người đã nhập mã của bạn',
-                style: TextStyle(
-                  fontSize: 12,
-                  color: AppColors.textSecondary(context),
+              const Expanded(
+                child: Text(
+                  'Giới thiệu bạn bè',
+                  style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
                 ),
               ),
             ],
+          ),
+          const SizedBox(height: 4),
+          Text(
+            '${widget.invitedCount} người đã nhập mã của bạn',
+            style: TextStyle(
+              fontSize: 12,
+              color: AppColors.textSecondary(context),
+            ),
           ),
           const SizedBox(height: 10),
           GestureDetector(

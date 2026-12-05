@@ -413,13 +413,13 @@ class _CreateTripScreenState extends ConsumerState<CreateTripScreen> {
       onTap: alreadyAdded
           ? null
           : () {
-              // Địa điểm Goong chưa có ảnh riêng — dùng ảnh placeholder
-              // chung, tên + địa chỉ thật từ server.
+              // Địa điểm Goong chưa có ảnh riêng — dùng ảnh thật chung,
+              // tên + địa chỉ thật từ server.
               setState(() {
                 _selected.add((
                   s.name,
                   s.address.isEmpty ? 'Việt Nam' : s.address,
-                  AppImages.placeholderLake,
+                  AppImages.hanoiLake,
                 ));
               });
               ref.read(goongProvider.notifier).clear();
@@ -430,7 +430,7 @@ class _CreateTripScreenState extends ConsumerState<CreateTripScreen> {
         child: Row(
           children: [
             AppImage(
-              path: AppImages.placeholderLake,
+              path: AppImages.hanoiLake,
               width: 56,
               height: 56,
               borderRadius: 12,

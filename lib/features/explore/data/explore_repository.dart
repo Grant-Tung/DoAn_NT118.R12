@@ -19,8 +19,6 @@ abstract interface class ExploreRepository {
 }
 
 class MockExploreRepository implements ExploreRepository {
-  static const _img = 'assets/images/placeholders';
-
   static const _places = [
     PlaceSummary(
       id: 'p_hanoi_1',
@@ -57,9 +55,9 @@ class MockExploreRepository implements ExploreRepository {
       openHours: '05:00 - 20:00',
       description: 'Kiến trúc Gothic cổ kính, điểm hẹn trà chanh và check-in quen thuộc.',
       accentColor: Color(0xFF6366F1),
-      image: '$_img/cathedral.jpg',
+      image: AppImages.hanoiCathedral,
       gallery: const [
-        '$_img/cathedral.jpg',
+        AppImages.hanoiCathedral,
         AppImages.hanoiOld,
         AppImages.hanoiLake,
       ],
@@ -79,9 +77,9 @@ class MockExploreRepository implements ExploreRepository {
       description:
           'Quảng trường Ba Đình lịch sử, nghi lễ thượng cờ lúc 06:00 sáng.',
       accentColor: Color(0xFF0DBA66),
-      image: '$_img/mausoleum.jpg',
+      image: AppImages.hanoiMausoleum,
       gallery: const [
-        '$_img/mausoleum.jpg',
+        AppImages.hanoiMausoleum,
         AppImages.hanoiLake,
         AppImages.hanoiOld,
       ],
@@ -126,11 +124,11 @@ class MockExploreRepository implements ExploreRepository {
       priceScore: 5.0,
       spaceScore: 5.0,
       serviceScore: 4.8,
-      image: '$_img/forest.jpg',
+      image: AppImages.mountainClouds,
       gallery: const [
-        '$_img/forest.jpg',
         AppImages.mountainClouds,
         AppImages.camping,
+        AppImages.hanoiLake,
       ],
       itineraryCount: 42,
     ),
@@ -173,7 +171,7 @@ class MockExploreRepository implements ExploreRepository {
       gallery: const [
         AppImages.hueTemple,
         AppImages.hueCitadel,
-        AppImages.placeholderHueAerial,
+        AppImages.halong,
       ],
       itineraryCount: 89,
     ),
@@ -195,7 +193,7 @@ class MockExploreRepository implements ExploreRepository {
       gallery: const [
         AppImages.hueCitadel,
         AppImages.hueTemple,
-        AppImages.placeholderHueAerial,
+        AppImages.banGioc,
       ],
       itineraryCount: 104,
     ),
@@ -319,7 +317,7 @@ class MockExploreRepository implements ExploreRepository {
       howToEat: 'Ăn đứng ngay tại sảnh hoặc vừa đi bộ quanh Hồ Gươm.',
       regionalVariant: 'Vị cốm & sữa dừa đặc trưng Hà Nội từ năm 1958.',
       accentColor: Color(0xFF10A3FE),
-      image: '$_img/street_food.jpg',
+      image: AppImages.market,
     ),
     FoodItem(
       id: 'f_hn_2',
