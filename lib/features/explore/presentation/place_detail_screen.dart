@@ -79,7 +79,9 @@ class _PlaceDetailScreenState extends ConsumerState<PlaceDetailScreen> {
       '135.600 VND',
       4.3,
       2500,
-      AppImages.hanoiOld,
+      // Tour xe buýt 2 tầng: dùng ảnh phố đường tàu Hà Nội (trước đây dùng
+      // nhầm ảnh bà cụ bán hàng hanoiOld — báo cáo §6.2-6).
+      AppImages.hanoiTrainStreet,
     ),
   ];
 
