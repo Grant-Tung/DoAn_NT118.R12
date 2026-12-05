@@ -172,6 +172,79 @@ def _following_ids(db: Session, user_id: str) -> list[str]:
     ]
 
 
+def _place_cover_image(db: Session, place_id: str) -> str | None:
+    """Ảnh đầu tiên của 1 place: Place.images[0] (qua _place_row phòng
+    thủ); nếu rỗng thì ảnh đầu trong bảng location_images. None khi
+    place không có ảnh nào."""
+    place = _place_row(db, place_id)
+    if place:
+        try:
+            images = json.loads(place.get("images") or "[]")
+        except (TypeError, ValueError):
+            images = []
+        if isinstance(images, list) and images:
+            return str(images[0])
+    table = Base.metadata.tables.get("location_images")
+    if table is None or "place_id" not in table.columns:
+        return None
+    try:
+        row = (
+            db.query(table)
+            .filter(table.columns["place_id"] == place_id)
+            .order_by(table.columns["created_at"])
+            .first()
+        )
+    except Exception:
+        return None
+    if row is None:
+        return None
+    return getattr(row, "url", None) or None
+
+
+def _trip_summary(db: Session, trip_id: str | None) -> dict | None:
+    """Tóm tắt trip cho feed: {id, title, coverImage} — coverImage là
+    ảnh của điểm đến đầu tiên có ảnh (cùng quy tắc _trip_cover_image
+    cụm B). Đọc phòng thủ qua Base.metadata, không import model cụm B.
+    None khi trip_id rỗng hoặc trip không tồn tại."""
+    if not trip_id:
+        return None
+    trips = Base.metadata.tables.get("trips")
+    if trips is None or "id" not in trips.columns:
+        return None
+    try:
+        row = db.query(trips).filter(trips.columns["id"] == trip_id).first()
+    except Exception:
+        return None
+    if row is None:
+        return None
+    cover = None
+    dests = Base.metadata.tables.get("trip_destinations")
+    if dests is not None and "trip_id" in dests.columns:
+        try:
+            dest_rows = (
+                db.query(dests)
+                .filter(dests.columns["trip_id"] == trip_id)
+                .order_by(
+                    dests.columns["day_index"], dests.columns["order_index"],
+                )
+                .all()
+            )
+        except Exception:
+            dest_rows = []
+        for dest in dest_rows:
+            place_id = getattr(dest, "place_id", None)
+            if not place_id:
+                continue
+            cover = _place_cover_image(db, place_id)
+            if cover:
+                break
+    return {
+        "id": str(getattr(row, "id")),
+        "title": getattr(row, "title", "") or "",
+        "coverImage": cover,
+    }
+
+
 def _place_exists_defensive(db: Session, place_id: str) -> None:
     """Kiểm tra place tồn tại PHÒNG THỦ: nếu bảng "places" (cụm B) có
     trong Base.metadata.tables thì kiểm tra, không có → bỏ qua kiểm tra.
@@ -552,7 +625,9 @@ def feed_for_you(
             continue
         items.append(_dump(FeedItemOut(
             kind="post", id=p.id, user_id=p.user_id, text=p.text,
-            photo_urls=p.photos(), place_id=p.place_id, created_at=p.created_at,
+            photo_urls=p.photos(), place_id=p.place_id,
+            trip_id=p.trip_id, trip=_trip_summary(db, p.trip_id),
+            created_at=p.created_at,
         )))
     for c in db.query(Checkin).filter(
         Checkin.visibility == "public",
@@ -561,7 +636,9 @@ def feed_for_you(
             continue
         items.append(_dump(FeedItemOut(
             kind="checkin", id=c.id, user_id=c.user_id, caption=c.caption,
-            photo_urls=c.photos(), place_id=c.place_id, created_at=c.created_at,
+            photo_urls=c.photos(), place_id=c.place_id,
+            trip_id=c.trip_id, trip=_trip_summary(db, c.trip_id),
+            created_at=c.created_at,
         )))
     items.sort(key=lambda it: it.get("createdAt") or "", reverse=True)
     total = len(items)

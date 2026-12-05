@@ -113,6 +113,23 @@ FOODS = [
 
 
 # ---------------------------------------------------------------- activities
+# Ảnh minh họa cho place (đường dẫn asset Flutter, xem _make_places).
+# Chỉ map những place có ảnh thật/phù hợp đã bundle trong app; các place
+# còn lại giữ images = [] (không bịa URL ngoài).
+PLACE_IMAGES = {
+    "hoan-kiem": "assets/images/places/hanoi_lake.jpg",       # Hồ Gươm
+    "nha-tho-lon": "assets/images/places/hanoi_cathedral.jpg",  # Nhà Thờ Lớn
+    "lang-bac": "assets/images/places/hanoi_mausoleum.jpg",   # Lăng Bác
+    "lang-tu-duc": "assets/images/places/hue_citadel.jpg",    # di tích Huế
+    "lang-gia-long": "assets/images/places/hue_citadel.jpg",  # di tích Huế
+    "cung-an-dinh": "assets/images/places/hue_citadel.jpg",   # di tích Huế
+    "quoc-hoc-hue": "assets/images/places/hue_citadel.jpg",   # di tích Huế
+    "chua-thien-mu": "assets/images/places/hue_temple.jpg",   # Chùa Thiên Mụ
+    "melia-vinpearl-hue": "assets/images/places/resort_pool.jpg",  # hồ bơi KS
+}
+
+
+# ---------------------------------------------------------------- activities
 # (id, title, city, price_minor, rating, review_count, place_id)
 ACTIVITIES = [
     ("water-puppet", "Thang Long Water Puppet Show Ticket", "Hà Nội",
@@ -147,10 +164,20 @@ def _make_users(db) -> dict[str, User]:
 
 def _make_places(db) -> None:
     for pid, name, city, category, rating, count, lat, lng, desc in PLACES:
+        # Ảnh minh họa lấy từ ảnh thật đã bundle trong app Flutter
+        # (assets/images/places/, xem assets/images/ATTRIBUTION.md) —
+        # AppImage hiển thị được đường dẫn asset này, còn URL /uploads/...
+        # thì AppImage sẽ coi là asset và fallback (xem app_image.dart).
+        # hue_temple.jpg LÀ ảnh thật Chùa Thiên Mụ; hue_citadel.jpg là ảnh
+        # Cổng thành cổ Huế, dùng minh họa cho các di tích Huế khác;
+        # resort_pool.jpg là ảnh hồ bơi resort (Đà Nẵng), minh họa khách
+        # sạn Meliá. Place không có ảnh phù hợp thì giữ images = [].
+        image = PLACE_IMAGES.get(pid)
         db.add(Place(
             id=pid, name=name, city=city, category=category,
             rating=rating, review_count=count, lat=lat, lng=lng,
             description=desc,
+            images=json.dumps([image]) if image else "[]",
         ))
     for fid, name, city, rating, count, desc in FOODS:
         db.add(Food(
@@ -357,8 +384,32 @@ def _make_social(db, users: dict[str, User], hue_trip: Trip) -> None:
         place_id="nha-tho-lon", author_id=users["kimdidau"].id,
     ))
     # Quest demo (nội dung câu hỏi do seed tự soạn — MOCK).
+    _seed_quest(db)
+    # Sự kiện từ feed (ngày giờ minh họa — đặc tả không nêu).
+    db.add(Event(
+        creator_id=users["tung"].id,
+        title="Lễ hội Đèn lồng Quốc tế Hội An 2026",
+        description="Lễ hội đèn lồng tại phố cổ Hội An.",
+        city="Hội An", place_id=None,
+        start_time=datetime(2026, 12, 25, 18, 0, tzinfo=timezone.utc),
+        end_time=datetime(2026, 12, 25, 22, 0, tzinfo=timezone.utc),
+    ))
+    db.flush()
+
+
+def _seed_quest(db) -> None:
+    """Thêm quest demo — CHỈ khi chưa có quest cùng tên.
+
+    Nguyên nhân trùng quest (báo cáo §6.2-12): reset_demo() cũ không xóa
+    bảng quests (mục `(Quest, Quest.id, set())` — tập rỗng nên không xóa
+    dòng nào), rồi seed() thêm 1 quest cùng tên nữa → GET /quests trả
+    2 item giống hệt. Guard này + reset_demo() xóa quests sửa ở gốc."""
+    title = "Khám phá Phố cổ Hà Nội"
+    if db.query(Quest).filter(Quest.title == title).first() is not None:
+        return
+    # Nội dung câu hỏi do seed tự soạn — MOCK.
     db.add(Quest(
-        title="Khám phá Phố cổ Hà Nội",
+        title=title,
         description="Đi qua 3 điểm nổi tiếng quanh Hồ Gươm và trả lời câu hỏi.",
         city="Hà Nội", difficulty="easy", reward_stars=20, is_public=True,
         checkpoints=json.dumps([
@@ -373,21 +424,16 @@ def _make_social(db, users: dict[str, User], hue_trip: Trip) -> None:
              "answer": "Kem ốc quế"},
         ]),
     ))
-    # Sự kiện từ feed (ngày giờ minh họa — đặc tả không nêu).
-    db.add(Event(
-        creator_id=users["tung"].id,
-        title="Lễ hội Đèn lồng Quốc tế Hội An 2026",
-        description="Lễ hội đèn lồng tại phố cổ Hội An.",
-        city="Hội An", place_id=None,
-        start_time=datetime(2026, 12, 25, 18, 0, tzinfo=timezone.utc),
-        end_time=datetime(2026, 12, 25, 22, 0, tzinfo=timezone.utc),
-    ))
-    db.flush()
 
 
-def seed() -> None:
-    init_db()
-    db = SessionLocal()
+def seed(db=None) -> None:
+    """Seed dữ liệu demo. `db` để None (mặc định, dùng cho CLI) thì tự mở
+    SessionLocal + đóng sau khi xong; test truyền session của fixture để
+    kiểm chứng idempotency mà không chạm DB file thật."""
+    own_session = db is None
+    if own_session:
+        init_db()
+        db = SessionLocal()
     try:
         existing = db.query(User).filter(User.username == "tung").first()
         if existing is not None:
@@ -411,13 +457,24 @@ def seed() -> None:
               "2 reviews, 2 city stories, 1 quest, 1 event")
         print("  - Ví sao khởi đầu 50; chủ trip đã trừ 10 sao phí tạo trip")
     finally:
-        db.close()
+        if own_session:
+            db.close()
 
 
-def reset_demo() -> None:
-    """Xóa dữ liệu demo cũ (theo username/id đã seed) rồi seed lại."""
-    init_db()
-    db = SessionLocal()
+def reset_demo(db=None) -> None:
+    """Xóa dữ liệu demo cũ (theo username/id đã seed) rồi seed lại.
+    `db` như seed() (None = tự mở SessionLocal; test truyền fixture).
+
+    LƯU Ý: bảng quests không có cột owner/demo nên phải xóa TOÀN BỘ
+    quest để seed lại không trùng — kể cả quest user đã publish qua
+    builder (quest-builder đồng bộ draft published thành dòng Quest).
+    reset_demo chỉ dùng cho môi trường demo/dev, không chạy trên dữ
+    liệu thật. Bản cũ để `(Quest, Quest.id, set())` nên reset không xóa
+    quest nào → seed lại tạo trùng (báo cáo §6.2-12)."""
+    own_session = db is None
+    if own_session:
+        init_db()
+        db = SessionLocal()
     try:
         usernames = [u[0] for u in USERS]
         demo_users = db.query(User).filter(User.username.in_(usernames)).all()
@@ -434,11 +491,12 @@ def reset_demo() -> None:
             (Review, Review.user_id, demo_ids),
             (CityStory, CityStory.author_id, demo_ids),
             (Event, Event.creator_id, demo_ids),
-            (Quest, Quest.id, set()),
         ]:
             if values:
                 db.query(model).filter(col.in_(values)).delete(
                     synchronize_session=False)
+        # Quests: xóa toàn bộ (xem docstring reset_demo).
+        db.query(Quest).delete(synchronize_session=False)
         db.query(TripDestination).filter(
             TripDestination.trip_id.in_(
                 db.query(Trip.id).filter(Trip.owner_id.in_(demo_ids)))).delete(
@@ -461,7 +519,8 @@ def reset_demo() -> None:
         db.commit()
         print("Đã xóa dữ liệu demo cũ.")
     finally:
-        db.close()
+        if own_session:
+            db.close()
 
 
 if __name__ == "__main__":

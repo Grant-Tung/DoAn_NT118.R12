@@ -230,6 +230,40 @@ def test_get_trip_404(trips_client, auth_headers):
     assert trips_client.get("/v1/api/trips/khong-co", headers=headers).status_code == 404
 
 
+def test_get_trip_cover_image_from_first_destination_with_image(
+        trips_client, places_client, auth_headers, db):
+    """Hồi quy báo cáo §4: trip detail phải trả coverImage = ảnh của
+    điểm đến đầu tiên có ảnh (điểm đầu không có ảnh thì xét điểm sau);
+    place detail cũng có coverImage = ảnh đầu tiên trong images."""
+    headers, user = auth_headers(username="u1", email="u1@ex.com")
+    no_image = _seed_place(db, name="Sân bay", images="[]")
+    with_image = _seed_place(db, name="Chùa Thiên Mụ",
+                             images='["assets/images/places/hue_temple.jpg"]')
+    trip = _create_trip(trips_client, headers, db, user, destinations=[
+        {"placeId": no_image.id, "dayIndex": 1, "orderIndex": 0},
+        {"placeId": with_image.id, "dayIndex": 1, "orderIndex": 1},
+    ])
+    data = _data(trips_client.get(f"/v1/api/trips/{trip['id']}", headers=headers))
+    assert data["coverImage"] == "assets/images/places/hue_temple.jpg"
+    place = _data(places_client.get(f"/v1/api/places/{with_image.id}",
+                                    headers=headers))
+    assert place["coverImage"] == "assets/images/places/hue_temple.jpg"
+    assert place["images"] == ["assets/images/places/hue_temple.jpg"]
+    place2 = _data(places_client.get(f"/v1/api/places/{no_image.id}",
+                                     headers=headers))
+    assert place2["coverImage"] is None
+
+
+def test_get_trip_cover_image_none_without_images(
+        trips_client, auth_headers, db):
+    headers, user = auth_headers(username="u1", email="u1@ex.com")
+    trip = _create_trip(trips_client, headers, db, user, destinations=[
+        {"name": "Điểm không ảnh", "dayIndex": 1, "orderIndex": 0},
+    ])
+    data = _data(trips_client.get(f"/v1/api/trips/{trip['id']}", headers=headers))
+    assert data["coverImage"] is None
+
+
 def test_get_trip_private_forbidden_for_stranger(trips_client, auth_headers, db):
     headers, user = auth_headers(username="u1", email="u1@ex.com")
     trip = _create_trip(trips_client, headers, db, user)

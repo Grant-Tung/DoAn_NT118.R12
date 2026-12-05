@@ -119,6 +119,30 @@ def _table_row_by_id(db: Session, table: str, row_id: str) -> dict | None:
     return None
 
 
+# Map snake_case -> camelCase cho các cột hay gặp của bảng cụm khác
+# (activities/hotels). GET /public/* trả dict thô từ SQL nên trước đây
+# chỉ có price_minor, còn Flutter đọc priceMinor -> luôn 0đ
+# (báo cáo §6.2-9). Giữ nguyên key snake_case cũ, THÊM key camelCase.
+_CAMEL_ALIASES = {
+    "price_minor": "priceMinor",
+    "place_id": "placeId",
+    "review_count": "reviewCount",
+    "duration_minutes": "durationMinutes",
+    "partner_id": "partnerId",
+    "created_at": "createdAt",
+    "updated_at": "updatedAt",
+}
+
+
+def _public_row(row: dict) -> dict:
+    """Bản sao của 1 dòng public + key camelCase (additive)."""
+    out = dict(row)
+    for snake, camel in _CAMEL_ALIASES.items():
+        if snake in row and camel not in out:
+            out[camel] = row[snake]
+    return out
+
+
 def _haversine_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
     """Khoảng cách MOCK đơn giản (công thức haversine) — dùng cho meetups/context."""
     r = 6371.0
@@ -1203,7 +1227,7 @@ def public_hotels(pg: tuple[int, int] = Depends(pagination), db: Session = Depen
     meta note. SUY LUẬN."""
     skip, limit = pg
     rows = _table_rows(db, "hotels")
-    items = rows[skip : skip + limit]
+    items = [_public_row(r) for r in rows[skip : skip + limit]]
     return ok(
         items,
         {"total": len(rows), "skip": skip, "limit": limit,
@@ -1216,16 +1240,20 @@ def public_hotel_detail(hotel_id: str, db: Session = Depends(get_db)):
     row = _table_row_by_id(db, "hotels", hotel_id)
     if row is None:
         raise HTTPException(status_code=404, detail="Không tìm thấy khách sạn")
-    return ok(row)
+    return ok(_public_row(row))
 
 
 @router_public.get("/marketplace-activities")
 def public_activities(pg: tuple[int, int] = Depends(pagination), db: Session = Depends(get_db)):
     """PHÒNG THỦ: đọc bảng activities của cụm E; không có bảng thì trả []
-    kèm meta note. SUY LUẬN."""
+    kèm meta note. SUY LUẬN.
+
+    Mỗi item giữ nguyên key snake_case cũ (price_minor, ...) và thêm key
+    camelCase (priceMinor, ...) để Flutter đọc đúng giá — trước đây chỉ
+    có price_minor nên app hiện 0đ (báo cáo §6.2-9)."""
     skip, limit = pg
     rows = _table_rows(db, "activities")
-    items = rows[skip : skip + limit]
+    items = [_public_row(r) for r in rows[skip : skip + limit]]
     return ok(
         items,
         {"total": len(rows), "skip": skip, "limit": limit,
@@ -1266,7 +1294,7 @@ def public_activity_detail(activity_id: str, db: Session = Depends(get_db)):
     row = _table_row_by_id(db, "activities", activity_id)
     if row is None:
         raise HTTPException(status_code=404, detail="Không tìm thấy hoạt động")
-    return ok(row)
+    return ok(_public_row(row))
 
 
 @router_public.get("/music-tracks")

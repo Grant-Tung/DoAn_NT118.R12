@@ -14,6 +14,8 @@ from fastapi.testclient import TestClient
 from fastapi.websockets import WebSocketDisconnect
 
 import app.system_models  # noqa: F401  (đăng ký bảng cụm F)
+import app.commerce_ai_models  # noqa: F401  (đăng ký bảng activities/hotels)
+from app.commerce_ai_models import Activity, Hotel
 from app.config import settings
 from app.database import get_db
 from app.notify import notify
@@ -490,6 +492,28 @@ def test_public_hotels_activities_defensive(client):
     assert _data(client.get("/v1/api/public/marketplace-activities")) == []
     assert client.get("/v1/api/public/marketplace-activities/abc").status_code == 404
     assert client.get("/v1/api/public/marketplace-activities/packages/abc").status_code == 404
+
+
+def test_public_marketplace_activities_returns_price_minor_camelcase(client, db):
+    """Hồi quy báo cáo §6.2-9: list/detail phải trả priceMinor (camelCase)
+    để Flutter đọc đúng giá — trước đây chỉ có price_minor nên app hiện
+    0đ. Key snake_case cũ giữ nguyên."""
+    db.add(Activity(title="Thang Long Water Puppet Show Ticket", city="Hà Nội",
+                    price_minor=119802, rating=4.5, review_count=3300))
+    db.add(Hotel(name="Khách sạn mẫu", city="Hà Nội", price_minor=285000))
+    db.commit()
+    items = _data(client.get("/v1/api/public/marketplace-activities"))
+    assert len(items) == 1
+    assert items[0]["priceMinor"] == 119802
+    assert items[0]["price_minor"] == 119802  # key cũ giữ nguyên
+    assert items[0]["reviewCount"] == 3300
+    detail = _data(client.get(
+        f"/v1/api/public/marketplace-activities/{items[0]['id']}"))
+    assert detail["priceMinor"] == 119802
+    hotels = _data(client.get("/v1/api/public/hotels"))
+    assert len(hotels) == 1
+    assert hotels[0]["priceMinor"] == 285000
+    assert hotels[0]["price_minor"] == 285000
 
 
 def test_public_music_tracks(client):

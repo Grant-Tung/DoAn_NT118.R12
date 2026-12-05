@@ -9,6 +9,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from app import commerce_ai_models  # noqa: F401  (đăng ký bảng cụm E)
+import app.seed  # noqa: F401  (đăng ký mọi bảng model cho test seed/reset)
 from datetime import date
 
 from app.commerce_ai_models import (
@@ -283,6 +284,25 @@ def test_assistant_list_unauthorized(client):
     assert client.get("/v1/api/assistant/conversations").status_code == 401
 
 
+def test_assistant_list_creates_default_pengoo_thread(client, auth_headers, db):
+    """Hồi quy báo cáo §6.2-11: user chưa có thread nào thì GET list tự
+    tạo 1 thread Pengoo mặc định (có lượt chào của Pengoo); GET lần 2
+    không tạo thêm."""
+    headers, _ = auth_headers()
+    items, total = _page(client.get("/v1/api/assistant/conversations",
+                                   headers=headers))
+    assert total == 1
+    assert len(items) == 1
+    assert items[0]["title"] == "Pengoo"
+    assert len(items[0]["turns"]) == 1
+    assert items[0]["turns"][0]["role"] == "assistant"
+    assert "Pengoo" in items[0]["turns"][0]["text"]
+    items2, total2 = _page(client.get("/v1/api/assistant/conversations",
+                                      headers=headers))
+    assert total2 == 1
+    assert items2[0]["id"] == items[0]["id"]
+
+
 # ------------------------------------------------------------------ Marketplace
 def test_activity_bookings_empty(client, auth_headers):
     headers, _ = auth_headers()
@@ -483,6 +503,24 @@ def test_quest_get_ok_and_private_404(client, auth_headers, db):
     assert client.get(f"/v1/api/quests/{private.id}",
                       headers=headers).status_code == 404
     assert client.get("/v1/api/quests/nope", headers=headers).status_code == 404
+
+
+def test_seed_and_reset_demo_quest_not_duplicated(client, auth_headers, db):
+    """Hồi quy báo cáo §6.2-12: seed/reset/seed lại không tạo trùng quest
+    "Khám phá Phố cổ Hà Nội". Nguyên nhân cũ: reset_demo không xóa bảng
+    quests rồi seed thêm 1 dòng cùng tên."""
+    from app.seed import reset_demo, seed
+    seed(db)
+    assert db.query(Quest).count() == 1
+    seed(db)  # seed lần 2: đã có user tung -> bỏ qua, vẫn 1 quest
+    assert db.query(Quest).count() == 1
+    reset_demo(db)
+    assert db.query(Quest).count() == 0
+    seed(db)
+    assert db.query(Quest).count() == 1
+    headers, _ = auth_headers()
+    _, total = _page(client.get("/v1/api/quests", headers=headers))
+    assert total == 1
 
 
 def test_quest_builder_crud_and_publish(client, auth_headers, db):

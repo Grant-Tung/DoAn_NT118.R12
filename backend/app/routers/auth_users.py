@@ -181,6 +181,41 @@ def _count_table(db: Session, table_name: str, user_id: str) -> int:
         return 0
 
 
+def _count_user_trips(db: Session, user_id: str) -> int:
+    """Đếm trip user THAM GIA (owner HOẶC member) — số distinct trip.
+
+    Bảng trips KHÔNG có cột user_id mà có owner_id nên _count_table
+    luôn trả 0 (báo cáo §6.2-4: tripCount = 0 dù user có 2 trip).
+    Đọc phòng thủ qua Base.metadata (không import model cụm B):
+    owner_id trong bảng trips + user_id trong bảng trip_members.
+    Bảng chưa tồn tại thì trả 0 như _count_table."""
+    trips = Base.metadata.tables.get("trips")
+    if trips is None or "owner_id" not in trips.columns:
+        return 0
+    try:
+        ids = {
+            row[0]
+            for row in db.query(trips.columns["id"]).filter(
+                trips.columns["owner_id"] == user_id,
+            ).all()
+        }
+        members = Base.metadata.tables.get("trip_members")
+        if (
+            members is not None
+            and "user_id" in members.columns
+            and "trip_id" in members.columns
+        ):
+            ids.update(
+                row[0]
+                for row in db.query(members.columns["trip_id"]).filter(
+                    members.columns["user_id"] == user_id,
+                ).all()
+            )
+        return len(ids)
+    except Exception:
+        return 0
+
+
 def _seed_consents(db: Session) -> list[Consent]:
     rows = []
     for seed in CONSENT_SEED:
@@ -404,7 +439,7 @@ def get_me(
     """Hồ sơ của tôi kèm thống kê (trips/check-ins/reviews — 0 nếu bảng
     của cụm khác chưa tồn tại)."""
     profile = UserProfileOut.model_validate(current_user)
-    profile.trip_count = _count_table(db, "trips", current_user.id)
+    profile.trip_count = _count_user_trips(db, current_user.id)
     profile.checkin_count = _count_table(db, "checkins", current_user.id)
     profile.review_count = _count_table(db, "reviews", current_user.id)
     return ok(_dump(profile))
