@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Cấu hình widget màn hình chính OnDetour (P2-4).
+     updatePeriodMillis = 0: không tự cập nhật theo chu kỳ, Flutter đẩy
+     dữ liệu mới qua HomeWidget.updateWidget mỗi khi trip/sao thay đổi. -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:minWidth="180dp"
+    android:minHeight="110dp"
+    android:updatePeriodMillis="0"
+    android:initialLayout="@layout/home_widget"
+    android:resizeMode="horizontal|vertical"
+    android:widgetCategory="home_screen"
+    android:label="OnDetour" />

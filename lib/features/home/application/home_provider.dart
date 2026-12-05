@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../home_widget/data/home_widget_service.dart';
 import '../../trip_detail/application/trip_provider.dart';
 import '../../trip_detail/data/trip_models.dart';
 
@@ -91,6 +92,13 @@ class HomeNotifier extends Notifier<HomeState> {
       next = nextActivityToday(upcoming, now);
       if (next != null) nextTitle = upcoming.title;
     }
+    // P2-4: đẩy chuyến sắp tới lên widget màn hình chính Android.
+    Future.microtask(
+      () => ref.read(homeWidgetServiceProvider).updateTrip(
+        title: upcoming?.title,
+        dates: upcoming?.dateRangeLabel,
+      ),
+    );
     return HomeState(
       upcomingTrip: upcoming,
       nextActivity: next,

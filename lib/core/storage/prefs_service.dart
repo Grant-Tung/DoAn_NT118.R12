@@ -12,6 +12,18 @@ class PrefsService {
   static const _analyticsOptInKey = 'analytics_opt_in';
   static const _skippedLoginKey = 'skipped_login';
   static const _themeModeKey = 'theme_mode';
+  static const _localeCodeKey = 'locale_code';
+
+  /// Mã ngôn ngữ giao diện đã chọn (vi/en/zh/...) hoặc null = theo hệ thống.
+  String? get localeCode => _prefs.getString(_localeCodeKey);
+
+  Future<void> setLocaleCode(String? code) async {
+    if (code == null) {
+      await _prefs.remove(_localeCodeKey);
+    } else {
+      await _prefs.setString(_localeCodeKey, code);
+    }
+  }
 
   bool get onboardingDone => _prefs.getBool(_onboardingDoneKey) ?? false;
   Future<void> setOnboardingDone(bool value) =>
