@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+
 import '../../../core/theme/app_colors.dart';
+import '../../../shared/widgets/app_image.dart';
+import '../../../shared/widgets/app_images.dart';
 import '../../../shared/widgets/app_toast.dart';
 import '../../../shared/widgets/app_ui_widgets.dart';
 import '../../../shared/widgets/pengoo_mascot.dart';
@@ -16,13 +19,6 @@ import '../../trip_detail/data/trip_models.dart';
 /// KHÔNG có Passport 18/34 tỉnh và KHÔNG gộp màn Cài đặt.
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
-
-  String _initials(String name) {
-    final parts = name.trim().split(RegExp(r'\s+')).where((e) => e.isNotEmpty).toList();
-    if (parts.isEmpty) return 'TC';
-    if (parts.length == 1) return parts.first[0].toUpperCase();
-    return '${parts.first[0]}${parts[1][0]}'.toUpperCase();
-  }
 
   void _openWritePostSheet(
     BuildContext context,
@@ -77,9 +73,15 @@ class ProfileScreen extends ConsumerWidget {
                 items: const [
                   DropdownMenuItem(value: 'Đồ uống', child: Text('Đồ uống')),
                   DropdownMenuItem(value: 'Nhà hàng', child: Text('Nhà hàng')),
-                  DropdownMenuItem(value: 'Tham quan', child: Text('Tham quan')),
+                  DropdownMenuItem(
+                    value: 'Tham quan',
+                    child: Text('Tham quan'),
+                  ),
                   DropdownMenuItem(value: 'Lưu trú', child: Text('Lưu trú')),
-                  DropdownMenuItem(value: 'Chuyến đi', child: Text('Chuyến đi')),
+                  DropdownMenuItem(
+                    value: 'Chuyến đi',
+                    child: Text('Chuyến đi'),
+                  ),
                 ],
                 onChanged: (v) =>
                     setSheetState(() => category = v ?? 'Đồ uống'),
@@ -89,23 +91,27 @@ class ProfileScreen extends ConsumerWidget {
               TextField(
                 controller: captionCtrl,
                 maxLines: 3,
-                decoration: const InputDecoration(labelText: 'Chia sẻ cảm nhận...'),
+                decoration: const InputDecoration(
+                  labelText: 'Chia sẻ cảm nhận...',
+                ),
               ),
               const SizedBox(height: 16),
               FilledButton(
                 onPressed: () {
                   if (placeCtrl.text.trim().isEmpty) return;
-                  ref.read(feedProvider.notifier).createPost(
-                    authorName: userName,
-                    placeName: placeCtrl.text.trim(),
-                    address: addressCtrl.text.trim().isEmpty
-                        ? 'Việt Nam'
-                        : addressCtrl.text.trim(),
-                    category: category,
-                    caption: captionCtrl.text.trim().isEmpty
-                        ? 'Trải nghiệm tuyệt vời!'
-                        : captionCtrl.text.trim(),
-                  );
+                  ref
+                      .read(feedProvider.notifier)
+                      .createPost(
+                        authorName: userName,
+                        placeName: placeCtrl.text.trim(),
+                        address: addressCtrl.text.trim().isEmpty
+                            ? 'Việt Nam'
+                            : addressCtrl.text.trim(),
+                        category: category,
+                        caption: captionCtrl.text.trim().isEmpty
+                            ? 'Trải nghiệm tuyệt vời!'
+                            : captionCtrl.text.trim(),
+                      );
                   Navigator.pop(ctx);
                   showTopAppToast(context, 'Đã đăng bài');
                 },
@@ -152,6 +158,13 @@ class ProfileScreen extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  AppImage(
+                    path: AppImages.friendsSea,
+                    width: double.infinity,
+                    height: 170,
+                    borderRadius: 20,
+                  ),
+                  const SizedBox(height: 16),
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -208,29 +221,11 @@ class ProfileScreen extends ConsumerWidget {
                       Stack(
                         clipBehavior: Clip.none,
                         children: [
-                          Container(
-                            width: 96,
-                            height: 96,
-                            decoration: const BoxDecoration(
-                              shape: BoxShape.circle,
-                              gradient: LinearGradient(
-                                begin: Alignment.topLeft,
-                                end: Alignment.bottomRight,
-                                colors: [
-                                  AppColors.primary,
-                                  Color(0xFF2563EB),
-                                ],
-                              ),
-                            ),
-                            alignment: Alignment.center,
-                            child: Text(
-                              _initials(displayName),
-                              style: const TextStyle(
-                                fontSize: 30,
-                                fontWeight: FontWeight.w800,
-                                color: Colors.white,
-                              ),
-                            ),
+                          AppAvatar(
+                            imagePath: AppImages.man2,
+                            name: displayName,
+                            color: AppColors.primary,
+                            radius: 48,
                           ),
                           Positioned(
                             right: -2,

@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../../../core/theme/app_colors.dart';
+import '../../../shared/widgets/app_image.dart';
 import '../../../shared/widgets/app_toast.dart';
 import '../application/explore_provider.dart';
 import '../data/explore_models.dart';
@@ -31,24 +33,35 @@ class FoodDetailScreen extends ConsumerWidget {
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [
-          Container(
-            height: 170,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(20),
-              gradient: LinearGradient(
-                colors: [
-                  food.accentColor,
-                  food.accentColor.withValues(alpha: 0.7),
-                ],
+          Stack(
+            children: [
+              AppImage(path: food.image,
+                width: double.infinity,
+                height: 240,
+                borderRadius: 20,
               ),
-            ),
-            child: const Center(
-              child: Icon(
-                LucideIcons.utensils,
-                size: 56,
-                color: Colors.white70,
+              const Positioned.fill(child: HeroGradient(height: 110)),
+              Positioned(
+                left: 16,
+                right: 16,
+                bottom: 14,
+                child: Text(
+                  food.name,
+                  style: const TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w800,
+                    color: Colors.white,
+                    shadows: [
+                      Shadow(
+                        color: Colors.black45,
+                        blurRadius: 6,
+                        offset: Offset(0, 1),
+                      ),
+                    ],
+                  ),
+                ),
               ),
-            ),
+            ],
           ),
           const SizedBox(height: 16),
           Row(
@@ -91,11 +104,15 @@ class FoodDetailScreen extends ConsumerWidget {
           const SizedBox(height: 16),
           Card(
             child: ListTile(
-              leading: const Icon(LucideIcons.map_pin, color: AppColors.primary),
+              leading: const Icon(
+                LucideIcons.map_pin,
+                color: AppColors.primary,
+              ),
               title: const Text('Địa điểm gợi ý'),
               subtitle: Text(food.placeName),
               trailing: TextButton(
-                onPressed: () => showTopAppToast(context, 'Đã thêm vào mục lưu'),
+                onPressed: () =>
+                    showTopAppToast(context, 'Đã thêm vào mục lưu'),
                 child: const Text('Lưu'),
               ),
             ),

@@ -72,6 +72,10 @@ flutter:
   uses-material-design: true
   assets:
     - assets/images/placeholders/
+    - assets/images/places/
+    - assets/images/food/
+    - assets/images/people/
+    - assets/images/feed/
   fonts:
     - family: BeVietnamPro
       fonts:

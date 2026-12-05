@@ -425,7 +425,16 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen> {
                 fit: StackFit.expand,
                 children: [
                   if (_photoPath != null)
-                    Image.file(File(_photoPath!), fit: BoxFit.cover)
+                    Image.file(
+                      File(_photoPath!),
+                      fit: BoxFit.cover,
+                      // File ảnh có thể bị xóa ngoài app — lỗi thì hiện ô xám + icon thay vì crash.
+                      errorBuilder: (context, error, stackTrace) =>
+                          Container(
+                            color: AppColors.border(context),
+                            child: const Icon(Icons.broken_image, size: 48),
+                          ),
+                    )
                   else ...[
                     Container(
                       decoration: const BoxDecoration(

@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../../../core/theme/app_colors.dart';
+import '../../../shared/widgets/app_image.dart';
+import '../../../shared/widgets/app_images.dart';
 import '../../../shared/widgets/app_toast.dart';
 import '../../trip_detail/data/trip_models.dart';
 import '../application/marketplace_provider.dart';
@@ -59,83 +62,99 @@ class MarketplaceScreen extends ConsumerWidget {
           ...filtered.map(
             (item) => Card(
               margin: const EdgeInsets.only(bottom: 10),
-              child: Padding(
-                padding: const EdgeInsets.all(14),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
+              clipBehavior: Clip.antiAlias,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  AppImage(
+                    path: item.image.isNotEmpty
+                        ? item.image
+                        : AppImages.travelPlan,
+                    width: double.infinity,
+                    height: 150,
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.all(14),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Chip(
-                          label: Text(
-                            item.type,
-                            style: const TextStyle(fontSize: 11),
-                          ),
-                          visualDensity: VisualDensity.compact,
+                        Row(
+                          children: [
+                            Chip(
+                              label: Text(
+                                item.type,
+                                style: const TextStyle(fontSize: 11),
+                              ),
+                              visualDensity: VisualDensity.compact,
+                            ),
+                            const SizedBox(width: 6),
+                            Text(
+                              '${item.city} · ${item.rating} ★',
+                              style: const TextStyle(
+                                fontSize: 12,
+                                color: AppColors.textMuted,
+                              ),
+                            ),
+                          ],
                         ),
-                        const SizedBox(width: 6),
+                        const SizedBox(height: 6),
                         Text(
-                          '${item.city} · ${item.rating} ★',
+                          item.title,
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w800,
+                            fontSize: 15,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          'Đối tác: ${item.partnerName}',
                           style: const TextStyle(
                             fontSize: 12,
                             color: AppColors.textMuted,
                           ),
                         ),
-                      ],
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      item.title,
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w800,
-                        fontSize: 15,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      'Đối tác: ${item.partnerName}',
-                      style: const TextStyle(
-                        fontSize: 12,
-                        color: AppColors.textMuted,
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    Row(
-                      children: [
-                        Text(
-                          formatVndShort(item.priceVnd),
-                          style: const TextStyle(
-                            fontWeight: FontWeight.w800,
-                            fontSize: 16,
-                            color: AppColors.primary,
-                          ),
-                        ),
-                        const Spacer(),
-                        if (item.isKlook)
-                          OutlinedButton(
-                            onPressed: () => showTopAppToast(
-                              context,
-                              'Mở liên kết Klook (Mock)',
+                        const SizedBox(height: 10),
+                        Row(
+                          children: [
+                            Text(
+                              formatVndShort(item.priceVnd),
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w800,
+                                fontSize: 16,
+                                color: AppColors.primary,
+                              ),
                             ),
-                            child: const Text('Klook'),
-                          ),
-                        const SizedBox(width: 8),
-                        FilledButton(
-                          onPressed: () {
-                            ref
-                                .read(marketplaceProvider.notifier)
-                                .addToCart(item);
-                            showTopAppToast(context, 'Đã thêm vào giỏ hàng');
-                          },
-                          style: FilledButton.styleFrom(
-                            backgroundColor: AppColors.accentPink,
-                          ),
-                          child: const Text('Đặt chỗ'),
+                            const Spacer(),
+                            if (item.isKlook)
+                              OutlinedButton(
+                                onPressed: () => showTopAppToast(
+                                  context,
+                                  'Mở liên kết Klook (Mock)',
+                                ),
+                                child: const Text('Klook'),
+                              ),
+                            const SizedBox(width: 8),
+                            FilledButton(
+                              onPressed: () {
+                                ref
+                                    .read(marketplaceProvider.notifier)
+                                    .addToCart(item);
+                                showTopAppToast(
+                                  context,
+                                  'Đã thêm vào giỏ hàng',
+                                );
+                              },
+                              style: FilledButton.styleFrom(
+                                backgroundColor: AppColors.accentPink,
+                              ),
+                              child: const Text('Đặt chỗ'),
+                            ),
+                          ],
                         ),
                       ],
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
           ),

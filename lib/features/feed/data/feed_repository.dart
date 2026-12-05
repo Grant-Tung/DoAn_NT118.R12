@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../../../core/config/api_config.dart';
 import '../../../core/config/env_config.dart';
 import '../../../core/network/dio_client.dart';
+import '../../../shared/widgets/app_images.dart';
 import 'feed_models.dart';
 
 abstract interface class FeedRepository {
@@ -61,7 +63,8 @@ class MockFeedRepository implements FeedRepository {
         likeCount: 3,
         comments: [],
         accentColor: Color(0xFF8B5CF6),
-        images: ['$_img/forest.jpg', '$_img/forest.jpg'],
+        images: ['$_img/forest.jpg', AppImages.mountainClouds],
+        authorAvatar: AppImages.woman3,
       ),
       FeedPost(
         id: 'post_2',
@@ -82,7 +85,8 @@ class MockFeedRepository implements FeedRepository {
         likeCount: 3,
         comments: [],
         accentColor: Color(0xFF22A06B),
-        images: ['$_img/lantern.jpg'],
+        images: [AppImages.hoiAnLanterns, AppImages.hoiAnTown],
+        authorAvatar: AppImages.man1,
       ),
       FeedPost(
         id: 'post_3',
@@ -93,8 +97,7 @@ class MockFeedRepository implements FeedRepository {
         address: '49 Lê Hồng Phong, Xuân Hương – Đà Lạt, Lâm Đồng, Vietnam',
         category: 'Nhà hàng',
         createdAtLabel: '4 thg 12, 2026 17:20',
-        caption:
-            'Giá ổn so với chất lượng, thịt bò mềm mọng, nhân viên có hỗ trợ nướng giúp, có ghế ngồi cho bé, recommend mn thử món Bò tơ ông Minh nha',
+        caption: 'Giá ổn so với chất lượng, thịt bò mềm mọng, nhân viên có hỗ trợ nướng giúp, có ghế ngồi cho bé, recommend mn thử món Bò tơ ông Minh nha',
         rating: 4.6,
         reviewCount: 2913,
         foodScore: 5,
@@ -104,7 +107,8 @@ class MockFeedRepository implements FeedRepository {
         likeCount: 3,
         comments: [],
         accentColor: Color(0xFFE5484D),
-        images: ['$_img/beef.jpg', '$_img/beef.jpg'],
+        images: ['$_img/beef.jpg', AppImages.noodle],
+        authorAvatar: AppImages.woman1,
       ),
       FeedPost(
         id: 'post_4',
@@ -129,10 +133,12 @@ class MockFeedRepository implements FeedRepository {
             authorName: 'Linsie',
             content: 'Lịch trình gọn và hợp lý quá!',
             createdAtLabel: '3 giờ trước',
+            avatar: AppImages.woman4,
           ),
         ],
         accentColor: Color(0xFF10A3FE),
-        images: ['$_img/hue_aerial.jpg', '$_img/field.jpg'],
+        images: [AppImages.hueTemple, AppImages.hueCitadel],
+        authorAvatar: AppImages.woman2,
         isTripShare: true,
         tripId: 'trip_hue_2026',
         tripDays: 3,
@@ -158,7 +164,8 @@ class MockFeedRepository implements FeedRepository {
         likeCount: 0,
         comments: [],
         accentColor: Color(0xFF8B5CF6),
-        images: ['$_img/field.jpg'],
+        images: [AppImages.daNangBeach],
+        authorAvatar: AppImages.man2,
         isTripShare: true,
         tripId: 'trip_hue_2026',
         tripDays: 4,
@@ -184,7 +191,30 @@ class MockFeedRepository implements FeedRepository {
         likeCount: 2,
         comments: [],
         accentColor: Color(0xFF8B5CF6),
-        images: ['$_img/hotpot.jpg'],
+        images: [AppImages.hotpot, AppImages.coffee],
+        authorAvatar: AppImages.woman3,
+      ),
+      FeedPost(
+        id: 'post_7',
+        authorName: 'Matchaa',
+        authorHandle: '@matchaa',
+        title: 'Săn mây Sa Pa',
+        placeName: 'Ruộng bậc thang Sa Pa',
+        address: 'Sa Pa, Lào Cai, Vietnam',
+        category: 'Tham quan',
+        createdAtLabel: '3 thg 12, 2026 07:15',
+        caption: 'Dậy từ 5h sáng leo lên đồi, mây trôi dưới chân, nắng lên là cả thung lũng vàng rực. Đáng!',
+        rating: 4.9,
+        reviewCount: 86,
+        foodScore: 4,
+        priceScore: 5,
+        spaceScore: 5,
+        serviceScore: 4,
+        likeCount: 42,
+        comments: [],
+        accentColor: Color(0xFF22A06B),
+        images: [AppImages.mountainClouds, AppImages.saPaTerraces],
+        authorAvatar: AppImages.man3,
       ),
     ];
   }
@@ -197,6 +227,7 @@ class MockFeedRepository implements FeedRepository {
       name: 'Matchaa',
       checkinCount: 31,
       avatarColor: Color(0xFFE5484D),
+      avatar: AppImages.man3,
     ),
     TopActiveUser(
       rank: 2,
@@ -204,6 +235,7 @@ class MockFeedRepository implements FeedRepository {
       name: 'Linsie',
       checkinCount: 6,
       avatarColor: Color(0xFF8B5CF6),
+      avatar: AppImages.woman4,
     ),
     TopActiveUser(
       rank: 3,
@@ -211,6 +243,7 @@ class MockFeedRepository implements FeedRepository {
       name: 'Nhu Ngoc Nguyen',
       checkinCount: 4,
       avatarColor: Color(0xFF22A06B),
+      avatar: AppImages.woman3,
     ),
   ];
 
@@ -240,7 +273,7 @@ class MockFeedRepository implements FeedRepository {
     likeCount: 0,
     comments: const [],
     accentColor: const Color(0xFF10A3FE),
-    images: const ['$_img/lake.jpg'],
+    images: const [AppImages.travelPlan],
   );
 
   @override
@@ -257,7 +290,8 @@ class MockFeedRepository implements FeedRepository {
   }
 
   @override
-  Future<bool> toggleSave(String postId, bool currentSaved) async => !currentSaved;
+  Future<bool> toggleSave(String postId, bool currentSaved) async =>
+      !currentSaved;
 
   @override
   Future<FeedComment> addComment(
@@ -330,8 +364,7 @@ class RemoteFeedRepository implements FeedRepository {
       final pid = m['placeId'] as String? ?? '';
       final author =
           (m['authorName'] as String?) ?? userNames[uid] ?? 'Bạn đồng hành';
-      final caption =
-          (m['caption'] as String?) ?? (m['text'] as String?) ?? '';
+      final caption = (m['caption'] as String?) ?? (m['text'] as String?) ?? '';
       final placeTitle =
           (m['placeName'] as String?) ?? placeNames[pid] ?? 'Việt Nam';
       final photos = (m['photoUrls'] as List<dynamic>? ?? const [])
@@ -346,7 +379,8 @@ class RemoteFeedRepository implements FeedRepository {
         title: (m['title'] as String?) ?? placeTitle,
         placeName: placeTitle,
         address: (m['address'] as String?) ?? 'Việt Nam',
-        category: (m['category'] as String?) ??
+        category:
+            (m['category'] as String?) ??
             (m['kind'] == 'checkin' ? 'Tham quan' : 'Chuyến đi'),
         createdAtLabel:
             (m['createdAtLabel'] as String?) ??
@@ -361,16 +395,16 @@ class RemoteFeedRepository implements FeedRepository {
         likeCount: (m['likeCount'] as num?)?.toInt() ?? 0,
         comments: const [],
         accentColor: const Color(0xFF10A3FE),
-        images: photos.isNotEmpty
-            ? photos
-            : const ['assets/images/placeholders/lake.jpg'],
+        images: photos.isNotEmpty ? photos : const [AppImages.travelPlan],
       );
     }).toList();
   }
 
   @override
   Future<List<TopActiveUser>> getTopActiveUsers() async {
-    final res = await _dioClient.dio.get<List<dynamic>>(ApiConfig.usersTopActive);
+    final res = await _dioClient.dio.get<List<dynamic>>(
+      ApiConfig.usersTopActive,
+    );
     final raw = res.data ?? const [];
     return [
       for (var i = 0; i < raw.length; i++)
@@ -396,9 +430,7 @@ class RemoteFeedRepository implements FeedRepository {
   }) async {
     final res = await _dioClient.dio.post<Map<String, dynamic>>(
       ApiConfig.posts,
-      data: {
-        'text': caption.isNotEmpty ? '$placeName — $caption' : placeName,
-      },
+      data: {'text': caption.isNotEmpty ? '$placeName — $caption' : placeName},
     );
     final m = res.data ?? const {};
     return FeedPost(
@@ -420,7 +452,7 @@ class RemoteFeedRepository implements FeedRepository {
       likeCount: 0,
       comments: const [],
       accentColor: const Color(0xFF10A3FE),
-      images: const ['assets/images/placeholders/lake.jpg'],
+      images: const [AppImages.travelPlan],
     );
   }
 

@@ -4,8 +4,10 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:latlong2/latlong.dart';
+
 import '../../../core/theme/app_colors.dart';
 import '../../../shared/widgets/app_toast.dart';
+import '../../../shared/widgets/app_image.dart';
 import '../../../shared/widgets/app_ui_widgets.dart';
 import '../../explore/application/explore_provider.dart';
 import '../../explore/data/explore_models.dart';
@@ -460,14 +462,10 @@ class _PlaceStripCard extends StatelessWidget {
           children: [
             Stack(
               children: [
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(16),
-                  child: Image.asset(
-                    place.image,
-                    width: 162,
-                    height: 112,
-                    fit: BoxFit.cover,
-                  ),
+                AppImage(path: place.image,
+                  width: 162,
+                  height: 112,
+                  borderRadius: 16,
                 ),
                 Positioned(
                   top: 8,
@@ -478,7 +476,8 @@ class _PlaceStripCard extends StatelessWidget {
                       width: 32,
                       height: 32,
                       decoration: BoxDecoration(
-                        color: AppColors.cardBg(context).withValues(alpha: 0.92),
+                        color: AppColors.cardBg(context)
+                            .withValues(alpha: 0.92),
                         shape: BoxShape.circle,
                       ),
                       child: Icon(

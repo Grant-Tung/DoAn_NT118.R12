@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+
 import '../../../core/theme/app_colors.dart';
 import '../../../shared/widgets/app_toast.dart';
+import '../../../shared/widgets/app_image.dart';
+import '../../../shared/widgets/app_images.dart';
 import '../../../shared/widgets/app_ui_widgets.dart';
 import '../../auth/application/auth_provider.dart';
 import '../application/feed_provider.dart';
@@ -92,10 +95,11 @@ class _PostDetailScreenState extends ConsumerState<PostDetailScreen> {
                         child: Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            AuthorAvatar(
+                            AppAvatar(
+                              imagePath: c.avatar,
                               name: c.authorName,
                               color: AppColors.primary,
-                              size: 32,
+                              radius: 16,
                             ),
                             const SizedBox(width: 10),
                             Expanded(
@@ -115,7 +119,9 @@ class _PostDetailScreenState extends ConsumerState<PostDetailScreen> {
                                           style: TextStyle(
                                             fontWeight: FontWeight.w700,
                                             fontSize: 13,
-                                            color: AppColors.textPrimary(context),
+                                            color: AppColors.textPrimary(
+                                              context,
+                                            ),
                                           ),
                                         ),
                                         const Spacer(),
@@ -167,10 +173,11 @@ class _PostDetailScreenState extends ConsumerState<PostDetailScreen> {
                 ),
                 child: Row(
                   children: [
-                    AuthorAvatar(
+                    AppAvatar(
+                      imagePath: AppImages.man2,
                       name: userName,
                       color: AppColors.primary,
-                      size: 36,
+                      radius: 18,
                     ),
                     const SizedBox(width: 10),
                     Expanded(
@@ -198,11 +205,9 @@ class _PostDetailScreenState extends ConsumerState<PostDetailScreen> {
                     IconButton(
                       onPressed: () {
                         if (_commentCtrl.text.trim().isEmpty) return;
-                        ref.read(feedProvider.notifier).addComment(
-                          post.id,
-                          userName,
-                          _commentCtrl.text,
-                        );
+                        ref
+                            .read(feedProvider.notifier)
+                            .addComment(post.id, userName, _commentCtrl.text);
                         _commentCtrl.clear();
                       },
                       icon: const Icon(

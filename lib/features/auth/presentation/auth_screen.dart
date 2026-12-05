@@ -1,19 +1,38 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+
 import '../../../core/theme/app_colors.dart';
 import '../../../shared/widgets/pengoo_mascot.dart';
 import '../../../shared/widgets/sky_background.dart';
 import '../application/auth_provider.dart';
 
 /// Màn hình đăng nhập (mục 13): chỉ giữ Google, Apple và "Bỏ qua đăng nhập".
-/// Chưa dùng form email — chờ capture traffic xác nhận app thật có đăng nhập email hay không.
+/// KHÔNG có form đăng nhập/đăng ký email công khai — chờ capture traffic xác
+/// nhận app thật có đăng nhập email hay không. 2 TextField duy nhất trong file
+/// ("Tài khoản hoặc email" + "Mật khẩu") nằm trong sheet đăng nhập tài khoản
+/// demo tung/demo1234 (_openDemoLoginSheet), dùng để test backend-full trên
+/// máy thật — GIỮ NGUYÊN, không xóa. Sheet này gọi AuthNotifier.login() ->
+/// AuthRepository.loginWithEmail(), backend /auth vẫn giữ để chờ traffic.
 class AuthScreen extends ConsumerWidget {
   const AuthScreen({super.key});
 
   Future<void> _googleLogin(BuildContext context, WidgetRef ref) async {
     final ok = await ref.read(authProvider.notifier).loginWithGoogle();
     if (ok && context.mounted) context.go('/home');
+  }
+
+  /// Nút Apple KHÔNG được gọi _googleLogin (lỗi cũ: bấm Apple lại đăng
+  /// nhập Google). Backend chưa có endpoint /auth/apple (đặc tả cũng
+  /// không có) nên báo rõ là chưa hỗ trợ trong bản demo.
+  void _appleLogin(BuildContext context) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text(
+          'Đăng nhập Apple chưa hỗ trợ trong bản demo — dùng Google hoặc tài khoản demo nhé',
+        ),
+      ),
+    );
   }
 
   Future<void> _skipLogin(BuildContext context, WidgetRef ref) async {
@@ -105,8 +124,9 @@ class AuthScreen extends ConsumerWidget {
                 Align(
                   alignment: Alignment.centerRight,
                   child: TextButton(
-                    onPressed:
-                        auth.isLoading ? null : () => _skipLogin(context, ref),
+                    onPressed: auth.isLoading
+                        ? null
+                        : () => _skipLogin(context, ref),
                     child: const Text(
                       'Bỏ qua đăng nhập',
                       style: TextStyle(fontWeight: FontWeight.w700),
@@ -169,7 +189,7 @@ class AuthScreen extends ConsumerWidget {
                   ),
                   const SizedBox(height: 12),
                   ElevatedButton.icon(
-                    onPressed: () => _googleLogin(context, ref),
+                    onPressed: () => _appleLogin(context),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppColors.isDark(context)
                           ? Colors.white

@@ -2,7 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+
 import '../../../core/theme/app_colors.dart';
+import '../../../shared/widgets/app_image.dart';
+import '../../../shared/widgets/app_images.dart';
 import '../../../shared/widgets/app_toast.dart';
 import '../../../shared/widgets/app_ui_widgets.dart';
 import '../application/explore_provider.dart';
@@ -53,7 +56,9 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                           onSelected: (c) =>
                               ref.read(exploreProvider.notifier).selectCity(c),
                           itemBuilder: (_) => _cities
-                              .map((c) => PopupMenuItem(value: c, child: Text(c)))
+                              .map(
+                                (c) => PopupMenuItem(value: c, child: Text(c)),
+                              )
                               .toList(),
                           child: Container(
                             height: 44,
@@ -221,8 +226,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                           reviewCount: f.reviewCount,
                           subtitle: f.placeName,
                           onTap: () => context.push('/food/${f.id}'),
-                          onBookmark: () =>
-                              showTopAppToast(context, 'Đã thêm'),
+                          onBookmark: () => showTopAppToast(context, 'Đã thêm'),
                         );
                       },
                     ),
@@ -250,7 +254,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                         ),
                         const SizedBox(width: 12),
                         _ExploreCard(
-                          image: 'assets/images/placeholders/cathedral.jpg',
+                          image: AppImages.hanoiOld,
                           title: 'Hanoi Sightseeing Double-Decker Bus Ticket',
                           rating: 4.3,
                           reviewCount: 2500,
@@ -337,11 +341,7 @@ class _SectionHeader extends StatelessWidget {
               ),
             ),
           ),
-          CircleIconButton(
-            icon: Icons.arrow_forward,
-            size: 32,
-            onTap: onTap,
-          ),
+          CircleIconButton(icon: Icons.arrow_forward, size: 32, onTap: onTap),
         ],
       ),
     );
@@ -380,14 +380,10 @@ class _ExploreCard extends StatelessWidget {
           children: [
             Stack(
               children: [
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(16),
-                  child: Image.asset(
-                    image,
-                    width: 168,
-                    height: 118,
-                    fit: BoxFit.cover,
-                  ),
+                AppImage(path: image,
+                  width: 168,
+                  height: 118,
+                  borderRadius: 16,
                 ),
                 Positioned(
                   top: 8,
@@ -398,7 +394,8 @@ class _ExploreCard extends StatelessWidget {
                       width: 32,
                       height: 32,
                       decoration: BoxDecoration(
-                        color: AppColors.cardBg(context).withValues(alpha: 0.92),
+                        color: AppColors.cardBg(context)
+                            .withValues(alpha: 0.92),
                         shape: BoxShape.circle,
                       ),
                       child: Icon(
