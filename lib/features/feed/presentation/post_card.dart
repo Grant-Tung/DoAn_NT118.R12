@@ -4,6 +4,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../shared/widgets/app_image.dart';
 import '../../../shared/widgets/app_images.dart';
 import '../../../shared/widgets/app_ui_widgets.dart';
+import '../../../shared/widgets/photo_viewer.dart';
 import '../data/feed_models.dart';
 
 class PostCard extends StatelessWidget {
@@ -240,6 +241,25 @@ class _PostImages extends StatelessWidget {
 
   final FeedPost post;
 
+  /// Chạm ảnh -> mở trình xem ảnh toàn màn hình (lướt + zoom + chia sẻ),
+  /// thay vì mở chi tiết bài đăng như chạm vào phần còn lại của card.
+  void _openViewer(BuildContext context, List<String> images, int index) {
+    openPhotoViewer(
+      context,
+      PhotoViewerArgs(
+        images: images,
+        initialIndex: index,
+        title: post.authorName,
+        subtitle: post.createdAtLabel,
+        placeName: post.placeName,
+        placeAddress: post.address,
+        placeRating: post.rating > 0 ? post.rating : null,
+        placeReviewCount: post.reviewCount > 0 ? post.reviewCount : null,
+        placeThumb: images.first,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     // Bài chia sẻ chuyến đi đã có ảnh thumb trong SharedTripCard: bỏ ảnh
@@ -268,21 +288,30 @@ class _PostImages extends StatelessWidget {
       );
     }
     if (images.length == 1) {
-      return AppImage(
-        path: images.first,
-        width: double.infinity,
-        height: 260,
-        borderRadius: 16,
+      return GestureDetector(
+        onTap: () => _openViewer(context, images, 0),
+        child: AppImage(
+          path: images.first,
+          width: double.infinity,
+          height: 260,
+          borderRadius: 16,
+        ),
       );
     }
     return Row(
       children: [
         Expanded(
-          child: AppImage(path: images[0], height: 210, borderRadius: 12),
+          child: GestureDetector(
+            onTap: () => _openViewer(context, images, 0),
+            child: AppImage(path: images[0], height: 210, borderRadius: 12),
+          ),
         ),
         const SizedBox(width: 6),
         Expanded(
-          child: AppImage(path: images[1], height: 210, borderRadius: 12),
+          child: GestureDetector(
+            onTap: () => _openViewer(context, images, 1),
+            child: AppImage(path: images[1], height: 210, borderRadius: 12),
+          ),
         ),
       ],
     );
@@ -299,7 +328,7 @@ class SharedTripCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final thumb = post.images.isNotEmpty
         ? post.images.first
-        : AppImages.placeholderHueAerial;
+        : AppImages.hueTemple;
     return GestureDetector(
       onTap: onTap,
       child: Container(

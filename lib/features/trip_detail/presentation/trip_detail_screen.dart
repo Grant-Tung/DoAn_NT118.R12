@@ -8,6 +8,7 @@ import '../../../shared/widgets/app_images.dart';
 import '../../../shared/widgets/app_toast.dart';
 import '../../../shared/widgets/app_ui_widgets.dart';
 import '../../../shared/widgets/pengoo_mascot.dart';
+import '../../../shared/widgets/photo_viewer.dart';
 import '../application/trip_provider.dart';
 import '../data/trip_models.dart';
 import 'trip_members_sheet.dart';
@@ -42,7 +43,7 @@ class _TripDetailScreenState extends ConsumerState<TripDetailScreen> {
       '7.586',
       '554 m',
       '1 P. Nhà Thờ, Phường, Hoàn Kiếm, Hà Nội 100000, Vietnam',
-      'assets/images/placeholders/cathedral.jpg',
+      AppImages.hanoiCathedral,
     ),
   ];
 
@@ -533,8 +534,22 @@ class _TripDetailScreenState extends ConsumerState<TripDetailScreen> {
                   ? gallery[i % gallery.length]
                   : (trip.coverImage.isNotEmpty
                         ? trip.coverImage
-                        : AppImages.placeholderLake);
-              return Stack(
+                        : AppImages.hanoiLake);
+              // Chạm ảnh kỷ niệm -> xem ảnh toàn màn hình, lướt hết gallery.
+              return GestureDetector(
+                onTap: () => openPhotoViewer(
+                  context,
+                  PhotoViewerArgs(
+                    images: gallery.isNotEmpty ? gallery : [img],
+                    initialIndex: gallery.isNotEmpty
+                        ? i % gallery.length
+                        : 0,
+                    title: trip.title,
+                    subtitle: trip.memoryLabels[i],
+                    placeThumb: img,
+                  ),
+                ),
+                child: Stack(
                 children: [
                   Positioned.fill(child: AppImage(path: img, borderRadius: 18)),
                   const Positioned.fill(child: HeroGradient(height: 90)),
@@ -559,6 +574,7 @@ class _TripDetailScreenState extends ConsumerState<TripDetailScreen> {
                     ),
                   ),
                 ],
+                ),
               );
             },
           ),
@@ -652,7 +668,7 @@ class _HeroHeader extends StatelessWidget {
           AppImage(
             path: trip.coverImage.isNotEmpty
                 ? trip.coverImage
-                : AppImages.placeholderLake,
+                : AppImages.hanoiLake,
             width: double.infinity,
             height: 290,
           ),

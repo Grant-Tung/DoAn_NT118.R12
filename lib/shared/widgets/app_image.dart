@@ -5,10 +5,11 @@ import 'app_images.dart';
 /// Widget ảnh dùng chung cho toàn app, thay cho `Image.asset` /
 /// `Image.network` trần.
 ///
-/// - Asset local: hiện [SkeletonBox] trong lúc decode, lỗi thì fallback
-///   về ảnh placeholder local (không bao giờ để lại ô trống/xám).
+/// - Asset local: hiện ảnh thật [fallbackPhoto] trong lúc decode, lỗi thì
+///   fallback về ảnh thật đó (không bao giờ để lại ô trống/xám hay ô chữ
+///   "placeholder" — ảnh demo phải là ảnh thật rực rỡ).
 /// - URL http(s) (vd: ảnh trả về từ API): dùng `Image.network` với
-///   `loadingBuilder` + `errorBuilder` fallback về cùng placeholder.
+///   `loadingBuilder` + `errorBuilder` fallback về cùng ảnh thật.
 /// - `fit` mặc định `BoxFit.cover`; truyền [borderRadius] để bo góc.
 class AppImage extends StatelessWidget {
   const AppImage({
@@ -18,7 +19,7 @@ class AppImage extends StatelessWidget {
     this.width,
     this.height,
     this.borderRadius = 0,
-    this.fallback = AppImages.placeholderLake,
+    this.fallback = AppImages.fallbackPhoto,
     this.alignment = Alignment.center,
   });
 
@@ -56,7 +57,7 @@ class AppImage extends StatelessWidget {
       frameBuilder: (context, child, frame, _) {
         // KHÔNG dùng SkeletonBox (animation lặp vô hạn) ở đây: trong
         // widget test frame ảnh có thể không bao giờ về khiến
-        // pumpAndSettle timeout; placeholder tĩnh vẫn đủ "đang tải".
+        // pumpAndSettle timeout; ảnh thật tĩnh vẫn đủ "đang tải".
         if (frame == null) return _loadingPlaceholder();
         return child;
       },
@@ -78,8 +79,35 @@ class AppImage extends StatelessWidget {
     );
   }
 
-  /// Ô xám tĩnh trong lúc ảnh đang tải (không animation lặp).
+  /// Lúc ảnh đang tải/decode: hiện ảnh thật (fallback) thay cho ô xám.
   Widget _loadingPlaceholder() {
+    return Image.asset(
+      fallback,
+      fit: fit,
+      width: width,
+      height: height,
+      alignment: alignment,
+      errorBuilder: (_, _, _) => _errorBox(),
+    );
+  }
+
+  /// Ảnh lỗi: hiện ảnh thật fallback; chỉ khi chính file fallback cũng
+  /// lỗi (lỗi đóng gói asset) mới hiện ô báo lỗi cuối cùng.
+  Widget _fallbackImage() {
+    final fb = fallback == path ? AppImages.hanoiLake : fallback;
+    return Image.asset(
+      fb,
+      fit: fit,
+      width: width,
+      height: height,
+      alignment: alignment,
+      errorBuilder: (_, _, _) => _errorBox(),
+    );
+  }
+
+  /// Ô báo lỗi cuối cùng — chỉ xuất hiện khi asset fallback cũng thiếu,
+  /// tức là lỗi build chứ không phải trạng thái demo bình thường.
+  Widget _errorBox() {
     return Container(
       width: width,
       height: height,
@@ -88,38 +116,6 @@ class AppImage extends StatelessWidget {
         Icons.image_outlined,
         color: Color(0xFF9CA3AF),
         size: 32,
-      ),
-    );
-  }
-
-  Widget _fallbackImage() {
-    if (fallback == path) {
-      return Container(
-        width: width,
-        height: height,
-        color: const Color(0xFFE5E7EB),
-        child: const Icon(
-          Icons.image_outlined,
-          color: Color(0xFF9CA3AF),
-          size: 32,
-        ),
-      );
-    }
-    return Image.asset(
-      fallback,
-      fit: fit,
-      width: width,
-      height: height,
-      alignment: alignment,
-      errorBuilder: (_, _, _) => Container(
-        width: width,
-        height: height,
-        color: const Color(0xFFE5E7EB),
-        child: const Icon(
-          Icons.image_outlined,
-          color: Color(0xFF9CA3AF),
-          size: 32,
-        ),
       ),
     );
   }
@@ -163,7 +159,7 @@ class AppAvatar extends StatelessWidget {
         path: imagePath!,
         width: radius * 2,
         height: radius * 2,
-        fallback: AppImages.placeholderLake,
+        fallback: AppImages.fallbackPhoto,
       ),
     );
   }

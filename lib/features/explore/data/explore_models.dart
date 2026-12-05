@@ -28,7 +28,7 @@ class PlaceSummary {
     this.spaceScore = 4.7,
     this.serviceScore = 4.6,
     this.isSaved = false,
-    this.image = 'assets/images/placeholders/lake.jpg',
+    this.image = 'assets/images/places/hanoi_lake.jpg',
     this.gallery = const [],
     this.originalName,
     this.itineraryCount = 154,
@@ -84,10 +84,10 @@ class PlaceSummary {
       image:
           json['image'] as String? ??
           (id.contains('nha-tho')
-              ? 'assets/images/placeholders/cathedral.jpg'
+              ? 'assets/images/places/hanoi_cathedral.jpg'
               : id.contains('lang')
-              ? 'assets/images/placeholders/mausoleum.jpg'
-              : 'assets/images/placeholders/lake.jpg'),
+              ? 'assets/images/places/hanoi_mausoleum.jpg'
+              : 'assets/images/places/hanoi_lake.jpg'),
       gallery: (json['gallery'] as List<dynamic>? ?? const [])
           .map((e) => e.toString())
           .toList(),
@@ -133,7 +133,7 @@ class FoodItem {
     required this.howToEat,
     required this.regionalVariant,
     required this.accentColor,
-    this.image = 'assets/images/placeholders/street_food.jpg',
+    this.image = 'assets/images/food/pho.jpg',
   });
 
   final String id;
@@ -168,7 +168,7 @@ class FoodItem {
       accentColor: parseHexColor(json['accentColor'] as String?),
       image:
           json['image'] as String? ??
-          'assets/images/placeholders/street_food.jpg',
+          'assets/images/food/pho.jpg',
     );
   }
 }

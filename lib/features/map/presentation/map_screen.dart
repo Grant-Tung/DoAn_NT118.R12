@@ -9,6 +9,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../shared/widgets/app_toast.dart';
 import '../../../shared/widgets/app_image.dart';
 import '../../../shared/widgets/app_ui_widgets.dart';
+import '../../../shared/widgets/photo_viewer.dart';
 import '../../explore/application/explore_provider.dart';
 import '../../explore/data/explore_models.dart';
 import '../../home/application/home_provider.dart';
@@ -30,7 +31,12 @@ class _MapScreenState extends ConsumerState<MapScreen> {
   int _selectedChip = 0; // 0 = Đề xuất (mặc định hồng như Hình 14.9)
   PlaceSummary? _selectedPlace;
   FriendMapPin? _selectedFriend;
-  bool _sheetExpanded = true; // Thu gọn = xem bản đồ, mở rộng = xem danh sách
+  // Sheet thu gọn mặc định để BẢN ĐỒ hiện ngay khi mở tab (trước đây sheet
+  // mở rộng che hết bản đồ, user tưởng tab Bản đồ không hoạt động).
+  bool _sheetExpanded = false; // Thu gọn = xem bản đồ, mở rộng = xem danh sách
+  // Lỗi tải tile OSM (mất mạng / tile server chặn): hiện banner thử lại.
+  bool _tileError = false;
+  int _tileKey = 0; // tăng để ép FlutterMap tải lại tile khi bấm Thử lại
 
   static const _cities = ['Hà Nội', 'Đà Lạt', 'Huế', 'Tất cả'];
   static const _filterLabels = ['Đề xuất', 'Bạn bè', 'Sự kiện', 'Tham quan'];
@@ -68,6 +74,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
       body: Stack(
         children: [
           FlutterMap(
+            key: ValueKey('map_$_tileKey'),
             mapController: _mapController,
             options: MapOptions(
               initialCenter: _cityCenter(explore.selectedCity),
@@ -79,8 +86,17 @@ class _MapScreenState extends ConsumerState<MapScreen> {
             ),
             children: [
               TileLayer(
-                urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                // {s} = subdomain a/b/c của OSM (giảm tải + tải song song).
+                urlTemplate:
+                    'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
                 userAgentPackageName: 'app.ondetour.goroute_fe',
+                // Tile lỗi (mất mạng/server chặn) -> banner thử lại thay
+                // vì để nền xám trơ trọi không báo gì cho user.
+                errorTileCallback: (tile, error, _) {
+                  if (!_tileError && mounted) {
+                    setState(() => _tileError = true);
+                  }
+                },
               ),
               MarkerLayer(
                 markers: [
@@ -248,8 +264,56 @@ class _MapScreenState extends ConsumerState<MapScreen> {
             ),
           ),
 
+          // Banner khi tile bản đồ tải lỗi (mất mạng / OSM chặn).
+          if (_tileError)
+            Positioned(
+              left: 16,
+              right: 16,
+              top: MediaQuery.of(context).padding.top + 66,
+              child: Card(
+                elevation: 6,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 10,
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(
+                        Icons.cloud_off_outlined,
+                        color: AppColors.accentPink,
+                      ),
+                      const SizedBox(width: 10),
+                      const Expanded(
+                        child: Text(
+                          'Không tải được bản đồ. Kiểm tra mạng rồi thử lại.',
+                          style: TextStyle(fontSize: 13.5),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      FilledButton(
+                        onPressed: () => setState(() {
+                          _tileKey++;
+                          _tileError = false;
+                        }),
+                        style: FilledButton.styleFrom(
+                          backgroundColor: AppColors.primary,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 8,
+                          ),
+                        ),
+                        child: const Text('Thử lại'),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+
           // Thẻ popup khi chạm marker
-          if (_selectedPlace != null || _selectedFriend != null)
+          if ((_selectedPlace != null || _selectedFriend != null) &&
+              !_tileError)
             Positioned(
               left: 16,
               right: 16,
@@ -506,10 +570,27 @@ class _PlaceStripCard extends StatelessWidget {
           children: [
             Stack(
               children: [
-                AppImage(path: place.image,
-                  width: 162,
-                  height: 112,
-                  borderRadius: 16,
+                // Chạm ảnh -> xem ảnh toàn màn hình (thẻ địa điểm ở đáy
+                // viewer chạm để mở chi tiết); chạm phần còn lại của
+                // card vẫn mở chi tiết địa điểm như cũ.
+                GestureDetector(
+                  onTap: () => openPhotoViewer(
+                    context,
+                    PhotoViewerArgs(
+                      images: [place.image],
+                      placeName: place.name,
+                      placeAddress: place.address,
+                      placeRating: place.rating,
+                      placeReviewCount: place.reviewCount,
+                      placeThumb: place.image,
+                      placeId: place.id,
+                    ),
+                  ),
+                  child: AppImage(path: place.image,
+                    width: 162,
+                    height: 112,
+                    borderRadius: 16,
+                  ),
                 ),
                 Positioned(
                   top: 8,

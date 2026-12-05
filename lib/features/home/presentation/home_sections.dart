@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../shared/widgets/app_image.dart';
+import '../../../shared/widgets/photo_viewer.dart';
 import '../../explore/data/explore_models.dart';
 import '../../trip_detail/data/trip_models.dart';
 
@@ -210,11 +211,25 @@ class HomeNearbyToursSection extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      AppImage(
-                        path: p.image,
-                        width: 162,
-                        height: 112,
-                        borderRadius: 16,
+                      GestureDetector(
+                        onTap: () => openPhotoViewer(
+                          context,
+                          PhotoViewerArgs(
+                            images: [p.image],
+                            placeName: p.name,
+                            placeAddress: p.address,
+                            placeRating: p.rating,
+                            placeReviewCount: p.reviewCount,
+                            placeThumb: p.image,
+                            placeId: p.id,
+                          ),
+                        ),
+                        child: AppImage(
+                          path: p.image,
+                          width: 162,
+                          height: 112,
+                          borderRadius: 16,
+                        ),
                       ),
                       const SizedBox(height: 6),
                       Text(

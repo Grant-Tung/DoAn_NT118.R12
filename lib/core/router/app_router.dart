@@ -17,6 +17,7 @@ import 'itinerary_export_routes.dart';
 import 'marketplace_routes.dart';
 import 'moderation_routes.dart';
 import 'partner_routes.dart';
+import 'photo_viewer_routes.dart';
 import 'profile_routes.dart';
 import 'quest_routes.dart';
 import 'settlement_routes.dart';
@@ -53,6 +54,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ...buildStarsRoutes(),
       ...buildSearchRoutes(),
       ...buildSavedItemsRoutes(),
+      ...buildPhotoViewerRoutes(),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) =>
             ShellScaffold(navigationShell: navigationShell),

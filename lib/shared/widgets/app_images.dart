@@ -1,7 +1,7 @@
 /// Tên asset ảnh demo theo ngữ nghĩa — mock data và UI dùng các hằng này
 /// thay vì gõ path rời rạc, để không gắn nhầm ảnh (vd: ảnh Hội An chỉ
-/// dùng cho Hội An). Ảnh cũ ở `assets/images/placeholders/` vẫn giữ lại
-/// cho các chỗ chưa có ảnh mới phù hợp; xem `assets/images/ATTRIBUTION.md`
+/// dùng cho Hội An). Mọi ảnh đều là ảnh thật rực rỡ (không còn ảnh
+/// placeholder đơn sắc/chữ mô tả); xem `assets/images/ATTRIBUTION.md`
 /// để biết nguồn + giấy phép từng ảnh.
 class AppImages {
   const AppImages._();
@@ -10,7 +10,6 @@ class AppImages {
   static const _food = 'assets/images/food';
   static const _people = 'assets/images/people';
   static const _feed = 'assets/images/feed';
-  static const _ph = 'assets/images/placeholders';
 
   // --- Địa điểm ---
   static const halong = '$_places/halong.jpg';
@@ -26,6 +25,9 @@ class AppImages {
   static const hanoiLake = '$_places/hanoi_lake.jpg';
   static const hanoiOld = '$_places/hanoi_old.jpg';
   static const hanoiTrainStreet = '$_places/hanoi_train.jpg';
+  static const hanoiCathedral = '$_places/hanoi_cathedral.jpg';
+  static const hanoiMausoleum = '$_places/hanoi_mausoleum.jpg';
+  static const hanoiPuppet = '$_places/hanoi_puppet.jpg';
   static const ninhBinh = '$_places/ninhbinh.jpg';
   static const mekong = '$_places/mekong.jpg';
   static const banGioc = '$_places/ban_gioc.jpg';
@@ -61,16 +63,7 @@ class AppImages {
   static const travelPlan = '$_feed/travel_plan.jpg';
   static const camping = '$_feed/camping.jpg';
 
-  // --- Ảnh cũ (placeholders) còn dùng làm fallback ---
-  static const placeholderLake = '$_ph/lake.jpg';
-  static const placeholderHueAerial = '$_ph/hue_aerial.jpg';
-  static const placeholderForest = '$_ph/forest.jpg';
-  static const placeholderLantern = '$_ph/lantern.jpg';
-  static const placeholderStreetFood = '$_ph/street_food.jpg';
-  static const placeholderBeef = '$_ph/beef.jpg';
-  static const placeholderHotpot = '$_ph/hotpot.jpg';
-  static const placeholderNoodle = '$_ph/noodle.jpg';
-  static const placeholderPuppet = '$_ph/puppet.jpg';
-  static const placeholderCathedral = '$_ph/cathedral.jpg';
-  static const placeholderMausoleum = '$_ph/mausoleum.jpg';
+  // --- Ảnh fallback: ảnh thật rực rỡ, KHÔNG dùng ô xám/chữ placeholder ---
+  // Dùng khi ảnh chính tải lỗi hoặc đang decode (xem app_image.dart).
+  static const fallbackPhoto = hanoiLake;
 }

@@ -40,8 +40,6 @@ abstract interface class FeedRepository {
 }
 
 class MockFeedRepository implements FeedRepository {
-  static const _img = 'assets/images/placeholders';
-
   @override
   Future<List<FeedPost>> getForYouPosts() async {
     await Future<void>.delayed(const Duration(milliseconds: 120));
@@ -65,7 +63,7 @@ class MockFeedRepository implements FeedRepository {
         likeCount: 3,
         comments: [],
         accentColor: Color(0xFF8B5CF6),
-        images: ['$_img/forest.jpg', AppImages.mountainClouds],
+        images: [AppImages.camping, AppImages.mountainClouds],
         authorAvatar: AppImages.woman3,
       ),
       FeedPost(
@@ -109,7 +107,7 @@ class MockFeedRepository implements FeedRepository {
         likeCount: 3,
         comments: [],
         accentColor: Color(0xFFE5484D),
-        images: ['$_img/beef.jpg', AppImages.noodle],
+        images: [AppImages.hotpot, AppImages.noodle],
         authorAvatar: AppImages.woman1,
       ),
       FeedPost(

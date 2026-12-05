@@ -7,6 +7,7 @@ import '../../../shared/widgets/app_image.dart';
 import '../../../shared/widgets/app_images.dart';
 import '../../../shared/widgets/app_toast.dart';
 import '../../../shared/widgets/app_ui_widgets.dart';
+import '../../../shared/widgets/photo_viewer.dart';
 import '../../auth/application/auth_provider.dart';
 
 /// Trip ĐƯỢC CHIA SẺ (Hình 14.4–14.7) — KHÔNG có tab nào, trang cuộn dọc.
@@ -42,6 +43,21 @@ class _SharedTripDetailScreenState
     'Khách sạn': (1, Icons.bed),
     'Giải trí': (1, Icons.celebration),
   };
+
+  // Ảnh minh họa cho từng điểm dừng ngày 1 (ảnh thật, xoay vòng theo
+  // thứ tự điểm dừng — mock chưa có ảnh riêng từng điểm).
+  static const _stopPhotos = [
+    AppImages.hueTemple,
+    AppImages.bunCha,
+    AppImages.hueCitadel,
+    AppImages.hueTemple,
+    AppImages.hoiAnLanterns,
+    AppImages.pho,
+    AppImages.resortPool,
+    AppImages.hueTemple,
+    AppImages.seafood,
+    AppImages.coffee,
+  ];
 
   static const _budgetSplit = [
     ('Ăn uống', '2,68 Tr đ', AppColors.catFood),
@@ -307,7 +323,9 @@ class _SharedTripDetailScreenState
                       : _buildCompactView(context),
                 ),
               ),
-              const SliverToBoxAdapter(child: SizedBox(height: 110)),
+              // Chừa chỗ cho ô bình luận ghim dưới (54 cao + 20 cách đáy)
+              // để chip/nội dung cuối không bị che.
+              const SliverToBoxAdapter(child: SizedBox(height: 130)),
             ],
           ),
           // Ô bình luận ghim ở dưới (Hình 14.4)
@@ -424,7 +442,7 @@ class _SharedTripDetailScreenState
               _StatCell(label: 'NGÀY', value: '3'),
               _StatCell(label: 'ĐIỂM', value: '27'),
               _StatCell(label: 'NGƯỜI', value: '12'),
-              _StatCell(label: 'MỖI NGƯỜI', value: '822 N đ'),
+              _StatCell(label: 'MỖI NGƯỜI', value: '822.342đ'),
             ],
           ),
           const SizedBox(height: 14),
@@ -715,7 +733,7 @@ class _SharedTripDetailScreenState
                     ),
                   ),
                   Text(
-                    '11 điểm · 05:30 – 22:30',
+                    '${_day1Stops.length} điểm · 05:30 – 21:26',
                     style: TextStyle(
                       fontSize: 14,
                       color: AppColors.textSecondary(context),
@@ -749,9 +767,22 @@ class _SharedTripDetailScreenState
           ],
         ),
         const SizedBox(height: 16),
-        _storyPolaroid(context, AppImages.hueTemple, _day1Stops[0]),
-        const SizedBox(height: 14),
-        _storyPolaroid(context, AppImages.bunCha, _day1Stops[1]),
+        // Render ĐỦ 10 điểm dừng ngày 1 (trước đây chỉ hiện 2 polaroid
+        // đầu, user tưởng danh sách điểm đến trống).
+        ..._day1Stops.indexed.map((entry) {
+          final i = entry.$1;
+          final stop = entry.$2;
+          return Padding(
+            padding: EdgeInsets.only(
+              bottom: i == _day1Stops.length - 1 ? 0 : 14,
+            ),
+            child: _storyPolaroid(
+              context,
+              _stopPhotos[i % _stopPhotos.length],
+              stop,
+            ),
+          );
+        }),
       ],
     );
   }
@@ -761,7 +792,13 @@ class _SharedTripDetailScreenState
     String img,
     (String, String, String, IconData, String) stop,
   ) {
-    return Container(
+    // Chạm ảnh polaroid -> xem ảnh toàn màn hình.
+    return GestureDetector(
+      onTap: () => openPhotoViewer(
+        context,
+        PhotoViewerArgs(images: [img], title: stop.$2, subtitle: stop.$3),
+      ),
+      child: Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: AppColors.cardBg(context),
@@ -839,6 +876,7 @@ class _SharedTripDetailScreenState
             ),
           ],
         ],
+      ),
       ),
     );
   }

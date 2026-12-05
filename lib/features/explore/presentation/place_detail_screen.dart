@@ -11,6 +11,7 @@ import '../../../shared/widgets/app_image.dart';
 import '../../../shared/widgets/app_images.dart';
 import '../../../shared/widgets/app_toast.dart';
 import '../../../shared/widgets/app_ui_widgets.dart';
+import '../../../shared/widgets/photo_viewer.dart';
 import '../../../shared/widgets/sky_background.dart';
 import '../application/explore_provider.dart';
 import '../application/review_provider.dart';
@@ -32,8 +33,12 @@ class _PlaceDetailScreenState extends ConsumerState<PlaceDetailScreen> {
   final _scrollCtrl = ScrollController();
   bool _collapsed = false;
   bool _expandedDesc = false;
-  bool _showMap = false;
+  // Bản đồ mở sẵn để user thấy map ngay (trước đây thu gọn mặc định nên
+  // mục "Bản đồ" chỉ có tiêu đề + chevron, user tưởng map không render).
+  bool _showMap = true;
   bool _showPosts = false;
+  bool _mapTileError = false;
+  int _mapTileKey = 0;
 
   static const _tours = [
     (
@@ -41,7 +46,7 @@ class _PlaceDetailScreenState extends ConsumerState<PlaceDetailScreen> {
       '119.802 VND',
       4.5,
       3300,
-      'assets/images/placeholders/puppet.jpg',
+      AppImages.hanoiPuppet,
     ),
     (
       'Hanoi Sightseeing Double-Decker Bus Ticket',
@@ -485,11 +490,26 @@ class _PlaceDetailScreenState extends ConsumerState<PlaceDetailScreen> {
                           scrollDirection: Axis.horizontal,
                           itemCount: gallery.length,
                           separatorBuilder: (_, _) => const SizedBox(width: 10),
-                          itemBuilder: (_, i) => AppImage(
-                            path: gallery[i],
-                            width: i == 0 ? 270 : 180,
-                            height: 176,
-                            borderRadius: 16,
+                          itemBuilder: (_, i) => GestureDetector(
+                            onTap: () => openPhotoViewer(
+                              context,
+                              PhotoViewerArgs(
+                                images: gallery,
+                                initialIndex: i,
+                                placeName: place.name,
+                                placeAddress: place.address,
+                                placeRating: place.rating,
+                                placeReviewCount: place.reviewCount,
+                                placeThumb: place.image,
+                                placeId: place.id,
+                              ),
+                            ),
+                            child: AppImage(
+                              path: gallery[i],
+                              width: i == 0 ? 270 : 180,
+                              height: 176,
+                              borderRadius: 16,
+                            ),
                           ),
                         ),
                       ),
@@ -559,31 +579,79 @@ class _PlaceDetailScreenState extends ConsumerState<PlaceDetailScreen> {
                           height: 160,
                           child: ClipRRect(
                             borderRadius: BorderRadius.circular(14),
-                            child: FlutterMap(
-                              options: MapOptions(
-                                initialCenter: LatLng(place.lat, place.lng),
-                                initialZoom: 15,
-                              ),
+                            child: Stack(
+                              fit: StackFit.expand,
                               children: [
-                                TileLayer(
-                                  urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                                  userAgentPackageName:
-                                      'app.ondetour.goroute_fe',
-                                ),
-                                MarkerLayer(
-                                  markers: [
-                                    Marker(
-                                      point: LatLng(place.lat, place.lng),
-                                      width: 36,
-                                      height: 36,
-                                      child: const Icon(
-                                        Icons.location_on,
-                                        color: AppColors.accentPink,
-                                        size: 32,
-                                      ),
+                                FlutterMap(
+                                  key: ValueKey('place_map_$_mapTileKey'),
+                                  options: MapOptions(
+                                    initialCenter: LatLng(place.lat, place.lng),
+                                    initialZoom: 15,
+                                  ),
+                                  children: [
+                                    TileLayer(
+                                      urlTemplate:
+                                          'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+                                      userAgentPackageName:
+                                          'app.ondetour.goroute_fe',
+                                      errorTileCallback: (tile, error, _) {
+                                        if (!_mapTileError && mounted) {
+                                          setState(
+                                            () => _mapTileError = true,
+                                          );
+                                        }
+                                      },
+                                    ),
+                                    MarkerLayer(
+                                      markers: [
+                                        Marker(
+                                          point: LatLng(place.lat, place.lng),
+                                          width: 36,
+                                          height: 36,
+                                          child: const Icon(
+                                            Icons.location_on,
+                                            color: AppColors.accentPink,
+                                            size: 32,
+                                          ),
+                                        ),
+                                      ],
                                     ),
                                   ],
                                 ),
+                                if (_mapTileError)
+                                  Container(
+                                    color: AppColors.cardBg(
+                                      context,
+                                    ).withValues(alpha: 0.92),
+                                    alignment: Alignment.center,
+                                    child: Column(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        const Text(
+                                          'Không tải được bản đồ',
+                                          style: TextStyle(
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 6),
+                                        FilledButton(
+                                          onPressed: () => setState(() {
+                                            _mapTileKey++;
+                                            _mapTileError = false;
+                                          }),
+                                          style: FilledButton.styleFrom(
+                                            backgroundColor: AppColors.primary,
+                                            padding:
+                                                const EdgeInsets.symmetric(
+                                                  horizontal: 12,
+                                                  vertical: 6,
+                                                ),
+                                          ),
+                                          child: const Text('Thử lại'),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
                               ],
                             ),
                           ),

@@ -215,7 +215,7 @@ class MockTripRepository implements TripRepository {
         galleryImages: const [
           AppImages.hueTemple,
           AppImages.hueCitadel,
-          AppImages.placeholderHueAerial,
+          AppImages.halong,
         ],
       ),
       Trip(

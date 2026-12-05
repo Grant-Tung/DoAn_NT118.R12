@@ -83,7 +83,7 @@ class _MomentCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final photo = moment.photoUrls.isNotEmpty
         ? MomentsStrip._resolvePhoto(moment.photoUrls.first)
-        : AppImages.placeholderLake;
+        : AppImages.hanoiLake;
     return GestureDetector(
       onTap: () {
         if (moment.isCheckin && moment.placeId != null) {
