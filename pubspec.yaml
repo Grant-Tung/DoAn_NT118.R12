@@ -56,6 +56,8 @@ dependencies:
   qr_flutter: ^4.1.0
   # P1-B1: Chế độ offline — theo dõi trạng thái mạng
   connectivity_plus: ^7.0.0
+  # P1-B2: Xuất lịch trình PDF — chia sẻ file đã xuất
+  share_plus: ^13.3.1
 
 dev_dependencies:
   flutter_test:

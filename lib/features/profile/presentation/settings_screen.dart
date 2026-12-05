@@ -75,7 +75,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     icon: Icons.star,
                     label: '$stars',
                     isStar: true,
-                    onTap: () => context.push('/wallet'),
+                    onTap: () => context.push('/stars'),
                   ),
                   _QuickTile(
                     icon: Icons.auto_awesome,
@@ -160,6 +160,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   icon: Icons.navigation_outlined,
                   label: 'Ghi hành trình (Tracker)',
                   onTap: () => context.push('/tracker'),
+                ),
+                _ActivityRow(
+                  icon: Icons.celebration_outlined,
+                  label: 'Sự kiện & gặp gỡ',
+                  onTap: () => context.push('/events'),
                 ),
                 _ActivityRow(
                   icon: Icons.emoji_events_outlined,

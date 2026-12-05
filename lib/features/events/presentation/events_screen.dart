@@ -1,0 +1,656 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:geolocator/geolocator.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../core/theme/app_colors.dart';
+import '../../../shared/widgets/app_toast.dart';
+import '../../../shared/widgets/app_ui_widgets.dart';
+import '../application/events_provider.dart';
+import '../data/events_models.dart';
+import '../data/events_repository.dart';
+
+String _fmtDateTime(DateTime d) =>
+    '${d.day}/${d.month}/${d.year} ${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
+
+/// Sự kiện + Gặp gỡ (P1-14).
+/// Backend: `/events` (list/mine/detail/create/attend),
+/// `/meetups` (list/mine/create/context) — xem `events_repository.dart`.
+/// LƯU Ý: backend KHÔNG có endpoint hủy tham gia sự kiện — chỉ đổi
+/// trạng thái going/interested; cũng KHÔNG có endpoint xóa meetup.
+class EventsScreen extends ConsumerStatefulWidget {
+  const EventsScreen({super.key});
+
+  @override
+  ConsumerState<EventsScreen> createState() => _EventsScreenState();
+}
+
+class _EventsScreenState extends ConsumerState<EventsScreen> {
+  int _tab = 0; // 0 = Sự kiện · 1 = Gặp gỡ
+  static const _cities = ['Tất cả', 'Hà Nội', 'Đà Lạt', 'Huế', 'Đà Nẵng'];
+
+  @override
+  Widget build(BuildContext context) {
+    final state = ref.watch(eventsProvider);
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('Sự kiện & gặp gỡ')),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => _tab == 0
+            ? _openEventCreateSheet(context)
+            : _openMeetupCreateSheet(context),
+        icon: const Icon(Icons.add),
+        label: Text(_tab == 0 ? 'Tạo sự kiện' : 'Tạo gặp gỡ'),
+      ),
+      body: RefreshIndicator(
+        onRefresh: () => ref.read(eventsProvider.notifier).loadAll(),
+        child: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            SegmentedToggle(
+              options: const ['Sự kiện', 'Gặp gỡ'],
+              selectedIndex: _tab,
+              onSelected: (i) => setState(() => _tab = i),
+            ),
+            const SizedBox(height: 12),
+            if (_tab == 0) ...[
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: _cities
+                      .map(
+                        (c) => Padding(
+                          padding: const EdgeInsets.only(right: 8),
+                          child: AppFilterChip(
+                            label: c,
+                            selected: state.selectedCity == c,
+                            onTap: () => ref
+                                .read(eventsProvider.notifier)
+                                .selectCity(c),
+                          ),
+                        ),
+                      )
+                      .toList(),
+                ),
+              ),
+              const SizedBox(height: 12),
+            ],
+            if (state.isLoading && state.events.isEmpty && _tab == 0 ||
+                state.isLoading && state.meetups.isEmpty && _tab == 1)
+              const Center(child: CircularProgressIndicator())
+            else if (state.error != null &&
+                ((_tab == 0 && state.events.isEmpty) ||
+                    (_tab == 1 && state.meetups.isEmpty)))
+              Center(child: Text(state.error!))
+            else if (_tab == 0)
+              if (state.events.isEmpty)
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 32),
+                  child: Center(child: Text('Chưa có sự kiện nào.')),
+                )
+              else
+                ...state.events.map(
+                  (e) => _EventCard(
+                    event: e,
+                    isMine: state.myEvents.any((m) => m.id == e.id),
+                    onTap: () => context.push('/events/${e.id}'),
+                  ),
+                )
+            else
+              if (state.meetups.isEmpty)
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 32),
+                  child: Center(child: Text('Chưa có gặp gỡ nào.')),
+                )
+              else
+                ...state.meetups.map((m) => _MeetupCard(meetup: m)),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _openEventCreateSheet(BuildContext context) {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (_) => _EventCreateSheet(
+        onSubmit: (title, desc, city, start, end) async {
+          final err = await ref
+              .read(eventsProvider.notifier)
+              .createEvent(
+                title: title,
+                description: desc,
+                city: city,
+                startTime: start,
+                endTime: end,
+              );
+          if (!context.mounted) return;
+          showTopAppToast(context, err ?? 'Đã tạo sự kiện.');
+        },
+      ),
+    );
+  }
+
+  void _openMeetupCreateSheet(BuildContext context) {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (_) => _MeetupCreateSheet(
+        onSubmit: (title, desc, lat, lng, time) async {
+          final err = await ref
+              .read(eventsProvider.notifier)
+              .createMeetup(
+                title: title,
+                description: desc,
+                lat: lat,
+                lng: lng,
+                time: time,
+              );
+          if (!context.mounted) return;
+          showTopAppToast(context, err ?? 'Đã tạo gặp gỡ.');
+        },
+      ),
+    );
+  }
+}
+
+class _EventCard extends StatelessWidget {
+  const _EventCard({
+    required this.event,
+    required this.isMine,
+    required this.onTap,
+  });
+
+  final EventItem event;
+  final bool isMine;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      margin: const EdgeInsets.only(bottom: 12),
+      child: ListTile(
+        leading: const Icon(Icons.celebration_outlined),
+        title: Text(
+          event.title,
+          style: const TextStyle(fontWeight: FontWeight.w700),
+        ),
+        subtitle: Text(
+          '${event.city.isEmpty ? 'Chưa rõ thành phố' : event.city} · '
+          '${_fmtDateTime(event.startTime)}',
+        ),
+        trailing: isMine
+            ? const Chip(label: Text('Của tôi'), visualDensity: VisualDensity.compact)
+            : const Icon(Icons.chevron_right),
+        onTap: onTap,
+      ),
+    );
+  }
+}
+
+class _MeetupCard extends StatelessWidget {
+  const _MeetupCard({required this.meetup});
+
+  final MeetupItem meetup;
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      margin: const EdgeInsets.only(bottom: 12),
+      child: ListTile(
+        leading: const Icon(Icons.groups_outlined),
+        title: Text(
+          meetup.title,
+          style: const TextStyle(fontWeight: FontWeight.w700),
+        ),
+        subtitle: Text(
+          '${_fmtDateTime(meetup.time)}'
+          '${meetup.distanceKm != null ? ' · cách bạn ${meetup.distanceKm} km' : ''}',
+        ),
+      ),
+    );
+  }
+}
+
+/// Chi tiết sự kiện: thông tin + người tham gia + nút Tham gia/Quan tâm.
+class EventDetailScreen extends ConsumerWidget {
+  const EventDetailScreen({super.key, required this.eventId});
+
+  final String eventId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final detail = ref.watch(eventDetailProvider(eventId));
+    final repo = ref.watch(eventsRepositoryProvider);
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('Chi tiết sự kiện')),
+      body: detail.when(
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (e, _) => Center(child: Text('Không tải được sự kiện: $e')),
+        data: (d) {
+          final event = d.event;
+          final going = d.attendees.where((a) => a.status == 'going').length;
+          final interested = d.attendees
+              .where((a) => a.status == 'interested')
+              .length;
+          return ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              Text(
+                event.title,
+                style: const TextStyle(
+                  fontSize: 22,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                '${event.city.isEmpty ? 'Chưa rõ thành phố' : event.city} · '
+                '${_fmtDateTime(event.startTime)} — ${_fmtDateTime(event.endTime)}',
+                style: TextStyle(color: AppColors.textSecondary(context)),
+              ),
+              if (event.description.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                Text(event.description),
+              ],
+              const SizedBox(height: 20),
+              Text(
+                '$going người tham gia · $interested người quan tâm',
+                style: const TextStyle(fontWeight: FontWeight.w700),
+              ),
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  Expanded(
+                    child: FilledButton(
+                      onPressed: () async {
+                        try {
+                          await repo.attendEvent(eventId, 'going');
+                          if (!context.mounted) return;
+                          showTopAppToast(context, 'Đã đăng ký tham gia.');
+                          ref.invalidate(eventDetailProvider(eventId));
+                        } catch (e) {
+                          if (!context.mounted) return;
+                          showTopAppToast(context, 'Tham gia thất bại: $e');
+                        }
+                      },
+                      child: const Text('Tham gia'),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: () async {
+                        try {
+                          await repo.attendEvent(eventId, 'interested');
+                          if (!context.mounted) return;
+                          showTopAppToast(context, 'Đã bày tỏ quan tâm.');
+                          ref.invalidate(eventDetailProvider(eventId));
+                        } catch (e) {
+                          if (!context.mounted) return;
+                          showTopAppToast(context, 'Thất bại: $e');
+                        }
+                      },
+                      child: const Text('Quan tâm'),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Text(
+                'Chưa có cách hủy tham gia trên server — muốn đổi ý thì '
+                'chuyển sang "Quan tâm" hoặc liên hệ người tạo sự kiện.',
+                style: TextStyle(
+                  fontSize: 12,
+                  color: AppColors.textSecondary(context),
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _EventCreateSheet extends StatefulWidget {
+  const _EventCreateSheet({required this.onSubmit});
+
+  final Future<void> Function(
+    String title,
+    String desc,
+    String city,
+    DateTime start,
+    DateTime end,
+  )
+  onSubmit;
+
+  @override
+  State<_EventCreateSheet> createState() => _EventCreateSheetState();
+}
+
+class _EventCreateSheetState extends State<_EventCreateSheet> {
+  final _titleCtrl = TextEditingController();
+  final _descCtrl = TextEditingController();
+  String _city = 'Hà Nội';
+  DateTime _start = DateTime.now().add(const Duration(days: 1, hours: 9));
+  DateTime _end = DateTime.now().add(const Duration(days: 1, hours: 11));
+
+  Future<void> _pickDateTime({
+    required DateTime initial,
+    required ValueChanged<DateTime> onPicked,
+  }) async {
+    final date = await showDatePicker(
+      context: context,
+      initialDate: initial,
+      firstDate: DateTime.now(),
+      lastDate: DateTime.now().add(const Duration(days: 365)),
+    );
+    if (date == null || !mounted) return;
+    final time = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay.fromDateTime(initial),
+    );
+    if (time == null) return;
+    onPicked(
+      DateTime(date.year, date.month, date.day, time.hour, time.minute),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.only(
+        left: 20,
+        right: 20,
+        top: 20,
+        bottom: MediaQuery.of(context).viewInsets.bottom + 20,
+      ),
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Tạo sự kiện',
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+            ),
+            const SizedBox(height: 16),
+            TextField(
+              controller: _titleCtrl,
+              decoration: const InputDecoration(
+                labelText: 'Tên sự kiện *',
+                border: OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _descCtrl,
+              maxLines: 3,
+              decoration: const InputDecoration(
+                labelText: 'Mô tả',
+                border: OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 12),
+            DropdownButtonFormField<String>(
+              value: _city,
+              decoration: const InputDecoration(
+                labelText: 'Thành phố',
+                border: OutlineInputBorder(),
+              ),
+              items: const ['Hà Nội', 'Đà Lạt', 'Huế', 'Đà Nẵng', 'TP. HCM']
+                  .map((c) => DropdownMenuItem(value: c, child: Text(c)))
+                  .toList(),
+              onChanged: (v) => setState(() => _city = v ?? _city),
+            ),
+            const SizedBox(height: 12),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Bắt đầu'),
+              subtitle: Text(_fmtDateTime(_start)),
+              trailing: const Icon(Icons.calendar_today_outlined),
+              onTap: () => _pickDateTime(
+                initial: _start,
+                onPicked: (d) => setState(() {
+                  _start = d;
+                  if (_end.isBefore(_start)) {
+                    _end = _start.add(const Duration(hours: 2));
+                  }
+                }),
+              ),
+            ),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Kết thúc'),
+              subtitle: Text(_fmtDateTime(_end)),
+              trailing: const Icon(Icons.calendar_today_outlined),
+              onTap: () => _pickDateTime(
+                initial: _end,
+                onPicked: (d) => setState(() => _end = d),
+              ),
+            ),
+            const SizedBox(height: 8),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton(
+                onPressed: () async {
+                  if (_titleCtrl.text.trim().isEmpty) {
+                    showTopAppToast(context, 'Nhập tên sự kiện.');
+                    return;
+                  }
+                  if (!_end.isAfter(_start)) {
+                    showTopAppToast(
+                      context,
+                      'Giờ kết thúc phải sau giờ bắt đầu.',
+                    );
+                    return;
+                  }
+                  Navigator.of(context).pop();
+                  await widget.onSubmit(
+                    _titleCtrl.text.trim(),
+                    _descCtrl.text.trim(),
+                    _city,
+                    _start,
+                    _end,
+                  );
+                },
+                child: const Text('Tạo sự kiện'),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _MeetupCreateSheet extends StatefulWidget {
+  const _MeetupCreateSheet({required this.onSubmit});
+
+  final Future<void> Function(
+    String title,
+    String desc,
+    double lat,
+    double lng,
+    DateTime time,
+  )
+  onSubmit;
+
+  @override
+  State<_MeetupCreateSheet> createState() => _MeetupCreateSheetState();
+}
+
+class _MeetupCreateSheetState extends State<_MeetupCreateSheet> {
+  final _titleCtrl = TextEditingController();
+  final _descCtrl = TextEditingController();
+  final _latCtrl = TextEditingController(text: '21.0285');
+  final _lngCtrl = TextEditingController(text: '105.8542');
+  DateTime _time = DateTime.now().add(const Duration(days: 1, hours: 9));
+
+  Future<void> _useCurrentLocation() async {
+    try {
+      var perm = await Geolocator.checkPermission();
+      if (perm == LocationPermission.denied) {
+        perm = await Geolocator.requestPermission();
+      }
+      if (perm == LocationPermission.denied ||
+          perm == LocationPermission.deniedForever) {
+        if (!mounted) return;
+        showTopAppToast(context, 'Chưa có quyền vị trí.');
+        return;
+      }
+      final pos = await Geolocator.getCurrentPosition();
+      setState(() {
+        _latCtrl.text = pos.latitude.toStringAsFixed(5);
+        _lngCtrl.text = pos.longitude.toStringAsFixed(5);
+      });
+    } catch (e) {
+      if (!mounted) return;
+      showTopAppToast(context, 'Không lấy được vị trí: $e');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.only(
+        left: 20,
+        right: 20,
+        top: 20,
+        bottom: MediaQuery.of(context).viewInsets.bottom + 20,
+      ),
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Tạo gặp gỡ',
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+            ),
+            const SizedBox(height: 16),
+            TextField(
+              controller: _titleCtrl,
+              decoration: const InputDecoration(
+                labelText: 'Tiêu đề *',
+                border: OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _descCtrl,
+              maxLines: 3,
+              decoration: const InputDecoration(
+                labelText: 'Mô tả',
+                border: OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _latCtrl,
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
+                      signed: true,
+                    ),
+                    decoration: const InputDecoration(
+                      labelText: 'Vĩ độ',
+                      border: OutlineInputBorder(),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: TextField(
+                    controller: _lngCtrl,
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
+                      signed: true,
+                    ),
+                    decoration: const InputDecoration(
+                      labelText: 'Kinh độ',
+                      border: OutlineInputBorder(),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            TextButton.icon(
+              onPressed: _useCurrentLocation,
+              icon: const Icon(Icons.my_location),
+              label: const Text('Dùng vị trí hiện tại'),
+            ),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Thời gian'),
+              subtitle: Text(_fmtDateTime(_time)),
+              trailing: const Icon(Icons.calendar_today_outlined),
+              onTap: () async {
+                final date = await showDatePicker(
+                  context: context,
+                  initialDate: _time,
+                  firstDate: DateTime.now(),
+                  lastDate: DateTime.now().add(const Duration(days: 365)),
+                );
+                if (date == null || !mounted) return;
+                final time = await showTimePicker(
+                  context: context,
+                  initialTime: TimeOfDay.fromDateTime(_time),
+                );
+                if (time == null) return;
+                setState(
+                  () => _time = DateTime(
+                    date.year,
+                    date.month,
+                    date.day,
+                    time.hour,
+                    time.minute,
+                  ),
+                );
+              },
+            ),
+            const SizedBox(height: 8),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton(
+                onPressed: () async {
+                  if (_titleCtrl.text.trim().isEmpty) {
+                    showTopAppToast(context, 'Nhập tiêu đề.');
+                    return;
+                  }
+                  final lat = double.tryParse(_latCtrl.text.trim());
+                  final lng = double.tryParse(_lngCtrl.text.trim());
+                  if (lat == null || lng == null) {
+                    showTopAppToast(context, 'Tọa độ không hợp lệ.');
+                    return;
+                  }
+                  Navigator.of(context).pop();
+                  await widget.onSubmit(
+                    _titleCtrl.text.trim(),
+                    _descCtrl.text.trim(),
+                    lat,
+                    lng,
+                    _time,
+                  );
+                },
+                child: const Text('Tạo gặp gỡ'),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
