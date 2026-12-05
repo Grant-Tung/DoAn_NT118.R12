@@ -92,7 +92,9 @@ void main() {
     await tester.pumpWidget(_wrap(const NotificationsScreen(), prefs));
     await tester.pumpAndSettle();
     expect(find.text('Bật ngay'), findsOneWidget);
-    expect(find.text('Chưa có thông báo nào cả'), findsOneWidget);
+    // P0-3: mock đã có dữ liệu thật nên màn hình hiện danh sách thay vì
+    // empty state (empty state vẫn còn khi danh sách rỗng).
+    expect(find.text('Kim mời bạn vào chuyến "Huế 3N2D"'), findsOneWidget);
 
     // 7, 8, 13, 14. Check-in bỏ +10 sao, Auth bỏ email, Feed bỏ Đăng bài
     await tester.pumpWidget(_wrap(const CheckinScreen(), prefs));

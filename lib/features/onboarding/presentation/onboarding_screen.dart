@@ -36,32 +36,35 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   final _controller = PageController();
   int _index = 0;
 
-  // Đúng 4 slide theo mục 3.1 đặc tả.
+  // Đúng 4 slide theo mục 3.1 đặc tả, text theo slogan gốc trong APK
+  // (Hình 13.10–13.13), dịch sang tiếng Việt:
+  // "Build your own travel map" / "See where your friends went" /
+  // "One plan, the whole crew" / "Found a good spot? Share it".
   static const _slides = [
     _OnboardingSlide(
-      title: 'Tạo chuyến đi',
-      description: 'Lên lịch trình cho chuyến đi tiếp theo của bạn',
+      title: 'Tạo bản đồ du lịch riêng',
+      description: 'Tự tạo bản đồ du lịch của riêng bạn cho chuyến đi tiếp theo',
       icon: LucideIcons.map,
       accentColor: AppColors.primary,
       image: AppImages.travelPlan,
     ),
     _OnboardingSlide(
-      title: 'Mời bạn bè',
+      title: 'Xem bạn bè đã đi đâu',
       description: 'Cùng bạn bè lên kế hoạch, chia tiền và chia sẻ ảnh',
       icon: LucideIcons.users,
       accentColor: AppColors.accentPink,
       image: AppImages.friendsSea,
     ),
     _OnboardingSlide(
-      title: 'Khám phá',
+      title: 'Một kế hoạch, cả nhóm cùng đi',
       description: 'Tìm những địa điểm hot và check-in khi bạn đến nơi',
       icon: LucideIcons.compass,
       accentColor: AppColors.greenPin,
       image: AppImages.halong,
     ),
     _OnboardingSlide(
-      title: 'Bản đồ bạn bè',
-      description: 'Xem bạn bè đã đi đâu trên bản đồ bạn bè',
+      title: 'Tìm được chỗ hay? Chia sẻ ngay',
+      description: 'Chia sẻ địa điểm hay lên bản đồ bạn bè',
       icon: LucideIcons.map_pin,
       accentColor: AppColors.onboardingMidBlue,
       image: AppImages.hanoiLake,
