@@ -341,6 +341,21 @@ String formatVndShort(int vnd) {
   return '$vnd đ';
 }
 
+/// Giá item chính xác, không làm tròn: nhóm 3 chữ số bằng dấu chấm +
+/// 'đ' (119802 → '119.802đ', 1000 → '1.000đ', 500 → '500đ', 0 → '0đ').
+///
+/// Chỉ dùng cho GIÁ ITEM (marketplace, ...); tổng tiền / ngân sách /
+/// giỏ hàng vẫn dùng [formatVndShort] cho gọn.
+String formatVndExact(int vnd) {
+  final digits = vnd.abs().toString();
+  final buf = StringBuffer();
+  for (var i = 0; i < digits.length; i++) {
+    if (i > 0 && (digits.length - i) % 3 == 0) buf.write('.');
+    buf.write(digits[i]);
+  }
+  return '${vnd < 0 ? '-' : ''}$bufđ';
+}
+
 /// Lời mời vào trip — khớp TripInvitationOut (schemas_trips_places.py).
 class TripInvitation {
   const TripInvitation({

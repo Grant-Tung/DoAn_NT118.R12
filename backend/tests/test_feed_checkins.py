@@ -10,7 +10,7 @@ import pytest
 
 import app.feed_checkins_models  # noqa: F401  (đăng ký bảng cụm C)
 import app.trips_places_models  # noqa: F401  (đăng ký bảng places)
-from app.trips_places_models import Place, Trip, TripDestination
+from app.trips_places_models import Place, Trip, TripDestination, TripMember
 from app.feed_checkins_models import CityStory
 from app.routers.feed_checkins import router
 from tests.conftest import build_client
@@ -257,6 +257,39 @@ def test_feed_for_you_trip_share_has_trip_ref(client, auth_headers, db):
     assert len(plain) == 1
     assert plain[0]["tripId"] is None
     assert plain[0]["trip"] is None
+
+
+def test_feed_for_you_trip_share_member_count(client, auth_headers, db, make_user):
+    """Báo cáo test 2: Ticket card Feed hiển thị "NGƯỜI ĐI: 1" dù trip
+    Huế có 12 người — backend phải trả trip.memberCount = số dòng
+    bảng trip_members; trip không có member nào thì trả 1.
+
+    Lưu ý: conftest dùng DB trống riêng mỗi test, seed.py KHÔNG chạy
+    ở đây nên không có sẵn trip Huế 12 người để assert 12 — test tự
+    tạo 3 member rồi assert 3 (seed thật tạo 12 member cho trip Huế
+    ở seed.py:220 nên ngoài đời trip Huế sẽ trả 12)."""
+    headers, user = auth_headers()
+    others = [
+        make_user(username=f"member{i}", email=f"member{i}@example.com")
+        for i in range(2)
+    ]
+    trip = Trip(title="Đà Lạt 2N1D", owner_id=user.id, invite_code="DL2N1D")
+    db.add(trip)
+    db.flush()
+    for member in [user, *others]:
+        db.add(TripMember(trip_id=trip.id, user_id=member.id, role="member"))
+    empty_trip = Trip(title="Trip trống", owner_id=user.id, invite_code="EMPTY1")
+    db.add(empty_trip)
+    db.commit()
+    _post(client, headers, text="Đà Lạt — chia sẻ chuyến đi", tripId=trip.id)
+    _post(client, headers, text="Trip trống — chia sẻ", tripId=empty_trip.id)
+    items = _data(client.get("/v1/api/feed/for-your", headers=headers))
+    shared = [it for it in items if it.get("tripId") == trip.id]
+    assert len(shared) == 1
+    assert shared[0]["trip"]["memberCount"] == 3
+    empty = [it for it in items if it.get("tripId") == empty_trip.id]
+    assert len(empty) == 1
+    assert empty[0]["trip"]["memberCount"] == 1  # không có member → 1
 
 
 def test_feed_events_empty_with_note(client, auth_headers):

@@ -189,7 +189,8 @@ class FeedPost {
       tripMembers:
           (json['tripMembers'] as num?)?.toInt() ??
           (trip['members'] as num?)?.toInt() ??
-          (trip['memberCount'] as num?)?.toInt(),
+          (trip['memberCount'] as num?)?.toInt() ??
+          (trip['member_count'] as num?)?.toInt(),
       isLiked: json['isLiked'] as bool? ?? false,
       isSaved: json['isSaved'] as bool? ?? false,
     );

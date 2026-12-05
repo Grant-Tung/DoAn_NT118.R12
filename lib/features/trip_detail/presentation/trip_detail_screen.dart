@@ -164,9 +164,12 @@ class _TripDetailScreenState extends ConsumerState<TripDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final trips = ref.watch(tripListProvider);
+    // Deep link id lạ (vd UUID cũ trước reset DB) KHÔNG được fallback sang
+    // trip đầu tiên — phải báo rõ không tìm thấy (màn lỗi dưới). Trước đây
+    // `orElse` trả `trips.first` nên link cũ mở nhầm trip Hà Nội.
     final trip = trips.cast<Trip?>().firstWhere(
       (t) => t?.id == widget.tripId,
-      orElse: () => trips.isNotEmpty ? trips.first : null,
+      orElse: () => null,
     );
 
     if (trip == null) {
@@ -203,35 +206,55 @@ class _TripDetailScreenState extends ConsumerState<TripDetailScreen> {
         shape: const CircleBorder(),
         child: const Icon(Icons.add, color: Colors.white, size: 30),
       ),
-      body: SingleChildScrollView(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _HeroHeader(
+      // Chip chọn ngày (tab Lịch trình) là SliverPersistentHeader ghim:
+      // khi cuộn, hàng chip dừng ngay dưới status bar (có đệm trên bằng
+      // chiều cao status bar + nền đặc) thay vì trượt lên dính sát
+      // status bar như trước (màn này không có AppBar, body cũ là
+      // SingleChildScrollView nên chip trôi tuột lên mép trên).
+      body: CustomScrollView(
+        slivers: [
+          SliverToBoxAdapter(
+            child: _HeroHeader(
               trip: trip,
               tab: _tab,
               tabs: _tabs,
               onTabSelected: (i) => setState(() => _tab = i),
               onMembersTap: () => showTripMembersSheet(context, ref, trip),
             ),
-            const SizedBox(height: 16),
-            if (_tab == 0) _buildItineraryTab(context, trip),
-            if (_tab == 1) _buildExpensesTab(context, trip),
-            if (_tab == 2) _buildMemoriesTab(context, trip),
-            if (_tab == 3) _buildNotesTab(context, trip),
-            const SizedBox(height: 110),
+          ),
+          const SliverToBoxAdapter(child: SizedBox(height: 16)),
+          if (_tab == 0) ...[
+            SliverToBoxAdapter(
+              child: _buildItineraryHead(context, trip),
+            ),
+            SliverPersistentHeader(
+              pinned: true,
+              delegate: _DayChipsHeaderDelegate(
+                dayCount: trip.dayCount,
+                selectedDay: _selectedDay,
+                topPadding: MediaQuery.paddingOf(context).top,
+                onSelected: (d) => setState(() => _selectedDay = d),
+              ),
+            ),
+            SliverToBoxAdapter(
+              child: _buildItineraryBody(context, trip),
+            ),
           ],
-        ),
+          if (_tab == 1)
+            SliverToBoxAdapter(child: _buildExpensesTab(context, trip)),
+          if (_tab == 2)
+            SliverToBoxAdapter(child: _buildMemoriesTab(context, trip)),
+          if (_tab == 3)
+            SliverToBoxAdapter(child: _buildNotesTab(context, trip)),
+          const SliverToBoxAdapter(child: SizedBox(height: 110)),
+        ],
       ),
     );
   }
 
-  Widget _buildItineraryTab(BuildContext context, Trip trip) {
-    final dayActivities = trip.activities
-        .where((a) => a.dayIndex == _selectedDay)
-        .toList();
-    final dayCostVnd = dayActivities.fold<int>(0, (s, a) => s + a.costVnd);
-
+  /// Đầu tab Lịch trình: toggle chế độ + bảng ngân sách (chế độ Câu chuyện).
+  /// Hàng chip chọn ngày nằm riêng ở [_DayChipsHeaderDelegate] (ghim).
+  Widget _buildItineraryHead(BuildContext context, Trip trip) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -252,31 +275,21 @@ class _TripDetailScreenState extends ConsumerState<TripDetailScreen> {
           ),
           const SizedBox(height: 16),
         ],
-        // Chip chọn ngày
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: Row(
-            children: [
-              for (var i = 0; i < trip.dayCount; i++) ...[
-                _DayChip(
-                  label: 'Ngày ${i + 1}',
-                  selected: _selectedDay == i + 1,
-                  onTap: () => setState(() => _selectedDay = i + 1),
-                ),
-                if (i == 0)
-                  Padding(
-                    padding: const EdgeInsets.only(right: 6),
-                    child: Icon(
-                      Icons.more_vert,
-                      size: 20,
-                      color: AppColors.textSecondary(context),
-                    ),
-                  ),
-              ],
-            ],
-          ),
-        ),
+      ],
+    );
+  }
+
+  /// Thân tab Lịch trình (dưới hàng chip ngày đã ghim): tiêu đề ngày,
+  /// hoạt động theo ngày + gợi ý 'Mọi người hay đến'.
+  Widget _buildItineraryBody(BuildContext context, Trip trip) {
+    final dayActivities = trip.activities
+        .where((a) => a.dayIndex == _selectedDay)
+        .toList();
+    final dayCostVnd = dayActivities.fold<int>(0, (s, a) => s + a.costVnd);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
         const SizedBox(height: 14),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -1300,6 +1313,76 @@ class _CompactStopRow extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Header ghim cho hàng chip chọn ngày (tab Lịch trình, màn chi tiết
+/// trip của mình). Chiều cao cố định = đệm status bar + cao chip (36) +
+/// đệm dưới (14): khi cuộn tới, hàng chip dừng ngay dưới status bar với
+/// nền đặc, không trượt lên dính sát/che bởi status bar.
+///
+/// Đánh đổi nhỏ: khi chưa cuộn, khoảng cách từ bảng ngân sách xuống hàng
+/// chip cũng tăng thêm bằng chiều cao status bar (đệm luôn nằm trong
+/// header) — chấp nhận để chip không bao giờ bị status bar che.
+class _DayChipsHeaderDelegate extends SliverPersistentHeaderDelegate {
+  const _DayChipsHeaderDelegate({
+    required this.dayCount,
+    required this.selectedDay,
+    required this.topPadding,
+    required this.onSelected,
+  });
+
+  final int dayCount;
+  final int selectedDay;
+  final double topPadding;
+  final ValueChanged<int> onSelected;
+
+  @override
+  double get minExtent => topPadding + 36 + 14;
+
+  @override
+  double get maxExtent => topPadding + 36 + 14;
+
+  @override
+  Widget build(
+    BuildContext context,
+    double shrinkOffset,
+    bool overlapsContent,
+  ) {
+    return Container(
+      color: AppColors.screenBg(context),
+      padding: EdgeInsets.only(top: topPadding, bottom: 14),
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        child: Row(
+          children: [
+            for (var i = 0; i < dayCount; i++) ...[
+              _DayChip(
+                label: 'Ngày ${i + 1}',
+                selected: selectedDay == i + 1,
+                onTap: () => onSelected(i + 1),
+              ),
+              if (i == 0)
+                Padding(
+                  padding: const EdgeInsets.only(right: 6),
+                  child: Icon(
+                    Icons.more_vert,
+                    size: 20,
+                    color: AppColors.textSecondary(context),
+                  ),
+                ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  @override
+  bool shouldRebuild(_DayChipsHeaderDelegate oldDelegate) =>
+      dayCount != oldDelegate.dayCount ||
+      selectedDay != oldDelegate.selectedDay ||
+      topPadding != oldDelegate.topPadding;
 }
 
 class _DayChip extends StatelessWidget {

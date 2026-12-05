@@ -36,7 +36,8 @@ class _FloatChip {
     required this.label,
     required this.icon,
     required this.color,
-    required this.top,
+    this.top,
+    this.bottom,
     required this.left,
     required this.angle,
   });
@@ -44,7 +45,8 @@ class _FloatChip {
   final String label;
   final IconData icon;
   final Color color;
-  final double top;
+  final double? top;
+  final double? bottom;
   final double? left;
   final double angle;
 }
@@ -107,7 +109,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           label: '18/34 provinces',
           icon: LucideIcons.map_pin,
           color: Color(0xFFDC2626),
-          top: 8,
+          bottom: 0,
           left: null,
           angle: 0,
         ),
@@ -147,7 +149,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           label: 'Friends map',
           icon: LucideIcons.users,
           color: Color(0xFF0F766E),
-          top: 8,
+          bottom: 0,
           left: null,
           angle: 0,
         ),
@@ -187,7 +189,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           label: "Everyone's in",
           icon: LucideIcons.users,
           color: Color(0xFF0F766E),
-          top: 8,
+          bottom: 0,
           left: null,
           angle: 0,
         ),
@@ -211,7 +213,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           label: 'Your friends',
           icon: LucideIcons.heart,
           color: Color(0xFFDC2626),
-          top: 8,
+          bottom: 0,
           left: null,
           angle: 0,
         ),
@@ -387,214 +389,170 @@ class _PosterSlide extends StatelessWidget {
         final phoneWidth = phoneHeight * 0.52;
         return Padding(
           padding: const EdgeInsets.symmetric(horizontal: 24),
-          child: Column(
-            children: [
-              Align(
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  slide.headlineEn,
-                  style: const TextStyle(
-                    fontSize: 34,
-                    height: 1.05,
-                    fontWeight: FontWeight.w900,
-                    color: Colors.white,
-                    shadows: [
-                      Shadow(
-                        color: Colors.black12,
-                        blurRadius: 8,
-                        offset: Offset(0, 2),
-                      ),
-                    ],
+          // Cuộn dọc khi nội dung vượt viewport (màn thấp / cỡ chữ lớn):
+          // khi vừa màn thì không cuộn, hiển thị y như cũ.
+          child: SingleChildScrollView(
+            child: Column(
+              children: [
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    slide.headlineEn,
+                    style: const TextStyle(
+                      fontSize: 34,
+                      height: 1.05,
+                      fontWeight: FontWeight.w900,
+                      color: Colors.white,
+                      shadows: [
+                        Shadow(
+                          color: Colors.black12,
+                          blurRadius: 8,
+                          offset: Offset(0, 2),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(height: 14),
-              SizedBox(
-                height: phoneHeight + 16,
-                child: Stack(
-                  alignment: Alignment.center,
-                  clipBehavior: Clip.none,
-                  children: [
-                    // Khung iPhone nghiêng nhẹ.
-                    Transform.rotate(
-                      angle: -0.03,
-                      child: Container(
-                        width: phoneWidth,
-                        height: phoneHeight,
-                        decoration: BoxDecoration(
-                          color: Colors.black,
-                          borderRadius: BorderRadius.circular(36),
-                          border: Border.all(
+                const SizedBox(height: 14),
+                SizedBox(
+                  // +52: dải trống dưới khung để đặt badge phải (bottom: 0)
+                  // — badge cao ~33px nên còn ~19px trống, không đè khung.
+                  height: phoneHeight + 52,
+                  child: Stack(
+                    alignment: Alignment.topCenter,
+                    clipBehavior: Clip.none,
+                    children: [
+                      // Khung iPhone nghiêng nhẹ.
+                      Transform.rotate(
+                        angle: -0.03,
+                        child: Container(
+                          width: phoneWidth,
+                          height: phoneHeight,
+                          decoration: BoxDecoration(
                             color: Colors.black,
-                            width: 6,
+                            borderRadius: BorderRadius.circular(36),
+                            border: Border.all(color: Colors.black, width: 6),
+                            boxShadow: const [
+                              BoxShadow(
+                                color: Colors.black26,
+                                blurRadius: 24,
+                                offset: Offset(0, 12),
+                              ),
+                            ],
                           ),
-                          boxShadow: const [
-                            BoxShadow(
-                              color: Colors.black26,
-                              blurRadius: 24,
-                              offset: Offset(0, 12),
-                            ),
-                          ],
-                        ),
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(30),
-                          child: Stack(
-                            fit: StackFit.expand,
-                            children: [
-                              AppImage(path: slide.image),
-                              // Thanh trạng thái + thanh nav giả trong khung.
-                              Positioned(
-                                top: 10,
-                                left: 0,
-                                right: 0,
-                                child: Row(
-                                  mainAxisAlignment:
-                                      MainAxisAlignment.spaceBetween,
-                                  children: [
-                                    const Padding(
-                                      padding: EdgeInsets.only(left: 12),
-                                      child: Text(
-                                        '9:41',
-                                        style: TextStyle(
-                                          color: Colors.white,
-                                          fontSize: 11,
-                                          fontWeight: FontWeight.w700,
-                                          shadows: [
-                                            Shadow(
-                                              color: Colors.black45,
-                                              blurRadius: 4,
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(30),
+                            child: Stack(
+                              fit: StackFit.expand,
+                              children: [
+                                AppImage(path: slide.image),
+                                // Thanh trạng thái + thanh nav giả trong khung.
+                                Positioned(
+                                  top: 10,
+                                  left: 0,
+                                  right: 0,
+                                  child: Row(
+                                    mainAxisAlignment:
+                                        MainAxisAlignment.spaceBetween,
+                                    children: [
+                                      const Padding(
+                                        padding: EdgeInsets.only(left: 12),
+                                        child: Text(
+                                          '9:41',
+                                          style: TextStyle(
+                                            color: Colors.white,
+                                            fontSize: 11,
+                                            fontWeight: FontWeight.w700,
+                                            shadows: [
+                                              Shadow(
+                                                color: Colors.black45,
+                                                blurRadius: 4,
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ),
+                                      Padding(
+                                        padding: const EdgeInsets.only(
+                                          right: 10,
+                                        ),
+                                        child: Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: const [
+                                            Icon(
+                                              Icons.wifi,
+                                              size: 12,
+                                              color: Colors.white,
+                                            ),
+                                            SizedBox(width: 3),
+                                            Icon(
+                                              Icons.battery_full,
+                                              size: 13,
+                                              color: Colors.white,
                                             ),
                                           ],
                                         ),
                                       ),
-                                    ),
-                                    Padding(
-                                      padding: const EdgeInsets.only(
-                                        right: 10,
-                                      ),
-                                      child: Row(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: const [
-                                          Icon(
-                                            Icons.wifi,
-                                            size: 12,
-                                            color: Colors.white,
-                                          ),
-                                          SizedBox(width: 3),
-                                          Icon(
-                                            Icons.battery_full,
-                                            size: 13,
-                                            color: Colors.white,
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              Positioned(
-                                left: 0,
-                                right: 0,
-                                bottom: 0,
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    vertical: 10,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    gradient: LinearGradient(
-                                      begin: Alignment.topCenter,
-                                      end: Alignment.bottomCenter,
-                                      colors: [
-                                        Colors.transparent,
-                                        Colors.black.withValues(alpha: 0.45),
-                                      ],
-                                    ),
-                                  ),
-                                  child: Row(
-                                    mainAxisAlignment:
-                                        MainAxisAlignment.spaceEvenly,
-                                    children: [
-                                      const Icon(
-                                        LucideIcons.house,
-                                        color: Colors.white,
-                                        size: 18,
-                                      ),
-                                      const Icon(
-                                        LucideIcons.map,
-                                        color: Colors.white,
-                                        size: 18,
-                                      ),
-                                      Container(
-                                        width: 30,
-                                        height: 30,
-                                        decoration: const BoxDecoration(
-                                          color: AppColors.accentPink,
-                                          shape: BoxShape.circle,
-                                        ),
-                                        child: const Icon(
-                                          LucideIcons.plus,
-                                          color: Colors.white,
-                                          size: 18,
-                                        ),
-                                      ),
-                                      const Icon(
-                                        LucideIcons.message_circle,
-                                        color: Colors.white,
-                                        size: 18,
-                                      ),
-                                      const Icon(
-                                        LucideIcons.user,
-                                        color: Colors.white,
-                                        size: 18,
-                                      ),
                                     ],
                                   ),
                                 ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                    // Chip/tem nổi quanh khung điện thoại.
-                    for (final chip in slide.chips)
-                      Positioned(
-                        top: chip.top,
-                        left: chip.left,
-                        right: chip.left == null ? 0 : null,
-                        child: Transform.rotate(
-                          angle: chip.angle,
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 8,
-                            ),
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              borderRadius: BorderRadius.circular(999),
-                              border: Border.all(
-                                color: chip.color.withValues(alpha: 0.45),
-                                width: 1.5,
-                              ),
-                              boxShadow: const [
-                                BoxShadow(
-                                  color: Colors.black12,
-                                  blurRadius: 8,
-                                  offset: Offset(0, 3),
-                                ),
-                              ],
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(chip.icon, size: 15, color: chip.color),
-                                const SizedBox(width: 5),
-                                Text(
-                                  chip.label,
-                                  style: TextStyle(
-                                    fontSize: 12.5,
-                                    fontWeight: FontWeight.w800,
-                                    color: chip.color,
+                                Positioned(
+                                  left: 0,
+                                  right: 0,
+                                  bottom: 0,
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      vertical: 10,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      gradient: LinearGradient(
+                                        begin: Alignment.topCenter,
+                                        end: Alignment.bottomCenter,
+                                        colors: [
+                                          Colors.transparent,
+                                          Colors.black.withValues(alpha: 0.45),
+                                        ],
+                                      ),
+                                    ),
+                                    child: Row(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.spaceEvenly,
+                                      children: [
+                                        const Icon(
+                                          LucideIcons.house,
+                                          color: Colors.white,
+                                          size: 18,
+                                        ),
+                                        const Icon(
+                                          LucideIcons.map,
+                                          color: Colors.white,
+                                          size: 18,
+                                        ),
+                                        Container(
+                                          width: 30,
+                                          height: 30,
+                                          decoration: const BoxDecoration(
+                                            color: AppColors.accentPink,
+                                            shape: BoxShape.circle,
+                                          ),
+                                          child: const Icon(
+                                            LucideIcons.plus,
+                                            color: Colors.white,
+                                            size: 18,
+                                          ),
+                                        ),
+                                        const Icon(
+                                          LucideIcons.message_circle,
+                                          color: Colors.white,
+                                          size: 18,
+                                        ),
+                                        const Icon(
+                                          LucideIcons.user,
+                                          color: Colors.white,
+                                          size: 18,
+                                        ),
+                                      ],
+                                    ),
                                   ),
                                 ),
                               ],
@@ -602,30 +560,78 @@ class _PosterSlide extends StatelessWidget {
                           ),
                         ),
                       ),
-                  ],
+                      // Chip/tem nổi quanh khung điện thoại.
+                      for (final chip in slide.chips)
+                        Positioned(
+                          top: chip.top,
+                          bottom: chip.bottom,
+                          left: chip.left,
+                          right: chip.left == null ? 0 : null,
+                          child: Transform.rotate(
+                            angle: chip.angle,
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 8,
+                              ),
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(999),
+                                border: Border.all(
+                                  color: chip.color.withValues(alpha: 0.45),
+                                  width: 1.5,
+                                ),
+                                boxShadow: const [
+                                  BoxShadow(
+                                    color: Colors.black12,
+                                    blurRadius: 8,
+                                    offset: Offset(0, 3),
+                                  ),
+                                ],
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(chip.icon, size: 15, color: chip.color),
+                                  const SizedBox(width: 5),
+                                  Text(
+                                    chip.label,
+                                    style: TextStyle(
+                                      fontSize: 12.5,
+                                      fontWeight: FontWeight.w800,
+                                      color: chip.color,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
-              ),
-              const SizedBox(height: 12),
-              Text(
-                slide.title,
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  fontSize: 21,
-                  fontWeight: FontWeight.w800,
-                  color: Colors.white,
+                const SizedBox(height: 12),
+                Text(
+                  slide.title,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontSize: 21,
+                    fontWeight: FontWeight.w800,
+                    color: Colors.white,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                slide.description,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 14,
-                  height: 1.4,
-                  color: Colors.white.withValues(alpha: 0.92),
+                const SizedBox(height: 4),
+                Text(
+                  slide.description,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 14,
+                    height: 1.4,
+                    color: Colors.white.withValues(alpha: 0.92),
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         );
       },

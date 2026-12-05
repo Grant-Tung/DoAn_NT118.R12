@@ -47,11 +47,26 @@ class AuthNotifier extends Notifier<AuthState> {
   }
 
   Future<void> restoreSession() async {
-    final repo = ref.read(authRepositoryProvider);
-    final user = await repo.restoreSession();
-    if (user != null) {
-      state = AuthState(user: user);
+    try {
+      final user = await ref.read(authRepositoryProvider).restoreSession();
+      if (user != null) {
+        state = AuthState(user: user);
+        return;
+      }
+    } catch (_) {
+      // Không throw — splash vẫn điều hướng được (xem fallback dưới).
     }
+    // Khôi phục thất bại (backend không reachable / timeout / token
+    // lỗi) nhưng còn token lưu local: vào chế độ khách tạm để app
+    // không kẹt ở splash; feed sẽ tự hiện cache/lỗi của nó. Không có
+    // token thì giữ nguyên state (splash đưa về /auth).
+    try {
+      final hasToken =
+          await ref.read(authRepositoryProvider).hasStoredToken();
+      if (hasToken) {
+        state = const AuthState(isGuest: true);
+      }
+    } catch (_) {}
   }
 
   Future<void> refreshUser() async {

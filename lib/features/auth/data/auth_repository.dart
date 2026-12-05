@@ -17,6 +17,10 @@ abstract interface class AuthRepository {
   });
   Future<User> loginWithGoogle();
   Future<User?> restoreSession();
+
+  /// Còn token access lưu local không (để splash quyết định fallback
+  /// chế độ khách khi khôi phục phiên lỗi — xem AuthNotifier).
+  Future<bool> hasStoredToken();
   Future<void> logout();
 }
 
@@ -93,6 +97,12 @@ class MockAuthRepository implements AuthRepository {
     final token = await _secureStorage.getAccessToken();
     if (token == null || token.isEmpty) return null;
     return _mockUser;
+  }
+
+  @override
+  Future<bool> hasStoredToken() async {
+    final token = await _secureStorage.getAccessToken();
+    return token != null && token.isNotEmpty;
   }
 
   @override
@@ -226,8 +236,24 @@ class RemoteAuthRepository implements AuthRepository {
     return _enrichBalances(user);
   }
 
+  /// Timeout riêng cho lần gọi khôi phục phiên (~5s): backend không
+  /// reachable thì trả null sau 5s thay vì treo tới timeout mặc định
+  /// của Dio (15s connect / 20s receive) rồi throw làm kẹt splash.
+  /// Bọc CẢ enrichment (2 GET số dư) trong cùng timeout để trường hợp
+  /// xấu nhất cũng không vượt 5s. Không xóa token đã lưu.
+  static const _restoreTimeout = Duration(seconds: 5);
+
   @override
   Future<User?> restoreSession() async {
+    try {
+      return await _restoreSessionInner().timeout(_restoreTimeout);
+    } catch (_) {
+      // Backend không reachable / timeout / token lỗi: không throw.
+      return null;
+    }
+  }
+
+  Future<User?> _restoreSessionInner() async {
     final token = await _secureStorage.getAccessToken();
     if (token == null || token.isEmpty) return null;
     final res = await _dioClient.dio.get<Map<String, dynamic>>(
@@ -235,6 +261,12 @@ class RemoteAuthRepository implements AuthRepository {
     );
     final user = UserDto.fromJson(_unwrap(res.data)).toDomain();
     return _enrichBalances(user);
+  }
+
+  @override
+  Future<bool> hasStoredToken() async {
+    final token = await _secureStorage.getAccessToken();
+    return token != null && token.isNotEmpty;
   }
 
   @override
