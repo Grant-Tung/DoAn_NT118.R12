@@ -137,6 +137,10 @@ class WalletScreen extends ConsumerWidget {
               ),
             ),
             const SizedBox(height: 16),
+            // Tổng chi quy đổi sang ngoại tệ (GET /wallet/converted) —
+            // tỷ giá là bảng mock cố định phía server, UI ghi rõ minh họa.
+            const _ConvertedTotalCard(),
+            const SizedBox(height: 16),
             const Text(
               'Quyết toán nhóm',
               style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
@@ -202,8 +206,18 @@ class WalletScreen extends ConsumerWidget {
                 );
               },
               loading: () => const Center(child: CircularProgressIndicator()),
+              // Hướng 3: lỗi tải quyết toán có nút thử lại (mẫu Feed).
               error: (e, _) => Card(
-                child: ListTile(title: Text('Không tải được quyết toán: $e')),
+                child: ListTile(
+                  title: const Text('Không tải được quyết toán.'),
+                  trailing: TextButton(
+                    onPressed: () {
+                      ref.invalidate(walletProvider);
+                      ref.invalidate(_walletAllSettlementsProvider);
+                    },
+                    child: const Text('Thử lại'),
+                  ),
+                ),
               ),
             ),
             const SizedBox(height: 16),
@@ -353,6 +367,129 @@ class _WalletStat extends StatelessWidget {
           style: const TextStyle(fontSize: 11, color: AppColors.textMuted),
         ),
       ],
+    );
+  }
+}
+
+/// Thẻ tổng chi quy đổi sang ngoại tệ (`GET /wallet/converted`).
+///
+/// Tỷ giá là bảng MOCK cố định phía server — thẻ ghi rõ "tỷ giá minh
+/// họa" để user không tưởng là tỷ giá thật.
+class _ConvertedTotalCard extends ConsumerStatefulWidget {
+  const _ConvertedTotalCard();
+
+  @override
+  ConsumerState<_ConvertedTotalCard> createState() =>
+      _ConvertedTotalCardState();
+}
+
+class _ConvertedTotalCardState extends ConsumerState<_ConvertedTotalCard> {
+  String _currency = 'USD';
+  late Future<WalletConverted> _future;
+
+  @override
+  void initState() {
+    super.initState();
+    _future = _load();
+  }
+
+  Future<WalletConverted> _load() => ref
+      .read(settlementRepositoryProvider)
+      .getWalletConverted(_currency);
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Expanded(
+                  child: Text(
+                    'Tổng chi quy đổi',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w800,
+                      fontSize: 15,
+                    ),
+                  ),
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  decoration: BoxDecoration(
+                    color: AppColors.surfaceBg(context),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: AppColors.border(context)),
+                  ),
+                  child: DropdownButton<String>(
+                    value: _currency,
+                    underline: const SizedBox.shrink(),
+                    items: kConvertibleCurrencies
+                        .map(
+                          (c) =>
+                              DropdownMenuItem(value: c, child: Text(c)),
+                        )
+                        .toList(),
+                    onChanged: (c) {
+                      if (c == null) return;
+                      setState(() {
+                        _currency = c;
+                        _future = _load();
+                      });
+                    },
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            FutureBuilder<WalletConverted>(
+              future: _future,
+              builder: (context, snap) {
+                if (snap.connectionState == ConnectionState.waiting) {
+                  return Text(
+                    'Đang quy đổi...',
+                    style: TextStyle(
+                      color: AppColors.textSecondary(context),
+                    ),
+                  );
+                }
+                if (snap.hasError || !snap.hasData) {
+                  return Text(
+                    'Không quy đổi được lúc này.',
+                    style: TextStyle(
+                      color: AppColors.textSecondary(context),
+                    ),
+                  );
+                }
+                final converted = snap.data!;
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      converted.display,
+                      style: const TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      '${converted.rateLabel} · Tỷ giá minh họa (server '
+                      'dùng bảng cố định, không phải tỷ giá thật).',
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        color: AppColors.textSecondary(context),
+                      ),
+                    ),
+                  ],
+                );
+              },
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

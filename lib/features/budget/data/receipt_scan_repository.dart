@@ -4,6 +4,7 @@ import 'package:image_picker/image_picker.dart';
 
 import '../../../core/config/api_config.dart';
 import '../../../core/config/env_config.dart';
+import '../../../core/files/upload_mime.dart';
 import '../../../core/network/dio_client.dart';
 
 /// Kết quả quét hóa đơn — khớp ReceiptScanOut (schemas_money.py).
@@ -89,6 +90,7 @@ class RemoteReceiptScanRepository implements ReceiptScanRepository {
       'file': await MultipartFile.fromFile(
         file.path,
         filename: file.name.isNotEmpty ? file.name : 'receipt.jpg',
+        contentType: uploadContentType(file.name.isNotEmpty ? file.name : 'receipt.jpg'),
       ),
     });
     final res = await _dioClient.dio.post<Map<String, dynamic>>(

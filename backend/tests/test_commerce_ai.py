@@ -648,6 +648,23 @@ def test_book_get_creates_and_pages(client, auth_headers):
     assert got["slots"][0]["url"] == "x.jpg"
 
 
+def test_book_list_pages(client, auth_headers):
+    headers, user = auth_headers()
+    # Sách trống -> danh sách rỗng (không 404).
+    assert _data(client.get("/v1/api/book/pages", headers=headers)) == []
+    for layout in ("cover", "day"):
+        _data(client.post("/v1/api/book/pages", headers=headers,
+                          json={"layout": layout, "slots": []}))
+    pages = _data(client.get("/v1/api/book/pages", headers=headers))
+    assert [p["layout"] for p in pages] == ["cover", "day"]
+    assert all(p["bookId"] for p in pages)
+    # Trang của user khác không lọt sang.
+    headers2, _ = auth_headers(username="otheruser", email="other@example.com")
+    assert _data(client.get("/v1/api/book/pages", headers=headers2)) == []
+    # Chưa đăng nhập -> 401.
+    assert client.get("/v1/api/book/pages").status_code == 401
+
+
 def test_book_page_unknown_404(client, auth_headers):
     headers, _ = auth_headers()
     assert client.get("/v1/api/book/pages/nope",

@@ -75,7 +75,10 @@ void main() {
     expect(find.text('Copy'), findsOneWidget);
     await tester.drag(find.byType(CustomScrollView), const Offset(0, -350));
     await tester.pumpAndSettle();
-    expect(find.text('27 ĐIỂM ĐẾN'), findsOneWidget);
+    // 9 (không phải 27 như trước): màn shared trip nay render số điểm
+    // đến thật từ dữ liệu — trip Huế mock có 9 hoạt động; con số 27 cũ
+    // là dữ liệu hardcode của màn cũ.
+    expect(find.text('9 ĐIỂM ĐẾN'), findsOneWidget);
 
     // 4 & 5 & 9. Profile đơn giản, Settings riêng (không nhãn AI Credits), Notifications
     await tester.pumpWidget(_wrap(const ProfileScreen(), prefs));

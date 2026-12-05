@@ -171,3 +171,84 @@ List<SettlementDebt> simplifyDebts(Map<String, int> balances) {
   }
   return result;
 }
+
+/// Tổng chi ví quy đổi sang 1 tiền tệ khác — khớp `WalletConvertedOut`
+/// (`GET /v1/api/wallet/converted`).
+///
+/// LƯU Ý: backend dùng BẢNG TỶ GIÁ MOCK cố định trong code (không phải
+/// tỷ giá thật) — UI phải ghi rõ "tỷ giá minh họa" khi hiển thị.
+class WalletConverted {
+  const WalletConverted({
+    required this.currency,
+    required this.totalVnd,
+    required this.convertedAmount,
+    required this.rate,
+  });
+
+  final String currency;
+
+  /// Tổng chi gốc (VND).
+  final int totalVnd;
+
+  /// Số tiền sau quy đổi (đơn vị [currency]).
+  final double convertedAmount;
+
+  /// Tỷ giá: 1 đơn vị [currency] = [rate] VND.
+  final double rate;
+
+  factory WalletConverted.fromJson(Map<String, dynamic> json) =>
+      WalletConverted(
+        currency:
+            (json['currency'] as String?) ?? 'USD',
+        totalVnd:
+            (json['totalVnd'] as num?)?.toInt() ??
+            (json['total_vnd'] as num?)?.toInt() ??
+            0,
+        convertedAmount:
+            (json['convertedAmount'] as num?)?.toDouble() ??
+            (json['converted_amount'] as num?)?.toDouble() ??
+            0,
+        rate:
+            (json['rate'] as num?)?.toDouble() ?? 0,
+      );
+
+  /// Nhãn số tiền quy đổi, vd "394,72 USD" / "58.048 ¥" (JPY/KRW không
+  /// lẻ thập phân). Dấu phẩy thập phân + dấu chấm phân tách nghìn theo
+  /// kiểu Việt Nam.
+  String get display {
+    final decimals = (currency == 'JPY' || currency == 'KRW') ? 0 : 2;
+    final fixed = convertedAmount.toStringAsFixed(decimals);
+    final parts = fixed.split('.');
+    final intPart = parts[0];
+    final buf = StringBuffer();
+    for (var i = 0; i < intPart.length; i++) {
+      if (i > 0 && (intPart.length - i) % 3 == 0) buf.write('.');
+      buf.write(intPart[i]);
+    }
+    final frac = parts.length > 1 ? ',${parts[1]}' : '';
+    return '$buf$frac $currency';
+  }
+
+  /// Nhãn tỷ giá, vd "1 USD = 25.000đ".
+  String get rateLabel {
+    final rateInt = rate.round();
+    final digits = rateInt.toString();
+    final buf = StringBuffer();
+    for (var i = 0; i < digits.length; i++) {
+      if (i > 0 && (digits.length - i) % 3 == 0) buf.write('.');
+      buf.write(digits[i]);
+    }
+    return '1 $currency = $bufđ';
+  }
+}
+
+/// Các tiền tệ backend `/wallet/converted` hỗ trợ (bảng mock cố định).
+const kConvertibleCurrencies = [
+  'USD',
+  'EUR',
+  'GBP',
+  'JPY',
+  'KRW',
+  'THB',
+  'SGD',
+];

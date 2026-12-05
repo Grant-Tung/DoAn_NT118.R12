@@ -159,15 +159,38 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
             if (state.isLoading)
               const Center(child: CircularProgressIndicator())
             else if (state.error != null)
-              Center(child: Text(state.error!))
+              // Hướng 3: lỗi tìm kiếm có nút thử lại (mẫu Feed) thay vì
+              // chỉ 1 dòng chữ như trước đây.
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 32),
+                child: Center(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Text('Không tải được kết quả tìm kiếm.'),
+                      const SizedBox(height: 12),
+                      OutlinedButton(
+                        onPressed: () => notifier.submitQuery(state.query),
+                        child: const Text('Thử lại'),
+                      ),
+                    ],
+                  ),
+                ),
+              )
             else if (results == null && !showTrips)
               const Center(child: Text('Đang tìm…'))
             else if (!showTrips &&
                 (state.filter == 5 ||
                     (results != null && results.isEmpty)))
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 32),
-                child: Center(child: Text('Không tìm thấy kết quả nào.')),
+              AppEmptyState(
+                icon: Icons.search_off_outlined,
+                title: 'Không tìm thấy kết quả nào',
+                subtitle: 'Thử từ khóa khác hoặc đổi bộ lọc bên trên.',
+                actionLabel: 'Xóa tìm kiếm',
+                onAction: () {
+                  _ctrl.clear();
+                  notifier.setQuery('');
+                },
               )
             else ...[
               if (showTrips) ...[
@@ -188,16 +211,13 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                     ),
                     trailing: const Icon(Icons.chevron_right),
                     onTap: () {
-                      // Trip công khai chưa có màn chi tiết riêng (màn
-                      // /shared-trip/:id hiện hardcode trip Huế) nên chỉ mở
-                      // được trip đã có trên máy; trip khác báo rõ.
+                      // Màn chi tiết trip công khai đã có dữ liệu thật
+                      // (GET /public/trips/{id}) nên mở thẳng; trip chỉ có
+                      // trên máy (local) thì mở màn chi tiết trip của mình.
                       if (localTripIds.contains(trip.id)) {
                         context.push('/trips/${trip.id}');
                       } else {
-                        showTopAppToast(
-                          context,
-                          'Chuyến đi công khai chưa mở được chi tiết trong bản này.',
-                        );
+                        context.push('/shared-trip/${trip.id}');
                       }
                     },
                   );
@@ -257,7 +277,9 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                   title: 'Món ăn',
                   items: results?.foods ?? const <SearchResultItem>[],
                   icon: Icons.restaurant_outlined,
-                  onTap: (_) {},
+                  // Hướng 3: trước đây bấm vào món ăn không làm gì
+                  // (`onTap: (_) {}`) dù đã có route `/food/:id`.
+                  onTap: (id) => context.push('/food/$id'),
                 ),
             ],
           ] else ...[
@@ -383,6 +405,9 @@ class _UserRow extends ConsumerWidget {
 
     return ListTile(
       contentPadding: EdgeInsets.zero,
+      // Hướng 3: bấm vào người dùng thì mở hồ sơ công khai `/users/:id`
+      // — route này trước đây chỉ tới được bằng deep link.
+      onTap: () => context.push('/users/${user.id}'),
       leading: CircleAvatar(
         backgroundColor: AppColors.primary,
         child: Text(

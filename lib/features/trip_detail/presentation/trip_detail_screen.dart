@@ -116,6 +116,11 @@ class _TripDetailScreenState extends ConsumerState<TripDetailScreen> {
   int _selectedDay = 1;
   final _noteCtrl = TextEditingController();
 
+  /// Chỉ số các địa điểm "Mọi người hay đến" đã thêm vào chuyến này
+  /// (nút ⊕ của địa điểm đó biến mất sau khi thêm — như ảnh thật
+  /// Hình 14.6 ở Shared trip).
+  final _addedPopular = <int>{};
+
   @override
   void dispose() {
     _noteCtrl.dispose();
@@ -125,6 +130,10 @@ class _TripDetailScreenState extends ConsumerState<TripDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final trips = ref.watch(tripListProvider);
+    // Hướng 3: danh sách trip tải async — đang tải thì hiện spinner chứ
+    // không báo "không tìm thấy" giả; tải lỗi thì báo lỗi + thử lại.
+    final tripsLoading = ref.watch(tripListLoadingProvider);
+    final tripsError = ref.watch(tripListErrorProvider);
     // Deep link id lạ (vd UUID cũ trước reset DB) KHÔNG được fallback sang
     // trip đầu tiên — phải báo rõ không tìm thấy (màn lỗi dưới). Trước đây
     // `orElse` trả `trips.first` nên link cũ mở nhầm trip Hà Nội.
@@ -132,6 +141,36 @@ class _TripDetailScreenState extends ConsumerState<TripDetailScreen> {
       (t) => t?.id == widget.tripId,
       orElse: () => null,
     );
+
+    if (trip == null && tripsLoading) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Chi tiết chuyến đi')),
+        body: const Center(child: CircularProgressIndicator()),
+      );
+    }
+
+    if (trip == null && tripsError != null) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Chi tiết chuyến đi')),
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Text('Không tải được chuyến đi.'),
+                const SizedBox(height: 12),
+                OutlinedButton(
+                  onPressed: () =>
+                      ref.read(tripListProvider.notifier).load(),
+                  child: const Text('Thử lại'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
 
     if (trip == null) {
       return Scaffold(
@@ -355,13 +394,12 @@ class _TripDetailScreenState extends ConsumerState<TripDetailScreen> {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: Column(
+              // Hàng hoạt động của CHÍNH chuyến này không có nút ⊕:
+              // điểm đã nằm trong lịch trình rồi, thêm nữa chỉ tạo
+              // bản trùng (nút ⊕ chỉ có nghĩa ở Shared trip / "Mọi
+              // người hay đến", nơi điểm được thêm VÀO chuyến này).
               children: dayActivities
-                  .map(
-                    (a) => _CompactStopRow(
-                      activity: a,
-                      onAddTap: () => showTopAppToast(context, 'Đã thêm'),
-                    ),
-                  )
+                  .map((a) => _CompactStopRow(activity: a))
                   .toList(),
             ),
           ),
@@ -408,27 +446,48 @@ class _TripDetailScreenState extends ConsumerState<TripDetailScreen> {
                             height: 126,
                             borderRadius: 16,
                           ),
-                          Positioned(
-                            top: 8,
-                            right: 8,
-                            child: GestureDetector(
-                              onTap: () => showTopAppToast(context, 'Đã thêm'),
-                              child: Container(
-                                width: 32,
-                                height: 32,
-                                decoration: BoxDecoration(
-                                  color: AppColors.cardBg(context),
-                                  shape: BoxShape.circle,
-                                  boxShadow: AppColors.cardShadow,
-                                ),
-                                child: Icon(
-                                  Icons.add,
-                                  size: 20,
-                                  color: AppColors.textPrimary(context),
+                          // Điểm đã thêm vào chuyến này thì không còn
+                          // nút ⊕ (như ảnh thật Hình 14.6 ở Shared trip).
+                          if (!_addedPopular.contains(i))
+                            Positioned(
+                              top: 8,
+                              right: 8,
+                              child: GestureDetector(
+                                onTap: () async {
+                                  await ref
+                                      .read(tripListProvider.notifier)
+                                      .addActivity(
+                                        trip.id,
+                                        TripActivity(
+                                          id:
+                                              'a_${DateTime.now().millisecondsSinceEpoch}',
+                                          dayIndex: _selectedDay,
+                                          time: '09:00',
+                                          title: p.$2,
+                                          category: 'Tham quan',
+                                          costVnd: 0,
+                                        ),
+                                      );
+                                  if (!context.mounted) return;
+                                  setState(() => _addedPopular.add(i));
+                                  showTopAppToast(context, 'Đã thêm');
+                                },
+                                child: Container(
+                                  width: 32,
+                                  height: 32,
+                                  decoration: BoxDecoration(
+                                    color: AppColors.cardBg(context),
+                                    shape: BoxShape.circle,
+                                    boxShadow: AppColors.cardShadow,
+                                  ),
+                                  child: Icon(
+                                    Icons.add,
+                                    size: 20,
+                                    color: AppColors.textPrimary(context),
+                                  ),
                                 ),
                               ),
                             ),
-                          ),
                         ],
                       ),
                       const SizedBox(height: 8),
@@ -1196,10 +1255,9 @@ class _StoryActivityCard extends StatelessWidget {
 }
 
 class _CompactStopRow extends StatelessWidget {
-  const _CompactStopRow({required this.activity, required this.onAddTap});
+  const _CompactStopRow({required this.activity});
 
   final TripActivity activity;
-  final VoidCallback onAddTap;
 
   @override
   Widget build(BuildContext context) {
@@ -1261,13 +1319,6 @@ class _CompactStopRow extends StatelessWidget {
                   ),
                 ),
               ],
-            ),
-          ),
-          IconButton(
-            onPressed: onAddTap,
-            icon: const Icon(
-              Icons.add_circle_outline,
-              color: AppColors.accentPink,
             ),
           ),
         ],

@@ -11,8 +11,8 @@ import '../data/travel_book_models.dart';
 
 /// Sách ảnh du lịch (Travel book, đặc tả §4.12): dựng trang từ trip
 /// (bìa + thống kê + từng ngày + kỷ niệm), xem trước, xuất PDF.
-/// Backend /book chỉ có GET (stats) + POST /pages — danh sách trang do
-/// client giữ sau khi tạo.
+/// Các trang đã lưu được tải từ server (`GET /book/pages`) nên đồng bộ
+/// đa thiết bị, không còn chỉ giữ local.
 class TravelBookScreen extends ConsumerWidget {
   const TravelBookScreen({super.key, this.tripId});
 
@@ -118,6 +118,19 @@ class TravelBookScreen extends ConsumerWidget {
                 ),
                 const SizedBox(height: 12),
               ],
+              // Hướng 3: mở bằng ?tripId=... mà trip không tồn tại thì báo
+              // rõ thay vì im lặng hiện sách chung chung như trước đây.
+              if (tripId != null &&
+                  trip == null &&
+                  !ref.watch(tripListLoadingProvider))
+                const Padding(
+                  padding: EdgeInsets.only(bottom: 12),
+                  child: Text(
+                    'Không tìm thấy chuyến đi này — mở từ tab Kỷ niệm của '
+                    'một chuyến đi để tạo sách ảnh.',
+                    style: TextStyle(color: Colors.red, fontSize: 13),
+                  ),
+                ),
               if (state.pages.isEmpty)
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 24),

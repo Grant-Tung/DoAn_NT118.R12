@@ -4,11 +4,18 @@ import '../../features/quest/presentation/quest_builder_screen.dart';
 import '../../features/quest/presentation/quest_screen.dart';
 
 /// Nhóm route `quest_routes` theo mục 3.3 đặc tả.
+///
+/// Deep link QR checkpoint (hướng 3): `/quests?quest={id}&checkpoint=
+/// {cpId}&answer={...}` — màn danh sách tự mở đúng quest và nộp đáp án.
 List<RouteBase> buildQuestRoutes() => [
   GoRoute(
     path: '/quests',
     name: 'quests',
-    builder: (context, state) => const QuestListScreen(),
+    builder: (context, state) => QuestListScreen(
+      deepLinkQuestId: state.uri.queryParameters['quest'],
+      deepLinkCheckpointId: state.uri.queryParameters['checkpoint'],
+      deepLinkAnswer: state.uri.queryParameters['answer'],
+    ),
   ),
   GoRoute(
     path: '/quests/builder',

@@ -252,9 +252,11 @@ class _StarHistorySection extends StatelessWidget {
           ],
         ),
         if (tx.isEmpty)
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 16),
-            child: Text('Chưa có giao dịch sao nào.'),
+          const AppEmptyState(
+            icon: Icons.star_outline,
+            title: 'Chưa có giao dịch sao nào',
+            subtitle: 'Sao sẽ xuất hiện ở đây khi bạn check-in '
+                'hoặc đổi sao.',
           )
         else
           ...tx.map(
@@ -303,9 +305,10 @@ class _CreditHistorySection extends StatelessWidget {
           style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
         ),
         if (transactions.isEmpty)
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 16),
-            child: Text('Chưa có giao dịch AI credits nào.'),
+          const AppEmptyState(
+            icon: Icons.auto_awesome_outlined,
+            title: 'Chưa có giao dịch AI credits nào',
+            subtitle: 'AI Trip hiện miễn phí nên chưa có giao dịch nào.',
           )
         else
           ...transactions.map(
@@ -405,7 +408,17 @@ class _RuleRow extends StatelessWidget {
           const Icon(Icons.star, size: 16, color: Colors.amber),
           const SizedBox(width: 8),
           Expanded(child: Text(label)),
-          Text(value, style: const TextStyle(fontWeight: FontWeight.w700)),
+          // Giá trị dài (vd "Thưởng theo mức xác thực, tối đa 50
+          // sao/ngày") phải được co + xuống dòng thay vì tràn phải
+          // 70px ở 360 (110px ở 320).
+          Flexible(
+            flex: 2,
+            child: Text(
+              value,
+              textAlign: TextAlign.end,
+              style: const TextStyle(fontWeight: FontWeight.w700),
+            ),
+          ),
         ],
       ),
     );

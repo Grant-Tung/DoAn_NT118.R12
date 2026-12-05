@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/app_colors.dart';
-import '../../../shared/widgets/app_toast.dart';
 import '../../../shared/widgets/app_image.dart';
 import '../../../shared/widgets/app_ui_widgets.dart';
 import '../../../shared/widgets/pengoo_mascot.dart';
@@ -22,6 +22,9 @@ class FriendsTab extends ConsumerStatefulWidget {
 
 class _FriendsTabState extends ConsumerState<FriendsTab> {
   int _selectedFilter = 0;
+
+  /// Nút × ở "Top tích cực tuần này" (Hình 14.8) ẩn cả dải xếp hạng.
+  bool _showTopActive = true;
 
   static const _filters = [
     'Chuyến đi',
@@ -61,67 +64,69 @@ class _FriendsTabState extends ConsumerState<FriendsTab> {
             // tôi theo dõi, qua GET /following/moments.
             const MomentsStrip(),
             const SizedBox(height: 20),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Row(
-                children: [
-                  Flexible(
-                    child: Text(
-                      'Top tích cực tuần này',
-                      maxLines: 1,
-                      softWrap: false,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.w800,
-                        color: AppColors.textPrimary(context),
+            if (_showTopActive) ...[
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Row(
+                  children: [
+                    Flexible(
+                      child: Text(
+                        'Top tích cực tuần này',
+                        maxLines: 1,
+                        softWrap: false,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.w800,
+                          color: AppColors.textPrimary(context),
+                        ),
                       ),
                     ),
-                  ),
-                  const Spacer(),
-                  IconButton(
-                    padding: EdgeInsets.zero,
-                    constraints:
-                        const BoxConstraints(minWidth: 40, minHeight: 40),
-                    icon: Icon(
-                      Icons.search,
-                      color: AppColors.textPrimary(context),
+                    const Spacer(),
+                    IconButton(
+                      padding: EdgeInsets.zero,
+                      constraints:
+                          const BoxConstraints(minWidth: 40, minHeight: 40),
+                      icon: Icon(
+                        Icons.search,
+                        color: AppColors.textPrimary(context),
+                      ),
+                      onPressed: () => context.push('/search'),
                     ),
-                    onPressed: () =>
-                        showTopAppToast(context, 'Tìm kiếm bạn bè'),
-                  ),
-                  IconButton(
-                    padding: EdgeInsets.zero,
-                    constraints:
-                        const BoxConstraints(minWidth: 40, minHeight: 40),
-                    icon: Icon(
-                      Icons.close,
-                      color: AppColors.textPrimary(context),
+                    IconButton(
+                      padding: EdgeInsets.zero,
+                      constraints:
+                          const BoxConstraints(minWidth: 40, minHeight: 40),
+                      icon: Icon(
+                        Icons.close,
+                        color: AppColors.textPrimary(context),
+                      ),
+                      onPressed: () =>
+                          setState(() => _showTopActive = false),
                     ),
-                    onPressed: () {},
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
-            const SizedBox(height: 12),
-            SizedBox(
-              height: 196,
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                itemCount: topActive.length,
-                separatorBuilder: (_, _) => const SizedBox(width: 12),
-                itemBuilder: (_, i) {
-                  final entry = topActive[i];
-                  return _LeaderboardCard(
-                    entry: entry,
-                    onFollowTap: () => ref
-                        .read(feedProvider.notifier)
-                        .toggleFollowTopUser(entry.id),
-                  );
-                },
+              const SizedBox(height: 12),
+              SizedBox(
+                height: 196,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  itemCount: topActive.length,
+                  separatorBuilder: (_, _) => const SizedBox(width: 12),
+                  itemBuilder: (_, i) {
+                    final entry = topActive[i];
+                    return _LeaderboardCard(
+                      entry: entry,
+                      onFollowTap: () => ref
+                          .read(feedProvider.notifier)
+                          .toggleFollowTopUser(entry.id),
+                    );
+                  },
+                ),
               ),
-            ),
+            ],
             const SizedBox(height: 48),
             const Center(child: PengooMascot(size: 116)),
             const SizedBox(height: 16),

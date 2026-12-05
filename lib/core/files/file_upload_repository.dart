@@ -4,6 +4,7 @@ import 'package:image_picker/image_picker.dart';
 
 import '../../../core/config/api_config.dart';
 import '../../../core/config/env_config.dart';
+import '../../../core/files/upload_mime.dart';
 import '../../../core/network/dio_client.dart';
 
 /// 1 file đã upload — khớp response `POST /v1/api/files/upload-multiple`
@@ -59,6 +60,7 @@ class RemoteFileUploadRepository implements FileUploadRepository {
           await MultipartFile.fromFile(
             file.path,
             filename: file.name.isNotEmpty ? file.name : 'file.jpg',
+            contentType: uploadContentType(file.name.isNotEmpty ? file.name : 'file.jpg'),
           ),
       ],
     });

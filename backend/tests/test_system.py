@@ -15,6 +15,7 @@ from fastapi.websockets import WebSocketDisconnect
 
 import app.system_models  # noqa: F401  (đăng ký bảng cụm F)
 import app.commerce_ai_models  # noqa: F401  (đăng ký bảng activities/hotels)
+import app.trips_places_models  # noqa: F401  (đăng ký bảng trips cho /public/trips/{id})
 from app.commerce_ai_models import Activity, Hotel
 from app.config import settings
 from app.database import get_db
@@ -525,6 +526,41 @@ def test_public_music_tracks(client):
 def test_public_trips_defensive_404(client):
     assert client.get("/v1/api/public/trips/abc").status_code == 404
     assert _data(client.get("/v1/api/public/trips/search?q=ha-noi")) == []
+
+
+def test_public_trip_detail_full(client, db, auth_headers):
+    from datetime import date
+
+    from app.trips_places_models import Trip, TripDestination, TripMember
+
+    _headers, owner = auth_headers()
+    trip = Trip(
+        title="Huế 3N2D", owner_id=owner.id,
+        start_date=date(2026, 11, 13), end_date=date(2026, 11, 15),
+        budget_minor=9868104, status="done", visibility="public",
+        invite_code="HUE3N2",
+    )
+    db.add(trip)
+    db.flush()
+    db.add(TripMember(trip_id=trip.id, user_id=owner.id, role="owner"))
+    db.add(TripDestination(
+        trip_id=trip.id, place_id=None, name="Chùa Thiên Mụ",
+        day_index=1, order_index=0, start_time="17:00", price_minor=364000,
+    ))
+    db.commit()
+    # Không cần đăng nhập (endpoint public) mà vẫn trả chi tiết đầy đủ.
+    resp = client.get(f"/v1/api/public/trips/{trip.id}")
+    assert resp.status_code == 200, resp.text
+    data = _data(resp)
+    assert data["title"] == "Huế 3N2D"
+    assert data["destinations"][0]["name"] == "Chùa Thiên Mụ"
+    assert data["destinations"][0]["priceMinor"] == 364000
+    assert len(data["members"]) == 1
+    assert "stats" in data and "coverImage" in data
+    # Trip riêng tư -> 403, không lộ chi tiết.
+    trip.visibility = "private"
+    db.commit()
+    assert client.get(f"/v1/api/public/trips/{trip.id}").status_code == 403
 
 
 def test_public_user_profile(client, auth_headers):

@@ -19,7 +19,7 @@ class FeedState {
   final List<FeedPost> posts;
   final List<TopActiveUser> topActive;
 
-  /// §7.2: sự kiện trong feed (backend hiện trả []).
+  /// §7.2: sự kiện trong feed (backend trả các sự kiện sắp tới).
   final List<FeedEvent> feedEvents;
   final int selectedTab;
   final String selectedCategory;
@@ -133,8 +133,8 @@ class FeedNotifier extends Notifier<FeedState> {
   void selectCategory(String cat) => state = state.copyWith(selectedCategory: cat);
 
   /// §7.2: tải sự kiện trong feed (`GET /feed/events`).
-  /// WIRING: màn Feed (`feed_screen.dart`, thuộc agent khác) chưa hiển
-  /// thị `state.feedEvents` — gọi `loadFeedEvents()` khi cần dùng.
+  /// Màn Feed hiển thị `state.feedEvents` thành section "Sự kiện sắp tới"
+  /// ở đầu danh sách bài (chỉ hiện khi có sự kiện).
   Future<void> loadFeedEvents() async {
     try {
       final events = await ref.read(feedRepositoryProvider).getFeedEvents();

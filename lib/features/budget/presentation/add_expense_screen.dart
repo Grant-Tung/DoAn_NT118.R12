@@ -406,6 +406,10 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
               DropdownButtonFormField<String>(
                 key: ValueKey('trip_select_$targetTripId'),
                 initialValue: targetTripId,
+                // isExpanded để tên trip dài (vd "Đà Nẵng – Hội An 2026 ·
+                // 13.11 → 15.11.2026") co lại với ellipsis thay vì tràn
+                // phải 81px ở 360 (121px ở 320).
+                isExpanded: true,
                 decoration: const InputDecoration(labelText: 'Chuyến đi *'),
                 items: trips
                     .map(

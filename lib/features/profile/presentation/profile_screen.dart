@@ -272,7 +272,13 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         child: Stack(
           children: [
             SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(20, 56, 20, 120),
+              // Đệm dưới 200 để nội dung cuối (thẻ "Giới thiệu bạn bè")
+              // cuộn được lên hẳn trên nút chat Pengoo nổi — trước đây
+              // nút này bị bỏ vì đè lên nút "Nhập mã" khi cuộn tới
+              // cuối; nay khôi phục theo ảnh thật Hình 14.16 (app gốc
+              // có bong bóng chat Pengoo nổi ở Hồ sơ) và chừa khoảng
+              // trống thay vì bỏ nút.
+              padding: const EdgeInsets.fromLTRB(20, 56, 20, 200),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -526,9 +532,55 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 ],
               ),
             ),
-            // Bỏ nút chat Pengoo nổi góc dưới-phải: khi cuộn tới thẻ
-            // "Giới thiệu bạn bè" nó đè lên nút "Nhập mã" khiến user
-            // không bấm được; chat đã có sẵn ở tab dưới cùng.
+            // Bong bóng chat Pengoo nổi góc dưới-phải (Hình 14.16):
+            // chạm vào mở tab Trò chuyện (thread Pengoo ở đầu danh
+            // sách). Đặt trên thanh bottom bar (bottom: 112) và đệm
+            // cuộn dưới 200 để không đè lên thẻ "Giới thiệu bạn bè".
+            Positioned(
+              right: 16,
+              bottom: 112,
+              child: GestureDetector(
+                onTap: () => context.go('/chat'),
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    Container(
+                      width: 64,
+                      height: 64,
+                      decoration: BoxDecoration(
+                        color: AppColors.cardBg(context),
+                        shape: BoxShape.circle,
+                        boxShadow: AppColors.isDark(context)
+                            ? null
+                            : AppColors.cardShadow,
+                      ),
+                      child: const Center(child: PengooMascot(size: 44)),
+                    ),
+                    Positioned(
+                      right: -2,
+                      top: -2,
+                      child: Container(
+                        width: 22,
+                        height: 22,
+                        decoration: BoxDecoration(
+                          color: AppColors.primary,
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: AppColors.cardBg(context),
+                            width: 2,
+                          ),
+                        ),
+                        child: const Icon(
+                          Icons.chat_bubble,
+                          size: 11,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
           ],
         ),
       ),
@@ -564,7 +616,14 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               ],
             ),
             const SizedBox(height: 8),
-            if (trips.isEmpty)
+            // Hướng 3: đang tải trip thì spinner, không hiện "Chưa có
+            // chuyến đi nào" giả như trước đây.
+            if (ref.watch(tripListLoadingProvider) && trips.isEmpty)
+              const Padding(
+                padding: EdgeInsets.all(16),
+                child: Center(child: CircularProgressIndicator()),
+              )
+            else if (trips.isEmpty)
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.all(16),
@@ -774,7 +833,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                         title: Text(p.name),
                         subtitle: Text('${p.city} · ${p.rating} ★'),
                         trailing: const Icon(Icons.chevron_right),
-                        onTap: () => context.push('/explore/place/${p.id}'),
+                        onTap: () => context.push('/place/${p.id}'),
                       ),
                     ),
                   )

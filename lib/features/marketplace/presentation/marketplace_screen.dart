@@ -4,8 +4,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/app_colors.dart';
+import '../../../shared/widgets/animated_widgets.dart';
 import '../../../shared/widgets/app_image.dart';
 import '../../../shared/widgets/app_toast.dart';
+import '../../../shared/widgets/app_ui_widgets.dart';
 import '../../explore/data/review_repository.dart';
 import '../../feed/data/feed_models.dart' show rotatingPhotoFor;
 import '../../trip_detail/data/trip_models.dart';
@@ -67,10 +69,50 @@ class MarketplaceScreen extends ConsumerWidget {
             }).toList(),
           ),
           const SizedBox(height: 12),
-          ...filtered.map(
-            (item) => Card(
-              margin: const EdgeInsets.only(bottom: 10),
-              clipBehavior: Clip.antiAlias,
+          // Hướng 5: skeleton đúng hình dạng card thật (ảnh 150 + 3 dòng)
+          // thay cho spinner tròn — mẫu Apple HIG / Material: skeleton
+          // giữ đúng bố cục để tránh nhảy layout khi tải xong.
+          if (state.isLoading && state.catalog.isEmpty)
+            ...List.generate(
+              2,
+              (_) => const _MarketplaceSkeletonCard(),
+            )
+          else if (state.error != null && state.catalog.isEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 32),
+              child: Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(state.error!),
+                    const SizedBox(height: 12),
+                    OutlinedButton(
+                      onPressed: () =>
+                          ref.read(marketplaceProvider.notifier).load(),
+                      child: const Text('Thử lại'),
+                    ),
+                  ],
+                ),
+              ),
+            )
+          else if (filtered.isEmpty)
+            AppEmptyState(
+              icon: Icons.storefront_outlined,
+              title: 'Chưa có sản phẩm nào',
+              subtitle: state.catalog.isEmpty
+                  ? 'Danh mục đang trống. Kéo xuống để tải lại.'
+                  : 'Không có sản phẩm thuộc loại này. Thử bộ lọc khác.',
+              actionLabel: 'Tải lại',
+              onAction: () => ref.read(marketplaceProvider.notifier).load(),
+            ),
+          ...filtered.indexed.map(
+            (entry) {
+              final item = entry.$2;
+              return FadeSlideIn(
+                delay: Duration(milliseconds: (entry.$1 % 5) * 60),
+                child: Card(
+                margin: const EdgeInsets.only(bottom: 10),
+                clipBehavior: Clip.antiAlias,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -98,13 +140,21 @@ class MarketplaceScreen extends ConsumerWidget {
                               visualDensity: VisualDensity.compact,
                             ),
                             const SizedBox(width: 6),
-                            Text(
-                              '${item.city} · ${item.rating} ★',
-                              style: const TextStyle(
-                                fontSize: 12,
-                                color: AppColors.textMuted,
+                            // Hướng 5 — mẫu Airbnb/Booking: sao + điểm
+                            // nổi bật bằng RatingText (sao vàng + số đậm)
+                            // thay vì chìm trong chuỗi xám "thành phố · 4.5 ★".
+                            Expanded(
+                              child: Text(
+                                item.city,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  color: AppColors.textMuted,
+                                ),
                               ),
                             ),
+                            RatingText(rating: item.rating, size: 13),
                           ],
                         ),
                         const SizedBox(height: 6),
@@ -172,7 +222,9 @@ class MarketplaceScreen extends ConsumerWidget {
                   ),
                 ],
               ),
-            ),
+              ),
+            );
+            },
           ),
           const SizedBox(height: 16),
           const Text(
@@ -182,14 +234,11 @@ class MarketplaceScreen extends ConsumerWidget {
           const SizedBox(height: 8),
           if (state.hotelBookings.isEmpty &&
               state.activityBookings.isEmpty)
-            const Card(
-              child: Padding(
-                padding: EdgeInsets.all(14),
-                child: Text(
-                  'Chưa có đơn đặt nào. Chọn "Đặt chỗ" ở một khách sạn hoặc '
-                  'hoạt động để đặt thật qua backend.',
-                ),
-              ),
+            const AppEmptyState(
+              icon: Icons.receipt_long_outlined,
+              title: 'Chưa có đơn đặt nào',
+              subtitle: 'Chọn "Đặt chỗ" ở một khách sạn hoặc hoạt động '
+                  'để đặt thật qua backend.',
             ),
           ...state.hotelBookings.map(
             (b) => Card(
@@ -544,9 +593,13 @@ class MarketplaceScreen extends ConsumerWidget {
                 ),
                 const SizedBox(height: 10),
                 if (state.cart.isEmpty)
-                  const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 20),
-                    child: Center(child: Text('Giỏ hàng đang trống')),
+                  AppEmptyState(
+                    icon: Icons.shopping_cart_outlined,
+                    title: 'Giỏ hàng đang trống',
+                    subtitle: 'Thêm khách sạn hoặc hoạt động vào giỏ '
+                        'để đặt chỗ.',
+                    actionLabel: 'Đóng',
+                    onAction: () => Navigator.pop(ctx),
                   )
                 else ...[
                   ...state.cart.map(
@@ -592,6 +645,47 @@ class MarketplaceScreen extends ConsumerWidget {
             ),
           );
         },
+      ),
+    );
+  }
+}
+
+/// Skeleton khớp đúng hình dạng card sản phẩm thật (ảnh 150 + tiêu đề +
+/// 2 dòng phụ + hàng giá/nút) để lúc tải không nhảy layout.
+class _MarketplaceSkeletonCard extends StatelessWidget {
+  const _MarketplaceSkeletonCard();
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      margin: const EdgeInsets.only(bottom: 10),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SkeletonBox(width: double.infinity, height: 150, borderRadius: 0),
+          Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const SkeletonBox(width: 220, height: 14),
+                const SizedBox(height: 8),
+                const SkeletonBox(width: 160, height: 14),
+                const SizedBox(height: 8),
+                const SkeletonBox(width: 120, height: 12),
+                const SizedBox(height: 10),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: const [
+                    SkeletonBox(width: 90, height: 16),
+                    SkeletonBox(width: 80, height: 36, borderRadius: 18),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }

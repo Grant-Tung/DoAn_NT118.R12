@@ -10,6 +10,7 @@ import '../../../shared/widgets/animated_widgets.dart';
 import '../../../shared/widgets/app_toast.dart';
 import '../../app_update/application/app_update_provider.dart';
 import '../../auth/application/auth_provider.dart';
+import '../../profile/application/profile_provider.dart';
 import '../../subscription/application/subscription_provider.dart';
 
 /// Màn hình Cài đặt riêng (Hình 14.12).
@@ -77,6 +78,31 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     if (chose && chosen != current && mounted) {
       await ref.read(localeProvider.notifier).setLocale(chosen);
     }
+  }
+
+  /// Sheet nhập mã giới thiệu thật: gọi cùng
+  /// `profileProvider.applyReferralCode` như thẻ giới thiệu trên Profile.
+  /// Sheet trả về mã đã nhập; controller thuộc về widget `_ReferralSheet`
+  /// (dispose theo vòng đời route, tránh lỗi "used after being disposed"
+  /// khi dispose ngay sau pop trong lúc animation thoát còn chạy).
+  Future<void> _openReferralSheet() async {
+    final code = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppColors.cardBg(context),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) => const _ReferralSheet(),
+    );
+    if (code == null || code.isEmpty || !mounted) return;
+    final err =
+        await ref.read(profileProvider.notifier).applyReferralCode(code);
+    if (!mounted) return;
+    showTopAppToast(
+      context,
+      err == null ? 'Đã nhập mã giới thiệu' : 'Nhập mã thất bại: $err',
+    );
   }
 
   @override
@@ -246,8 +272,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   icon: Icons.card_giftcard_outlined,
                   label: 'Nhập mã giới thiệu',
                   subtitle: 'Bạn còn 3 ngày để nhập mã giới thiệu',
-                  onTap: () =>
-                      showTopAppToast(context, 'Đã mở nhập mã giới thiệu'),
+                  // Trước đây chỉ toast "Đã mở..." mà không mở gì.
+                  // Mở sheet nhập mã thật, gọi cùng
+                  // profileProvider.applyReferralCode như thẻ giới thiệu
+                  // trên Profile (Hình 14.16).
+                  onTap: () => _openReferralSheet(),
                 ),
                 _OptionRow(
                   icon: Icons.wb_sunny_outlined,
@@ -781,6 +810,85 @@ class _ActivityRow extends StatelessWidget {
         ),
         if (showDivider) Divider(height: 1, color: AppColors.border(context)),
       ],
+    );
+  }
+}
+
+/// Nội dung sheet nhập mã giới thiệu. Sở hữu TextEditingController của
+/// riêng nó và dispose theo vòng đời widget (khi route sheet bị gỡ),
+/// thay vì dispose ngay sau `await showModalBottomSheet` ở caller.
+class _ReferralSheet extends StatefulWidget {
+  const _ReferralSheet();
+
+  @override
+  State<_ReferralSheet> createState() => _ReferralSheetState();
+}
+
+class _ReferralSheetState extends State<_ReferralSheet> {
+  final _codeCtrl = TextEditingController();
+
+  @override
+  void dispose() {
+    _codeCtrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.only(
+        left: 20,
+        right: 20,
+        top: 20,
+        bottom: MediaQuery.of(context).viewInsets.bottom + 20,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Nhập mã giới thiệu',
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.w800,
+              color: AppColors.textPrimary(context),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'Bạn còn 3 ngày để nhập mã giới thiệu.',
+            style: TextStyle(
+              fontSize: 13.5,
+              color: AppColors.textSecondary(context),
+            ),
+          ),
+          const SizedBox(height: 16),
+          TextField(
+            controller: _codeCtrl,
+            textCapitalization: TextCapitalization.characters,
+            decoration: const InputDecoration(
+              labelText: 'Mã giới thiệu',
+              hintText: 'VD: TUNG2026',
+            ),
+          ),
+          const SizedBox(height: 16),
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton(
+              onPressed: () {
+                final code = _codeCtrl.text.trim();
+                if (code.isEmpty) return;
+                Navigator.pop(context, code);
+              },
+              style: FilledButton.styleFrom(
+                backgroundColor: AppColors.primary,
+                padding: const EdgeInsets.symmetric(vertical: 14),
+              ),
+              child: const Text('Áp dụng'),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

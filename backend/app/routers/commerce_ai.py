@@ -1179,6 +1179,31 @@ def get_book(
     ).model_dump(by_alias=True))
 
 
+@router_book.get("/pages")
+def list_book_pages(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """GET /book/pages — SUY LUẬN: liệt kê các trang sách của user theo
+    thứ tự tạo (đồng bộ đa thiết bị; trước đây client chỉ giữ danh sách
+    trang local, mất khi đổi máy/xóa app)."""
+    book = _get_or_create_book(db, current_user.id)
+    pages = (
+        db.query(TravelBookPage)
+        .filter(TravelBookPage.book_id == book.id)
+        .order_by(TravelBookPage.created_at.asc())
+        .all()
+    )
+    return ok([
+        TravelBookPageOut(
+            id=p.id, book_id=p.book_id, layout=p.layout or "",
+            slots=loads_json(p.slots, []),
+            created_at=p.created_at,
+        ).model_dump(by_alias=True)
+        for p in pages
+    ])
+
+
 @router_book.get("/pages/{page_id}")
 def get_book_page(
     page_id: str,

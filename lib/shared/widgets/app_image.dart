@@ -64,6 +64,14 @@ class AppImage extends StatelessWidget {
     );
   }
 
+  /// Ảnh mạng: dùng `Image.network` trực tiếp (KHÔNG cache đĩa).
+  ///
+  /// ĐÃ CÂN NHẮC `cached_network_image` (2026-12-06): bản 3.4.1 tương
+  /// thích Flutter 3.50 / Dart 3.13, nhưng CHƯA đổi vì (a) widget test
+  /// hiện không mock HTTP — `CachedNetworkImage` sẽ gọi mạng thật trong
+  /// test, dễ làm suite treo/flaky; (b) cache đĩa không kiểm chứng được
+  /// trên VM (cần build APK + điện thoại). Muốn đổi thì làm sau kèm mock
+  /// `HttpClient` cho test (xem `test/live_backend_e2e_test.dart`).
   Widget _networkImage() {
     return Image.network(
       path,

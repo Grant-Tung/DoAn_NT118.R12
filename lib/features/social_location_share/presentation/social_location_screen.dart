@@ -14,8 +14,14 @@ import '../data/social_location_models.dart';
 ///   hiển thị ghi chú, không bịa vị trí bạn bè.
 /// - Dán link mạng xã hội (TikTok/Instagram/...) → nhận diện địa điểm
 ///   (backend MOCK — gợi ý lấy từ dữ liệu địa điểm có sẵn).
+/// - Vị trí được chia sẻ (hướng 3): mở app bằng link
+///   `ondetour://location?lat=..&lng=..` thì hiện thẻ vị trí đó ở đầu màn
+///   hình, kèm nút sao chép tọa độ.
 class SocialLocationScreen extends ConsumerStatefulWidget {
-  const SocialLocationScreen({super.key});
+  const SocialLocationScreen({super.key, this.sharedLat, this.sharedLng});
+
+  final double? sharedLat;
+  final double? sharedLng;
 
   @override
   ConsumerState<SocialLocationScreen> createState() =>
@@ -127,6 +133,11 @@ class _SocialLocationScreenState extends ConsumerState<SocialLocationScreen> {
             : ListView(
                 padding: const EdgeInsets.all(16),
                 children: [
+                  if (widget.sharedLat != null &&
+                      widget.sharedLng != null) ...[
+                    _buildSharedLocationCard(context),
+                    const SizedBox(height: 16),
+                  ],
                   _buildMyLocationCard(context, state),
                   const SizedBox(height: 16),
                   _buildFriendsCard(context),
@@ -134,6 +145,51 @@ class _SocialLocationScreenState extends ConsumerState<SocialLocationScreen> {
                   _buildSocialLinkCard(context, state),
                 ],
               ),
+      ),
+    );
+  }
+
+  /// Thẻ vị trí được chia sẻ qua deep link `ondetour://location?lat&lng`
+  /// (hướng 3): chỉ hiện tọa độ + sao chép — chưa có màn bản đồ nhận tọa
+  /// độ nên không giả vờ mở bản đồ tới điểm đó.
+  Widget _buildSharedLocationCard(BuildContext context) {
+    final lat = widget.sharedLat!;
+    final lng = widget.sharedLng!;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Vị trí được chia sẻ',
+              style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Vĩ độ ${lat.toStringAsFixed(5)} · Kinh độ ${lng.toStringAsFixed(5)}',
+              style: const TextStyle(fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: 4),
+            const Text(
+              'Một người bạn đã chia sẻ vị trí này với bạn qua link OnDetour.',
+              style: TextStyle(fontSize: 13),
+            ),
+            const SizedBox(height: 12),
+            OutlinedButton.icon(
+              onPressed: () {
+                Clipboard.setData(
+                  ClipboardData(
+                    text: '${lat.toStringAsFixed(5)}, ${lng.toStringAsFixed(5)}',
+                  ),
+                );
+                showTopAppToast(context, 'Đã sao chép tọa độ');
+              },
+              icon: const Icon(Icons.copy, size: 18),
+              label: const Text('Sao chép tọa độ'),
+            ),
+          ],
+        ),
       ),
     );
   }

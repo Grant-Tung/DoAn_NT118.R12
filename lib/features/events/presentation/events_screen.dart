@@ -84,9 +84,13 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
               Center(child: Text(state.error!))
             else if (_tab == 0)
               if (state.events.isEmpty)
-                const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 32),
-                  child: Center(child: Text('Chưa có sự kiện nào.')),
+                AppEmptyState(
+                  icon: Icons.event_outlined,
+                  title: 'Chưa có sự kiện nào',
+                  subtitle: 'Tạo sự kiện đầu tiên để rủ mọi người '
+                      'cùng tham gia.',
+                  actionLabel: 'Tạo sự kiện',
+                  onAction: () => _openEventCreateSheet(context),
                 )
               else
                 ...state.events.map(
@@ -98,9 +102,13 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
                 )
             else
               if (state.meetups.isEmpty)
-                const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 32),
-                  child: Center(child: Text('Chưa có gặp gỡ nào.')),
+                AppEmptyState(
+                  icon: Icons.groups_outlined,
+                  title: 'Chưa có gặp gỡ nào',
+                  subtitle: 'Tạo một buổi gặp gỡ để hẹn mọi người '
+                      'cùng đi chơi.',
+                  actionLabel: 'Tạo gặp gỡ',
+                  onAction: () => _openMeetupCreateSheet(context),
                 )
               else
                 ...state.meetups.map((m) => _MeetupCard(meetup: m)),
@@ -234,7 +242,25 @@ class EventDetailScreen extends ConsumerWidget {
       appBar: AppBar(title: const Text('Chi tiết sự kiện')),
       body: detail.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text('Không tải được sự kiện: $e')),
+        // Hướng 3: lỗi tải sự kiện có nút thử lại (mẫu Feed) thay vì chỉ
+        // 1 dòng chữ như trước đây.
+        error: (e, _) => Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Text('Không tải được sự kiện.'),
+                const SizedBox(height: 12),
+                OutlinedButton(
+                  onPressed: () =>
+                      ref.invalidate(eventDetailProvider(eventId)),
+                  child: const Text('Thử lại'),
+                ),
+              ],
+            ),
+          ),
+        ),
         data: (d) {
           final event = d.event;
           final going = d.attendees.where((a) => a.status == 'going').length;

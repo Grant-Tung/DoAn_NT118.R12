@@ -311,20 +311,46 @@ class TopActiveUser {
 
 /// Sự kiện trong feed (`GET /v1/api/feed/events`).
 ///
-/// LƯU Ý backend: endpoint hiện luôn trả `[]` kèm meta note "Sự kiện
-/// trong feed thuộc cụm system — cụm C trả danh sách rỗng", nên model
-/// này chỉ mang tính phòng thủ (parse chịu thiếu field) cho tới khi
-/// backend trả dữ liệu thật.
+/// Backend trả các sự kiện SẮP TỚI từ bảng events (xếp theo giờ bắt đầu,
+/// tối đa 10) — sự kiện đã qua không trả. Parse chịu thiếu field.
 class FeedEvent {
-  const FeedEvent({required this.id, this.title = '', this.kind = ''});
+  const FeedEvent({
+    required this.id,
+    this.title = '',
+    this.kind = '',
+    this.city = '',
+    this.startTime,
+    this.placeId,
+  });
 
   final String id;
   final String title;
   final String kind;
+  final String city;
+
+  /// Giờ bắt đầu (ISO 8601 từ server) — null khi server không trả.
+  final DateTime? startTime;
+  final String? placeId;
 
   factory FeedEvent.fromJson(Map<String, dynamic> json) => FeedEvent(
     id: json['id'] as String? ?? '',
     title: (json['title'] as String?) ?? (json['name'] as String?) ?? '',
     kind: json['kind'] as String? ?? '',
+    city: (json['city'] as String?) ?? '',
+    startTime: json['startTime'] is String
+        ? DateTime.tryParse(json['startTime'] as String)
+        : null,
+    placeId: json['placeId'] as String?,
   );
+
+  /// Nhãn ngày/giờ ngắn để hiển thị trên thẻ sự kiện (vd "25/12 · 18:00").
+  String get dateLabel {
+    final s = startTime;
+    if (s == null) return city;
+    final date =
+        '${s.day.toString().padLeft(2, '0')}/${s.month.toString().padLeft(2, '0')}';
+    final time =
+        '${s.hour.toString().padLeft(2, '0')}:${s.minute.toString().padLeft(2, '0')}';
+    return city.isEmpty ? '$date · $time' : '$date · $time · $city';
+  }
 }

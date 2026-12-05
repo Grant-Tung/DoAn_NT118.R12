@@ -36,9 +36,13 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final convs = ref.watch(chatProvider);
+    // Hướng 3: id lạ KHÔNG được fallback sang hội thoại đầu tiên (cùng
+    // lỗi đã sửa ở TripDetailScreen, BAO-CAO-TEST-2 §6) — màn "Không tìm
+    // thấy hội thoại" dưới đây trước đây là code chết khi danh sách
+    // không rỗng.
     final conv = convs.cast<ChatConversation?>().firstWhere(
       (c) => c?.id == widget.conversationId,
-      orElse: () => convs.isNotEmpty ? convs.first : null,
+      orElse: () => null,
     );
 
     if (conv == null) {
