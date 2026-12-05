@@ -1,0 +1,135 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import '../../../core/theme/app_colors.dart';
+import '../../../shared/widgets/pengoo_mascot.dart';
+import '../../../shared/widgets/sky_background.dart';
+import '../application/auth_provider.dart';
+
+/// Màn hình đăng nhập (mục 13): chỉ giữ Google, Apple và "Bỏ qua đăng nhập".
+/// Chưa dùng form email — chờ capture traffic xác nhận app thật có đăng nhập email hay không.
+class AuthScreen extends ConsumerWidget {
+  const AuthScreen({super.key});
+
+  Future<void> _googleLogin(BuildContext context, WidgetRef ref) async {
+    final ok = await ref.read(authProvider.notifier).loginWithGoogle();
+    if (ok && context.mounted) context.go('/home');
+  }
+
+  Future<void> _skipLogin(BuildContext context, WidgetRef ref) async {
+    await ref.read(authProvider.notifier).skipLogin();
+    if (context.mounted) context.go('/home');
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final auth = ref.watch(authProvider);
+
+    return Scaffold(
+      body: SkyBackground(
+        child: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton(
+                    onPressed:
+                        auth.isLoading ? null : () => _skipLogin(context, ref),
+                    child: const Text(
+                      'Bỏ qua đăng nhập',
+                      style: TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                ),
+                const Spacer(),
+                const Center(child: PengooMascot(size: 112)),
+                const SizedBox(height: 18),
+                Text(
+                  'OnDetour',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 30,
+                    fontWeight: FontWeight.w900,
+                    color: AppColors.textPrimary(context),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'Đồng hành cùng bạn khám phá thế giới',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 15,
+                    color: AppColors.textSecondary(context),
+                  ),
+                ),
+                if (auth.errorMessage != null) ...[
+                  const SizedBox(height: 16),
+                  Text(
+                    auth.errorMessage!,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(color: AppColors.dangerRed),
+                  ),
+                ],
+                const Spacer(),
+                if (auth.isLoading)
+                  const Center(child: CircularProgressIndicator())
+                else ...[
+                  ElevatedButton.icon(
+                    onPressed: () => _googleLogin(context, ref),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.cardBg(context),
+                      foregroundColor: AppColors.textPrimary(context),
+                      elevation: AppColors.isDark(context) ? 0 : 2,
+                      padding: const EdgeInsets.symmetric(vertical: 15),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(999),
+                        side: BorderSide(color: AppColors.border(context)),
+                      ),
+                    ),
+                    icon: const Icon(Icons.g_mobiledata, size: 28),
+                    label: const Text(
+                      'Tiếp tục với Google',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 15,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  ElevatedButton.icon(
+                    onPressed: () => _googleLogin(context, ref),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.isDark(context)
+                          ? Colors.white
+                          : AppColors.ink,
+                      foregroundColor: AppColors.isDark(context)
+                          ? AppColors.ink
+                          : Colors.white,
+                      elevation: 0,
+                      padding: const EdgeInsets.symmetric(vertical: 15),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                    ),
+                    icon: const Icon(Icons.apple, size: 22),
+                    label: const Text(
+                      'Tiếp tục với Apple',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 15,
+                      ),
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 24),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
