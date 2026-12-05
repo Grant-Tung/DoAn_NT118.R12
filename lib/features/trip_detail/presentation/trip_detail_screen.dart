@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+
 import '../../../core/theme/app_colors.dart';
+import '../../../shared/widgets/app_image.dart';
+import '../../../shared/widgets/app_images.dart';
 import '../../../shared/widgets/app_toast.dart';
 import '../../../shared/widgets/app_ui_widgets.dart';
 import '../../../shared/widgets/pengoo_mascot.dart';
@@ -29,7 +32,7 @@ class _TripDetailScreenState extends ConsumerState<TripDetailScreen> {
       '12.641',
       '193 m',
       'Hoan Kiem, Ha Noi, Vietnam',
-      'assets/images/placeholders/lake.jpg',
+      AppImages.hanoiLake,
     ),
     (
       'p_hanoi_2',
@@ -76,17 +79,19 @@ class _TripDetailScreenState extends ConsumerState<TripDetailScreen> {
             context.push('/budget/add?tripId=${trip.id}');
             return;
           }
-          ref.read(tripListProvider.notifier).addActivity(
-            trip.id,
-            TripActivity(
-              id: 'a_${DateTime.now().millisecondsSinceEpoch}',
-              dayIndex: _selectedDay,
-              time: '19:30',
-              title: 'Dạo phố & thưởng thức đặc sản',
-              category: 'Nhà hàng',
-              costVnd: 150000,
-            ),
-          );
+          ref
+              .read(tripListProvider.notifier)
+              .addActivity(
+                trip.id,
+                TripActivity(
+                  id: 'a_${DateTime.now().millisecondsSinceEpoch}',
+                  dayIndex: _selectedDay,
+                  time: '19:30',
+                  title: 'Dạo phố & thưởng thức đặc sản',
+                  category: 'Nhà hàng',
+                  costVnd: 150000,
+                ),
+              );
           showTopAppToast(context, 'Đã thêm');
         },
         backgroundColor: AppColors.accentPink,
@@ -310,14 +315,11 @@ class _TripDetailScreenState extends ConsumerState<TripDetailScreen> {
                     children: [
                       Stack(
                         children: [
-                          ClipRRect(
-                            borderRadius: BorderRadius.circular(16),
-                            child: Image.asset(
-                              p.$7,
-                              width: 196,
-                              height: 126,
-                              fit: BoxFit.cover,
-                            ),
+                          AppImage(
+                            path: p.$7,
+                            width: 196,
+                            height: 126,
+                            borderRadius: 16,
                           ),
                           Positioned(
                             top: 8,
@@ -453,8 +455,7 @@ class _TripDetailScreenState extends ConsumerState<TripDetailScreen> {
           const SizedBox(height: 16),
           if (trip.expenses.isEmpty)
             const _TabEmptyState(
-              message:
-                  'Chưa có chi tiêu nào — nhấn + để thêm chi tiêu cho chuyến đi này',
+              message: 'Chưa có chi tiêu nào — nhấn + để thêm chi tiêu cho chuyến đi này',
             )
           else
             ...trip.expenses.map(
@@ -494,30 +495,40 @@ class _TripDetailScreenState extends ConsumerState<TripDetailScreen> {
         crossAxisSpacing: 10,
       ),
       itemCount: trip.memoryLabels.length,
-      itemBuilder: (_, i) => Container(
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: AppColors.cardBg(context),
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: AppColors.border(context)),
-        ),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
+      itemBuilder: (_, i) {
+        final gallery = trip.galleryImages;
+        final img = gallery.isNotEmpty
+            ? gallery[i % gallery.length]
+            : (trip.coverImage.isNotEmpty
+                  ? trip.coverImage
+                  : AppImages.placeholderLake);
+        return Stack(
           children: [
-            const Icon(Icons.photo_library, color: AppColors.primary, size: 32),
-            const SizedBox(height: 8),
-            Text(
-              trip.memoryLabels[i],
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontWeight: FontWeight.w600,
-                fontSize: 13,
-                color: AppColors.textPrimary(context),
+            Positioned.fill(child: AppImage(path: img, borderRadius: 18)),
+            const Positioned.fill(child: HeroGradient(height: 90)),
+            Positioned(
+              left: 12,
+              right: 12,
+              bottom: 12,
+              child: Text(
+                trip.memoryLabels[i],
+                style: const TextStyle(
+                  fontWeight: FontWeight.w700,
+                  fontSize: 13,
+                  color: Colors.white,
+                  shadows: [
+                    Shadow(
+                      color: Colors.black45,
+                      blurRadius: 6,
+                      offset: Offset(0, 1),
+                    ),
+                  ],
+                ),
               ),
             ),
           ],
-        ),
-      ),
+        );
+      },
     );
   }
 
@@ -545,7 +556,9 @@ class _TripDetailScreenState extends ConsumerState<TripDetailScreen> {
                       .addNote(trip.id, _noteCtrl.text, isTodo: true);
                   _noteCtrl.clear();
                 },
-                style: FilledButton.styleFrom(backgroundColor: AppColors.primary),
+                style: FilledButton.styleFrom(
+                  backgroundColor: AppColors.primary,
+                ),
                 child: const Text('Thêm'),
               ),
             ],
@@ -561,8 +574,8 @@ class _TripDetailScreenState extends ConsumerState<TripDetailScreen> {
                   value: n.done,
                   onChanged: n.isTodo
                       ? (_) => ref
-                          .read(tripListProvider.notifier)
-                          .toggleNote(trip.id, n.id)
+                            .read(tripListProvider.notifier)
+                            .toggleNote(trip.id, n.id)
                       : null,
                   title: Text(
                     n.text,
@@ -598,11 +611,12 @@ class _HeroHeader extends StatelessWidget {
       height: 314,
       child: Stack(
         children: [
-          Image.asset(
-            'assets/images/placeholders/lake.jpg',
+          AppImage(
+            path: trip.coverImage.isNotEmpty
+                ? trip.coverImage
+                : AppImages.placeholderLake,
             width: double.infinity,
             height: 290,
-            fit: BoxFit.cover,
           ),
           const Positioned(
             top: 0,
@@ -723,8 +737,9 @@ class _HeroHeader extends StatelessWidget {
                           tabs[i],
                           style: TextStyle(
                             fontSize: 13.5,
-                            fontWeight:
-                                selected ? FontWeight.w700 : FontWeight.w500,
+                            fontWeight: selected
+                                ? FontWeight.w700
+                                : FontWeight.w500,
                             color: Colors.white,
                           ),
                         ),

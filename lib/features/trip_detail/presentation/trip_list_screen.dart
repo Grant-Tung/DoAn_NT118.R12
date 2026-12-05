@@ -2,7 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+
 import '../../../core/theme/app_colors.dart';
+import '../../../shared/widgets/app_image.dart';
+import '../../../shared/widgets/app_images.dart';
 import '../application/trip_provider.dart';
 import '../data/trip_models.dart';
 
@@ -32,7 +35,32 @@ class TripListScreen extends ConsumerWidget {
         label: const Text('Tạo lịch trình'),
       ),
       body: trips.isEmpty
-          ? const Center(child: Text('Chưa có chuyến đi nào'))
+          ? Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  AppImage(
+                    path: AppImages.travelPlan,
+                    width: 220,
+                    height: 140,
+                    borderRadius: 16,
+                  ),
+                  const SizedBox(height: 16),
+                  const Text(
+                    'Chưa có chuyến đi nào',
+                    style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    'Tạo lịch trình đầu tiên của bạn để bắt đầu khám phá.',
+                    style: TextStyle(
+                      color: AppColors.textSecondary(context),
+                      fontSize: 13,
+                    ),
+                  ),
+                ],
+              ),
+            )
           : ListView.separated(
               padding: const EdgeInsets.all(16),
               itemCount: trips.length,
@@ -40,29 +68,36 @@ class TripListScreen extends ConsumerWidget {
               itemBuilder: (context, i) {
                 final t = trips[i];
                 return Card(
-                  child: ListTile(
+                  clipBehavior: Clip.antiAlias,
+                  child: InkWell(
                     onTap: () => context.push('/trips/${t.id}'),
-                    contentPadding: const EdgeInsets.all(14),
-                    leading: CircleAvatar(
-                      radius: 24,
-                      backgroundColor: AppColors.primary.withValues(alpha: 0.14),
-                      child: const Icon(
-                        LucideIcons.map,
-                        color: AppColors.primary,
-                      ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        AppImage(
+                          path: t.coverImage.isNotEmpty
+                              ? t.coverImage
+                              : AppImages.travelPlan,
+                          width: double.infinity,
+                          height: 150,
+                        ),
+                        ListTile(
+                          contentPadding: const EdgeInsets.all(14),
+                          title: Text(
+                            t.title,
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w800,
+                              fontSize: 16,
+                            ),
+                          ),
+                          subtitle: Text(
+                            '${t.dateRangeLabel} · ${t.dayCount} ngày · ${t.activities.length} hoạt động\nTổng: ${formatVndShort(t.totalExpenseVnd)}',
+                          ),
+                          isThreeLine: true,
+                          trailing: const Icon(LucideIcons.chevron_right),
+                        ),
+                      ],
                     ),
-                    title: Text(
-                      t.title,
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w800,
-                        fontSize: 16,
-                      ),
-                    ),
-                    subtitle: Text(
-                      '${t.dateRangeLabel} · ${t.dayCount} ngày · ${t.activities.length} hoạt động\nTổng: ${formatVndShort(t.totalExpenseVnd)}',
-                    ),
-                    isThreeLine: true,
-                    trailing: const Icon(LucideIcons.chevron_right),
                   ),
                 );
               },

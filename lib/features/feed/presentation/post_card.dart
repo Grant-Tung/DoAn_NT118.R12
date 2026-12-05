@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
+
 import '../../../core/theme/app_colors.dart';
+import '../../../shared/widgets/app_image.dart';
+import '../../../shared/widgets/app_images.dart';
 import '../../../shared/widgets/app_ui_widgets.dart';
 import '../data/feed_models.dart';
 
@@ -40,7 +43,8 @@ class PostCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              AuthorAvatar(
+              AppAvatar(
+                imagePath: post.authorAvatar,
                 name: post.authorName,
                 color: post.accentColor,
               ),
@@ -238,7 +242,12 @@ class _PostImages extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (post.images.isEmpty) {
+    // Bài chia sẻ chuyến đi đã có ảnh thumb trong SharedTripCard: bỏ ảnh
+    // đầu tiên ở đây để không hiển thị trùng 2 lần trong cùng một bài.
+    final images = post.isTripShare
+        ? post.images.skip(1).toList()
+        : post.images;
+    if (images.isEmpty) {
       return Container(
         height: 200,
         width: double.infinity,
@@ -258,39 +267,22 @@ class _PostImages extends StatelessWidget {
         ),
       );
     }
-    if (post.images.length == 1) {
-      return ClipRRect(
-        borderRadius: BorderRadius.circular(16),
-        child: Image.asset(
-          post.images.first,
-          width: double.infinity,
-          height: 260,
-          fit: BoxFit.cover,
-        ),
+    if (images.length == 1) {
+      return AppImage(
+        path: images.first,
+        width: double.infinity,
+        height: 260,
+        borderRadius: 16,
       );
     }
     return Row(
       children: [
         Expanded(
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(12),
-            child: Image.asset(
-              post.images[0],
-              height: 210,
-              fit: BoxFit.cover,
-            ),
-          ),
+          child: AppImage(path: images[0], height: 210, borderRadius: 12),
         ),
         const SizedBox(width: 6),
         Expanded(
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(12),
-            child: Image.asset(
-              post.images[1],
-              height: 210,
-              fit: BoxFit.cover,
-            ),
-          ),
+          child: AppImage(path: images[1], height: 210, borderRadius: 12),
         ),
       ],
     );
@@ -307,7 +299,7 @@ class SharedTripCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final thumb = post.images.isNotEmpty
         ? post.images.first
-        : 'assets/images/placeholders/hue_aerial.jpg';
+        : AppImages.placeholderHueAerial;
     return GestureDetector(
       onTap: onTap,
       child: Container(
@@ -379,15 +371,7 @@ class SharedTripCard extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 10),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(12),
-              child: Image.asset(
-                thumb,
-                width: 84,
-                height: 84,
-                fit: BoxFit.cover,
-              ),
-            ),
+            AppImage(path: thumb, width: 84, height: 84, borderRadius: 12),
           ],
         ),
       ),

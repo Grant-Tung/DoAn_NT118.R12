@@ -2,7 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+
 import '../../../core/theme/app_colors.dart';
+import '../../../shared/widgets/app_image.dart';
+import '../../../shared/widgets/app_images.dart';
 import '../../../shared/widgets/app_toast.dart';
 import '../application/trip_provider.dart';
 
@@ -16,7 +19,6 @@ class CreateTripScreen extends ConsumerStatefulWidget {
 }
 
 class _CreateTripScreenState extends ConsumerState<CreateTripScreen> {
-  static const _img = 'assets/images/placeholders';
   static const _stepTitles = [
     'Chọn điểm đến',
     'Lên lịch thời gian',
@@ -24,15 +26,15 @@ class _CreateTripScreenState extends ConsumerState<CreateTripScreen> {
     'Xem lại',
   ];
   static const _destinations = [
-    ('Hà Nội', 'Việt Nam', '$_img/thumb_lake.jpg'),
-    ('Sài Gòn', 'Việt Nam', '$_img/thumb_cathedral.jpg'),
-    ('Huế', 'Việt Nam', '$_img/thumb_mausoleum.jpg'),
-    ('Đà Nẵng', 'Việt Nam', '$_img/thumb_beach.jpg'),
-    ('Hội An', 'Việt Nam', '$_img/thumb_lantern.jpg'),
-    ('Hà Giang', 'Việt Nam', '$_img/thumb_mountain.jpg'),
-    ('Cao Bằng', 'Việt Nam', '$_img/thumb_field.jpg'),
-    ('Hoàng Su Phì', 'Việt Nam', '$_img/thumb_field.jpg'),
-    ('Y Tý', 'Việt Nam', '$_img/thumb_mountain.jpg'),
+    ('Hà Nội', 'Việt Nam', AppImages.hanoiLake),
+    ('Sài Gòn', 'Việt Nam', AppImages.saigon),
+    ('Huế', 'Việt Nam', AppImages.hueTemple),
+    ('Đà Nẵng', 'Việt Nam', AppImages.daNangBeach),
+    ('Hội An', 'Việt Nam', AppImages.hoiAnLanterns),
+    ('Hà Giang', 'Việt Nam', AppImages.haGiang),
+    ('Cao Bằng', 'Việt Nam', AppImages.banGioc),
+    ('Hoàng Su Phì', 'Việt Nam', AppImages.saPaTerraces),
+    ('Y Tý', 'Việt Nam', AppImages.mountainClouds),
   ];
   static const _budgetQuickChips = [
     '1.000.000 VND',
@@ -140,14 +142,16 @@ class _CreateTripScreenState extends ConsumerState<CreateTripScreen> {
     final names = _selected.map((e) => e.$1).toList();
     final days = _dayCount;
     try {
-      final trip = await ref.read(tripListProvider.notifier).createTrip(
-        title: names.join(' – '),
-        destinations: names,
-        dayCount: days,
-        budgetLimitVnd: budget,
-        startDate: _startDate,
-        endDate: _endDate ?? _startDate,
-      );
+      final trip = await ref
+          .read(tripListProvider.notifier)
+          .createTrip(
+            title: names.join(' – '),
+            destinations: names,
+            dayCount: days,
+            budgetLimitVnd: budget,
+            startDate: _startDate,
+            endDate: _endDate ?? _startDate,
+          );
       if (!mounted) return;
       showTopAppToast(context, 'Đã tạo chuyến đi');
       if (context.canPop()) {
@@ -302,14 +306,10 @@ class _CreateTripScreenState extends ConsumerState<CreateTripScreen> {
               padding: const EdgeInsets.symmetric(vertical: 10),
               child: Row(
                 children: [
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(12),
-                    child: Image.asset(
-                      dest.$3,
-                      width: 56,
-                      height: 56,
-                      fit: BoxFit.cover,
-                    ),
+                  AppImage(path: dest.$3,
+                    width: 56,
+                    height: 56,
+                    borderRadius: 12,
                   ),
                   const SizedBox(width: 12),
                   Expanded(
@@ -391,14 +391,10 @@ class _CreateTripScreenState extends ConsumerState<CreateTripScreen> {
         children: [
           Row(
             children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(12),
-                child: Image.asset(
-                  first.$3,
-                  width: 56,
-                  height: 56,
-                  fit: BoxFit.cover,
-                ),
+              AppImage(path: first.$3,
+                width: 56,
+                height: 56,
+                borderRadius: 12,
               ),
               const SizedBox(width: 12),
               Column(
@@ -504,7 +500,8 @@ class _CreateTripScreenState extends ConsumerState<CreateTripScreen> {
     final isToday = day == _today;
     final isStart = day == _startDate;
     final isEnd = day == _endDate;
-    final inRange = _startDate != null &&
+    final inRange =
+        _startDate != null &&
         _endDate != null &&
         day.isAfter(_startDate!) &&
         day.isBefore(_endDate!);

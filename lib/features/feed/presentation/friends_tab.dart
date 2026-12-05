@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../../../core/theme/app_colors.dart';
 import '../../../shared/widgets/app_toast.dart';
+import '../../../shared/widgets/app_image.dart';
 import '../../../shared/widgets/app_ui_widgets.dart';
 import '../../../shared/widgets/pengoo_mascot.dart';
 import '../../../shared/widgets/sky_background.dart';
@@ -173,17 +175,11 @@ class _LeaderboardCard extends StatelessWidget {
             child: Stack(
               clipBehavior: Clip.none,
               children: [
-                CircleAvatar(
+                AppAvatar(
+                  imagePath: entry.avatar,
+                  name: entry.name,
+                  color: entry.avatarColor,
                   radius: 36,
-                  backgroundColor: entry.avatarColor,
-                  child: Text(
-                    entry.name.isNotEmpty ? entry.name[0].toUpperCase() : '?',
-                    style: const TextStyle(
-                      fontSize: 28,
-                      fontWeight: FontWeight.w800,
-                      color: Colors.white,
-                    ),
-                  ),
                 ),
                 Positioned(
                   right: 0,

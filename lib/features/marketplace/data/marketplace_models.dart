@@ -9,6 +9,7 @@ class MarketplaceItem {
     required this.rating,
     required this.partnerName,
     this.isKlook = false,
+    this.image = '',
   });
 
   final String id;
@@ -20,6 +21,9 @@ class MarketplaceItem {
   final String partnerName;
   final bool isKlook;
 
+  /// Ảnh sản phẩm (asset local hoặc URL). Rỗng = UI dùng ảnh mặc định.
+  final String image;
+
   factory MarketplaceItem.fromJson(Map<String, dynamic> json) =>
       MarketplaceItem(
         id: json['id'] as String? ?? '',
@@ -30,6 +34,7 @@ class MarketplaceItem {
         rating: (json['rating'] as num?)?.toDouble() ?? 4.5,
         partnerName: json['partnerName'] as String? ?? '',
         isKlook: json['isKlook'] as bool? ?? false,
+        image: json['image'] as String? ?? '',
       );
 }
 

@@ -1,7 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../../../core/config/api_config.dart';
 import '../../../core/config/env_config.dart';
 import '../../../core/network/dio_client.dart';
+import '../../../shared/widgets/app_images.dart';
 import 'trip_models.dart';
 
 abstract interface class TripRepository {
@@ -164,8 +166,18 @@ class MockTripRepository implements TripRepository {
           ),
         ],
         members: [
-          TripMember(id: 'm1', name: 'Kim (Chủ trip)', role: 'owner'),
-          TripMember(id: 'm2', name: 'Minh Anh', role: 'editor'),
+          TripMember(
+            id: 'm1',
+            name: 'Kim (Chủ trip)',
+            role: 'owner',
+            avatar: AppImages.woman2,
+          ),
+          TripMember(
+            id: 'm2',
+            name: 'Minh Anh',
+            role: 'editor',
+            avatar: AppImages.woman1,
+          ),
           TripMember(id: 'm3', name: 'Linh', role: 'viewer'),
         ],
         notes: [
@@ -188,6 +200,167 @@ class MockTripRepository implements TripRepository {
           'Bún bò Huế nóng hổi',
           'Đại Nội rực nắng',
         ],
+        coverImage: AppImages.hueTemple,
+        galleryImages: const [
+          AppImages.hueTemple,
+          AppImages.hueCitadel,
+          AppImages.placeholderHueAerial,
+        ],
+      ),
+      Trip(
+        id: 'trip_danang_hoian_2026',
+        title: 'Đà Nẵng – Hội An 4N3Đ',
+        dateRangeLabel: '20.12 → 23.12.2026',
+        startDate: DateTime(2026, 12, 20),
+        endDate: DateTime(2026, 12, 23),
+        destinations: const ['Đà Nẵng', 'Hội An'],
+        dayCount: 4,
+        budgetLimitVnd: 8000000,
+        inviteCode: 'DNA2026',
+        activities: [
+          TripActivity(
+            id: 'b1',
+            dayIndex: 1,
+            time: '08:00',
+            title: 'Bãi biển Mỹ Khê',
+            category: 'Tham quan',
+            costVnd: 0,
+            distanceKm: 2.0,
+          ),
+          TripActivity(
+            id: 'b2',
+            dayIndex: 2,
+            time: '09:00',
+            title: 'Cầu Vàng Bà Nà',
+            category: 'Tham quan',
+            costVnd: 900000,
+            distanceKm: 25.0,
+          ),
+          TripActivity(
+            id: 'b3',
+            dayIndex: 3,
+            time: '17:00',
+            title: 'Phố cổ Hội An – thả đèn hoa đăng',
+            category: 'Tham quan',
+            costVnd: 150000,
+            distanceKm: 30.0,
+          ),
+        ],
+        expenses: [
+          TripExpense(
+            id: 'e_b1',
+            title: 'Khách sạn ven biển',
+            category: 'Lưu trú',
+            amountVnd: 2400000,
+            paidBy: 'Nghia0183',
+            dateLabel: '20/12/2026',
+            splitWith: ['Nghia0183', 'Matchaa'],
+          ),
+          TripExpense(
+            id: 'e_b2',
+            title: 'Vé Bà Nà Hills',
+            category: 'Hoạt động',
+            amountVnd: 1800000,
+            paidBy: 'Matchaa',
+            dateLabel: '21/12/2026',
+            splitWith: ['Nghia0183', 'Matchaa'],
+          ),
+        ],
+        members: [
+          TripMember(
+            id: 'm_b1',
+            name: 'Nghia0183 (Chủ trip)',
+            role: 'owner',
+            avatar: AppImages.man2,
+          ),
+          TripMember(
+            id: 'm_b2',
+            name: 'Matchaa',
+            role: 'editor',
+            avatar: AppImages.man3,
+          ),
+        ],
+        notes: [
+          TripNote(id: 'n_b1', text: 'Đặt vé Bà Nà trước 1 ngày', isTodo: true),
+        ],
+        memoryLabels: ['Biển Mỹ Khê bình minh', 'Đèn lồng Hội An'],
+        coverImage: AppImages.hoiAnLanterns,
+        galleryImages: const [
+          AppImages.hoiAnLanterns,
+          AppImages.hoiAnTown,
+          AppImages.daNangBeach,
+          AppImages.goldenBridge,
+        ],
+      ),
+      Trip(
+        id: 'trip_sapa_2026',
+        title: 'Sa Pa săn mây 3N2Đ',
+        dateRangeLabel: '09.01 → 11.01.2027',
+        startDate: DateTime(2027, 1, 9),
+        endDate: DateTime(2027, 1, 11),
+        destinations: const ['Sa Pa'],
+        dayCount: 3,
+        budgetLimitVnd: 5000000,
+        inviteCode: 'SAPA2027',
+        activities: [
+          TripActivity(
+            id: 'c1',
+            dayIndex: 1,
+            time: '05:30',
+            title: 'Săn mây đồi chè Ô Quy Hồ',
+            category: 'Tham quan',
+            costVnd: 100000,
+            distanceKm: 12.0,
+          ),
+          TripActivity(
+            id: 'c2',
+            dayIndex: 2,
+            time: '08:00',
+            title: 'Trekking thung lũng Mường Hoa',
+            category: 'Hoạt động',
+            costVnd: 350000,
+            distanceKm: 8.0,
+          ),
+        ],
+        expenses: [
+          TripExpense(
+            id: 'e_c1',
+            title: 'Homestay bản Tả Van',
+            category: 'Lưu trú',
+            amountVnd: 900000,
+            paidBy: 'Maya',
+            dateLabel: '09/01/2027',
+            splitWith: ['Maya', 'Linsie'],
+          ),
+        ],
+        members: [
+          TripMember(
+            id: 'm_c1',
+            name: 'Maya (Chủ trip)',
+            role: 'owner',
+            avatar: AppImages.woman1,
+          ),
+          TripMember(
+            id: 'm_c2',
+            name: 'Linsie',
+            role: 'editor',
+            avatar: AppImages.woman4,
+          ),
+        ],
+        notes: [
+          TripNote(
+            id: 'n_c1',
+            text: 'Mang áo ấm, Sa Pa dưới 10 độ',
+            isTodo: true,
+          ),
+        ],
+        memoryLabels: ['Biển mây Ô Quy Hồ', 'Ruộng bậc thang Mường Hoa'],
+        coverImage: AppImages.saPaTerraces,
+        galleryImages: const [
+          AppImages.saPaTerraces,
+          AppImages.mountainClouds,
+          AppImages.haGiang,
+        ],
       ),
     ];
   }
@@ -200,33 +373,51 @@ class MockTripRepository implements TripRepository {
     required int budgetLimitVnd,
     DateTime? startDate,
     DateTime? endDate,
-  }) async => Trip(
-    id: 'trip_${DateTime.now().millisecondsSinceEpoch}',
-    title: title,
-    dateRangeLabel: formatTripDateRange(startDate, endDate, dayCount),
-    startDate: startDate,
-    endDate: endDate ?? startDate,
-    destinations: destinations,
-    dayCount: dayCount,
-    budgetLimitVnd: budgetLimitVnd,
-    inviteCode: 'OD${DateTime.now().millisecond.toString().padLeft(4, '0')}',
-    activities: destinations.asMap().entries.map((e) {
-      return TripActivity(
-        id: 'act_${e.key}',
-        dayIndex: (e.key % dayCount) + 1,
-        time: '09:00',
-        title: 'Khám phá ${e.value}',
-        category: 'Tham quan',
-        costVnd: 0,
-      );
-    }).toList(),
-    expenses: const [],
-    members: const [TripMember(id: 'm_me', name: 'Bạn', role: 'owner')],
-    notes: const [
-      TripNote(id: 'n_init', text: 'Kiểm tra giấy tờ tùy thân', isTodo: true),
-    ],
-    memoryLabels: const [],
-  );
+  }) async {
+    final firstDest = destinations.isNotEmpty ? destinations.first : '';
+    final cover = firstDest.contains('Hội An')
+        ? AppImages.hoiAnLanterns
+        : firstDest.contains('Sa Pa')
+        ? AppImages.saPaTerraces
+        : firstDest.contains('Đà Nẵng')
+        ? AppImages.daNangBeach
+        : firstDest.contains('Huế')
+        ? AppImages.hueTemple
+        : firstDest.contains('Hà Nội')
+        ? AppImages.hanoiLake
+        : firstDest.contains('Hạ Long')
+        ? AppImages.halong
+        : AppImages.travelPlan;
+    return Trip(
+      id: 'trip_${DateTime.now().millisecondsSinceEpoch}',
+      title: title,
+      dateRangeLabel: formatTripDateRange(startDate, endDate, dayCount),
+      startDate: startDate,
+      endDate: endDate ?? startDate,
+      destinations: destinations,
+      dayCount: dayCount,
+      budgetLimitVnd: budgetLimitVnd,
+      inviteCode: 'OD${DateTime.now().millisecond.toString().padLeft(4, '0')}',
+      activities: destinations.asMap().entries.map((e) {
+        return TripActivity(
+          id: 'act_${e.key}',
+          dayIndex: (e.key % dayCount) + 1,
+          time: '09:00',
+          title: 'Khám phá ${e.value}',
+          category: 'Tham quan',
+          costVnd: 0,
+        );
+      }).toList(),
+      expenses: const [],
+      members: const [TripMember(id: 'm_me', name: 'Bạn', role: 'owner')],
+      notes: const [
+        TripNote(id: 'n_init', text: 'Kiểm tra giấy tờ tùy thân', isTodo: true),
+      ],
+      memoryLabels: const [],
+      coverImage: cover,
+      galleryImages: [cover],
+    );
+  }
 
   @override
   Future<Trip?> joinByCode(String code, String userName) async {
@@ -273,12 +464,12 @@ class MockTripRepository implements TripRepository {
     stars: 0,
     aiCredits: 500,
     isPro: false,
-    totalExpenseVnd: 9868000,
+    totalExpenseVnd: 9868104,
     settlements: [
       SettlementItem(
         from: 'Minh Anh',
         to: 'Kim',
-        amountVnd: 822000,
+        amountVnd: 822342,
         tripTitle: 'Huế 3N2D 2026',
       ),
     ],
@@ -381,12 +572,10 @@ class RemoteTripRepository implements TripRepository {
     final expenses = rawExpenses.map((raw) {
       final e = raw as Map<String, dynamic>;
       final payerId = e['payerId'] as String? ?? '';
-      final splits = (e['splits'] as List<dynamic>? ?? const [])
-          .map((s) {
-            final uid = (s as Map<String, dynamic>)['userId'] as String? ?? '';
-            return names[uid] ?? uid;
-          })
-          .toList();
+      final splits = (e['splits'] as List<dynamic>? ?? const []).map((s) {
+        final uid = (s as Map<String, dynamic>)['userId'] as String? ?? '';
+        return names[uid] ?? uid;
+      }).toList();
       final cat = e['category'] as String? ?? 'Khác';
       final desc = (e['description'] as String?)?.trim();
       return TripExpense(
@@ -524,8 +713,7 @@ class RemoteTripRepository implements TripRepository {
       id: data['id'] as String? ?? expense.id,
       title: (data['description'] as String?) ?? expense.title,
       category: (data['category'] as String?) ?? expense.category,
-      amountVnd:
-          (data['amountMinor'] as num?)?.toInt() ?? expense.amountVnd,
+      amountVnd: (data['amountMinor'] as num?)?.toInt() ?? expense.amountVnd,
       paidBy: expense.paidBy,
       dateLabel: _ddMmYyyy(data['date'] as String?),
       splitWith: expense.splitWith,
@@ -553,7 +741,9 @@ class RemoteTripRepository implements TripRepository {
   @override
   Future<WalletSummary> getWallet() async {
     final names = await _loadUserNames();
-    final res = await _dioClient.dio.get<Map<String, dynamic>>(ApiConfig.wallet);
+    final res = await _dioClient.dio.get<Map<String, dynamic>>(
+      ApiConfig.wallet,
+    );
     final data = res.data ?? const {};
     var stars = 0;
     var credits = 5;
@@ -573,7 +763,8 @@ class RemoteTripRepository implements TripRepository {
     final total = expenses.fold<int>(
       0,
       (sum, e) =>
-          sum + (((e as Map<String, dynamic>)['amountMinor'] as num?)?.toInt() ?? 0),
+          sum +
+          (((e as Map<String, dynamic>)['amountMinor'] as num?)?.toInt() ?? 0),
     );
     final settlements = (data['debts'] as List<dynamic>? ?? const []).map((d) {
       final m = d as Map<String, dynamic>;

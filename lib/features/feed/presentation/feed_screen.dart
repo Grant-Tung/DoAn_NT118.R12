@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+
 import '../../../core/theme/app_colors.dart';
+import '../../../shared/widgets/animated_widgets.dart';
+import '../../../shared/widgets/app_image.dart';
+import '../../../shared/widgets/app_images.dart';
 import '../../../shared/widgets/app_toast.dart';
 import '../../../shared/widgets/app_ui_widgets.dart';
 import '../application/feed_provider.dart';
@@ -83,7 +87,9 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
                             child: RefreshIndicator(
                               onRefresh: () =>
                                   ref.read(feedProvider.notifier).load(),
-                              child: _buildFeedList(context, posts),
+                              child: feedState.isLoading && posts.isEmpty
+                                  ? _buildFeedSkeleton(context)
+                                  : _buildFeedList(context, posts),
                             ),
                           ),
                         ],
@@ -119,14 +125,57 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
               ],
             ),
           ),
-          CircleIconButton(
-            icon: Icons.search,
-            onTap: () => context.go('/map'),
-          ),
+          CircleIconButton(icon: Icons.search, onTap: () => context.go('/map')),
           const SizedBox(width: 10),
           CircleIconButton(
             icon: Icons.notifications_outlined,
             onTap: () => context.push('/notifications'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildFeedSkeleton(BuildContext context) {
+    return ListView.separated(
+      physics: const AlwaysScrollableScrollPhysics(),
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 110),
+      itemCount: 3,
+      separatorBuilder: (_, _) => const SizedBox(height: 28),
+      itemBuilder: (_, _) => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              SkeletonBox(
+                width: 40,
+                height: 40,
+                borderRadius: 20,
+              ),
+              const SizedBox(width: 10),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  SkeletonBox(
+                    width: 120,
+                    height: 14,
+                    borderRadius: 7,
+                  ),
+                  const SizedBox(height: 6),
+                  SkeletonBox(
+                    width: 80,
+                    height: 11,
+                    borderRadius: 6,
+                  ),
+                ],
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          SkeletonBox(
+            width: double.infinity,
+            height: 220,
+            borderRadius: 16,
           ),
         ],
       ),
@@ -138,12 +187,34 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
       // Luôn cuộn được để kéo-refresh hoạt động cả khi danh sách rỗng.
       return ListView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(16, 48, 16, 110),
+        padding: const EdgeInsets.fromLTRB(16, 32, 16, 110),
         children: [
+          AppImage(
+            path: AppImages.travelPlan,
+            width: double.infinity,
+            height: 190,
+            borderRadius: 16,
+          ),
+          const SizedBox(height: 16),
           Center(
             child: Text(
               'Chưa có bài đăng trong mục này',
-              style: TextStyle(color: AppColors.textSecondary(context)),
+              style: TextStyle(
+                fontWeight: FontWeight.w700,
+                fontSize: 15,
+                color: AppColors.textPrimary(context),
+              ),
+            ),
+          ),
+          const SizedBox(height: 6),
+          Center(
+            child: Text(
+              'Thử đổi bộ lọc hoặc sang tab Bạn bè để xem bài mới.',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 13,
+                color: AppColors.textSecondary(context),
+              ),
             ),
           ),
         ],
@@ -167,10 +238,7 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
           onHide: () => ref.read(feedProvider.notifier).hidePost(post.id),
           onBookmark: () {
             ref.read(feedProvider.notifier).toggleSave(post.id);
-            showTopAppToast(
-              context,
-              post.isSaved ? 'Đã bỏ lưu' : 'Đã thêm',
-            );
+            showTopAppToast(context, post.isSaved ? 'Đã bỏ lưu' : 'Đã thêm');
           },
         );
       },

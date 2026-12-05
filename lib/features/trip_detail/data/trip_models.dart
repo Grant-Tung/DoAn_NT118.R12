@@ -69,16 +69,21 @@ class TripMember {
     required this.id,
     required this.name,
     required this.role, // owner, editor, viewer
+    this.avatar = '',
   });
 
   final String id;
   final String name;
   final String role;
 
+  /// Ảnh avatar thành viên (asset local hoặc URL). Rỗng = dùng chữ cái.
+  final String avatar;
+
   factory TripMember.fromJson(Map<String, dynamic> json) => TripMember(
     id: json['id'] as String? ?? '',
     name: json['name'] as String? ?? '',
     role: json['role'] as String? ?? 'editor',
+    avatar: json['avatar'] as String? ?? '',
   );
 }
 
@@ -167,6 +172,8 @@ class Trip {
     required this.members,
     required this.notes,
     required this.memoryLabels,
+    this.coverImage = '',
+    this.galleryImages = const [],
     this.startDate,
     this.endDate,
   });
@@ -183,6 +190,12 @@ class Trip {
   final List<TripMember> members;
   final List<TripNote> notes;
   final List<String> memoryLabels;
+
+  /// Ảnh bìa chuyến đi (asset local hoặc URL). Rỗng = UI dùng ảnh mặc định.
+  final String coverImage;
+
+  /// Ảnh gallery kỷ niệm. Rỗng = UI dùng ảnh mặc định theo điểm đến.
+  final List<String> galleryImages;
   final DateTime? startDate;
   final DateTime? endDate;
 
@@ -211,6 +224,10 @@ class Trip {
     memoryLabels: (json['memoryLabels'] as List<dynamic>? ?? const [])
         .map((e) => e.toString())
         .toList(),
+    coverImage: json['coverImage'] as String? ?? '',
+    galleryImages: (json['galleryImages'] as List<dynamic>? ?? const [])
+        .map((e) => e.toString())
+        .toList(),
     startDate: _tryParseDate(json['startDate']),
     endDate: _tryParseDate(json['endDate']),
   );
@@ -223,8 +240,9 @@ class Trip {
   int get totalExpenseVnd =>
       expenses.fold<int>(0, (sum, e) => sum + e.amountVnd);
 
-  int get perPersonVnd =>
-      members.isEmpty ? totalExpenseVnd : (totalExpenseVnd / members.length).round();
+  int get perPersonVnd => members.isEmpty
+      ? totalExpenseVnd
+      : (totalExpenseVnd / members.length).round();
 
   Trip copyWith({
     List<TripActivity>? activities,
@@ -247,6 +265,8 @@ class Trip {
     members: members ?? this.members,
     notes: notes ?? this.notes,
     memoryLabels: memoryLabels ?? this.memoryLabels,
+    coverImage: coverImage,
+    galleryImages: galleryImages,
     startDate: startDate ?? this.startDate,
     endDate: endDate ?? this.endDate,
   );

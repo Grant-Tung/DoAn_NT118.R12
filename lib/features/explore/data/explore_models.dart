@@ -29,6 +29,7 @@ class PlaceSummary {
     this.serviceScore = 4.6,
     this.isSaved = false,
     this.image = 'assets/images/placeholders/lake.jpg',
+    this.gallery = const [],
     this.originalName,
     this.itineraryCount = 154,
   });
@@ -51,6 +52,10 @@ class PlaceSummary {
   final double serviceScore;
   final bool isSaved;
   final String image;
+
+  /// Ảnh gallery của địa điểm (ảnh đầu tiên nên là [image]).
+  /// Mặc định rỗng — UI tự fallback thành `[image]`.
+  final List<String> gallery;
   final String? originalName;
   final int itineraryCount;
 
@@ -83,6 +88,9 @@ class PlaceSummary {
               : id.contains('lang')
               ? 'assets/images/placeholders/mausoleum.jpg'
               : 'assets/images/placeholders/lake.jpg'),
+      gallery: (json['gallery'] as List<dynamic>? ?? const [])
+          .map((e) => e.toString())
+          .toList(),
       originalName: json['originalName'] as String?,
       itineraryCount: (json['itineraryCount'] as num?)?.toInt() ?? 154,
     );
@@ -107,6 +115,7 @@ class PlaceSummary {
     serviceScore: serviceScore,
     isSaved: isSaved ?? this.isSaved,
     image: image,
+    gallery: gallery,
     originalName: originalName,
     itineraryCount: itineraryCount,
   );
@@ -192,7 +201,8 @@ class CityWeather {
           (json['tempC'] as num?)?.toInt() ??
           (json['temperature'] as num?)?.toInt() ??
           24,
-      feelsLikeC: (json['feelsLikeC'] as num?)?.toInt() ??
+      feelsLikeC:
+          (json['feelsLikeC'] as num?)?.toInt() ??
           (json['feelsLike'] as num?)?.toInt() ??
           25,
       condition: json['condition'] as String? ?? 'Trời quang',

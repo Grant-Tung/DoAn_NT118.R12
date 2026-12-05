@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../explore/data/explore_models.dart';
 
 /// Khớp nhóm model `FeedForYouPage`, `TopActiveUser`, `PublicTrip` trong mục 6 đặc tả.
@@ -8,6 +9,7 @@ class FeedComment {
     required this.authorName,
     required this.content,
     required this.createdAtLabel,
+    this.avatar = '',
   });
 
   final String id;
@@ -15,11 +17,15 @@ class FeedComment {
   final String content;
   final String createdAtLabel;
 
+  /// Ảnh avatar tác giả (asset local hoặc URL). Rỗng = dùng chữ cái.
+  final String avatar;
+
   factory FeedComment.fromJson(Map<String, dynamic> json) => FeedComment(
     id: json['id'] as String? ?? '',
     authorName: json['authorName'] as String? ?? '',
     content: json['content'] as String? ?? '',
     createdAtLabel: json['createdAtLabel'] as String? ?? 'Vừa xong',
+    avatar: json['avatar'] as String? ?? '',
   );
 }
 
@@ -44,6 +50,7 @@ class FeedPost {
     required this.comments,
     required this.accentColor,
     this.images = const [],
+    this.authorAvatar = '',
     this.isTripShare = false,
     this.tripId,
     this.tripDays,
@@ -73,6 +80,9 @@ class FeedPost {
   final List<FeedComment> comments;
   final Color accentColor;
   final List<String> images;
+
+  /// Ảnh avatar tác giả bài đăng (asset local hoặc URL). Rỗng = chữ cái.
+  final String authorAvatar;
   final bool isTripShare;
   final String? tripId;
   final int? tripDays;
@@ -106,6 +116,7 @@ class FeedPost {
     images: (json['images'] as List<dynamic>? ?? const [])
         .map((e) => e.toString())
         .toList(),
+    authorAvatar: json['authorAvatar'] as String? ?? '',
     isTripShare: json['isTripShare'] as bool? ?? false,
     tripId: json['tripId'] as String?,
     tripDays: (json['tripDays'] as num?)?.toInt(),
@@ -141,6 +152,7 @@ class FeedPost {
     comments: comments ?? this.comments,
     accentColor: accentColor,
     images: images,
+    authorAvatar: authorAvatar,
     isTripShare: isTripShare,
     tripId: tripId,
     tripDays: tripDays,
@@ -159,6 +171,7 @@ class TopActiveUser {
     required this.name,
     required this.checkinCount,
     required this.avatarColor,
+    this.avatar = '',
     this.isFollowing = false,
   });
 
@@ -167,14 +180,13 @@ class TopActiveUser {
   final String name;
   final int checkinCount;
   final Color avatarColor;
+
+  /// Ảnh avatar (asset local hoặc URL). Rỗng = dùng chữ cái.
+  final String avatar;
   final bool isFollowing;
 
   factory TopActiveUser.fromJson(Map<String, dynamic> json) {
-    const palette = [
-      Color(0xFFE5484D),
-      Color(0xFF8B5CF6),
-      Color(0xFF22A06B),
-    ];
+    const palette = [Color(0xFFE5484D), Color(0xFF8B5CF6), Color(0xFF22A06B)];
     final rank = (json['rank'] as num?)?.toInt() ?? 1;
     return TopActiveUser(
       rank: rank,
@@ -182,6 +194,7 @@ class TopActiveUser {
       name: json['name'] as String? ?? '',
       checkinCount: (json['checkinCount'] as num?)?.toInt() ?? 0,
       avatarColor: palette[(rank - 1).clamp(0, palette.length - 1)],
+      avatar: json['avatar'] as String? ?? '',
     );
   }
 
@@ -191,6 +204,7 @@ class TopActiveUser {
     name: name,
     checkinCount: checkinCount,
     avatarColor: avatarColor,
+    avatar: avatar,
     isFollowing: isFollowing ?? this.isFollowing,
   );
 }

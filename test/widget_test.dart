@@ -171,10 +171,11 @@ void main() {
     expect(find.text('Chuyến đi *'), findsOneWidget);
 
     // Profile hiển thị danh sách chuyến đi ngay dưới Viết bài
+    // (mock hiện có 3 chuyến: Huế, Đà Nẵng–Hội An, Sa Pa)
     await tester.pumpWidget(_wrap(const ProfileScreen(), prefs));
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pumpAndSettle();
-    expect(find.text('Chuyến đi của bạn (1)'), findsOneWidget);
+    expect(find.text('Chuyến đi của bạn (3)'), findsOneWidget);
     expect(find.text('Huế 3N2D 2026'), findsOneWidget);
   });
 

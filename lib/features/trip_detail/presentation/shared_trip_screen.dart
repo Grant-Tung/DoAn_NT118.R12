@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+
 import '../../../core/theme/app_colors.dart';
+import '../../../shared/widgets/app_image.dart';
+import '../../../shared/widgets/app_images.dart';
 import '../../../shared/widgets/app_toast.dart';
 import '../../../shared/widgets/app_ui_widgets.dart';
 import '../../auth/application/auth_provider.dart';
@@ -167,10 +170,7 @@ class _SharedTripDetailScreenState
                         showTopAppToast(context, 'Đã sao chép liên kết'),
                   ),
                   const SizedBox(width: 8),
-                  CircleIconButton(
-                    icon: Icons.more_horiz,
-                    onTap: () {},
-                  ),
+                  CircleIconButton(icon: Icons.more_horiz, onTap: () {}),
                   const SizedBox(width: 12),
                 ],
                 title: _collapsed
@@ -184,10 +184,7 @@ class _SharedTripDetailScreenState
                       )
                     : null,
                 flexibleSpace: FlexibleSpaceBar(
-                  background: Image.asset(
-                    'assets/images/placeholders/hue_aerial.jpg',
-                    fit: BoxFit.cover,
-                  ),
+                  background: AppImage(path: AppImages.hueTemple),
                 ),
               ),
               SliverToBoxAdapter(
@@ -331,10 +328,11 @@ class _SharedTripDetailScreenState
               ),
               child: Row(
                 children: [
-                  AuthorAvatar(
+                  AppAvatar(
+                    imagePath: AppImages.man2,
                     name: userName,
                     color: AppColors.primary,
-                    size: 38,
+                    radius: 19,
                   ),
                   const SizedBox(width: 10),
                   Expanded(
@@ -449,10 +447,11 @@ class _SharedTripDetailScreenState
           const SizedBox(height: 12),
           Row(
             children: [
-              const AuthorAvatar(
+              AppAvatar(
+                imagePath: AppImages.woman2,
                 name: 'k',
                 color: AppColors.primary,
-                size: 40,
+                radius: 20,
               ),
               const SizedBox(width: 10),
               Expanded(
@@ -750,17 +749,9 @@ class _SharedTripDetailScreenState
           ],
         ),
         const SizedBox(height: 16),
-        _storyPolaroid(
-          context,
-          'assets/images/placeholders/hue_aerial.jpg',
-          _day1Stops[0],
-        ),
+        _storyPolaroid(context, AppImages.hueTemple, _day1Stops[0]),
         const SizedBox(height: 14),
-        _storyPolaroid(
-          context,
-          'assets/images/placeholders/street_food.jpg',
-          _day1Stops[1],
-        ),
+        _storyPolaroid(context, AppImages.bunCha, _day1Stops[1]),
       ],
     );
   }
@@ -783,14 +774,10 @@ class _SharedTripDetailScreenState
           Stack(
             clipBehavior: Clip.none,
             children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(10),
-                child: Image.asset(
-                  img,
-                  width: double.infinity,
-                  height: 176,
-                  fit: BoxFit.cover,
-                ),
+              AppImage(path: img,
+                width: double.infinity,
+                height: 176,
+                borderRadius: 10,
               ),
               Positioned(
                 top: -10,

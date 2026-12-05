@@ -3,7 +3,10 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:latlong2/latlong.dart' hide Path;
+
 import '../../../core/theme/app_colors.dart';
+import '../../../shared/widgets/app_image.dart';
+import '../../../shared/widgets/app_images.dart';
 import '../../../shared/widgets/app_toast.dart';
 import '../../../shared/widgets/app_ui_widgets.dart';
 import '../../../shared/widgets/sky_background.dart';
@@ -40,7 +43,7 @@ class _PlaceDetailScreenState extends ConsumerState<PlaceDetailScreen> {
       '135.600 VND',
       4.3,
       2500,
-      'assets/images/placeholders/cathedral.jpg',
+      AppImages.hanoiOld,
     ),
   ];
 
@@ -112,14 +115,11 @@ class _PlaceDetailScreenState extends ConsumerState<PlaceDetailScreen> {
             const SizedBox(height: 14),
             Row(
               children: [
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(12),
-                  child: Image.asset(
-                    place.image,
-                    width: 56,
-                    height: 56,
-                    fit: BoxFit.cover,
-                  ),
+                AppImage(
+                  path: place.image,
+                  width: 56,
+                  height: 56,
+                  borderRadius: 12,
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -207,11 +207,7 @@ class _PlaceDetailScreenState extends ConsumerState<PlaceDetailScreen> {
       );
     }
 
-    final gallery = [
-      place.image,
-      'assets/images/placeholders/forest.jpg',
-      place.image,
-    ];
+    final gallery = place.gallery.isNotEmpty ? place.gallery : [place.image];
 
     return Scaffold(
       floatingActionButton: FloatingActionButton(
@@ -257,10 +253,8 @@ class _PlaceDetailScreenState extends ConsumerState<PlaceDetailScreen> {
                     const SizedBox(width: 6),
                     CircleIconButton(
                       icon: Icons.location_on_outlined,
-                      onTap: () => showTopAppToast(
-                        context,
-                        'Mở chỉ đường Google Maps',
-                      ),
+                      onTap: () =>
+                          showTopAppToast(context, 'Mở chỉ đường Google Maps'),
                     ),
                     const SizedBox(width: 6),
                     CircleIconButton(
@@ -397,7 +391,8 @@ class _PlaceDetailScreenState extends ConsumerState<PlaceDetailScreen> {
                       ),
                       const SizedBox(height: 10),
                       GestureDetector(
-                        onTap: () => setState(() => _expandedDesc = !_expandedDesc),
+                        onTap: () =>
+                            setState(() => _expandedDesc = !_expandedDesc),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
@@ -425,14 +420,11 @@ class _PlaceDetailScreenState extends ConsumerState<PlaceDetailScreen> {
                           scrollDirection: Axis.horizontal,
                           itemCount: gallery.length,
                           separatorBuilder: (_, _) => const SizedBox(width: 10),
-                          itemBuilder: (_, i) => ClipRRect(
-                            borderRadius: BorderRadius.circular(16),
-                            child: Image.asset(
-                              gallery[i],
-                              width: i == 0 ? 270 : 180,
-                              height: 176,
-                              fit: BoxFit.cover,
-                            ),
+                          itemBuilder: (_, i) => AppImage(
+                            path: gallery[i],
+                            width: i == 0 ? 270 : 180,
+                            height: 176,
+                            borderRadius: 16,
                           ),
                         ),
                       ),
@@ -493,8 +485,7 @@ class _PlaceDetailScreenState extends ConsumerState<PlaceDetailScreen> {
                               ),
                               children: [
                                 TileLayer(
-                                  urlTemplate:
-                                      'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                                  urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
                                   userAgentPackageName:
                                       'app.ondetour.goroute_fe',
                                 ),
@@ -561,15 +552,11 @@ class _PlaceDetailScreenState extends ConsumerState<PlaceDetailScreen> {
                                   children: [
                                     Stack(
                                       children: [
-                                        ClipRRect(
-                                          borderRadius:
-                                              BorderRadius.circular(16),
-                                          child: Image.asset(
-                                            t.$5,
-                                            width: 192,
-                                            height: 152,
-                                            fit: BoxFit.cover,
-                                          ),
+                                        AppImage(
+                                          path: t.$5,
+                                          width: 192,
+                                          height: 152,
+                                          borderRadius: 16,
                                         ),
                                         Positioned(
                                           top: 8,
@@ -685,6 +672,7 @@ class _PlaceDetailScreenState extends ConsumerState<PlaceDetailScreen> {
                       // Đánh giá mẫu (Hình 14.24–14.25)
                       _ReviewBlock(
                         author: 'quyen nguyen',
+                        avatarImage: AppImages.man4,
                         avatarColor: const Color(0xFF8B5CF6),
                         time: '3 thg 12, 2026 20:42',
                         place: place,
@@ -692,17 +680,20 @@ class _PlaceDetailScreenState extends ConsumerState<PlaceDetailScreen> {
                         subLabel: 'Không gian',
                         subScore: 5,
                         likes: 5,
-                        images: gallery,
+                        images: gallery.take(2).toList(),
                       ),
                       const SizedBox(height: 20),
                       _ReviewBlock(
                         author: 'kimdidau',
+                        avatarImage: AppImages.woman2,
                         avatarColor: const Color(0xFF22A06B),
                         time: '3 thg 12, 2026 17:20',
                         place: place,
                         text: 'Hồ Gươm mùa thu bây giờ mới đến sao',
                         likes: 2,
-                        images: gallery,
+                        images: gallery.length > 1
+                            ? gallery.sublist(1)
+                            : gallery,
                       ),
                     ],
                   ),
@@ -772,6 +763,7 @@ class _CollapsibleTile extends StatelessWidget {
 class _ReviewBlock extends StatelessWidget {
   const _ReviewBlock({
     required this.author,
+    this.avatarImage = '',
     required this.avatarColor,
     required this.time,
     required this.place,
@@ -783,6 +775,7 @@ class _ReviewBlock extends StatelessWidget {
   });
 
   final String author;
+  final String avatarImage;
   final Color avatarColor;
   final String time;
   final PlaceSummary place;
@@ -799,7 +792,12 @@ class _ReviewBlock extends StatelessWidget {
       children: [
         Row(
           children: [
-            AuthorAvatar(name: author, color: avatarColor, size: 42),
+            AppAvatar(
+              imagePath: avatarImage,
+              name: author,
+              color: avatarColor,
+              radius: 21,
+            ),
             const SizedBox(width: 10),
             Expanded(
               child: Column(
@@ -831,7 +829,11 @@ class _ReviewBlock extends StatelessWidget {
         const SizedBox(height: 8),
         Row(
           children: [
-            const Icon(Icons.location_on, size: 15, color: AppColors.accentPink),
+            const Icon(
+              Icons.location_on,
+              size: 15,
+              color: AppColors.accentPink,
+            ),
             const SizedBox(width: 4),
             Text(
               '${place.name}  ',
@@ -865,11 +867,8 @@ class _ReviewBlock extends StatelessWidget {
           children: [
             ...List.generate(
               5,
-              (_) => const Icon(
-                Icons.star,
-                size: 18,
-                color: AppColors.starAmber,
-              ),
+              (_) =>
+                  const Icon(Icons.star, size: 18, color: AppColors.starAmber),
             ),
             const SizedBox(width: 8),
             Text(
@@ -892,14 +891,11 @@ class _ReviewBlock extends StatelessWidget {
             scrollDirection: Axis.horizontal,
             itemCount: images.length,
             separatorBuilder: (_, _) => const SizedBox(width: 8),
-            itemBuilder: (_, i) => ClipRRect(
-              borderRadius: BorderRadius.circular(12),
-              child: Image.asset(
-                images[i],
-                width: 130,
-                height: 144,
-                fit: BoxFit.cover,
-              ),
+            itemBuilder: (_, i) => AppImage(
+              path: images[i],
+              width: 130,
+              height: 144,
+              borderRadius: 12,
             ),
           ),
         ),
@@ -1004,10 +1000,7 @@ class _SheetActionTile extends StatelessWidget {
                 ],
               ),
             ),
-            Icon(
-              Icons.chevron_right,
-              color: AppColors.textSecondary(context),
-            ),
+            Icon(Icons.chevron_right, color: AppColors.textSecondary(context)),
           ],
         ),
       ),

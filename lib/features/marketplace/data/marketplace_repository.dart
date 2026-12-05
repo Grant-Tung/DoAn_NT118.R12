@@ -1,7 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../../../core/config/api_config.dart';
 import '../../../core/config/env_config.dart';
 import '../../../core/network/dio_client.dart';
+import '../../../shared/widgets/app_images.dart';
 import 'marketplace_models.dart';
 
 abstract interface class MarketplaceRepository {
@@ -22,6 +24,7 @@ class MockMarketplaceRepository implements MarketplaceRepository {
       priceVnd: 1850000,
       rating: 4.8,
       partnerName: 'Meliá Partner',
+      image: AppImages.resortPool,
     ),
     MarketplaceItem(
       id: 'mk_2',
@@ -32,6 +35,7 @@ class MockMarketplaceRepository implements MarketplaceRepository {
       rating: 4.7,
       partnerName: 'Klook Experience',
       isKlook: true,
+      image: AppImages.halongKayak,
     ),
     MarketplaceItem(
       id: 'mk_3',
@@ -41,6 +45,7 @@ class MockMarketplaceRepository implements MarketplaceRepository {
       priceVnd: 390000,
       rating: 4.9,
       partnerName: 'Dalat Local',
+      image: AppImages.mountainClouds,
     ),
     MarketplaceItem(
       id: 'mk_4',
@@ -50,6 +55,28 @@ class MockMarketplaceRepository implements MarketplaceRepository {
       priceVnd: 920000,
       rating: 4.6,
       partnerName: 'Thong Xanh Host',
+      image: AppImages.camping,
+    ),
+    MarketplaceItem(
+      id: 'mk_5',
+      title: 'Tour thuyền kayak Vịnh Hạ Long 1 ngày',
+      city: 'Quảng Ninh',
+      type: 'Hoạt động',
+      priceVnd: 650000,
+      rating: 4.9,
+      partnerName: 'Klook Experience',
+      isKlook: true,
+      image: AppImages.halong,
+    ),
+    MarketplaceItem(
+      id: 'mk_6',
+      title: 'Tour ẩm thực phố cổ Hội An buổi tối',
+      city: 'Hội An',
+      type: 'Hoạt động',
+      priceVnd: 320000,
+      rating: 4.8,
+      partnerName: 'Hoi An Local',
+      image: AppImages.hoiAnTown,
     ),
   ];
 
@@ -60,7 +87,8 @@ class MockMarketplaceRepository implements MarketplaceRepository {
   Future<List<CartEntry>> getCart() async => const [];
 
   @override
-  Future<List<CartEntry>> mutateCart(String itemId, int delta) async => const [];
+  Future<List<CartEntry>> mutateCart(String itemId, int delta) async =>
+      const [];
 
   @override
   Future<List<MarketplaceOrder>> getOrders() async => const [
@@ -151,7 +179,11 @@ class RemoteMarketplaceRepository implements MarketplaceRepository {
   Future<List<CartEntry>> mutateCart(String itemId, int delta) async {
     await _dioClient.dio.post<Map<String, dynamic>>(
       ApiConfig.marketplaceCartItems,
-      data: {'itemId': itemId, 'itemType': 'activity', 'quantity': delta > 0 ? delta : 1},
+      data: {
+        'itemId': itemId,
+        'itemType': 'activity',
+        'quantity': delta > 0 ? delta : 1,
+      },
     );
     return getCart();
   }
