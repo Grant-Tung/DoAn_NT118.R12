@@ -210,10 +210,88 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 ),
               ),
             ),
+            const SizedBox(height: 12),
+            // Xóa tài khoản — 2 bước xác nhận. Backend KHÔNG có endpoint
+            // DELETE /users/me nên chỉ xóa phiên đăng nhập trên thiết bị
+            // này và ghi rõ cho người dùng (xem MEMORY.md P1-5).
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                onPressed: () => _confirmDeleteAccount(context, ref),
+                icon: const Icon(
+                  Icons.delete_forever_outlined,
+                  color: AppColors.dangerRed,
+                ),
+                label: const Text(
+                  'Xóa tài khoản',
+                  style: TextStyle(color: AppColors.dangerRed),
+                ),
+              ),
+            ),
           ],
         ),
       ),
     );
+  }
+
+  Future<void> _confirmDeleteAccount(
+    BuildContext context,
+    WidgetRef ref,
+  ) async {
+    final step1 = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Xóa tài khoản?'),
+        content: const Text(
+          'Tài khoản và dữ liệu của bạn sẽ bị xóa khỏi thiết bị này. '
+          'Hành động này không thể hoàn tác.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Hủy'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            style: FilledButton.styleFrom(
+              backgroundColor: AppColors.dangerRed,
+            ),
+            child: const Text('Tiếp tục'),
+          ),
+        ],
+      ),
+    );
+    if (step1 != true || !context.mounted) return;
+    final step2 = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Xác nhận lần cuối'),
+        content: const Text(
+          'Backend hiện chưa có endpoint xóa tài khoản trên server, '
+          'nên thao tác này chỉ đăng xuất và xóa phiên đăng nhập trên '
+          'thiết bị này. Bạn có chắc chắn muốn tiếp tục?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Hủy'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            style: FilledButton.styleFrom(
+              backgroundColor: AppColors.dangerRed,
+            ),
+            child: const Text('Xóa trên thiết bị này'),
+          ),
+        ],
+      ),
+    );
+    if (step2 != true || !context.mounted) return;
+    await ref.read(authProvider.notifier).logout();
+    if (context.mounted) {
+      showTopAppToast(context, 'Đã xóa phiên đăng nhập trên thiết bị này.');
+      context.go('/auth');
+    }
   }
 }
 

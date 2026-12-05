@@ -14,6 +14,7 @@ import 'marketplace_routes.dart';
 import 'profile_routes.dart';
 import 'quest_routes.dart';
 import 'shell_scaffold.dart';
+import 'travel_book_routes.dart';
 import 'trip_routes.dart';
 
 final appRouterProvider = Provider<GoRouter>((ref) {
@@ -27,6 +28,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ...buildChatRoutes(),
       ...buildMarketplaceRoutes(),
       ...buildProfileRoutes(),
+      ...buildTravelBookRoutes(),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) =>
             ShellScaffold(navigationShell: navigationShell),

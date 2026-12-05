@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:image_picker/image_picker.dart';
 
+import '../../../core/config/env_config.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../shared/widgets/app_image.dart';
 import '../../../shared/widgets/app_images.dart';
@@ -12,13 +15,23 @@ import '../../../shared/widgets/sky_background.dart';
 import '../../auth/application/auth_provider.dart';
 import '../../feed/application/feed_provider.dart';
 import '../../feed/presentation/post_card.dart';
+import '../../quest/application/quest_provider.dart';
 import '../../trip_detail/application/trip_provider.dart';
 import '../../trip_detail/data/trip_models.dart';
+import '../application/profile_provider.dart';
 
 /// Tab Profile thật (Hình 14.16): đơn giản, có nút "Viết bài",
 /// KHÔNG có Passport 18/34 tỉnh và KHÔNG gộp màn Cài đặt.
-class ProfileScreen extends ConsumerWidget {
+class ProfileScreen extends ConsumerStatefulWidget {
   const ProfileScreen({super.key});
+
+  @override
+  ConsumerState<ProfileScreen> createState() => _ProfileScreenState();
+}
+
+class _ProfileScreenState extends ConsumerState<ProfileScreen> {
+  /// Tab đang chọn: 0 Bài đăng · 1 Chuyến đi · 2 Check-in · 3 Đã lưu · 4 Quest.
+  int _tab = 0;
 
   void _openWritePostSheet(
     BuildContext context,
@@ -134,20 +147,124 @@ class ProfileScreen extends ConsumerWidget {
     );
   }
 
+  /// Sheet chỉnh sửa hồ sơ (tên hiển thị + bio) — PATCH /users/me.
+  void _openEditProfileSheet(
+    BuildContext context,
+    String currentName,
+    String currentBio,
+  ) {
+    final nameCtrl = TextEditingController(text: currentName);
+    final bioCtrl = TextEditingController(
+      text: currentBio.startsWith('Thêm vài dòng') ? '' : currentBio,
+    );
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppColors.cardBg(context),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) => Padding(
+        padding: EdgeInsets.only(
+          left: 20,
+          right: 20,
+          top: 20,
+          bottom: MediaQuery.of(ctx).viewInsets.bottom + 24,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Text(
+              'Chỉnh sửa hồ sơ',
+              style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: nameCtrl,
+              decoration: const InputDecoration(
+                labelText: 'Tên hiển thị',
+              ),
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              controller: bioCtrl,
+              maxLines: 3,
+              decoration: const InputDecoration(labelText: 'Giới thiệu'),
+            ),
+            const SizedBox(height: 16),
+            FilledButton(
+              onPressed: () async {
+                final ok = await ref
+                    .read(profileProvider.notifier)
+                    .updateProfile(
+                      displayName: nameCtrl.text.trim(),
+                      bio: bioCtrl.text.trim(),
+                    );
+                if (!ctx.mounted) return;
+                Navigator.pop(ctx);
+                showTopAppToast(
+                  context,
+                  ok ? 'Đã lưu hồ sơ' : 'Lưu hồ sơ thất bại.',
+                );
+              },
+              style: FilledButton.styleFrom(
+                backgroundColor: AppColors.primary,
+                padding: const EdgeInsets.symmetric(vertical: 14),
+              ),
+              child: const Text('Lưu'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// Đổi avatar: chọn ảnh từ thư viện rồi upload POST /users/me/avatar.
+  Future<void> _pickAvatar() async {
+    final picker = ImagePicker();
+    final file = await picker.pickImage(source: ImageSource.gallery);
+    if (file == null) return;
+    final ok = await ref.read(profileProvider.notifier).uploadAvatar(file);
+    if (!mounted) return;
+    showTopAppToast(
+      context,
+      ok ? 'Đã đổi ảnh đại diện' : 'Đổi ảnh đại diện thất bại.',
+    );
+  }
+
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final user = ref.watch(authProvider).user;
+    final profile = ref.watch(profileProvider).profile;
+    final referral = ref.watch(profileProvider).referralStatus;
     final posts = ref.watch(feedProvider).posts;
     final trips = ref.watch(tripListProvider);
 
-    final displayName = user?.displayName ?? 'Tùng Công (Grunt)';
+    final displayName =
+        profile?.displayName.isNotEmpty ?? false
+            ? profile!.displayName
+            : (user?.displayName ?? 'Tùng Công (Grunt)');
     final handle = user != null ? '@${user.username}' : '@tungnguyen1562006';
-    final stars = user?.stars ?? 0;
-    final rawBio = user?.bio ?? '';
+    final stars = profile?.stars ?? user?.stars ?? 0;
+    final rawBio = profile?.bio ?? user?.bio ?? '';
     final bio = rawBio.isNotEmpty
         ? rawBio
         : 'Thêm vài dòng giới thiệu và liên kết mạng xã hội để mọi người biết thêm về bạn.';
     final myPosts = posts.where((p) => p.authorName == displayName).toList();
+    // Thống kê lấy từ server (GET /users/me); chưa tải được thì dùng
+    // số local (số trip từ tripListProvider).
+    final tripCount = profile?.tripCount ?? trips.length;
+    final checkinCount = profile?.checkinCount ?? 0;
+    final reviewCount = profile?.reviewCount ?? 0;
+    // Avatar server trả dạng /uploads/avatars/... -> ghép base URL để
+    // hiển thị; chưa có avatar thì dùng ảnh mặc định.
+    final rawAvatar = profile?.avatarUrl ?? '';
+    final avatarPath = rawAvatar.startsWith('http')
+        ? rawAvatar
+        : rawAvatar.startsWith('/uploads')
+            ? '${EnvConfig.apiBaseUrl}$rawAvatar'
+            : AppImages.man2;
 
     return Scaffold(
       body: SkyBackground(
@@ -205,7 +322,7 @@ class ProfileScreen extends ConsumerWidget {
                       const SizedBox(width: 6),
                       GestureDetector(
                         onTap: () =>
-                            showTopAppToast(context, 'Chỉnh sửa hồ sơ'),
+                            _openEditProfileSheet(context, displayName, rawBio),
                         child: Icon(
                           Icons.edit_outlined,
                           size: 16,
@@ -222,7 +339,7 @@ class ProfileScreen extends ConsumerWidget {
                         clipBehavior: Clip.none,
                         children: [
                           AppAvatar(
-                            imagePath: AppImages.man2,
+                            imagePath: avatarPath,
                             name: displayName,
                             color: AppColors.primary,
                             radius: 48,
@@ -231,7 +348,7 @@ class ProfileScreen extends ConsumerWidget {
                             right: -2,
                             bottom: -2,
                             child: GestureDetector(
-                              onTap: () => context.push('/camera'),
+                              onTap: _pickAvatar,
                               child: Container(
                                 width: 32,
                                 height: 32,
@@ -308,6 +425,37 @@ class ProfileScreen extends ConsumerWidget {
                     ],
                   ),
                   const SizedBox(height: 24),
+                  // Thống kê từ server (GET /users/me). Server không trả
+                  // followers và hạng nên 2 mục này không hiển thị.
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceAround,
+                    children: [
+                      _StatItem(label: 'Chuyến đi', value: '$tripCount'),
+                      _StatItem(label: 'Check-in', value: '$checkinCount'),
+                      _StatItem(label: 'Đánh giá', value: '$reviewCount'),
+                      _StatItem(label: 'Sao', value: '$stars'),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  _ReferralCard(
+                    myCode:
+                        referral?.myCode ?? profile?.referralCode ?? '',
+                    invitedCount: referral?.invitedCount ?? 0,
+                    appliedCode: referral?.appliedCode,
+                    onApply: (code) async {
+                      final err = await ref
+                          .read(profileProvider.notifier)
+                          .applyReferralCode(code);
+                      if (!mounted) return;
+                      showTopAppToast(
+                        context,
+                        err == null
+                            ? 'Đã nhập mã giới thiệu'
+                            : 'Nhập mã thất bại: $err',
+                      );
+                    },
+                  ),
+                  const SizedBox(height: 24),
                   // Nút "Viết bài" — chỗ đăng bài (Hình 14.16)
                   GestureDetector(
                     onTap: () => _openWritePostSheet(context, ref, displayName),
@@ -345,150 +493,33 @@ class ProfileScreen extends ConsumerWidget {
                     ),
                   ),
                   const SizedBox(height: 24),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          'Chuyến đi của bạn (${trips.length})',
-                          style: TextStyle(
-                            fontSize: 17,
-                            fontWeight: FontWeight.w800,
-                            color: AppColors.textPrimary(context),
-                          ),
-                        ),
-                      ),
-                      TextButton(
-                        onPressed: () => context.push('/trips'),
-                        child: const Text('Xem tất cả'),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  if (trips.isEmpty)
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(
-                        color: AppColors.cardBg(context),
-                        borderRadius: BorderRadius.circular(18),
-                      ),
-                      child: Text(
-                        'Chưa có chuyến đi nào. Nhấn nút + để tạo lịch trình mới.',
-                        style: TextStyle(
-                          fontSize: 13.5,
-                          color: AppColors.textSecondary(context),
-                        ),
-                      ),
-                    )
-                  else
-                    ...trips.map(
-                      (t) => Padding(
-                        padding: const EdgeInsets.only(bottom: 10),
-                        child: Material(
-                          color: AppColors.cardBg(context),
-                          borderRadius: BorderRadius.circular(18),
-                          child: InkWell(
-                            borderRadius: BorderRadius.circular(18),
-                            onTap: () => context.push('/trips/${t.id}'),
-                            child: Padding(
-                              padding: const EdgeInsets.all(14),
-                              child: Row(
-                                children: [
-                                  Container(
-                                    width: 44,
-                                    height: 44,
-                                    decoration: BoxDecoration(
-                                      color: AppColors.primary.withValues(
-                                        alpha: 0.14,
-                                      ),
-                                      borderRadius: BorderRadius.circular(12),
-                                    ),
-                                    child: const Icon(
-                                      Icons.map_outlined,
-                                      color: AppColors.primary,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 12),
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          t.title,
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: TextStyle(
-                                            fontSize: 15.5,
-                                            fontWeight: FontWeight.w800,
-                                            color: AppColors.textPrimary(
-                                              context,
-                                            ),
-                                          ),
-                                        ),
-                                        const SizedBox(height: 2),
-                                        Text(
-                                          '${t.dateRangeLabel} · ${t.dayCount} ngày · Tổng ${formatVndShort(t.totalExpenseVnd)}',
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: TextStyle(
-                                            fontSize: 12.5,
-                                            color: AppColors.textSecondary(
-                                              context,
-                                            ),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                  Icon(
-                                    Icons.chevron_right,
-                                    color: AppColors.textSecondary(context),
-                                  ),
-                                ],
-                              ),
+                  // 5 tab: Bài đăng / Chuyến đi / Check-in / Đã lưu / Quest.
+                  SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: [
+                        for (final entry
+                            in const [
+                              'Bài đăng',
+                              'Chuyến đi',
+                              'Check-in',
+                              'Đã lưu',
+                              'Quest',
+                            ].asMap().entries)
+                          Padding(
+                            padding: const EdgeInsets.only(right: 8),
+                            child: ChoiceChip(
+                              label: Text(entry.value),
+                              selected: _tab == entry.key,
+                              onSelected: (_) =>
+                                  setState(() => _tab = entry.key),
                             ),
                           ),
-                        ),
-                      ),
+                      ],
                     ),
-                  const SizedBox(height: 20),
-                  if (myPosts.isEmpty) ...[
-                    const Center(child: PengooMascot(size: 96)),
-                    const SizedBox(height: 12),
-                    Center(
-                      child: Text(
-                        'Chưa có bài đăng',
-                        style: TextStyle(
-                          fontSize: 17,
-                          fontWeight: FontWeight.w800,
-                          color: AppColors.textPrimary(context),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    Center(
-                      child: Text(
-                        'Đánh giá và bài viết sẽ hiển thị tại đây.',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: 14,
-                          color: AppColors.textSecondary(context),
-                        ),
-                      ),
-                    ),
-                  ] else
-                    ...myPosts.map(
-                      (p) => Padding(
-                        padding: const EdgeInsets.only(bottom: 24),
-                        child: PostCard(
-                          post: p,
-                          onTap: () => context.push('/home/post/${p.id}'),
-                          onLike: () =>
-                              ref.read(feedProvider.notifier).toggleLike(p.id),
-                        ),
-                      ),
-                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  _buildTabContent(context, trips, myPosts),
                 ],
               ),
             ),
@@ -537,6 +568,430 @@ class ProfileScreen extends ConsumerWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildTabContent(
+    BuildContext context,
+    List<Trip> trips,
+    List<dynamic> myPosts,
+  ) {
+    switch (_tab) {
+      case 1:
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'Chuyến đi của bạn (${trips.length})',
+                    style: TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.textPrimary(context),
+                    ),
+                  ),
+                ),
+                TextButton(
+                  onPressed: () => context.push('/trips'),
+                  child: const Text('Xem tất cả'),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            if (trips.isEmpty)
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: AppColors.cardBg(context),
+                  borderRadius: BorderRadius.circular(18),
+                ),
+                child: Text(
+                  'Chưa có chuyến đi nào. Nhấn nút + để tạo lịch trình mới.',
+                  style: TextStyle(
+                    fontSize: 13.5,
+                    color: AppColors.textSecondary(context),
+                  ),
+                ),
+              )
+            else
+              ...trips.map(
+                (t) => Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: Material(
+                    color: AppColors.cardBg(context),
+                    borderRadius: BorderRadius.circular(18),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(18),
+                      onTap: () => context.push('/trips/${t.id}'),
+                      child: Padding(
+                        padding: const EdgeInsets.all(14),
+                        child: Row(
+                          children: [
+                            Container(
+                              width: 44,
+                              height: 44,
+                              decoration: BoxDecoration(
+                                color: AppColors.primary.withValues(alpha: 0.14),
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: const Icon(
+                                Icons.map_outlined,
+                                color: AppColors.primary,
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    t.title,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 15.5,
+                                      fontWeight: FontWeight.w800,
+                                      color: AppColors.textPrimary(context),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    '${t.dateRangeLabel} · ${t.dayCount} ngày · Tổng ${formatVndShort(t.totalExpenseVnd)}',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 12.5,
+                                      color: AppColors.textSecondary(context),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            Icon(
+                              Icons.chevron_right,
+                              color: AppColors.textSecondary(context),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        );
+      case 2:
+        // Chưa có endpoint lấy lịch sử check-in của tôi (backend chỉ có
+        // POST /checkins + feed) nên tab này chỉ có empty state + nút đi
+        // check-in. Xem MEMORY.md P1-5.
+        return Column(
+          children: [
+            const SizedBox(height: 8),
+            const Center(child: PengooMascot(size: 96)),
+            const SizedBox(height: 12),
+            const Center(
+              child: Text(
+                'Chưa có check-in nào',
+                style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              'Lịch sử check-in chưa có endpoint riêng để tải.',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 14,
+                color: AppColors.textSecondary(context),
+              ),
+            ),
+            const SizedBox(height: 12),
+            FilledButton(
+              onPressed: () => context.push('/checkin'),
+              child: const Text('Check-in ngay'),
+            ),
+          ],
+        );
+      case 3:
+        final saved = ref.watch(savedPlacesProvider);
+        return saved.when(
+          loading: () => const Center(
+            child: Padding(
+              padding: EdgeInsets.all(24),
+              child: CircularProgressIndicator(),
+            ),
+          ),
+          error: (_, _) => const Text('Không tải được địa điểm đã lưu.'),
+          data: (places) {
+            if (places.isEmpty) {
+              return const Padding(
+                padding: EdgeInsets.all(16),
+                child: Text('Chưa lưu địa điểm nào.'),
+              );
+            }
+            return Column(
+              children: places
+                  .map(
+                    (p) => Card(
+                      child: ListTile(
+                        leading: AppImage(
+                          path: p.image,
+                          width: 48,
+                          height: 48,
+                          borderRadius: 8,
+                        ),
+                        title: Text(p.name),
+                        subtitle: Text('${p.city} · ${p.rating} ★'),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () => context.push('/explore/place/${p.id}'),
+                      ),
+                    ),
+                  )
+                  .toList(),
+            );
+          },
+        );
+      case 4:
+        final quests = ref.watch(questProvider).quests;
+        if (quests.isEmpty) {
+          return const Padding(
+            padding: EdgeInsets.all(16),
+            child: Text('Chưa tham gia quest nào.'),
+          );
+        }
+        return Column(
+          children: quests
+              .map(
+                (q) => Card(
+                  child: ListTile(
+                    leading: const Icon(Icons.flag_outlined),
+                    title: Text(q.title),
+                    subtitle: Text('Thưởng ${q.rewardStars} sao'),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => context.push('/quests'),
+                  ),
+                ),
+              )
+              .toList(),
+        );
+      case 0:
+      default:
+        if (myPosts.isEmpty) {
+          return Column(
+            children: [
+              const Center(child: PengooMascot(size: 96)),
+              const SizedBox(height: 12),
+              Center(
+                child: Text(
+                  'Chưa có bài đăng',
+                  style: TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.textPrimary(context),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 6),
+              Center(
+                child: Text(
+                  'Đánh giá và bài viết sẽ hiển thị tại đây.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 14,
+                    color: AppColors.textSecondary(context),
+                  ),
+                ),
+              ),
+            ],
+          );
+        }
+        return Column(
+          children: myPosts
+              .map(
+                (p) => Padding(
+                  padding: const EdgeInsets.only(bottom: 24),
+                  child: PostCard(
+                    post: p,
+                    onTap: () => context.push('/home/post/${p.id}'),
+                    onLike: () =>
+                        ref.read(feedProvider.notifier).toggleLike(p.id),
+                  ),
+                ),
+              )
+              .toList(),
+        );
+    }
+  }
+}
+
+class _StatItem extends StatelessWidget {
+  const _StatItem({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        Text(
+          value,
+          style: TextStyle(
+            fontSize: 18,
+            fontWeight: FontWeight.w800,
+            color: AppColors.textPrimary(context),
+          ),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          label,
+          style: TextStyle(
+            fontSize: 12.5,
+            color: AppColors.textSecondary(context),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Thẻ giới thiệu bạn bè: mã của tôi (chạm để sao chép) + nhập mã của
+/// người khác. Backend không cộng sao thưởng khi nhập mã (xem
+/// money.py apply_referral_code) nên UI không hứa thưởng sao.
+class _ReferralCard extends StatefulWidget {
+  const _ReferralCard({
+    required this.myCode,
+    required this.invitedCount,
+    this.appliedCode,
+    required this.onApply,
+  });
+
+  final String myCode;
+  final int invitedCount;
+  final String? appliedCode;
+  final Future<void> Function(String code) onApply;
+
+  @override
+  State<_ReferralCard> createState() => _ReferralCardState();
+}
+
+class _ReferralCardState extends State<_ReferralCard> {
+  final _codeCtrl = TextEditingController();
+  bool _applying = false;
+
+  @override
+  void dispose() {
+    _codeCtrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: AppColors.cardBg(context),
+        borderRadius: BorderRadius.circular(18),
+        boxShadow: AppColors.isDark(context) ? null : AppColors.cardShadow,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.group_add_outlined, size: 18),
+              const SizedBox(width: 6),
+              const Text(
+                'Giới thiệu bạn bè',
+                style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
+              ),
+              const Spacer(),
+              Text(
+                '${widget.invitedCount} người đã nhập mã của bạn',
+                style: TextStyle(
+                  fontSize: 12,
+                  color: AppColors.textSecondary(context),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          GestureDetector(
+            onTap: () {
+              if (widget.myCode.isEmpty) return;
+              Clipboard.setData(ClipboardData(text: widget.myCode));
+              showTopAppToast(context, 'Đã sao chép mã ${widget.myCode}');
+            },
+            child: Container(
+              padding: const EdgeInsets.symmetric(
+                horizontal: 12,
+                vertical: 10,
+              ),
+              decoration: BoxDecoration(
+                color: AppColors.screenBg(context),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: AppColors.border(context)),
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      widget.myCode.isEmpty
+                          ? 'Chưa có mã giới thiệu'
+                          : 'Mã của bạn: ${widget.myCode}',
+                      style: const TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                  const Icon(Icons.copy, size: 16),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 10),
+          if (widget.appliedCode != null)
+            Text(
+              'Bạn đã nhập mã: ${widget.appliedCode}',
+              style: TextStyle(
+                fontSize: 13,
+                color: AppColors.textSecondary(context),
+              ),
+            )
+          else
+            Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _codeCtrl,
+                    decoration: const InputDecoration(
+                      hintText: 'Nhập mã giới thiệu của bạn bè',
+                      border: OutlineInputBorder(),
+                      contentPadding: EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 10,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                FilledButton(
+                  onPressed: _applying
+                      ? null
+                      : () async {
+                          final code = _codeCtrl.text.trim();
+                          if (code.isEmpty) return;
+                          setState(() => _applying = true);
+                          await widget.onApply(code);
+                          if (mounted) setState(() => _applying = false);
+                        },
+                  child: const Text('Nhập mã'),
+                ),
+              ],
+            ),
+        ],
       ),
     );
   }

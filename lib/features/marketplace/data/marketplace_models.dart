@@ -79,3 +79,139 @@ class MarketplaceOrder {
         dateLabel: json['dateLabel'] as String? ?? '',
       );
 }
+
+/// Đặt khách sạn — khớp HotelBookingOut (schemas_commerce_ai.py).
+class HotelBooking {
+  const HotelBooking({
+    required this.id,
+    required this.hotelId,
+    this.hotelName = '',
+    this.checkIn = '',
+    this.checkOut = '',
+    this.rooms = 1,
+    this.guests = 2,
+    this.totalVnd = 0,
+    this.status = 'pending',
+  });
+
+  factory HotelBooking.fromJson(Map<String, dynamic> json) => HotelBooking(
+    id: (json['id'] as Object?)?.toString() ?? '',
+    hotelId: (json['hotelId'] as Object?)?.toString() ?? '',
+    hotelName: (json['hotelName'] as String?) ?? '',
+    checkIn: (json['checkIn'] as String?) ?? '',
+    checkOut: (json['checkOut'] as String?) ?? '',
+    rooms: (json['rooms'] as num?)?.toInt() ?? 1,
+    guests: (json['guests'] as num?)?.toInt() ?? 2,
+    totalVnd:
+        (json['totalMinor'] as num?)?.toInt() ??
+        (json['totalVnd'] as num?)?.toInt() ??
+        0,
+    status: (json['status'] as String?) ?? 'pending',
+  );
+
+  final String id;
+  final String hotelId;
+  final String hotelName;
+  final String checkIn;
+  final String checkOut;
+  final int rooms;
+  final int guests;
+  final int totalVnd;
+  final String status;
+}
+
+/// Đặt hoạt động — khớp ActivityOrderOut (schemas_commerce_ai.py).
+class ActivityBooking {
+  const ActivityBooking({
+    required this.id,
+    required this.activityId,
+    this.activityTitle = '',
+    this.date = '',
+    this.quantity = 1,
+    this.totalVnd = 0,
+    this.status = 'pending',
+  });
+
+  factory ActivityBooking.fromJson(Map<String, dynamic> json) =>
+      ActivityBooking(
+        id: (json['id'] as Object?)?.toString() ?? '',
+        activityId: (json['activityId'] as Object?)?.toString() ?? '',
+        activityTitle:
+            (json['activityTitle'] as String?) ??
+            (json['title'] as String?) ??
+            '',
+        date: (json['date'] as String?) ?? '',
+        quantity: (json['quantity'] as num?)?.toInt() ?? 1,
+        totalVnd:
+            (json['totalMinor'] as num?)?.toInt() ??
+            (json['totalVnd'] as num?)?.toInt() ??
+            0,
+        status: (json['status'] as String?) ?? 'pending',
+      );
+
+  final String id;
+  final String activityId;
+  final String activityTitle;
+  final String date;
+  final int quantity;
+  final int totalVnd;
+  final String status;
+}
+
+/// Hội thoại với đối tác — khớp ChatConversationOut (SUY LUẬN).
+class PartnerConversation {
+  const PartnerConversation({
+    required this.id,
+    this.title = '',
+    this.partnerName = '',
+    this.lastMessage = '',
+    this.updatedAt,
+  });
+
+  factory PartnerConversation.fromJson(Map<String, dynamic> json) =>
+      PartnerConversation(
+        id: (json['id'] as Object?)?.toString() ?? '',
+        title:
+            (json['title'] as String?) ??
+            (json['partnerName'] as String?) ??
+            '',
+        partnerName: (json['partnerName'] as String?) ?? '',
+        lastMessage: (json['lastMessage'] as String?) ?? '',
+        updatedAt: json['updatedAt'] as String?,
+      );
+
+  final String id;
+  final String title;
+  final String partnerName;
+  final String lastMessage;
+  final String? updatedAt;
+}
+
+class PartnerMessage {
+  const PartnerMessage({
+    required this.id,
+    required this.text,
+    this.senderId = '',
+    this.isMine = false,
+    this.createdAt,
+  });
+
+  factory PartnerMessage.fromJson(
+    Map<String, dynamic> json,
+    String myUserId,
+  ) => PartnerMessage(
+    id: (json['id'] as Object?)?.toString() ?? '',
+    text: (json['text'] as String?) ?? '',
+    senderId: (json['senderId'] as Object?)?.toString() ?? '',
+    isMine:
+        (json['senderId'] as Object?)?.toString() == myUserId ||
+        (json['isMine'] as bool? ?? false),
+    createdAt: json['createdAt'] as String?,
+  );
+
+  final String id;
+  final String text;
+  final String senderId;
+  final bool isMine;
+  final String? createdAt;
+}

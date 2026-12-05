@@ -1,10 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:geolocator/geolocator.dart';
+import 'package:go_router/go_router.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../shared/widgets/app_toast.dart';
+import '../../explore/data/explore_repository.dart';
+import '../../tracker/data/tracker_models.dart';
 import '../application/quest_provider.dart';
 import '../data/quest_models.dart';
+import 'qr_scan_screen.dart';
 
 /// Quest (Trò chơi truy tìm) theo mục 4.8 đặc tả.
 /// P0-5: nối backend thật — GET /quests, POST /quest-runs/,
@@ -18,7 +23,16 @@ class QuestListScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(questProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text('Quest Truy Tìm')),
+      appBar: AppBar(
+        title: const Text('Quest Truy Tìm'),
+        actions: [
+          TextButton.icon(
+            onPressed: () => context.push('/quests/builder'),
+            icon: const Icon(LucideIcons.plus, size: 18),
+            label: const Text('Tạo quest'),
+          ),
+        ],
+      ),
       body: Builder(
         builder: (context) {
           if (state.isLoading && state.quests.isEmpty) {
@@ -124,6 +138,12 @@ class _QuestPlayScreenState extends ConsumerState<_QuestPlayScreen> {
   final _answerCtrl = TextEditingController();
   bool _submitting = false;
 
+  /// Khoảng cách tới checkpoint hiện tại (m) — null = chưa đo.
+  double? _distanceM;
+  bool _locLoading = false;
+  String? _locError;
+  String? _measuredForCpId;
+
   @override
   void initState() {
     super.initState();
@@ -158,6 +178,78 @@ class _QuestPlayScreenState extends ConsumerState<_QuestPlayScreen> {
     } else {
       final hint = ref.read(questProvider).lastHint;
       if (hint != null) showTopAppToast(context, hint);
+    }
+  }
+
+  /// Quét QR checkpoint: mã phải thuộc checkpoint hiện tại; đáp án nhúng
+  /// trong QR được gửi lên server như đáp án thường.
+  Future<void> _scanQr(QuestCheckpoint cp) async {
+    final result = await Navigator.of(context).push<(String, String?)>(
+      MaterialPageRoute<(String, String?)>(
+        builder: (_) => QrScanScreen(questTitle: widget.quest.title),
+      ),
+    );
+    if (result == null || !mounted) return;
+    final (scannedCpId, scannedAnswer) = result;
+    if (scannedCpId != cp.id) {
+      showTopAppToast(
+        context,
+        'Mã QR này không phải của checkpoint hiện tại.',
+      );
+      return;
+    }
+    await _submitAnswer(scannedAnswer ?? scannedCpId);
+  }
+
+  /// Gợi ý nóng/lạnh: đo khoảng cách từ GPS hiện tại tới địa điểm của
+  /// checkpoint (placeId -> tọa độ trong danh sách địa điểm).
+  Future<void> _updateLocation(QuestCheckpoint cp) async {
+    if (cp.placeId == null || cp.placeId!.isEmpty) {
+      setState(() {
+        _locError = 'Checkpoint này chưa gắn địa điểm nên không có gợi ý vị trí.';
+        _distanceM = null;
+      });
+      return;
+    }
+    setState(() {
+      _locLoading = true;
+      _locError = null;
+    });
+    try {
+      final pos = await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(
+          timeLimit: Duration(seconds: 8),
+        ),
+      );
+      final places = await ref
+          .read(exploreRepositoryProvider)
+          .getPlaces();
+      final place = places.where((p) => p.id == cp.placeId).firstOrNull;
+      if (place == null) {
+        setState(() {
+          _locLoading = false;
+          _locError = 'Không tìm thấy tọa độ địa điểm ${cp.placeId}.';
+        });
+        return;
+      }
+      final d = haversineMeters(
+        pos.latitude,
+        pos.longitude,
+        place.lat,
+        place.lng,
+      );
+      if (!mounted) return;
+      setState(() {
+        _locLoading = false;
+        _distanceM = d;
+        _measuredForCpId = cp.id;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _locLoading = false;
+        _locError = 'Không lấy được vị trí của bạn: $e';
+      });
     }
   }
 
@@ -198,15 +290,44 @@ class _QuestPlayScreenState extends ConsumerState<_QuestPlayScreen> {
                     color: AppColors.darkBackground,
                   ),
                 ),
-                subtitle: const Text(
-                  'QR & AR thật chưa có — làm ở vòng sau (P1)',
-                  style: TextStyle(
+                subtitle: Text(
+                  _distanceM != null &&
+                          cp != null &&
+                          _measuredForCpId == cp.id
+                      ? hotColdLabel(_distanceM!)
+                      : 'Quét QR tại địa điểm để qua checkpoint.',
+                  style: const TextStyle(
                     color: AppColors.textMuted,
                     fontSize: 12,
                   ),
                 ),
               ),
             ),
+            if (_locLoading) ...[
+              const SizedBox(height: 12),
+              const Center(
+                child: SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                ),
+              ),
+            ],
+            if (_locError != null) ...[
+              const SizedBox(height: 12),
+              Text(
+                _locError!,
+                style: const TextStyle(color: Colors.red, fontSize: 13),
+              ),
+            ],
+            if (cp != null && cp.placeId != null && cp.placeId!.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              OutlinedButton.icon(
+                onPressed: _locLoading ? null : () => _updateLocation(cp),
+                icon: const Icon(LucideIcons.navigation, size: 16),
+                label: const Text('Tôi đang cách checkpoint bao xa?'),
+              ),
+            ],
             if (state.error != null) ...[
               const SizedBox(height: 12),
               Text(
@@ -304,10 +425,7 @@ class _QuestPlayScreenState extends ConsumerState<_QuestPlayScreen> {
                 children: [
                   Expanded(
                     child: OutlinedButton.icon(
-                      onPressed: () => showTopAppToast(
-                        context,
-                        'Quét QR thật sẽ có ở vòng sau (P1)',
-                      ),
+                      onPressed: _submitting ? null : () => _scanQr(cp),
                       icon: const Icon(LucideIcons.qr_code),
                       label: const Text('Quét QR'),
                     ),

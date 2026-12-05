@@ -27,6 +27,15 @@ abstract interface class TripRepository {
     required int days,
     required String style,
   });
+
+  // P1-6: quản lý thành viên trip.
+  Future<void> inviteMember(String tripId, String userId);
+  Future<List<TripInvitation>> listPendingInvitations();
+  Future<void> respondInvitation(String invitationId, bool accept);
+  Future<List<TripAccessRequest>> listPendingAccessRequests();
+  Future<void> respondAccessRequest(String requestId, bool approve);
+  Future<void> requestAccess(String tripId, String message);
+  Future<void> deleteTrip(String tripId);
 }
 
 class MockTripRepository implements TripRepository {
@@ -488,6 +497,64 @@ class MockTripRepository implements TripRepository {
       if (days >= 3) 'Ngày 3: Mua quà đặc sản & check-in trước giờ về',
     ];
   }
+
+  // --- P1-6 mock: quản lý thành viên ---
+
+  final List<TripInvitation> _pendingInvitations = [];
+  final List<TripAccessRequest> _pendingRequests = [];
+
+  @override
+  Future<void> inviteMember(String tripId, String userId) async {
+    await Future<void>.delayed(const Duration(milliseconds: 120));
+    _pendingInvitations.add(
+      TripInvitation(
+        id: 'inv_${DateTime.now().millisecondsSinceEpoch}',
+        tripId: tripId,
+        inviteeId: userId,
+      ),
+    );
+  }
+
+  @override
+  Future<List<TripInvitation>> listPendingInvitations() async {
+    await Future<void>.delayed(const Duration(milliseconds: 120));
+    return List.of(_pendingInvitations);
+  }
+
+  @override
+  Future<void> respondInvitation(String invitationId, bool accept) async {
+    await Future<void>.delayed(const Duration(milliseconds: 120));
+    _pendingInvitations.removeWhere((i) => i.id == invitationId);
+  }
+
+  @override
+  Future<List<TripAccessRequest>> listPendingAccessRequests() async {
+    await Future<void>.delayed(const Duration(milliseconds: 120));
+    return List.of(_pendingRequests);
+  }
+
+  @override
+  Future<void> respondAccessRequest(String requestId, bool approve) async {
+    await Future<void>.delayed(const Duration(milliseconds: 120));
+    _pendingRequests.removeWhere((r) => r.id == requestId);
+  }
+
+  @override
+  Future<void> requestAccess(String tripId, String message) async {
+    await Future<void>.delayed(const Duration(milliseconds: 120));
+    _pendingRequests.add(
+      TripAccessRequest(
+        id: 'req_${DateTime.now().millisecondsSinceEpoch}',
+        tripId: tripId,
+        message: message.isEmpty ? null : message,
+      ),
+    );
+  }
+
+  @override
+  Future<void> deleteTrip(String tripId) async {
+    await Future<void>.delayed(const Duration(milliseconds: 120));
+  }
 }
 
 class RemoteTripRepository implements TripRepository {
@@ -806,6 +873,67 @@ class RemoteTripRepository implements TripRepository {
       final stops = (m['stops'] as List<dynamic>? ?? const []).join(' · ');
       return '${m['title'] ?? 'Ngày ${m['day'] ?? ''}'} — $stops';
     }).toList();
+  }
+
+  // --- P1-6: quản lý thành viên ---
+
+  @override
+  Future<void> inviteMember(String tripId, String userId) async {
+    await _dioClient.dio.post<Map<String, dynamic>>(
+      '${ApiConfig.trips}/$tripId/invitations',
+      data: {'userId': userId},
+    );
+  }
+
+  @override
+  Future<List<TripInvitation>> listPendingInvitations() async {
+    final res = await _dioClient.dio.get<List<dynamic>>(
+      ApiConfig.tripsInvitationsPending,
+      queryParameters: const {'limit': 50},
+    );
+    return (res.data ?? const [])
+        .whereType<Map<String, dynamic>>()
+        .map(TripInvitation.fromJson)
+        .toList();
+  }
+
+  @override
+  Future<void> respondInvitation(String invitationId, bool accept) async {
+    await _dioClient.dio.post<Map<String, dynamic>>(
+      '${ApiConfig.trips}/invitations/$invitationId/${accept ? 'accept' : 'decline'}',
+    );
+  }
+
+  @override
+  Future<List<TripAccessRequest>> listPendingAccessRequests() async {
+    final res = await _dioClient.dio.get<List<dynamic>>(
+      ApiConfig.tripsAccessRequestsPending,
+      queryParameters: const {'limit': 50},
+    );
+    return (res.data ?? const [])
+        .whereType<Map<String, dynamic>>()
+        .map(TripAccessRequest.fromJson)
+        .toList();
+  }
+
+  @override
+  Future<void> respondAccessRequest(String requestId, bool approve) async {
+    await _dioClient.dio.post<Map<String, dynamic>>(
+      '${ApiConfig.trips}/access-requests/$requestId/${approve ? 'approve' : 'reject'}',
+    );
+  }
+
+  @override
+  Future<void> requestAccess(String tripId, String message) async {
+    await _dioClient.dio.post<Map<String, dynamic>>(
+      '${ApiConfig.trips}/$tripId/access-requests',
+      data: {'message': message},
+    );
+  }
+
+  @override
+  Future<void> deleteTrip(String tripId) async {
+    await _dioClient.dio.delete<void>('${ApiConfig.trips}/$tripId');
   }
 }
 

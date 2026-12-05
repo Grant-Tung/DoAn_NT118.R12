@@ -113,6 +113,80 @@ class TripNotifier extends Notifier<List<Trip>> {
       return t.copyWith(notes: [...t.notes, saved]);
     }).toList();
   }
+
+  // --- P1-6: quản lý thành viên trip ---
+
+  /// Mời 1 người (theo userId) vào trip. Trả về true nếu gửi thành công.
+  Future<bool> inviteMember(String tripId, String userId) async {
+    try {
+      await ref.read(tripRepositoryProvider).inviteMember(tripId, userId);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<List<TripInvitation>> pendingInvitations() async {
+    try {
+      return await ref.read(tripRepositoryProvider).listPendingInvitations();
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  Future<bool> respondInvitation(String invitationId, bool accept) async {
+    try {
+      await ref
+          .read(tripRepositoryProvider)
+          .respondInvitation(invitationId, accept);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<List<TripAccessRequest>> pendingAccessRequests() async {
+    try {
+      return await ref
+          .read(tripRepositoryProvider)
+          .listPendingAccessRequests();
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  Future<bool> respondAccessRequest(String requestId, bool approve) async {
+    try {
+      await ref
+          .read(tripRepositoryProvider)
+          .respondAccessRequest(requestId, approve);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Xin vào trip (dùng cho trip chưa phải thành viên).
+  Future<bool> requestAccess(String tripId, String message) async {
+    try {
+      await ref.read(tripRepositoryProvider).requestAccess(tripId, message);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Xóa trip (chỉ owner — server trả 403 nếu không phải owner).
+  /// Trả về true nếu xóa thành công, đồng thời gỡ khỏi danh sách local.
+  Future<bool> deleteTrip(String tripId) async {
+    try {
+      await ref.read(tripRepositoryProvider).deleteTrip(tripId);
+      state = state.where((t) => t.id != tripId).toList();
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
 }
 
 final tripListProvider = NotifierProvider<TripNotifier, List<Trip>>(

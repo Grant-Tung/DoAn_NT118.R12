@@ -55,6 +55,19 @@ class ApiConfig {
   static const String reviews = '/v1/api/reviews';
   static const String filesUpload = '/v1/api/files/upload';
 
+  // Travel book (P1-1)
+  static const String travelBook = '/v1/api/book';
+  static const String travelBookPages = '/v1/api/book/pages';
+
+  // Quest builder (P1-3)
+  static const String questBuilder = '/v1/api/quest-builder/quests';
+
+  // Referrals & profile (P1-5)
+  static const String referralsStatus = '/v1/api/referrals/status';
+  static const String referralsApply = '/v1/api/referrals/apply-code';
+  static const String usersMeAvatar = '/v1/api/users/me/avatar';
+  static const String usersSearch = '/v1/api/users/search';
+
   // Trips, Budget, Check-in, Tracker, Quest
   static const String trips = '/v1/api/trips';
   static const String tripsJoinByCode = '/v1/api/trips/join-by-code';
