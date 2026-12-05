@@ -54,11 +54,19 @@ class TravelBookNotifier extends Notifier<TravelBookState> {
   Future<void> load() async {
     state = state.copyWith(isLoading: true, error: null);
     try {
-      final book = await ref
-          .read(travelBookRepositoryProvider)
-          .getBook();
-      state = state.copyWith(book: book, isLoading: false);
+      final repo = ref.read(travelBookRepositoryProvider);
+      final book = await repo.getBook();
+      if (!ref.mounted) return;
+      // Danh sách trang đã lưu trên server (GET /book/pages) — đồng bộ
+      // đa thiết bị; lỗi thì giữ danh sách rỗng, không làm hỏng màn hình.
+      List<TravelBookPage> pages = const [];
+      try {
+        pages = await repo.listPages();
+      } catch (_) {}
+      if (!ref.mounted) return;
+      state = state.copyWith(book: book, pages: pages, isLoading: false);
     } catch (e) {
+      if (!ref.mounted) return;
       state = state.copyWith(
         isLoading: false,
         error: 'Không tải được sách ảnh: $e',

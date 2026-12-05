@@ -10,6 +10,18 @@ import 'trip_models.dart';
 
 abstract interface class TripRepository {
   Future<List<Trip>> getTrips();
+
+  /// Chi tiết trip CÔNG KHAI theo id (`GET /public/trips/{id}`) — dùng
+  /// cho màn chi tiết trip chia sẻ; trả null khi trip không tồn tại (404),
+  /// throw khi lỗi khác (mất mạng, 403...). Không cần là thành viên.
+  Future<Trip?> getPublicTrip(String tripId);
+
+  /// Tạo bản sao của 1 trip công khai thành trip riêng của mình
+  /// ("Dùng lịch trình này"): lấy chi tiết trip gốc rồi tạo trip mới
+  /// bằng `POST /trips` với cùng điểm đến/ngày/ngân sách. Server trừ
+  /// 10 sao phí mở trip (402 khi không đủ sao) — UI phải báo trước.
+  Future<Trip> cloneTrip(String tripId, {String? title});
+
   Future<Trip> createTrip({
     required String title,
     required List<String> destinations,
@@ -38,6 +50,44 @@ abstract interface class TripRepository {
   Future<void> respondAccessRequest(String requestId, bool approve);
   Future<void> requestAccess(String tripId, String message);
   Future<void> deleteTrip(String tripId);
+}
+
+/// Body `POST /trips` để nhân bản 1 trip công khai từ chi tiết thô của
+/// nó (`GET /public/trips/{id}` — cùng shape với `GET /trips/{id}`).
+/// Giữ nguyên điểm đến (kèm placeId khi có), ngày, ngân sách, tiền tệ;
+/// bản sao luôn `private`. Hàm thuần để test được không cần mạng.
+Map<String, dynamic> buildCloneRequestBody(
+  Map<String, dynamic> detail, {
+  String? title,
+}) {
+  final origTitle = detail['title'] as String? ?? 'Chuyến đi';
+  final rawDests = detail['destinations'] as List<dynamic>? ?? const [];
+  final destinations = rawDests.whereType<Map<String, dynamic>>().map((
+    d,
+  ) {
+    return {
+      if (d['placeId'] is String && (d['placeId'] as String).isNotEmpty)
+        'placeId': d['placeId'],
+      'name': (d['name'] as String?) ?? '',
+      'dayIndex': (d['dayIndex'] as num?)?.toInt() ?? 1,
+      'orderIndex': (d['orderIndex'] as num?)?.toInt() ?? 0,
+      if (d['startTime'] != null) 'startTime': d['startTime'],
+      if (d['priceMinor'] != null) 'priceMinor': d['priceMinor'],
+      if (d['note'] != null) 'note': d['note'],
+    };
+  }).toList();
+  final newTitle = title?.trim();
+  return {
+    'title': (newTitle != null && newTitle.isNotEmpty)
+        ? newTitle
+        : 'Bản sao của $origTitle',
+    'destinations': destinations,
+    if (detail['startDate'] != null) 'startDate': detail['startDate'],
+    if (detail['endDate'] != null) 'endDate': detail['endDate'],
+    if (detail['budgetMinor'] != null) 'budgetMinor': detail['budgetMinor'],
+    'currency': (detail['currency'] as String?) ?? 'VND',
+    'visibility': 'private',
+  };
 }
 
 class MockTripRepository implements TripRepository {
@@ -377,6 +427,37 @@ class MockTripRepository implements TripRepository {
   }
 
   @override
+  Future<Trip?> getPublicTrip(String tripId) async {
+    final trips = await getTrips();
+    for (final t in trips) {
+      if (t.id == tripId) return t;
+    }
+    return null;
+  }
+
+  @override
+  Future<Trip> cloneTrip(String tripId, {String? title}) async {
+    final trips = await getTrips();
+    final orig = trips.firstWhere(
+      (t) => t.id == tripId,
+      orElse: () => trips.first,
+    );
+    final created = await createTrip(
+      title: (title?.trim().isNotEmpty == true)
+          ? title!.trim()
+          : 'Bản sao của ${orig.title}',
+      destinations: orig.destinations,
+      dayCount: orig.dayCount,
+      budgetLimitVnd: orig.budgetLimitVnd,
+      startDate: orig.startDate,
+      endDate: orig.endDate,
+    );
+    // Mock: giữ lại lịch trình gốc (createTrip chỉ sinh hoạt động chung
+    // chung từ tên điểm đến).
+    return created.copyWith(activities: orig.activities);
+  }
+
+  @override
   Future<Trip> createTrip({
     required String title,
     required List<String> destinations,
@@ -679,6 +760,9 @@ class RemoteTripRepository implements TripRepository {
       members: members,
       notes: const [],
       memoryLabels: const [],
+      // Ảnh bìa server (vd "/uploads/...") — màn hình tự nối base URL
+      // khi hiển thị; rỗng = UI dùng ảnh theo điểm đến.
+      coverImage: detail['coverImage'] as String? ?? '',
     );
   }
 
@@ -736,6 +820,34 @@ class RemoteTripRepository implements TripRepository {
       trips.add(_mapApiTrip(detail, expenses, names));
     }
     return trips;
+  }
+
+  @override
+  Future<Trip?> getPublicTrip(String tripId) async {
+    try {
+      final res = await _dioClient.dio.get<Map<String, dynamic>>(
+        '${ApiConfig.publicTrips}/$tripId',
+      );
+      final names = await _loadUserNames();
+      return _mapApiTrip(res.data ?? const {}, const [], names);
+    } on DioException catch (e) {
+      if (e.response?.statusCode == 404) return null;
+      rethrow;
+    }
+  }
+
+  @override
+  Future<Trip> cloneTrip(String tripId, {String? title}) async {
+    final detailRes = await _dioClient.dio.get<Map<String, dynamic>>(
+      '${ApiConfig.publicTrips}/$tripId',
+    );
+    final body = buildCloneRequestBody(detailRes.data ?? const {}, title: title);
+    final res = await _dioClient.dio.post<Map<String, dynamic>>(
+      ApiConfig.trips,
+      data: body,
+    );
+    final names = await _loadUserNames();
+    return _mapApiTrip(res.data ?? const {}, const [], names);
   }
 
   @override

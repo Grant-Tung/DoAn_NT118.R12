@@ -10,13 +10,10 @@ class ApiConfig {
   static const String authGoogle = '/v1/api/auth/google';
   static const String authLogout = '/v1/api/auth/logout';
   static const String authRefresh = '/v1/api/auth/refresh';
-  static const String consents = '/v1/api/consents';
-  static const String consentsMe = '/v1/api/consents/me';
 
   // Users & Public
   static const String users = '/v1/api/users';
   static const String usersMe = '/v1/api/users/me';
-  static const String usersMeSettings = '/v1/api/users/me/settings';
   static const String usersTopActive = '/v1/api/users/top-active';
   static const String publicConfigs = '/v1/api/public/configs';
   static const String publicMarketplaceActivities =
@@ -25,7 +22,6 @@ class ApiConfig {
   // Places, Explore, Food, Weather
   static const String places = '/v1/api/places';
   static const String placesSearch = '/v1/api/places/search';
-  static const String placesTrending = '/v1/api/places/trending';
   static const String foods = '/v1/api/foods';
   static const String weather = '/v1/api/weather';
   static const String savedPlaces = '/v1/api/saved-places';
@@ -34,14 +30,11 @@ class ApiConfig {
   static const String savedPlacesRemove = '/v1/api/saved-places/remove';
 
   // Feed, Posts, Stories, Comments
-  static const String cityStoriesFeed = '/v1/api/city-stories/feed';
   static const String feedForYou = '/v1/api/feed/for-your';
   static const String feedEvents = '/v1/api/feed/events';
   static const String feedFeedback = '/v1/api/feed/feedback';
   static const String feedImpressions = '/v1/api/feed/impressions';
   static const String posts = '/v1/api/posts';
-  static const String postsFeed = '/v1/api/posts/feed';
-  static const String postsFollowing = '/v1/api/posts/following';
   static const String contentComments = '/v1/api/content-comments';
 
   // Notifications, invitations & access requests (P0-3)
@@ -123,15 +116,12 @@ class ApiConfig {
   // P2-A: Đối tác (partner) + đăng ký đối tác
   static const String partner = '/v1/api/partner';
   static const String partnerActivities = '/v1/api/partner/activities';
-  static const String partnerActivitiesMedia =
-      '/v1/api/partner/activities/media';
   static const String partnerActivitiesRedeem =
       '/v1/api/partner/activities/orders/redeem';
   static const String partnerConversations = '/v1/api/partner/conversations';
   static const String partnerConversationTemplates =
       '/v1/api/partner/conversations/templates';
   static const String partnerHotels = '/v1/api/partner/hotels';
-  static const String partnerHotelsMedia = '/v1/api/partner/hotels/media';
   static const String partnerOrganizations = '/v1/api/partner/organizations';
   static const String partnerPlaces = '/v1/api/partner/places';
   static const String partnerReviews = '/v1/api/partner/reviews';
@@ -175,9 +165,7 @@ class ApiConfig {
   static const String wallet = '/v1/api/wallet';
   static const String meStars = '/v1/api/me/stars';
   static const String meAiCredits = '/v1/api/me/ai-credits';
-  static const String aiTripEligibility = '/v1/api/ai-trips/eligibility';
   static const String aiTripGenerations = '/v1/api/ai-trip-generations';
-  static const String aiTripStream = '/v1/api/ai-trip-generations/stream';
   static const String assistantConversations = '/v1/api/assistant/conversations';
   static const String assistantConversation = '/v1/api/assistant/conversation';
   static const String marketplaceChat = '/v1/api/marketplace-chat/conversations';
@@ -185,6 +173,7 @@ class ApiConfig {
       '/v1/api/marketplace-chat/conversations/unread-count';
   static const String publicHotels = '/v1/api/public/hotels';
   static const String publicEvents = '/v1/api/public/events';
+  static const String publicTrips = '/v1/api/public/trips';
   static const String publicTripsSearch = '/v1/api/public/trips/search';
 
   // §7.1: devices (đăng ký push), location-images, passport, routes/day,

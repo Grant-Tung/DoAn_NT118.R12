@@ -123,6 +123,8 @@ class _FakeFeedRepository implements FeedRepository {
     required int rating,
     required bool isPublic,
     required bool hasPhoto,
+    String? placeId,
+    bool locationVerified = false,
   }) async => 0;
 
   @override

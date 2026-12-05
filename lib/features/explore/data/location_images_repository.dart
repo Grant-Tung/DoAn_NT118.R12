@@ -4,6 +4,7 @@ import 'package:image_picker/image_picker.dart';
 
 import '../../../core/config/api_config.dart';
 import '../../../core/config/env_config.dart';
+import '../../../core/files/upload_mime.dart';
 import '../../../core/network/dio_client.dart';
 
 /// Ảnh của 1 địa điểm — khớp `LocationImageOut` backend
@@ -124,6 +125,7 @@ class RemoteLocationImagesRepository implements LocationImagesRepository {
       'file': await MultipartFile.fromFile(
         file.path,
         filename: file.name.isNotEmpty ? file.name : 'photo.jpg',
+        contentType: uploadContentType(file.name.isNotEmpty ? file.name : 'photo.jpg'),
       ),
     });
     final res = await _dioClient.dio.post<Map<String, dynamic>>(

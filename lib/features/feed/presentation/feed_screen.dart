@@ -175,7 +175,7 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
     if (feedState.error != null && feedState.posts.isEmpty) {
       return _buildFeedError(context, feedState.error!);
     }
-    return _buildFeedList(context, posts);
+    return _buildFeedList(context, posts, feedState.feedEvents);
   }
 
   /// Màn lỗi khi tải bài thất bại và chưa có bài nào. Cuộn được để kéo
@@ -279,13 +279,122 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
     );
   }
 
-  Widget _buildFeedList(BuildContext context, List<FeedPost> posts) {
+  /// Section "Sự kiện sắp tới" (§7.2, `GET /feed/events`): chỉ hiện khi
+  /// có sự kiện; chạm 1 thẻ mở chi tiết sự kiện (`/events/:id`).
+  Widget _buildEventsSection(
+    BuildContext context,
+    List<FeedEvent> events,
+  ) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                'Sự kiện sắp tới',
+                style: TextStyle(
+                  fontSize: 17,
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.textPrimary(context),
+                ),
+              ),
+            ),
+            GestureDetector(
+              onTap: () => context.push('/events'),
+              child: Text(
+                'Xem tất cả',
+                style: TextStyle(
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.primary,
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        SizedBox(
+          height: 92,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            itemCount: events.length,
+            separatorBuilder: (_, _) => const SizedBox(width: 10),
+            itemBuilder: (context, i) {
+              final event = events[i];
+              return GestureDetector(
+                onTap: () => context.push('/events/${event.id}'),
+                child: Container(
+                  width: 248,
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: AppColors.cardBg(context),
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: AppColors.border(context)),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          const Icon(
+                            Icons.celebration_outlined,
+                            size: 16,
+                            color: AppColors.accentPink,
+                          ),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Text(
+                              event.dateLabel,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.primary,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        event.title,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 14.5,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.textPrimary(context),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildFeedList(
+    BuildContext context,
+    List<FeedPost> posts,
+    List<FeedEvent> feedEvents,
+  ) {
     if (posts.isEmpty) {
       // Luôn cuộn được để kéo-refresh hoạt động cả khi danh sách rỗng.
       return ListView(
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(16, 32, 16, 110),
         children: [
+          // Có sự kiện nhưng chưa có bài: vẫn hiện section sự kiện.
+          if (feedEvents.isNotEmpty) ...[
+            _buildEventsSection(context, feedEvents),
+            const SizedBox(height: 28),
+          ],
           AppImage(
             path: AppImages.travelPlan,
             width: double.infinity,
@@ -318,13 +427,18 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
       );
     }
 
+    // Section sự kiện (khi có) chiếm item đầu, các bài viết theo sau.
+    final showEvents = feedEvents.isNotEmpty;
     return ListView.separated(
       physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 110),
-      itemCount: posts.length,
+      itemCount: posts.length + (showEvents ? 1 : 0),
       separatorBuilder: (_, _) => const SizedBox(height: 28),
       itemBuilder: (_, i) {
-        final post = posts[i];
+        if (showEvents && i == 0) {
+          return _buildEventsSection(context, feedEvents);
+        }
+        final post = posts[i - (showEvents ? 1 : 0)];
         return FadeSlideIn(
           delay: Duration(milliseconds: (i % 5) * 60),
           child: PostCard(

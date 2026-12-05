@@ -2,6 +2,43 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../data/trip_models.dart';
 import '../data/trip_repository.dart';
 
+/// Trạng thái tải của danh sách trip (hướng 3): `tripListProvider` là
+/// `List<Trip>` thuần nên không tự mang được loading/error — các màn dùng
+/// nó (TripList, TripDetail, SharedTrip, Export, TravelBook, Profile) đã
+/// hiểu "danh sách rỗng" = "không có trip" ngay cả khi đang tải hoặc tải
+/// lỗi, dẫn tới empty state giả và màn "Không tìm thấy chuyến đi" giả
+/// trong 1 frame đầu / khi backend lỗi. Mặc định loading = true cho tới
+/// khi lần tải đầu tiên xong (thành công hay lỗi); các test stub
+/// `tripListProvider` bằng notifier cố định thì override thêm 2 provider
+/// này bằng `false`/`null`.
+///
+/// Riverpod 3 đã bỏ `StateProvider` nên dùng `NotifierProvider` với 2
+/// notifier nhỏ dưới đây. `TripListLoadingNotifier` nhận giá trị khởi tạo
+/// để test stub `tripListProvider` có thể override về `false` (notifier
+/// cố định không gọi `load()`).
+class TripListLoadingNotifier extends Notifier<bool> {
+  TripListLoadingNotifier([this.initialValue = true]);
+
+  final bool initialValue;
+
+  @override
+  bool build() => initialValue;
+}
+
+class _TripListErrorNotifier extends Notifier<String?> {
+  @override
+  String? build() => null;
+}
+
+final tripListLoadingProvider =
+    NotifierProvider<TripListLoadingNotifier, bool>(
+      TripListLoadingNotifier.new,
+    );
+final tripListErrorProvider =
+    NotifierProvider<_TripListErrorNotifier, String?>(
+      _TripListErrorNotifier.new,
+    );
+
 class TripNotifier extends Notifier<List<Trip>> {
   @override
   List<Trip> build() {
@@ -10,9 +47,18 @@ class TripNotifier extends Notifier<List<Trip>> {
   }
 
   Future<void> load() async {
+    ref.read(tripListLoadingProvider.notifier).state = true;
+    ref.read(tripListErrorProvider.notifier).state = null;
     try {
       state = await ref.read(tripRepositoryProvider).getTrips();
-    } catch (_) {}
+    } catch (e) {
+      // Lỗi mạng/server: giữ danh sách cũ (nếu có) để màn hình không
+      // trắng trơn, đồng thời báo lỗi để màn hình hiện nút thử lại.
+      ref.read(tripListErrorProvider.notifier).state =
+          'Không tải được chuyến đi: $e';
+    } finally {
+      ref.read(tripListLoadingProvider.notifier).state = false;
+    }
   }
 
   Future<Trip> createTrip({
@@ -166,6 +212,17 @@ class TripNotifier extends Notifier<List<Trip>> {
     }
   }
 
+  /// Tạo bản sao của 1 trip công khai ("Dùng lịch trình này"). Trả về
+  /// trip mới và thêm vào danh sách; throw lỗi (vd 402 chưa đủ 10 sao)
+  /// để màn hình báo đúng lý do thay vì toast chung chung.
+  Future<Trip> cloneTrip(String tripId, {String? title}) async {
+    final trip = await ref
+        .read(tripRepositoryProvider)
+        .cloneTrip(tripId, title: title);
+    state = [trip, ...state];
+    return trip;
+  }
+
   /// Xin vào trip (dùng cho trip chưa phải thành viên).
   Future<bool> requestAccess(String tripId, String message) async {
     try {
@@ -192,6 +249,16 @@ class TripNotifier extends Notifier<List<Trip>> {
 final tripListProvider = NotifierProvider<TripNotifier, List<Trip>>(
   TripNotifier.new,
 );
+
+/// Chi tiết 1 trip CÔNG KHAI theo id — dùng cho màn `/shared-trip/:id`.
+/// null = trip không tồn tại (404); lỗi khác (mất mạng, 403) throw để
+/// màn hình hiện trạng thái lỗi + nút thử lại.
+final publicTripProvider = FutureProvider.family<Trip?, String>((
+  ref,
+  tripId,
+) async {
+  return ref.read(tripRepositoryProvider).getPublicTrip(tripId);
+});
 
 final walletProvider = FutureProvider<WalletSummary>((ref) {
   return ref.read(tripRepositoryProvider).getWallet();

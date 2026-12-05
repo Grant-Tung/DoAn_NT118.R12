@@ -36,10 +36,17 @@ abstract interface class FeedRepository {
     required int rating,
     required bool isPublic,
     required bool hasPhoto,
+    // Id địa điểm thật (server kiểm tra tồn tại). Null = fallback
+    // 'hoan-kiem' như trước (màn check-in cũ không truyền id).
+    String? placeId,
+    // Đã xác thực vị trí bằng GPS (đứng trong 500m quanh địa điểm) hay
+    // chưa — màn check-in đo thật rồi truyền vào; KHÔNG được hardcode
+    // true (trước đây Remote luôn gửi true dù chưa đo gì).
+    bool locationVerified = false,
   });
 
-  /// §7.2: sự kiện trong feed (`GET /feed/events`).
-  /// LƯU Ý: backend hiện luôn trả [] (xem `FeedEvent`).
+  /// §7.2: sự kiện trong feed (`GET /feed/events`) — backend trả các sự
+  /// kiện sắp tới từ bảng events (tối đa 10, xếp theo giờ bắt đầu).
   Future<List<FeedEvent>> getFeedEvents();
 
   /// §7.2: phản hồi về 1 nội dung feed (`POST /feed/feedback`).
@@ -443,10 +450,36 @@ class MockFeedRepository implements FeedRepository {
     required int rating,
     required bool isPublic,
     required bool hasPhoto,
-  }) async => hasPhoto ? 10 : 5;
+    String? placeId,
+    bool locationVerified = false,
+  }) async {
+    // Sao theo đúng bảng server (`checkin_stars_for`): camera+xác thực=5,
+    // camera=3, thư viện+xác thực=2, thư viện=1. Trước đây mock trả 10/5
+    // (số cũ, sai bảng server).
+    if (!hasPhoto) return locationVerified ? 2 : 1;
+    return locationVerified ? 5 : 3;
+  }
 
   @override
-  Future<List<FeedEvent>> getFeedEvents() async => const [];
+  Future<List<FeedEvent>> getFeedEvents() async => [
+    // Mẫu demo (khớp sự kiện seed của backend): khi chạy mock thì section
+    // "Sự kiện sắp tới" vẫn hiện để xem/thử UI; backend thật trả danh
+    // sách từ bảng events.
+    FeedEvent(
+      id: 'evt_lantern_hoian',
+      title: 'Lễ hội Đèn lồng Quốc tế Hội An 2026',
+      kind: 'event',
+      city: 'Hội An',
+      startTime: DateTime(2026, 12, 25, 18, 0),
+    ),
+    FeedEvent(
+      id: 'evt_food_hanoi',
+      title: 'Lễ hội Ẩm thực đường phố Hà Nội',
+      kind: 'event',
+      city: 'Hà Nội',
+      startTime: DateTime(2026, 12, 27, 17, 0),
+    ),
+  ];
 
   @override
   Future<void> sendFeedback({
@@ -598,10 +631,47 @@ class RemoteFeedRepository implements FeedRepository {
 
   @override
   Future<bool> toggleSave(String postId, bool currentSaved) async {
-    final res = await _dioClient.dio.post<Map<String, dynamic>>(
-      '${ApiConfig.posts}/$postId/save',
+    // LỆCH ĐÃ SỬA (hướng 2, 2026-12-06): backend KHÔNG có
+    // POST /posts/{id}/save (trả 404) — lưu bài dùng contract có sẵn
+    // POST /saved-posts {postId} + DELETE /saved-posts/{savedId}.
+    if (!currentSaved) {
+      try {
+        await _dioClient.dio.post<Map<String, dynamic>>(
+          ApiConfig.savedPosts,
+          data: {'postId': postId},
+        );
+      } on DioException catch (e) {
+        // 409 = đã lưu trước đó (server chặn trùng) -> coi như đã lưu.
+        if (e.response?.statusCode == 409) return true;
+        rethrow;
+      }
+      return true;
+    }
+    // Bỏ lưu: cần savedId (server không có DELETE theo postId) nên
+    // liệt kê /saved-posts rồi xóa đúng dòng.
+    final listRes = await _dioClient.dio.get<List<dynamic>>(
+      ApiConfig.savedPosts,
+      queryParameters: const {'limit': 100},
     );
-    return res.data?['isSaved'] as bool? ?? !currentSaved;
+    String? savedId;
+    for (final raw in listRes.data ?? const []) {
+      if (raw is Map<String, dynamic> &&
+          (raw['postId'] as String?) == postId) {
+        savedId = raw['id'] as String?;
+        break;
+      }
+    }
+    if (savedId == null || savedId.isEmpty) return false;
+    try {
+      await _dioClient.dio.delete<void>(
+        '${ApiConfig.savedPosts}/$savedId',
+      );
+    } on DioException catch (e) {
+      // 404 = dòng đã bị xóa ở nơi khác -> coi như đã bỏ lưu.
+      if (e.response?.statusCode == 404) return false;
+      rethrow;
+    }
+    return false;
   }
 
   @override
@@ -630,14 +700,19 @@ class RemoteFeedRepository implements FeedRepository {
     required int rating,
     required bool isPublic,
     required bool hasPhoto,
+    String? placeId,
+    bool locationVerified = false,
   }) async {
     final res = await _dioClient.dio.post<Map<String, dynamic>>(
       ApiConfig.checkins,
       data: {
-        'placeId': 'hoan-kiem',
+        // Gửi id địa điểm thật thay vì hardcode 'hoan-kiem' như trước.
+        'placeId': placeId ?? 'hoan-kiem',
         'caption': caption.isEmpty ? placeName : caption,
         'photoSource': hasPhoto ? 'camera' : 'library',
-        'locationVerified': true,
+        // Cờ xác thực do client đo GPS thật (xem checkin_location.dart),
+        // không hardcode true.
+        'locationVerified': locationVerified,
         'visibility': isPublic ? 'public' : 'private',
       },
     );

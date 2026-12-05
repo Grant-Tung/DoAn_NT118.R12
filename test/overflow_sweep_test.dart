@@ -10,17 +10,26 @@ import 'package:goroute_fe/features/auth/presentation/auth_screen.dart';
 import 'package:goroute_fe/features/admin_places/presentation/admin_places_screen.dart';
 import 'package:goroute_fe/features/auth/application/auth_provider.dart';
 import 'package:goroute_fe/features/auth/data/user_model.dart';
+import 'package:goroute_fe/features/budget/presentation/add_expense_screen.dart';
+import 'package:goroute_fe/features/budget/presentation/settlement_screen.dart';
 import 'package:goroute_fe/features/budget/presentation/wallet_screen.dart';
 import 'package:goroute_fe/features/checkin/presentation/checkin_screen.dart';
+import 'package:goroute_fe/features/events/presentation/events_screen.dart';
 import 'package:goroute_fe/features/explore/data/explore_models.dart';
 import 'package:goroute_fe/features/feed/presentation/feed_screen.dart';
 import 'package:goroute_fe/features/map/presentation/map_screen.dart';
 import 'package:goroute_fe/features/marketplace/presentation/marketplace_screen.dart';
 import 'package:goroute_fe/features/onboarding/presentation/onboarding_screen.dart';
 import 'package:goroute_fe/features/onboarding/presentation/splash_screen.dart';
+import 'package:goroute_fe/features/passport/presentation/passport_screen.dart';
 import 'package:goroute_fe/features/profile/presentation/profile_screen.dart';
 import 'package:goroute_fe/features/profile/presentation/settings_screen.dart';
+import 'package:goroute_fe/features/quest/presentation/quest_screen.dart';
+import 'package:goroute_fe/features/saved_items/presentation/saved_collections_screen.dart';
 import 'package:goroute_fe/features/search/presentation/search_screen.dart';
+import 'package:goroute_fe/features/stars/presentation/stars_screen.dart';
+import 'package:goroute_fe/features/travel_book/presentation/travel_book_screen.dart';
+import 'package:goroute_fe/features/trip_detail/presentation/create_trip_screen.dart';
 import 'package:goroute_fe/features/trip_detail/presentation/shared_trip_screen.dart';
 import 'package:goroute_fe/features/trip_detail/presentation/trip_detail_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -411,6 +420,84 @@ Future<void> _runViewport(WidgetTester tester, Size size) async {
   );
 
   await sweep.screen('Wallet', const WalletScreen(), prefs);
+
+  // Hướng 5: 2 màn vừa đổi sang AppEmptyState — rà tràn luôn.
+  await sweep.screen('Stars', const StarsScreen(), prefs);
+  await sweep.screen(
+    'SavedCollections',
+    const SavedCollectionsScreen(),
+    prefs,
+  );
+
+  // Tạo lịch trình 4 bước (Hình 14.15/14.17/14.18 + bước 4 suy luận):
+  // đi hết 4 bước, dừng ở Xem lại — KHÔNG bấm "Tạo chuyến đi" vì nó
+  // điều hướng bằng GoRouter (không có trong harness test này).
+  await sweep.screenWith(
+    'CreateTrip 4 buoc',
+    const CreateTripScreen(),
+    prefs,
+    () async {
+      await sweep.tapText('Hà Nội');
+      await sweep.tapText('Tiếp tục');
+      await sweep.tapText('10');
+      await sweep.tapText('12');
+      await sweep.tapText('Tiếp tục');
+      await sweep.tapText('5.000.000 VND');
+      await sweep.tapText('Tiếp tục');
+      // Đi hết 4 bước thì phải tới màn Xem lại; nếu một cú bấm trượt
+      // (vd chọn ngày không ăn) thì fail rõ ở đây thay vì quét lặng.
+      expect(find.text('Xem lại'), findsOneWidget);
+    },
+  );
+
+  // Thêm chi phí (Hình 14.14): nhập số tiền + chọn nhóm chi phí.
+  await sweep.screenWith(
+    'AddExpense',
+    const AddExpenseScreen(),
+    prefs,
+    () async {
+      await tester.enterText(find.byType(TextField).first, '50000');
+      await tester.pump(const Duration(milliseconds: 300));
+      await sweep.tapText('Ăn uống');
+    },
+  );
+
+  // Passport 3 tab (Tổng quan / Bản đồ / Timeline).
+  await sweep.screenWith(
+    'Passport 3 tab',
+    const PassportScreen(),
+    prefs,
+    () async {
+      await sweep.tapText('Bản đồ');
+      await sweep.tapText('Timeline');
+      await sweep.tapText('Tổng quan');
+    },
+  );
+
+  // Sách ảnh (Travel book) của trip Huế.
+  await sweep.screen(
+    'TravelBook',
+    const TravelBookScreen(tripId: 'trip_hue_2026'),
+    prefs,
+  );
+
+  // Quest: danh sách quest (không bấm vào quest để tránh mở màn chơi).
+  await sweep.screen('QuestList', const QuestListScreen(), prefs);
+
+  // Events + Meetups: 2 tab Sự kiện / Gặp gỡ.
+  await sweep.screenWith(
+    'Events 2 tab',
+    const EventsScreen(),
+    prefs,
+    () async => sweep.tapText('Gặp gỡ'),
+  );
+
+  // Quyết toán của trip Huế.
+  await sweep.screen(
+    'Settlement',
+    const SettlementScreen(tripId: 'trip_hue_2026'),
+    prefs,
+  );
 
   // Map sheet — CHỈ RÀ, KHÔNG SỬA (agent khác đang sửa header + Đặc sản).
   await sweep.screen(

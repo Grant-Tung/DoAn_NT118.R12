@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
@@ -11,8 +12,10 @@ import '../../../shared/widgets/app_toast.dart';
 import '../../../shared/widgets/sky_background.dart';
 import '../../auth/application/auth_provider.dart';
 import '../../explore/application/explore_provider.dart';
+import '../../explore/data/explore_models.dart';
 import '../../feed/application/feed_provider.dart';
 import '../../feed/data/feed_repository.dart';
+import '../application/checkin_location.dart';
 
 /// Check-in 2 bước (Hình 14.21 → 14.22).
 /// BỎ "+10 sao" (10 sao là phí mở trip mới). Chỉ hiển thị quy tắc thưởng
@@ -31,6 +34,12 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen> {
   bool _fromCamera = false;
   int _rating = 5;
   bool _isPublic = true;
+  // Xác thực vị trí bằng GPS cho địa điểm đang chọn: null = chưa kiểm
+  // tra, true/false = đã đo (đứng trong 500m hay không). Đo lại mỗi khi
+  // đổi địa điểm ở bước 2.
+  bool? _locationVerified;
+  double? _verifiedDistanceM;
+  bool _verifying = false;
   final _captionCtrl = TextEditingController();
   final _searchCtrl = TextEditingController();
   // Tâm bản đồ thu nhỏ (Hình 14.21): vị trí hiện tại nếu đã có quyền,
@@ -75,6 +84,68 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen> {
     setState(() {
       if (placeName != null) _selectedPlace = placeName;
       _step = 2;
+    });
+    // Sang bước 2 thì đo GPS để xác thực vị trí cho địa điểm đang chọn
+    // (server thưởng sao theo mức xác thực — xem checkin_location.dart).
+    final places = ref.read(exploreProvider).places;
+    final place = _activePlaceSummary(places, _selectedPlace);
+    if (place != null) unawaited(_verifyLocation(place));
+  }
+
+  /// Địa điểm đang chọn theo tên hiển thị (khớp tên gốc trước, tên
+  /// thường sau); null khi danh sách địa điểm trống.
+  PlaceSummary? _activePlaceSummary(
+    List<PlaceSummary> places,
+    String? selectedName,
+  ) {
+    if (places.isEmpty) return null;
+    if (selectedName != null) {
+      for (final p in places) {
+        if ((p.originalName ?? p.name) == selectedName) return p;
+      }
+      for (final p in places) {
+        if (p.name == selectedName) return p;
+      }
+    }
+    return places.first;
+  }
+
+  /// Đo vị trí hiện tại rồi so với tọa độ địa điểm (bán kính 500m).
+  /// Không có quyền/không lấy được vị trí -> chưa xác thực (false) nhưng
+  /// KHÔNG chặn check-in — chỉ thưởng ít sao hơn theo bảng server.
+  Future<void> _verifyLocation(PlaceSummary place) async {
+    setState(() {
+      _verifying = true;
+      _locationVerified = null;
+      _verifiedDistanceM = null;
+    });
+    bool verified = false;
+    double? distanceM;
+    try {
+      final permission = await Geolocator.checkPermission();
+      if (permission == LocationPermission.whileInUse ||
+          permission == LocationPermission.always) {
+        final pos = await Geolocator.getCurrentPosition(
+          locationSettings: const LocationSettings(
+            timeLimit: Duration(seconds: 5),
+          ),
+        );
+        distanceM = haversineMeters(
+          pos.latitude,
+          pos.longitude,
+          place.lat,
+          place.lng,
+        );
+        verified = distanceM <= kCheckinVerifyRadiusM;
+      }
+    } catch (_) {
+      // Lấy vị trí lỗi -> giữ chưa xác thực.
+    }
+    if (!mounted) return;
+    setState(() {
+      _verifying = false;
+      _locationVerified = verified;
+      _verifiedDistanceM = distanceM;
     });
   }
 
@@ -132,6 +203,12 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen> {
               onTap: () {
                 setState(() => _selectedPlace = name);
                 Navigator.pop(ctx);
+                // Đổi địa điểm ở bước 2 -> đo lại GPS cho địa điểm mới.
+                final place = _activePlaceSummary(
+                  ref.read(exploreProvider).places,
+                  name,
+                );
+                if (place != null) unawaited(_verifyLocation(place));
               },
             ),
           ),
@@ -144,6 +221,10 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen> {
     final caption = _captionCtrl.text.trim().isEmpty
         ? 'Vừa check-in tại $activePlace!'
         : _captionCtrl.text.trim();
+    // Gửi id địa điểm thật + cờ xác thực GPS đã đo (trước đây Remote
+    // hardcode placeId 'hoan-kiem' và locationVerified=true).
+    final places = ref.read(exploreProvider).places;
+    final place = _activePlaceSummary(places, _selectedPlace);
     try {
       final earned = await ref.read(feedRepositoryProvider).createCheckin(
         placeName: activePlace,
@@ -151,6 +232,8 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen> {
         rating: _rating,
         isPublic: _isPublic,
         hasPhoto: _photoPath != null || _fromCamera,
+        placeId: place?.id,
+        locationVerified: _locationVerified == true,
       );
       await ref.read(authProvider.notifier).refreshUser();
       await ref.read(feedProvider.notifier).load();
@@ -422,11 +505,76 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen> {
     );
   }
 
+  /// Hàng trạng thái xác thực vị trí ở bước 2: đã xác thực / chưa (kèm
+  /// khoảng cách đo được) / đang đo — kèm nút đo lại khi chưa xác thực.
+  Widget _buildVerifyRow(BuildContext context, PlaceSummary? place) {
+    if (place == null) return const SizedBox.shrink();
+    final verified = _locationVerified;
+    final distance = _verifiedDistanceM;
+    final IconData icon;
+    final String text;
+    final Color color;
+    if (_verifying || verified == null) {
+      icon = Icons.my_location;
+      text = 'Đang xác thực vị trí...';
+      color = AppColors.textSecondary(context);
+    } else if (verified) {
+      icon = Icons.verified;
+      text =
+          'Đã xác thực vị trí${distance != null ? ' (${formatCheckinDistance(distance)})' : ''} — thưởng sao đầy đủ';
+      color = Colors.green;
+    } else if (distance != null) {
+      icon = Icons.location_off_outlined;
+      text =
+          'Bạn đang ${formatCheckinDistance(distance)} — đứng trong 500m để được xác thực';
+      color = Colors.orange;
+    } else {
+      icon = Icons.location_off_outlined;
+      text =
+          'Chưa xác thực vị trí (cần bật GPS) — vẫn check-in được nhưng thưởng ít sao hơn';
+      color = Colors.orange;
+    }
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(24, 0, 24, 0),
+      child: Row(
+        children: [
+          if (_verifying || verified == null)
+            const SizedBox(
+              width: 18,
+              height: 18,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            )
+          else
+            Icon(icon, size: 18, color: color),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              text,
+              style: TextStyle(
+                fontSize: 13,
+                color: AppColors.textSecondary(context),
+              ),
+            ),
+          ),
+          if (!_verifying && verified != true)
+            TextButton(
+              onPressed: () => _verifyLocation(place),
+              child: const Text('Kiểm tra lại'),
+            ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildStep2(
     BuildContext context,
     List<String> placeNames,
     String activePlace,
   ) {
+    final place = _activePlaceSummary(
+      ref.watch(exploreProvider).places,
+      _selectedPlace,
+    );
     return Column(
       children: [
         Padding(
@@ -471,6 +619,8 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen> {
             ),
           ),
         ),
+        const SizedBox(height: 10),
+        _buildVerifyRow(context, place),
         const SizedBox(height: 14),
         Expanded(
           child: Padding(

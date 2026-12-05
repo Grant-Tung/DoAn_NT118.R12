@@ -669,11 +669,37 @@ def feed_events(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Sự kiện trong feed — trả [] kèm meta note: sự kiện thuộc cụm
-    system (nhóm events), cụm C làm phòng thủ, ghi rõ."""
-    return ok([], meta={
-        "note": "Sự kiện trong feed thuộc cụm system — cụm C trả danh sách rỗng",
-    })
+    """Sự kiện trong feed — các sự kiện SẮP TỚI từ bảng events (cụm
+    system), xếp theo giờ bắt đầu, tối đa 10. Trước đây cụm C trả []
+    kèm meta note vì chưa nối bảng events; nay đọc bảng thật (phòng thủ:
+    bảng chưa có thì trả [] kèm meta note như cũ)."""
+    try:
+        from app.system_models import Event
+
+        now = datetime.now(timezone.utc)
+        events = (
+            db.query(Event)
+            .filter(Event.start_time >= now)
+            .order_by(Event.start_time.asc())
+            .limit(10)
+            .all()
+        )
+        return ok([
+            {
+                "id": e.id,
+                "title": e.title,
+                "kind": "event",
+                "city": e.city or "",
+                "startTime": e.start_time.isoformat() if e.start_time else None,
+                "placeId": e.place_id,
+            }
+            for e in events
+        ])
+    except Exception:
+        db.rollback()
+        return ok([], meta={
+            "note": "Không đọc được bảng events — trả danh sách rỗng",
+        })
 
 
 @router_feed.post("/feedback")

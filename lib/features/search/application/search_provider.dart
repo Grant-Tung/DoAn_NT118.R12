@@ -130,7 +130,9 @@ class SearchNotifier extends Notifier<SearchState> {
     } catch (e) {
       state = state.copyWith(
         isLoading: false,
-        error: 'Tìm kiếm thất bại: $e',
+        // Chỉ ghi câu ngắn thân thiện — không đổ raw exception lên UI
+        // (mẫu màn Auth sau test 3).
+        error: 'Không tải được kết quả tìm kiếm.',
       );
     }
   }

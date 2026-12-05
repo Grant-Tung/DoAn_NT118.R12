@@ -172,7 +172,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                   const SizedBox(height: 20),
                   _SectionHeader(
                     title: 'Điểm đến quanh ${explore.selectedCity}',
-                    onTap: () {},
+                    onTap: () => context.push('/search'),
                   ),
                   const SizedBox(height: 10),
                   SizedBox(
@@ -208,7 +208,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                   const SizedBox(height: 20),
                   _SectionHeader(
                     title: 'Đặc sản ${explore.selectedCity} có gì ngon?',
-                    onTap: () {},
+                    onTap: () => context.push('/search'),
                   ),
                   const SizedBox(height: 10),
                   SizedBox(

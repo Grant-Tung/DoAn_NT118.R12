@@ -14,6 +14,10 @@ import '../../explore/application/explore_provider.dart';
 import '../../explore/data/explore_models.dart';
 import '../../home/application/home_provider.dart';
 import '../../home/presentation/home_sections.dart';
+import '../../routes/application/route_provider.dart';
+import '../../routes/presentation/day_route_overlay.dart';
+import '../../trip_detail/application/trip_provider.dart';
+import '../../trip_detail/data/trip_models.dart';
 
 /// Trang chủ / Bản đồ (Hình 14.9): bản đồ sáng OpenStreetMap, chọn thành phố,
 /// tìm địa điểm, chuông, chip Đề xuất/Bạn bè/Sự kiện, bottom sheet
@@ -37,6 +41,11 @@ class _MapScreenState extends ConsumerState<MapScreen> {
   // Lỗi tải tile OSM (mất mạng / tile server chặn): hiện banner thử lại.
   bool _tileError = false;
   int _tileKey = 0; // tăng để ép FlutterMap tải lại tile khi bấm Thử lại
+  // Lộ trình theo ngày (§7.1 /routes/day): user chọn trip + ngày ở mục
+  // "Lộ trình theo ngày" trong sheet mở rộng thì vẽ DayRouteOverlay lên
+  // bản đồ. Null = chưa chọn trip nào (không vẽ gì).
+  String? _routeTripId;
+  int _routeDay = 1;
 
   static const _cities = ['Hà Nội', 'Đà Lạt', 'Huế', 'Tất cả'];
   static const _filterLabels = ['Đề xuất', 'Bạn bè', 'Sự kiện', 'Tham quan'];
@@ -64,6 +73,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
   Widget build(BuildContext context) {
     final explore = ref.watch(exploreProvider);
     final home = ref.watch(homeProvider);
+    final myTrips = ref.watch(tripListProvider);
     // §6.2-6: khử trùng theo place id — server có thể trả trùng id
     // (hoặc cache gộp), và cùng 1 địa điểm không được hiện 2 lần
     // trong dải điểm đến lẫn mục Tour bên dưới.
@@ -268,6 +278,21 @@ final sheetContent = Container(
           ],
           // Tour & hoạt động công khai gần bạn (§4.1).
           HomeNearbyToursSection(places: places),
+          const SizedBox(height: 16),
+          // Lộ trình theo ngày (§7.1 /routes/day): chọn trip + ngày để
+          // vẽ tuyến lên bản đồ (nối thẳng các điểm theo thứ tự vì
+          // backend chưa có routing thật — xem DayRouteOverlay).
+          _DayRouteSection(
+            trips: myTrips,
+            selectedTripId: _routeTripId,
+            selectedDay: _routeDay,
+            onSelectTrip: (id) => setState(() {
+              _routeTripId = id;
+              _routeDay = 1;
+            }),
+            onSelectDay: (day) => setState(() => _routeDay = day),
+            onClear: () => setState(() => _routeTripId = null),
+          ),
         ],
       ],
     ),
@@ -368,6 +393,14 @@ final sheetContent = Container(
                     ),
                 ],
               ),
+              // Lộ trình theo ngày (§7.1): chỉ vẽ khi user đã chọn trip
+              // ở mục "Lộ trình theo ngày" trong sheet mở rộng.
+              if (_routeTripId != null)
+                _DayRouteOverlayLayer(
+                  tripId: _routeTripId!,
+                  day: _routeDay,
+                  mapController: _mapController,
+                ),
             ],
           ),
 
@@ -773,6 +806,179 @@ class _FoodStripCard extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Lớp vẽ lộ trình ngày lên bản đồ: tải `DayRoute` qua
+/// `dayRouteProvider` rồi vẽ [DayRouteOverlay]; khi lộ trình tải xong thì
+/// dời camera tới điểm dừng đầu tiên.
+class _DayRouteOverlayLayer extends ConsumerWidget {
+  const _DayRouteOverlayLayer({
+    required this.tripId,
+    required this.day,
+    required this.mapController,
+  });
+
+  final String tripId;
+  final int day;
+  final MapController mapController;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    ref.listen(dayRouteProvider((tripId: tripId, day: day)), (_, next) {
+      final route = next.route;
+      if (route != null && route.orderedStops.length >= 2) {
+        final first = route.orderedStops.first;
+        mapController.move(LatLng(first.lat!, first.lng!), 13.0);
+      }
+    });
+    final state = ref.watch(dayRouteProvider((tripId: tripId, day: day)));
+    final route = state.route;
+    if (route == null || route.orderedStops.length < 2) {
+      return const SizedBox.shrink();
+    }
+    return DayRouteOverlay(route: route);
+  }
+}
+
+/// Mục "Lộ trình theo ngày" trong sheet mở rộng của tab Bản đồ: user
+/// chọn 1 chuyến đi của mình rồi chọn ngày — overlay vẽ tuyến ngày đó
+/// lên bản đồ. Chưa chọn trip thì chỉ hiện hướng dẫn + dropdown.
+class _DayRouteSection extends ConsumerWidget {
+  const _DayRouteSection({
+    required this.trips,
+    required this.selectedTripId,
+    required this.selectedDay,
+    required this.onSelectTrip,
+    required this.onSelectDay,
+    required this.onClear,
+  });
+
+  final List<Trip> trips;
+  final String? selectedTripId;
+  final int selectedDay;
+  final ValueChanged<String?> onSelectTrip;
+  final ValueChanged<int> onSelectDay;
+  final VoidCallback onClear;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final selectedTrip = selectedTripId == null
+        ? null
+        : trips.where((t) => t.id == selectedTripId).firstOrNull;
+    final routeState = selectedTripId == null
+        ? null
+        : ref.watch(
+            dayRouteProvider((tripId: selectedTripId!, day: selectedDay)),
+          );
+    final stopCount = routeState?.route?.orderedStops.length;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                'Lộ trình theo ngày',
+                style: TextStyle(
+                  fontSize: 17,
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.textPrimary(context),
+                ),
+              ),
+            ),
+            if (selectedTripId != null)
+              GestureDetector(
+                onTap: onClear,
+                child: Text(
+                  'Xóa lộ trình',
+                  style: TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.accentPink,
+                  ),
+                ),
+              ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        if (trips.isEmpty)
+          Text(
+            'Chưa có chuyến đi nào — tạo chuyến đi trước rồi quay lại xem lộ trình từng ngày trên bản đồ.',
+            style: TextStyle(
+              fontSize: 13.5,
+              color: AppColors.textSecondary(context),
+            ),
+          )
+        else
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            decoration: BoxDecoration(
+              color: AppColors.cardBg(context),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: AppColors.border(context)),
+            ),
+            child: DropdownButton<String>(
+              value: selectedTripId,
+              isExpanded: true,
+              underline: const SizedBox.shrink(),
+              hint: const Text('Chọn chuyến đi'),
+              items: trips
+                  .map(
+                    (t) => DropdownMenuItem(value: t.id, child: Text(t.title)),
+                  )
+                  .toList(),
+              onChanged: onSelectTrip,
+            ),
+          ),
+        if (selectedTrip != null) ...[
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (var day = 1; day <= selectedTrip.dayCount; day++)
+                AppFilterChip(
+                  label: 'Ngày $day',
+                  selected: day == selectedDay,
+                  onTap: () => onSelectDay(day),
+                ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          if (routeState?.isLoading == true)
+            Text(
+              'Đang tải lộ trình...',
+              style: TextStyle(
+                fontSize: 13,
+                color: AppColors.textSecondary(context),
+              ),
+            )
+          else if (routeState?.error != null)
+            Text(
+              'Không tải được lộ trình ngày. Thử chọn ngày khác.',
+              style: TextStyle(fontSize: 13, color: AppColors.accentPink),
+            )
+          else if (stopCount != null && stopCount >= 2)
+            Text(
+              'Ngày $selectedDay: $stopCount điểm dừng có tọa độ — đường '
+              'nối thẳng theo thứ tự (chưa có đường đi thật).',
+              style: TextStyle(
+                fontSize: 13,
+                color: AppColors.textSecondary(context),
+              ),
+            )
+          else if (stopCount != null)
+            Text(
+              'Ngày $selectedDay chưa đủ điểm có tọa độ để vẽ lộ trình.',
+              style: TextStyle(
+                fontSize: 13,
+                color: AppColors.textSecondary(context),
+              ),
+            ),
+        ],
+      ],
     );
   }
 }

@@ -67,6 +67,11 @@ Future<void> _pumpDetail(
         tripListProvider.overrideWith(
           () => _FixedTripNotifier(trips ?? [_hueTrip()]),
         ),
+        // Notifier cố định không gọi load() nên trạng thái tải mặc định
+        // (true) phải override về false — xem trip_provider.dart.
+        tripListLoadingProvider.overrideWith(
+          () => TripListLoadingNotifier(false),
+        ),
       ],
       child: MaterialApp(home: TripDetailScreen(tripId: tripId)),
     ),

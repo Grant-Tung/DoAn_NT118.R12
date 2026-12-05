@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -19,6 +20,7 @@ import '../application/review_provider.dart';
 import '../data/explore_models.dart';
 import '../../contribution/presentation/place_edit_sheet.dart';
 import '../../moderation/presentation/report_sheet.dart';
+import '../../trip_detail/presentation/add_to_trip_sheet.dart';
 
 /// Chi tiết địa điểm theo Hình 14.23–14.25 (Hồ Hoàn Kiếm).
 class PlaceDetailScreen extends ConsumerStatefulWidget {
@@ -251,10 +253,17 @@ class _PlaceDetailScreenState extends ConsumerState<PlaceDetailScreen> {
               icon: Icons.add_location_alt_outlined,
               title: 'Thêm vào chuyến đi',
               subtitle: 'Chọn trip và ngày để đưa item này vào lịch trình',
-              onTap: () {
+              onTap: () async {
                 Navigator.pop(ctx);
-                showTopAppToast(context, 'Đã thêm');
-                context.push('/trips');
+                final added = await showAddToTripSheet(
+                  context,
+                  ref,
+                  title: place.name,
+                  category: place.category,
+                );
+                if (added && context.mounted) {
+                  showTopAppToast(context, 'Đã thêm');
+                }
               },
             ),
             const SizedBox(height: 10),
@@ -356,8 +365,21 @@ class _PlaceDetailScreenState extends ConsumerState<PlaceDetailScreen> {
                     const SizedBox(width: 6),
                     CircleIconButton(
                       icon: Icons.location_on_outlined,
-                      onTap: () =>
-                          showTopAppToast(context, 'Mở chỉ đường Google Maps'),
+                      // Không có url_launcher trong app: sao chép link chỉ
+                      // đường Google Maps (có lat/lng thật của địa điểm)
+                      // để người dùng mở trong trình duyệt.
+                      onTap: () {
+                        Clipboard.setData(
+                          ClipboardData(
+                            text:
+                                'https://www.google.com/maps/dir/?api=1&destination=${place.lat},${place.lng}',
+                          ),
+                        );
+                        showTopAppToast(
+                          context,
+                          'Đã sao chép liên kết chỉ đường',
+                        );
+                      },
                     ),
                     const SizedBox(width: 6),
                     CircleIconButton(
@@ -746,9 +768,13 @@ class _PlaceDetailScreenState extends ConsumerState<PlaceDetailScreen> {
                                           top: 8,
                                           right: 8,
                                           child: GestureDetector(
+                                            // Tour chưa có wishlist/lưu trong
+                                            // app (không bịa state): báo rõ
+                                            // trạng thái thay vì toast "Đã thêm"
+                                            // giả như trước.
                                             onTap: () => showTopAppToast(
                                               context,
-                                              'Đã thêm',
+                                              'Lưu tour — Sắp có',
                                             ),
                                             child: Container(
                                               width: 32,

@@ -16,12 +16,79 @@ import 'qr_scan_screen.dart';
 /// POST /quest-runs/{id}/checkpoints (sai -> 400 kèm hint, hết checkpoint
 /// -> finished + cộng sao). Quiz mock cũ giữ làm fallback khi offline hoặc
 /// server chưa có quest. QR/AR thật làm ở P1.
-class QuestListScreen extends ConsumerWidget {
-  const QuestListScreen({super.key});
+///
+/// Deep link QR checkpoint (hướng 3): khi mở bằng link
+/// `ondetour://quest/{id}/checkpoint/{cpId}?answer=...` (parser đã map
+/// sang `?quest=&checkpoint=&answer=`), màn này tự mở đúng quest và —
+/// khi có đáp án — nộp đáp án đó như quét QR trong app. Quest id lạ thì
+/// chỉ báo toast, không mở nhầm quest khác.
+class QuestListScreen extends ConsumerStatefulWidget {
+  const QuestListScreen({
+    super.key,
+    this.deepLinkQuestId,
+    this.deepLinkCheckpointId,
+    this.deepLinkAnswer,
+  });
+
+  final String? deepLinkQuestId;
+  final String? deepLinkCheckpointId;
+  final String? deepLinkAnswer;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<QuestListScreen> createState() => _QuestListScreenState();
+}
+
+class _QuestListScreenState extends ConsumerState<QuestListScreen> {
+  /// Khóa của link đã xử lý — tránh mở lại khi rebuild; link mới (khác
+  /// quest/checkpoint/answer) thì xử lý lại.
+  String? _handledDeepLinkKey;
+
+  String? get _deepLinkKey {
+    final q = widget.deepLinkQuestId;
+    if (q == null || q.isEmpty) return null;
+    return '$q|${widget.deepLinkCheckpointId ?? ''}|'
+        '${widget.deepLinkAnswer ?? ''}';
+  }
+
+  /// Sau khi danh sách quest đã tải: tìm đúng quest theo id trong link;
+  /// không thấy thì báo rõ, không mở nhầm quest khác. Điều hướng/toast
+  /// đều chạy sau frame để không chạm vào cây widget đang build.
+  void _maybeOpenDeepLinkQuest(QuestState state) {
+    final key = _deepLinkKey;
+    if (key == null || key == _handledDeepLinkKey) return;
+    if (state.isLoading) return;
+    _handledDeepLinkKey = key;
+    final questId = widget.deepLinkQuestId!;
+    Quest? quest;
+    for (final q in state.quests) {
+      if (q.id == questId) {
+        quest = q;
+        break;
+      }
+    }
+    final target = quest;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      if (target == null) {
+        showTopAppToast(context, 'Không tìm thấy quest này.');
+        return;
+      }
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => _QuestPlayScreen(
+            quest: target,
+            initialCheckpointId: widget.deepLinkCheckpointId,
+            initialAnswer: widget.deepLinkAnswer,
+          ),
+        ),
+      );
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final state = ref.watch(questProvider);
+    _maybeOpenDeepLinkQuest(state);
     return Scaffold(
       appBar: AppBar(
         title: const Text('Quest Truy Tìm'),
@@ -132,9 +199,20 @@ class QuestListScreen extends ConsumerWidget {
 }
 
 class _QuestPlayScreen extends ConsumerStatefulWidget {
-  const _QuestPlayScreen({required this.quest});
+  const _QuestPlayScreen({
+    required this.quest,
+    this.initialCheckpointId,
+    this.initialAnswer,
+  });
 
   final Quest quest;
+
+  /// Deep link QR checkpoint (hướng 3): checkpoint + đáp án nhúng trong
+  /// link mở app. Sau khi bắt đầu lượt chơi, đáp án được nộp như quét QR
+  /// trong app — chỉ khi đúng checkpoint hiện tại, sai checkpoint thì báo
+  /// rõ như luồng quét QR.
+  final String? initialCheckpointId;
+  final String? initialAnswer;
 
   @override
   ConsumerState<_QuestPlayScreen> createState() => _QuestPlayScreenState();
@@ -154,9 +232,26 @@ class _QuestPlayScreenState extends ConsumerState<_QuestPlayScreen> {
   @override
   void initState() {
     super.initState();
-    Future.microtask(
-      () => ref.read(questProvider.notifier).startRun(widget.quest),
-    );
+    Future.microtask(() async {
+      await ref.read(questProvider.notifier).startRun(widget.quest);
+      if (!mounted) return;
+      // Deep link QR: nộp đáp án nhúng trong link sau khi lượt chơi đã
+      // bắt đầu (cần run + checkpoint hiện tại). Không có đáp án thì chỉ
+      // mở màn chơi, user tự trả lời.
+      final cpId = widget.initialCheckpointId;
+      final answer = widget.initialAnswer;
+      if (cpId == null || answer == null || answer.isEmpty) return;
+      final current =
+          ref.read(questProvider.notifier).currentCheckpoint;
+      if (current?.id == cpId) {
+        await _submitAnswer(answer);
+      } else {
+        showTopAppToast(
+          context,
+          'Mã QR này không phải của checkpoint hiện tại.',
+        );
+      }
+    });
   }
 
   @override

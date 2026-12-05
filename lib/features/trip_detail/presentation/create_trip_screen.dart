@@ -539,7 +539,6 @@ class _CreateTripScreenState extends ConsumerState<CreateTripScreen> {
           ),
           const SizedBox(height: 14),
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               IconButton(
                 icon: const Icon(Icons.chevron_left, size: 28),
@@ -547,12 +546,18 @@ class _CreateTripScreenState extends ConsumerState<CreateTripScreen> {
                   _shownMonth = DateTime(year, month - 1, 1);
                 }),
               ),
-              Text(
-                'tháng $month năm $year',
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.textPrimary(context),
+              // Expanded + căn giữa: tiêu đề tháng không tràn phải 16px
+              // ở màn hẹp 320 (trước đây Row spaceBetween để Text tự
+              // đo chiều rộng tự nhiên).
+              Expanded(
+                child: Text(
+                  'tháng $month năm $year',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.textPrimary(context),
+                  ),
                 ),
               ),
               IconButton(

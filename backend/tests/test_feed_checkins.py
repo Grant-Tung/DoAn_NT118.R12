@@ -9,6 +9,7 @@ import io
 import pytest
 
 import app.feed_checkins_models  # noqa: F401  (đăng ký bảng cụm C)
+import app.system_models  # noqa: F401  (đăng ký bảng events cho /feed/events)
 import app.trips_places_models  # noqa: F401  (đăng ký bảng places)
 from app.trips_places_models import Place, Trip, TripDestination, TripMember
 from app.feed_checkins_models import CityStory
@@ -292,12 +293,31 @@ def test_feed_for_you_trip_share_member_count(client, auth_headers, db, make_use
     assert empty[0]["trip"]["memberCount"] == 1  # không có member → 1
 
 
-def test_feed_events_empty_with_note(client, auth_headers):
-    headers, _ = auth_headers()
-    resp = client.get("/v1/api/feed/events", headers=headers)
-    assert resp.status_code == 200, resp.text
-    assert _data(resp) == []
-    assert "note" in resp.json()["meta"]
+def test_feed_events_upcoming_only(client, auth_headers, db):
+    from datetime import datetime, timedelta, timezone
+
+    from app.system_models import Event
+
+    headers, user = auth_headers()
+    # Chưa có sự kiện -> [] (không còn meta note như trước khi nối bảng).
+    assert _data(client.get("/v1/api/feed/events", headers=headers)) == []
+    now = datetime.now(timezone.utc)
+    db.add(Event(
+        creator_id=user.id, title="Sự kiện sắp tới", city="Hội An",
+        start_time=now + timedelta(days=2),
+        end_time=now + timedelta(days=2, hours=3),
+    ))
+    db.add(Event(
+        creator_id=user.id, title="Sự kiện đã qua", city="Huế",
+        start_time=now - timedelta(days=2),
+        end_time=now - timedelta(days=2, hours=-3),
+    ))
+    db.commit()
+    items = _data(client.get("/v1/api/feed/events", headers=headers))
+    assert [it["title"] for it in items] == ["Sự kiện sắp tới"]
+    assert items[0]["kind"] == "event"
+    assert items[0]["city"] == "Hội An"
+    assert client.get("/v1/api/feed/events").status_code == 401
 
 
 def test_feed_feedback_and_impressions(client, auth_headers):

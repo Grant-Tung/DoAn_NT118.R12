@@ -35,7 +35,10 @@ class _ItineraryExportScreenState
     for (final t in trips) {
       if (t.id == widget.tripId) return t;
     }
-    return trips.isNotEmpty ? trips.first : null;
+    // Hướng 3: id lạ KHÔNG được fallback sang trip đầu tiên (cùng lỗi đã
+    // sửa ở TripDetailScreen, BAO-CAO-TEST-2 §6) — xuất nhầm PDF của
+    // trip khác còn tệ hơn báo không tìm thấy.
+    return null;
   }
 
   Future<void> _exportPdf() async {
@@ -69,12 +72,16 @@ class _ItineraryExportScreenState
   @override
   Widget build(BuildContext context) {
     final trip = _findTrip(ref.watch(tripListProvider));
+    // Hướng 3: đang tải trip thì spinner, không báo "không tìm thấy" giả.
+    final tripsLoading = ref.watch(tripListLoadingProvider);
 
     return Scaffold(
       appBar: AppBar(title: const Text('Xuất lịch trình')),
-      body: trip == null
-          ? const Center(child: Text('Không tìm thấy chuyến đi.'))
-          : ListView(
+      body: tripsLoading && trip == null
+          ? const Center(child: CircularProgressIndicator())
+          : trip == null
+              ? const Center(child: Text('Không tìm thấy chuyến đi.'))
+              : ListView(
               padding: const EdgeInsets.all(16),
               children: [
                 Text(

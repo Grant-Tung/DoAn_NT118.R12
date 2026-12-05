@@ -7,24 +7,9 @@ import '../../routes/data/route_repository.dart';
 /// Overlay polyline nối các điểm dừng trong 1 ngày trên bản đồ
 /// (`flutter_map`).
 ///
-/// WIRING (chưa áp dụng — `lib/features/map/presentation/map_screen.dart`
-/// thuộc agent khác):
-///   1. Trong `_MapScreenState.build`, sau `MarkerLayer(...)` (dòng ~101),
-///      thêm vào danh sách `children` của `FlutterMap`:
-///        ```dart
-///        // §7.1 /routes/day: polyline lộ trình ngày (chỉ khi đang xem
-///        // chi tiết 1 trip + 1 ngày cụ thể).
-///        if (_dayRoute != null)
-///          DayRouteOverlay(route: _dayRoute!),
-///        ```
-///   2. Lấy `_dayRoute` bằng:
-///        ```dart
-///        final dayRoute = ref.watch(
-///          dayRouteProvider((tripId: tripId, day: dayIndex)),
-///        ).route;
-///        ```
-///      (`tripId`/`dayIndex` lấy từ trip đang mở — MapScreen hiện chưa
-///      giữ 2 giá trị này, cần thêm state khi gắn overlay.)
+/// ĐÃ GẮN vào `MapScreen`: mục "Lộ trình theo ngày" trong sheet mở rộng
+/// cho user chọn trip + ngày, `_DayRouteOverlayLayer` tải
+/// `dayRouteProvider((tripId, day))` rồi vẽ overlay này lên bản đồ.
 ///
 /// GIỚI HẠN: backend chưa có routing thật nên `route.polyline` luôn
 /// rỗng — overlay nối thẳng các điểm theo `orderIndex` (đường chim bay)

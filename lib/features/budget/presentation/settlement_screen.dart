@@ -56,9 +56,19 @@ class _SettlementScreenState extends ConsumerState<SettlementScreen> {
                       child: ListTile(
                         leading: const Icon(Icons.error_outline),
                         title: Text(state.error!),
+                        // Hướng 3: lỗi tải quyết toán có nút thử lại
+                        // (mẫu Feed) thay vì chỉ báo lỗi.
+                        trailing: TextButton(
+                          onPressed: () => ref
+                              .read(settlementProvider.notifier)
+                              .load(widget.tripId),
+                          child: const Text('Thử lại'),
+                        ),
                       ),
                     ),
                   _buildBudgetCard(context, state, trip),
+                  const SizedBox(height: 16),
+                  _buildNetBalancesCard(context, state),
                   const SizedBox(height: 16),
                   _buildDebtsCard(context, state),
                   const SizedBox(height: 16),
@@ -95,14 +105,18 @@ class _SettlementScreenState extends ConsumerState<SettlementScreen> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                _BudgetStat('Đã chi', '${formatDotCount(total)}đ'),
-                _BudgetStat(
-                  'Mỗi người',
-                  '${formatDotCount(budget.perPersonVnd)}đ',
+                Flexible(child: _BudgetStat('Đã chi', '${formatDotCount(total)}đ')),
+                Flexible(
+                  child: _BudgetStat(
+                    'Mỗi người',
+                    '${formatDotCount(budget.perPersonVnd)}đ',
+                  ),
                 ),
-                _BudgetStat(
-                  'Hạn mức',
-                  limit > 0 ? '${formatDotCount(limit)}đ' : 'Chưa đặt',
+                Flexible(
+                  child: _BudgetStat(
+                    'Hạn mức',
+                    limit > 0 ? '${formatDotCount(limit)}đ' : 'Chưa đặt',
+                  ),
                 ),
               ],
             ),
@@ -167,6 +181,91 @@ class _SettlementScreenState extends ConsumerState<SettlementScreen> {
                 );
               }),
             ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// Cân đối ròng từng người — mẫu Splitwise: thay vì chỉ liệt kê
+  /// "ai trả ai bao nhiêu", hiện ngay mỗi người đang được nhận (xanh),
+  /// cần trả (đỏ) hay đã cân bằng (xám). Số liệu suy ra từ chính danh
+  /// sách nợ đã tối giản (người trả −số tiền, người nhận +số tiền, tổng
+  /// luôn bằng 0) nên không cần endpoint mới.
+  Widget _buildNetBalancesCard(BuildContext context, SettlementState state) {
+    if (state.debts.isEmpty) return const SizedBox.shrink();
+    final nets = <String, int>{};
+    for (final d in state.debts) {
+      nets[d.fromUserId] = (nets[d.fromUserId] ?? 0) - d.amountVnd;
+      nets[d.toUserId] = (nets[d.toUserId] ?? 0) + d.amountVnd;
+    }
+    final entries = nets.entries.toList()
+      ..sort((a, b) => b.value.compareTo(a.value));
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Cân đối từng người',
+              style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              'Tổng các khoản luôn bằng 0 — ai được nhận bao nhiêu thì '
+              'người khác cần trả đúng bấy nhiêu.',
+              style: TextStyle(
+                fontSize: 12.5,
+                height: 1.4,
+                color: AppColors.textSecondary(context),
+              ),
+            ),
+            const SizedBox(height: 8),
+            ...entries.map((e) {
+              final name = state.displayName(e.key);
+              final amount = e.value;
+              final Color color;
+              final String label;
+              if (amount > 0) {
+                color = AppColors.greenPin;
+                label = 'được nhận ${formatDotCount(amount)}đ';
+              } else if (amount < 0) {
+                color = AppColors.dangerRed;
+                label = 'cần trả ${formatDotCount(-amount)}đ';
+              } else {
+                color = AppColors.textSecondary(context);
+                label = 'đã cân bằng';
+              }
+              return Padding(
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                child: Row(
+                  children: [
+                    AuthorAvatar(
+                      name: name,
+                      color: AppColors.primary,
+                      size: 36,
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                    Text(
+                      label,
+                      style: TextStyle(
+                        fontWeight: FontWeight.w800,
+                        color: color,
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            }),
           ],
         ),
       ),
@@ -356,9 +455,25 @@ class _BudgetStat extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: const TextStyle(fontSize: 12)),
+        Text(
+          label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(fontSize: 12),
+        ),
         const SizedBox(height: 2),
-        Text(value, style: const TextStyle(fontWeight: FontWeight.w800)),
+        // FittedBox scaleDown: số tiền dài (vd "12.000.000đ") thu nhỏ
+        // lại thay vì tràn phải 10px ở màn hẹp 320 — số vẫn hiện đủ,
+        // không bị cắt như ellipsis.
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Text(
+            value,
+            maxLines: 1,
+            style: const TextStyle(fontWeight: FontWeight.w800),
+          ),
+        ),
       ],
     );
   }

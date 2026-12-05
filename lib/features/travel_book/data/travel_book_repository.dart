@@ -8,6 +8,11 @@ import 'travel_book_models.dart';
 
 abstract interface class TravelBookRepository {
   Future<TravelBook> getBook();
+
+  /// Liệt kê các trang sách đã lưu của user (`GET /book/pages`) — đồng
+  /// bộ đa thiết bị; trước đây client chỉ giữ danh sách trang local.
+  Future<List<TravelBookPage>> listPages();
+
   Future<TravelBookPage> createPage(TravelBookPage page);
   Future<TravelBookPage> getPage(String pageId);
 }
@@ -21,6 +26,12 @@ class MockTravelBookRepository implements TravelBookRepository {
   Future<TravelBook> getBook() async {
     await Future<void>.delayed(const Duration(milliseconds: 120));
     return _book;
+  }
+
+  @override
+  Future<List<TravelBookPage>> listPages() async {
+    await Future<void>.delayed(const Duration(milliseconds: 80));
+    return List.unmodifiable(_pages);
   }
 
   @override
@@ -62,6 +73,17 @@ class RemoteTravelBookRepository implements TravelBookRepository {
       ApiConfig.travelBook,
     );
     return TravelBook.fromJson(res.data ?? const {});
+  }
+
+  @override
+  Future<List<TravelBookPage>> listPages() async {
+    final res = await _dioClient.dio.get<List<dynamic>>(
+      ApiConfig.travelBookPages,
+    );
+    return (res.data ?? const [])
+        .whereType<Map<String, dynamic>>()
+        .map(TravelBookPage.fromJson)
+        .toList();
   }
 
   @override

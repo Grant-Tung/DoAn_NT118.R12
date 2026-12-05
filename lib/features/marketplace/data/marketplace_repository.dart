@@ -418,8 +418,11 @@ class RemoteMarketplaceRepository implements MarketplaceRepository {
 
   @override
   Future<List<PartnerConversation>> getPartnerConversations() async {
+    // LỆCH ĐÃ SỬA (hướng 2, 2026-12-06): ApiConfig.marketplaceChat đã
+    // là '/v1/api/marketplace-chat/conversations' — code cũ nối thêm
+    // '/conversations' thành '.../conversations/conversations' (404).
     final res = await _dioClient.dio.get<List<dynamic>>(
-      '${ApiConfig.marketplaceChat}/conversations',
+      ApiConfig.marketplaceChat,
       queryParameters: const {'limit': 50},
     );
     return (res.data ?? const [])
@@ -434,7 +437,7 @@ class RemoteMarketplaceRepository implements MarketplaceRepository {
     String text,
   ) async {
     final res = await _dioClient.dio.post<Map<String, dynamic>>(
-      '${ApiConfig.marketplaceChat}/conversations/$conversationId/messages',
+      '${ApiConfig.marketplaceChat}/$conversationId/messages',
       data: {'text': text},
     );
     final m = res.data ?? const {};

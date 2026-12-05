@@ -35,7 +35,7 @@ from sqlalchemy import func, text
 from sqlalchemy.orm import Session
 
 from app.config import settings
-from app.database import get_db
+from app.database import Base, get_db
 from app.deps import get_current_user, pagination
 from app.envelope import ok, page
 from app.schemas_system import (
@@ -117,6 +117,16 @@ def _table_row_by_id(db: Session, table: str, row_id: str) -> dict | None:
         if str(r.get("id")) == str(row_id):
             return r
     return None
+
+
+def _empty_table_note(table: str, label: str) -> str | None:
+    """Note khi GET /public/* trả rỗng: phân biệt bảng chưa tồn tại
+    (model chưa được import) với bảng có rồi nhưng chưa có dòng nào
+    (vd bảng hotels có model nhưng seed không tạo khách sạn nào).
+    Trước đây cả 2 trường hợp đều báo 'chưa tồn tại' gây hiểu lầm."""
+    if table not in Base.metadata.tables:
+        return f"Bảng {table} chưa tồn tại (cụm E chưa viết model) — trả danh sách rỗng"
+    return f"Chưa có dữ liệu {label} — trả danh sách rỗng"
 
 
 # Map snake_case -> camelCase cho các cột hay gặp của bảng cụm khác
@@ -306,12 +316,30 @@ def _check_size(content: bytes) -> None:
         )
 
 
+# Chỉ nhận ảnh/video/âm thanh. Trước đây mọi content-type đều được chấp
+# nhận (kể cả .exe/.html) rồi phục vụ lại qua /uploads StaticFiles.
+# LƯU Ý: Dio mặc định gửi application/octet-stream khi client không gắn
+# contentType — client đã gắn đúng type theo đuôi file (xem
+# lib/core/files/upload_mime.dart) nên upload thật không bị chặn.
+_ALLOWED_UPLOAD_TYPES = ("image/", "video/", "audio/")
+
+
+def _check_upload_type(upload: UploadFile) -> None:
+    ctype = (upload.content_type or "").split(";")[0].strip().lower()
+    if not ctype.startswith(_ALLOWED_UPLOAD_TYPES):
+        raise HTTPException(
+            status_code=415,
+            detail="Chỉ nhận file ảnh, video hoặc âm thanh",
+        )
+
+
 @router_files.post("/upload")
 async def upload_file(
     file: UploadFile = File(...),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
+    _check_upload_type(file)
     content = await file.read()
     _check_size(content)
     record = _save_upload(db, current_user, file, content)
@@ -337,10 +365,16 @@ async def upload_multiple(
         raise HTTPException(status_code=422, detail="Chưa chọn file nào")
     if len(files) > 10:
         raise HTTPException(status_code=400, detail="Tối đa 10 file mỗi lần upload")
-    results = []
+    # Kiểm tra type + size của TẤT CẢ file trước khi lưu file nào (tránh
+    # lưu dở 1 nửa rồi mới báo lỗi ở file sau).
+    contents: list[bytes] = []
     for upload in files:
+        _check_upload_type(upload)
         content = await upload.read()
         _check_size(content)
+        contents.append(content)
+    results = []
+    for upload, content in zip(files, contents):
         record = _save_upload(db, current_user, upload, content)
         results.append({"url": record.url, "fileId": record.id})
     return ok(results)
@@ -1231,7 +1265,7 @@ def public_hotels(pg: tuple[int, int] = Depends(pagination), db: Session = Depen
     return ok(
         items,
         {"total": len(rows), "skip": skip, "limit": limit,
-         "note": None if rows else "Bảng hotels chưa tồn tại (cụm E chưa viết model) — trả danh sách rỗng"},
+         "note": None if rows else _empty_table_note("hotels", "khách sạn")},
     )
 
 
@@ -1257,7 +1291,7 @@ def public_activities(pg: tuple[int, int] = Depends(pagination), db: Session = D
     return ok(
         items,
         {"total": len(rows), "skip": skip, "limit": limit,
-         "note": None if rows else "Bảng activities chưa tồn tại (cụm E chưa viết model) — trả danh sách rỗng"},
+         "note": None if rows else _empty_table_note("activities", "hoạt động")},
     )
 
 
@@ -1267,10 +1301,12 @@ def public_activity_package(package_id: str, db: Session = Depends(get_db)):
     thì 404 kèm note. SUY LUẬN."""
     rows = _table_rows(db, "activities")
     if not rows:
-        raise HTTPException(
-            status_code=404,
-            detail="Không tìm thấy gói — bảng activities chưa tồn tại (cụm E chưa viết model)",
+        detail = (
+            "Không tìm thấy gói — bảng activities chưa tồn tại (cụm E chưa viết model)"
+            if "activities" not in Base.metadata.tables
+            else "Không tìm thấy gói — chưa có hoạt động nào"
         )
+        raise HTTPException(status_code=404, detail=detail)
     row = _table_row_by_id(db, "activities", package_id)
     if row is None:
         # package_id có thể là id của activity → trả gói mẫu của activity đó
@@ -1343,12 +1379,24 @@ def _is_public_trip(row: dict) -> bool:
 @router_public.get("/trips/{trip_id}")
 def public_trip_detail(trip_id: str, db: Session = Depends(get_db)):
     """PHÒNG THỦ: không có bảng trips → 404; có bảng nhưng trip không
-    public → 403. SUY LUẬN."""
+    public → 403. SUY LUẬN. Trả CHI TIẾT ĐẦY ĐỦ (destinations + members
+    + stats + coverImage, cùng shape với GET /trips/{id}) để màn chi
+    tiết trip công khai hiển thị dữ liệu thật thay vì hardcode; khi cụm
+    trips chưa nạp được thì rơi về dòng thô như trước."""
     row = _table_row_by_id(db, "trips", trip_id)
     if row is None:
         raise HTTPException(status_code=404, detail="Không tìm thấy trip")
     if not _is_public_trip(row):
         raise HTTPException(status_code=403, detail="Trip này không công khai")
+    try:
+        from app.routers.trips_places import _trip_detail
+        from app.trips_places_models import Trip
+
+        trip = db.get(Trip, trip_id)
+        if trip is not None:
+            return ok(_trip_detail(db, trip))
+    except Exception:
+        db.rollback()
     return ok(row)
 
 

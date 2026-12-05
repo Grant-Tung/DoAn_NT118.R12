@@ -191,10 +191,15 @@ void main() {
       expect(FeedEvent.fromJson({'id': 'e1', 'title': 'Lễ hội'}).title, 'Lễ hội');
     });
 
-    test('MockFeedRepository: events rỗng, feedback/impressions không lỗi',
+    test(
+        'MockFeedRepository: events mẫu 2 sự kiện, feedback/impressions không lỗi',
         () async {
       final repo = MockFeedRepository();
-      expect(await repo.getFeedEvents(), isEmpty);
+      final events = await repo.getFeedEvents();
+      expect(events, hasLength(2));
+      expect(events.first.title, 'Lễ hội Đèn lồng Quốc tế Hội An 2026');
+      expect(events.first.city, 'Hội An');
+      expect(events.first.dateLabel, '25/12 · 18:00 · Hội An');
       await repo.sendFeedback(contentId: 'p1', action: 'hide');
       await repo.recordImpressions(['p1', 'p2']);
     });

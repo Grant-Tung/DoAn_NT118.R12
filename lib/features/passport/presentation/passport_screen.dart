@@ -65,7 +65,13 @@ class PassportScreen extends ConsumerWidget {
             ? const Center(child: CircularProgressIndicator())
             : TabBarView(
                 children: [
-                  _OverviewTab(passport: passport, error: state.error),
+                  _OverviewTab(
+                    passport: passport,
+                    error: state.error,
+                    // Hướng 3: lỗi tải hộ chiếu có nút thử lại (mẫu Feed).
+                    onRetry: () =>
+                        ref.read(passportProvider.notifier).loadAll(),
+                  ),
                   _PassportMapTab(points: state.mapPoints),
                   _TimelineTab(items: state.timeline),
                 ],
@@ -111,10 +117,11 @@ String _formatDate(DateTime? date) {
 }
 
 class _OverviewTab extends StatelessWidget {
-  const _OverviewTab({required this.passport, this.error});
+  const _OverviewTab({required this.passport, this.error, this.onRetry});
 
   final Passport passport;
   final String? error;
+  final VoidCallback? onRetry;
 
   @override
   Widget build(BuildContext context) {
@@ -136,7 +143,19 @@ class _OverviewTab extends StatelessWidget {
                 color: AppColors.cardBg(context),
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: Text(error!),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(error!),
+                  if (onRetry != null) ...[
+                    const SizedBox(height: 8),
+                    OutlinedButton(
+                      onPressed: onRetry,
+                      child: const Text('Thử lại'),
+                    ),
+                  ],
+                ],
+              ),
             ),
           Row(
             children: [

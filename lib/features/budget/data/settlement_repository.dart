@@ -21,6 +21,10 @@ abstract interface class SettlementRepository {
   /// Tổng quan ngân sách trip: tổng, mỗi người, theo danh mục.
   Future<BudgetOverview> getBudget(String tripId);
 
+  /// Tổng chi ví quy đổi sang 1 tiền tệ khác (`GET /wallet/converted`).
+  /// Tỷ giá là bảng mock cố định phía server — UI ghi rõ "minh họa".
+  Future<WalletConverted> getWalletConverted(String currency);
+
   /// Tên hiển thị của user (tra cứu 1 lần để map id → tên trong UI).
   Future<Map<String, String>> loadUserNames();
 }
@@ -135,6 +139,30 @@ class MockSettlementRepository implements SettlementRepository {
   }
 
   @override
+  Future<WalletConverted> getWalletConverted(String currency) async {
+    await Future<void>.delayed(const Duration(milliseconds: 120));
+    // Tỷ giá mock — Y HỆT bảng mock phía backend (`MOCK_FX_RATES_VND_PER_UNIT`
+    // trong money.py) để mock và remote cho cùng 1 kết quả minh họa.
+    const rates = {
+      'USD': 25000.0,
+      'EUR': 27000.0,
+      'GBP': 32000.0,
+      'JPY': 170.0,
+      'KRW': 19.0,
+      'THB': 720.0,
+      'SGD': 18600.0,
+    };
+    const totalVnd = 9868104;
+    final rate = rates[currency] ?? 25000.0;
+    return WalletConverted(
+      currency: currency,
+      totalVnd: totalVnd,
+      convertedAmount: totalVnd / rate,
+      rate: rate,
+    );
+  }
+
+  @override
   Future<Map<String, String>> loadUserNames() async => {
     _payer: 'Công Tùng',
     for (final name in _others) name: name,
@@ -189,6 +217,15 @@ class RemoteSettlementRepository implements SettlementRepository {
       queryParameters: {'tripId': tripId},
     );
     return BudgetOverview.fromJson(res.data ?? const {});
+  }
+
+  @override
+  Future<WalletConverted> getWalletConverted(String currency) async {
+    final res = await _dioClient.dio.get<Map<String, dynamic>>(
+      ApiConfig.walletConverted,
+      queryParameters: {'currency': currency},
+    );
+    return WalletConverted.fromJson(res.data ?? const {});
   }
 
   @override

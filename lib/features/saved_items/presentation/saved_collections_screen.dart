@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../shared/widgets/app_image.dart';
 import '../../../shared/widgets/app_toast.dart';
+import '../../../shared/widgets/app_ui_widgets.dart';
 import '../../explore/application/explore_provider.dart';
 import '../../explore/data/explore_models.dart';
 import '../application/saved_items_provider.dart';
@@ -154,7 +155,13 @@ class _CategorySection extends ConsumerWidget {
       ),
       children: [
         if (entries.isEmpty)
-          const ListTile(title: Text('Trống.')),
+          AppEmptyState(
+            icon: Icons.bookmark_add_outlined,
+            title: 'Chưa có địa điểm nào',
+            subtitle: 'Lưu địa điểm từ màn Khám phá để xem lại ở đây.',
+            actionLabel: 'Khám phá địa điểm',
+            onAction: () => context.push('/map/explore'),
+          ),
         ...entries.map((e) {
           final place = placesById[e.placeId];
           return ListTile(

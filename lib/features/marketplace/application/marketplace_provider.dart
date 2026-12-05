@@ -14,6 +14,8 @@ class MarketplaceState {
     this.conversations = const [],
     this.isBooking = false,
     this.bookingError,
+    this.isLoading = false,
+    this.error,
   });
 
   final List<MarketplaceItem> catalog;
@@ -27,6 +29,12 @@ class MarketplaceState {
   final List<PartnerConversation> conversations;
   final bool isBooking;
   final String? bookingError;
+
+  /// Hướng 3: trạng thái tải danh mục — trước đây `load()` nuốt mọi lỗi
+  /// (`catch (_) {}`) nên backend lỗi thì màn hình chỉ còn hàng chip lọc,
+  /// không spinner, không lỗi, không nút thử lại.
+  final bool isLoading;
+  final String? error;
 
   int get cartTotalVnd =>
       cart.fold<int>(0, (sum, e) => sum + e.item.priceVnd * e.quantity);
@@ -43,27 +51,36 @@ class MarketplaceState {
     List<PartnerConversation>? conversations,
     bool? isBooking,
     String? bookingError,
-  }) => MarketplaceState(
-    catalog: catalog ?? this.catalog,
-    cart: cart ?? this.cart,
-    orders: orders ?? this.orders,
-    filterType: filterType ?? this.filterType,
-    hotelBookings: hotelBookings ?? this.hotelBookings,
-    activityBookings: activityBookings ?? this.activityBookings,
-    conversations: conversations ?? this.conversations,
-    isBooking: isBooking ?? this.isBooking,
-    bookingError: bookingError,
-  );
+    bool? isLoading,
+    String? error,
+  }) =>
+      MarketplaceState(
+        catalog: catalog ?? this.catalog,
+        cart: cart ?? this.cart,
+        orders: orders ?? this.orders,
+        filterType: filterType ?? this.filterType,
+        hotelBookings: hotelBookings ?? this.hotelBookings,
+        activityBookings: activityBookings ?? this.activityBookings,
+        conversations: conversations ?? this.conversations,
+        isBooking: isBooking ?? this.isBooking,
+        bookingError: bookingError,
+        isLoading: isLoading ?? this.isLoading,
+        error: error,
+      );
 }
 
 class MarketplaceNotifier extends Notifier<MarketplaceState> {
   @override
   MarketplaceState build() {
     Future.microtask(load);
-    return const MarketplaceState();
+    // Hướng 5: bắt đầu ở trạng thái đang tải — nếu để isLoading=false
+    // thì frame đầu tiên hiện nhầm empty state "Chưa có sản phẩm nào"
+    // rồi mới nhấp nháy sang skeleton khi microtask load() chạy.
+    return const MarketplaceState(isLoading: true);
   }
 
   Future<void> load() async {
+    state = state.copyWith(isLoading: true, error: null);
     try {
       final repo = ref.read(marketplaceRepositoryProvider);
       final catalog = await repo.getCatalog();
@@ -73,10 +90,22 @@ class MarketplaceNotifier extends Notifier<MarketplaceState> {
         cart = await repo.getCart();
         orders = await repo.getOrders();
       } catch (_) {}
-      state = state.copyWith(catalog: catalog, cart: cart, orders: orders);
+      state = state.copyWith(
+        catalog: catalog,
+        cart: cart,
+        orders: orders,
+        isLoading: false,
+      );
       await loadBookings();
       await loadConversations();
-    } catch (_) {}
+    } catch (_) {
+      // Danh mục là dữ liệu chính của màn hình — lỗi thì báo rõ để màn
+      // hình hiện nút thử lại; giỏ/đơn (phụ) vẫn nuốt lỗi như trước.
+      state = state.copyWith(
+        isLoading: false,
+        error: 'Không tải được danh mục Marketplace.',
+      );
+    }
   }
 
   void setFilter(String type) => state = state.copyWith(filterType: type);
