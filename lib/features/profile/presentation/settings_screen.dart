@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../../core/config/app_config_provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/theme_provider.dart';
 import '../../../shared/widgets/app_toast.dart';
+import '../../app_update/application/app_update_provider.dart';
 import '../../auth/application/auth_provider.dart';
+import '../../subscription/application/subscription_provider.dart';
 
 /// Màn hình Cài đặt riêng (Hình 14.12).
 /// Ô thứ 4 chỉ hiện icon tia sáng + số 500 — KHÔNG gắn nhãn "AI Credits".
@@ -17,6 +20,7 @@ class SettingsScreen extends ConsumerStatefulWidget {
 
 class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   bool _autoTranslate = true;
+  bool _announcementDismissed = false;
 
   @override
   Widget build(BuildContext context) {
@@ -24,6 +28,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final user = ref.watch(authProvider).user;
     final stars = user?.stars ?? 0;
     final credits = user?.aiCredits ?? 500;
+    // P2-7: thông báo hệ thống từ server (/public/configs).
+    final announcement = ref.watch(appConfigProvider).config?.announcement;
+    // P2-3: trạng thái gói PRO (chỉ hiển thị, không tự đặt giá).
+    final proLabel =
+        ref.watch(subscriptionProvider).summary?.statusLabel ?? 'Miễn phí';
+    // P2-6: phiên bản app đang chạy (để hiển thị ở mục cập nhật).
+    final currentVersion =
+        ref.watch(appUpdateProvider).check?.currentVersion ?? '';
 
     return Scaffold(
       backgroundColor: AppColors.settingsScreenBg(context),
@@ -49,6 +61,30 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            // P2-7: thông báo hệ thống từ server (nếu có), bấm × để ẩn.
+            if (announcement != null &&
+                announcement.trim().isNotEmpty &&
+                !_announcementDismissed)
+              Container(
+                margin: const EdgeInsets.only(bottom: 12),
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: AppColors.cardBg(context),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(Icons.campaign_outlined, size: 20),
+                    const SizedBox(width: 8),
+                    Expanded(child: Text(announcement)),
+                    IconButton(
+                      icon: const Icon(Icons.close, size: 18),
+                      onPressed: () =>
+                          setState(() => _announcementDismissed = true),
+                    ),
+                  ],
+                ),
+              ),
             // Hàng 4 ô trên cùng (Hình 14.12): Ví / Thông báo / ★0 / ✨500
             Container(
               padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 8),
@@ -80,7 +116,20 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   _QuickTile(
                     icon: Icons.auto_awesome,
                     label: '$credits',
-                    onTap: () => context.push('/ai-trip'),
+                    onTap: () {
+                      // P2-7: flag aiTrip từ server — tắt thì không vào.
+                      if (!ref
+                          .read(appConfigProvider.notifier)
+                          .isFeatureEnabled('aiTrip')) {
+                        showTopAppToast(
+                          context,
+                          'Tính năng AI Trip hiện đang tắt theo cấu hình '
+                          'server.',
+                        );
+                        return;
+                      }
+                      context.push('/ai-trip');
+                    },
                   ),
                 ],
               ),
@@ -138,6 +187,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   ),
                 ),
                 _OptionRow(
+                  icon: Icons.workspace_premium_outlined,
+                  label: 'Gói PRO',
+                  trailingText: proLabel,
+                  chevron: true,
+                  onTap: () => context.push('/subscription'),
+                ),
+                _OptionRow(
                   icon: Icons.tune,
                   label: 'Nâng cao',
                   chevron: true,
@@ -190,6 +246,24 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   icon: Icons.share_location_outlined,
                   label: 'Chia sẻ vị trí',
                   onTap: () => context.push('/social-location'),
+                ),
+                _ActivityRow(
+                  icon: Icons.storefront_outlined,
+                  label: 'Trở thành đối tác',
+                  onTap: () => context.push('/partner'),
+                ),
+                _ActivityRow(
+                  icon: Icons.flag_outlined,
+                  label: 'Báo cáo của tôi',
+                  onTap: () => context.push('/my-reports'),
+                ),
+                _ActivityRow(
+                  icon: Icons.system_update_outlined,
+                  label: 'Kiểm tra cập nhật',
+                  trailingText: currentVersion.isEmpty
+                      ? null
+                      : 'v$currentVersion',
+                  onTap: () => context.push('/app-update'),
                 ),
                 _ActivityRow(
                   icon: Icons.mail_outlined,
@@ -557,12 +631,14 @@ class _ActivityRow extends StatelessWidget {
     required this.label,
     required this.onTap,
     this.showDivider = true,
+    this.trailingText,
   });
 
   final IconData icon;
   final String label;
   final VoidCallback onTap;
   final bool showDivider;
+  final String? trailingText;
 
   @override
   Widget build(BuildContext context) {
@@ -586,6 +662,16 @@ class _ActivityRow extends StatelessWidget {
                     ),
                   ),
                 ),
+                if (trailingText != null) ...[
+                  Text(
+                    trailingText!,
+                    style: TextStyle(
+                      fontSize: 13.5,
+                      color: AppColors.textSecondary(context),
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                ],
                 const Icon(
                   Icons.chevron_right,
                   size: 22,

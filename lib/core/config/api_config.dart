@@ -113,6 +113,30 @@ class ApiConfig {
   static const String savedCategories = '/v1/api/saved-categories';
   static const String savedPosts = '/v1/api/saved-posts';
 
+  // P2-A: Đối tác (partner) + đăng ký đối tác
+  static const String partner = '/v1/api/partner';
+  static const String partnerActivities = '/v1/api/partner/activities';
+  static const String partnerActivitiesMedia =
+      '/v1/api/partner/activities/media';
+  static const String partnerActivitiesRedeem =
+      '/v1/api/partner/activities/orders/redeem';
+  static const String partnerConversations = '/v1/api/partner/conversations';
+  static const String partnerConversationTemplates =
+      '/v1/api/partner/conversations/templates';
+  static const String partnerHotels = '/v1/api/partner/hotels';
+  static const String partnerHotelsMedia = '/v1/api/partner/hotels/media';
+  static const String partnerOrganizations = '/v1/api/partner/organizations';
+  static const String partnerPlaces = '/v1/api/partner/places';
+  static const String partnerReviews = '/v1/api/partner/reviews';
+  static const String partnerOnboarding = '/v1/api/partner-onboarding';
+  static const String partnerOnboardingMe = '/v1/api/partner-onboarding/me';
+  static const String partnerOnboardingDrafts =
+      '/v1/api/partner-onboarding/drafts';
+
+  // P2-A: Gói PRO + báo cáo vi phạm
+  static const String meSubscription = '/v1/api/me/subscription';
+  static const String reports = '/v1/api/reports';
+
   // Trips, Budget, Check-in, Tracker, Quest
   static const String trips = '/v1/api/trips';
   static const String tripsJoinByCode = '/v1/api/trips/join-by-code';

@@ -58,6 +58,7 @@ dependencies:
   connectivity_plus: ^7.0.0
   # P1-B2: Xuất lịch trình PDF — chia sẻ file đã xuất
   share_plus: ^13.3.1
+  package_info_plus: ^10.2.2
 
 dev_dependencies:
   flutter_test:
