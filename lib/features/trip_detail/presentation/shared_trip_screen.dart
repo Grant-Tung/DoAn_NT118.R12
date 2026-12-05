@@ -10,6 +10,79 @@ import '../../../shared/widgets/app_ui_widgets.dart';
 import '../../../shared/widgets/photo_viewer.dart';
 import '../../auth/application/auth_provider.dart';
 
+/// Ảnh polaroid cho một điểm dừng ngày 1 của trip được chia sẻ.
+///
+/// Khớp từ khóa theo tên stop (không phân biệt hoa/thường, từ khóa cụ thể
+/// được ưu tiên trước). Màn này chỉ có dữ liệu ngày 1 (`_day1Stops`) nên
+/// chỉ sửa ảnh cho ngày 1 — ngày 2/3 không có dữ liệu stop nên không đụng.
+/// Không có ảnh máy bay trong kho ảnh nên stop sân bay dùng ảnh phương
+/// tiện `hanoiTrainStreet` (đường tàu); tuyệt đối không dùng ảnh đồ ăn
+/// cho stop này. Stop nào không khớp từ khóa thì fallback xoay vòng
+/// `_stopPhotos` như cũ.
+String photoForStop(String stopName, int index) {
+  final name = stopName.toLowerCase();
+
+  // 1. Sân bay — phương tiện.
+  if (name.contains('sân bay') ||
+      name.contains('cảng hàng không') ||
+      name.contains('phú bài')) {
+    return AppImages.hanoiTrainStreet;
+  }
+
+  // 2. Khách sạn / resort.
+  if (name.contains('khách sạn') ||
+      name.contains('melia') ||
+      name.contains('meliá') ||
+      name.contains('vinpearl') ||
+      name.contains('resort')) {
+    return AppImages.resortPool;
+  }
+
+  // 3. Di tích: chùa Thiên Mụ / pagoda -> ảnh chùa; còn lại -> thành.
+  if (name.contains('thiên mụ') || name.contains('pagoda')) {
+    return AppImages.hueTemple;
+  }
+  if (name.contains('chùa') ||
+      name.contains('đền') ||
+      name.contains('lăng') ||
+      name.contains('cung') ||
+      name.contains('thành') ||
+      name.contains('citadel')) {
+    return AppImages.hueCitadel;
+  }
+
+  // 4. Đồ ăn.
+  if (name.contains('cà phê') || name.contains('coffee')) {
+    return AppImages.coffee;
+  }
+  if (name.contains('ốc') || name.contains('hải sản')) {
+    return AppImages.seafood;
+  }
+  if (name.contains('phở')) {
+    return AppImages.pho;
+  }
+  if (name.contains('bún')) {
+    return AppImages.bunCha;
+  }
+  if (name.contains('quán') ||
+      name.contains('cơm') ||
+      name.contains('chè') ||
+      name.contains('food')) {
+    return AppImages.bunCha;
+  }
+
+  // 5. Biển / bãi tắm.
+  if (name.contains('biển') ||
+      name.contains('bãi') ||
+      name.contains('beach')) {
+    return AppImages.daNangBeach;
+  }
+
+  // 6. Không khớp từ khóa: fallback xoay vòng như cũ.
+  final fallback = _SharedTripDetailScreenState._stopPhotos;
+  return fallback[index % fallback.length];
+}
+
 /// Trip ĐƯỢC CHIA SẺ (Hình 14.4–14.7) — KHÔNG có tab nào, trang cuộn dọc.
 /// Tách riêng khỏi TripDetailScreen của chính mình (Hình 14.19, 4 tab).
 class SharedTripDetailScreen extends ConsumerStatefulWidget {
@@ -44,8 +117,8 @@ class _SharedTripDetailScreenState
     'Giải trí': (1, Icons.celebration),
   };
 
-  // Ảnh minh họa cho từng điểm dừng ngày 1 (ảnh thật, xoay vòng theo
-  // thứ tự điểm dừng — mock chưa có ảnh riêng từng điểm).
+  // Ảnh minh họa cho từng điểm dừng ngày 1 (ảnh thật). Chỉ còn là
+  // fallback xoay vòng cho stop không khớp từ khóa trong photoForStop.
   static const _stopPhotos = [
     AppImages.hueTemple,
     AppImages.bunCha,
@@ -778,7 +851,7 @@ class _SharedTripDetailScreenState
             ),
             child: _storyPolaroid(
               context,
-              _stopPhotos[i % _stopPhotos.length],
+              photoForStop(stop.$2, i),
               stop,
             ),
           );

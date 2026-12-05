@@ -24,7 +24,7 @@ class SearchScreen extends ConsumerStatefulWidget {
 
 class _SearchScreenState extends ConsumerState<SearchScreen> {
   final _ctrl = TextEditingController();
-  // 5 tab: "Chuyến đi" là tab thứ 5 (báo cáo §4: trước đây chỉ có 4 tab).
+  // 6 tab: "Chuyến đi" là tab thứ 6 (index 5).
   static const _filters = [
     'Tất cả',
     'Địa điểm',
@@ -134,27 +134,24 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
         padding: const EdgeInsets.all(16),
         children: [
           if (hasQuery) ...[
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                children: List.generate(
-                  _filters.length,
-                  (i) => Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: AppFilterChip(
-                      label: _filters[i],
-                      selected: state.filter == i,
-                      onTap: () {
-                        notifier.setFilter(i);
-                        // Mở tab "Chuyến đi" thì tìm server luôn (nếu có từ khóa).
-                        if (i == 5 && state.query.trim().isNotEmpty) {
-                          ref
-                              .read(publicTripsProvider.notifier)
-                              .search(state.query.trim());
-                        }
-                      },
-                    ),
-                  ),
+            // Wrap thay cho cuộn ngang: cả 6 chip đều thấy, không bị cắt.
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: List.generate(
+                _filters.length,
+                (i) => AppFilterChip(
+                  label: _filters[i],
+                  selected: state.filter == i,
+                  onTap: () {
+                    notifier.setFilter(i);
+                    // Mở tab "Chuyến đi" thì tìm server luôn (nếu có từ khóa).
+                    if (i == 5 && state.query.trim().isNotEmpty) {
+                      ref
+                          .read(publicTripsProvider.notifier)
+                          .search(state.query.trim());
+                    }
+                  },
                 ),
               ),
             ),
@@ -205,7 +202,9 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                     },
                   );
                 }),
-                if (localTrips.isNotEmpty) ...[
+                // Chỉ ghi chú "local tạm thời" khi đúng là fallback
+                // local, tức server chưa trả kết quả nào.
+                if (localTrips.isNotEmpty && serverTripResults.isEmpty) ...[
                   const Padding(
                     padding: EdgeInsets.only(bottom: 4),
                     child: Text(

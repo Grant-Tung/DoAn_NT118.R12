@@ -127,7 +127,7 @@ class MarketplaceScreen extends ConsumerWidget {
                         Row(
                           children: [
                             Text(
-                              formatVndShort(item.priceVnd),
+                              formatVndExact(item.priceVnd),
                               style: const TextStyle(
                                 fontWeight: FontWeight.w800,
                                 fontSize: 16,
@@ -539,7 +539,7 @@ class MarketplaceScreen extends ConsumerWidget {
                   ...state.cart.map(
                     (e) => ListTile(
                       title: Text(e.item.title),
-                      subtitle: Text(formatVndShort(e.item.priceVnd)),
+                      subtitle: Text(formatVndExact(e.item.priceVnd)),
                       trailing: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [

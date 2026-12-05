@@ -201,11 +201,29 @@ def _place_cover_image(db: Session, place_id: str) -> str | None:
     return getattr(row, "url", None) or None
 
 
+def _trip_member_count(db: Session, trip_id: str) -> int:
+    """Số thành viên của trip: đếm dòng bảng trip_members có trip_id
+    khớp — đọc phòng thủ qua Base.metadata, không import model cụm B
+    (cùng quy tắc _count_user_trips ở routers/auth_users.py:184).
+    Bảng chưa có thì trả 1; trip không có member nào thì trả 1 (ít
+    nhất có người tạo trip)."""
+    members = Base.metadata.tables.get("trip_members")
+    if members is None or "trip_id" not in members.columns:
+        return 1
+    try:
+        count = db.query(func.count(members.columns["id"])).filter(
+            members.columns["trip_id"] == trip_id,
+        ).scalar() or 0
+    except Exception:
+        return 1
+    return max(int(count), 1)
+
+
 def _trip_summary(db: Session, trip_id: str | None) -> dict | None:
-    """Tóm tắt trip cho feed: {id, title, coverImage} — coverImage là
-    ảnh của điểm đến đầu tiên có ảnh (cùng quy tắc _trip_cover_image
-    cụm B). Đọc phòng thủ qua Base.metadata, không import model cụm B.
-    None khi trip_id rỗng hoặc trip không tồn tại."""
+    """Tóm tắt trip cho feed: {id, title, coverImage, memberCount} —
+    coverImage là ảnh của điểm đến đầu tiên có ảnh (cùng quy tắc
+    _trip_cover_image cụm B). Đọc phòng thủ qua Base.metadata, không
+    import model cụm B. None khi trip_id rỗng hoặc trip không tồn tại."""
     if not trip_id:
         return None
     trips = Base.metadata.tables.get("trips")
@@ -242,6 +260,7 @@ def _trip_summary(db: Session, trip_id: str | None) -> dict | None:
         "id": str(getattr(row, "id")),
         "title": getattr(row, "title", "") or "",
         "coverImage": cover,
+        "memberCount": _trip_member_count(db, trip_id),
     }
 
 

@@ -40,7 +40,7 @@ void main() {
       ),
     );
 
-    expect(find.text('OnDetour'), findsOneWidget);
+    expect(find.text('TravelPlanner'), findsOneWidget);
     await tester.pump(const Duration(seconds: 1));
     await tester.pumpAndSettle();
     expect(find.byType(MaterialApp), findsOneWidget);

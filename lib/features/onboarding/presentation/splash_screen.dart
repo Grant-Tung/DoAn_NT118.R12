@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/storage/prefs_service.dart';
 import '../../../core/theme/app_colors.dart';
-import '../../../shared/widgets/pengoo_mascot.dart';
+import '../../../shared/widgets/hamster_loader.dart';
 import '../../auth/application/auth_provider.dart';
 
 class SplashScreen extends ConsumerStatefulWidget {
@@ -21,8 +21,16 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
   }
 
   Future<void> _bootstrap() async {
-    await ref.read(authProvider.notifier).restoreSession();
-    await Future<void>.delayed(const Duration(milliseconds: 900));
+    // Lưới an toàn cuối: khôi phục phiên + chờ tối thiểu 900ms chạy song
+    // song, tổng cộng tối đa ~6s — trong mọi trường hợp đều rời splash.
+    // Trước đây restoreSession không try/catch + không timeout nên backend
+    // không reachable là đứng yên ở splash mãi.
+    try {
+      await Future.wait([
+        ref.read(authProvider.notifier).restoreSession(),
+        Future<void>.delayed(const Duration(milliseconds: 900)),
+      ]).timeout(const Duration(seconds: 6));
+    } catch (_) {}
     if (!mounted) return;
 
     final prefs = ref.read(prefsServiceProvider);
@@ -47,14 +55,14 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const PengooMascot(size: 116),
+            const HamsterWheelLoader(size: 120),
             const SizedBox(height: 20),
             Row(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: const [
                 Text(
-                  'OnDetour',
+                  'TravelPlanner',
                   style: TextStyle(
                     color: Colors.white,
                     fontSize: 32,
@@ -66,7 +74,18 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
                 Icon(Icons.wb_sunny_rounded, color: Color(0xFFFACC15), size: 18),
               ],
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 16),
+            const SizedBox(
+              width: 160,
+              child: LinearProgressIndicator(
+                minHeight: 3,
+                backgroundColor: Color(0xFF334155),
+                valueColor:
+                    AlwaysStoppedAnimation<Color>(AppColors.primary),
+                borderRadius: BorderRadius.all(Radius.circular(2)),
+              ),
+            ),
+            const SizedBox(height: 16),
             const Text(
               'Đồng hành cùng bạn khám phá thế giới',
               style: TextStyle(

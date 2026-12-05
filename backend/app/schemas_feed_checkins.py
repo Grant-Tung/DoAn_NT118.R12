@@ -84,6 +84,9 @@ class FeedTripRef(CamelModel):
     id: str
     title: str
     cover_image: str | None = None
+    # Số thành viên trip (đếm bảng trip_members, tối thiểu 1 — báo cáo
+    # test 2: Ticket card hiển thị "NGƯỜI ĐI" thay vì hardcode 1).
+    member_count: int = 1
 
 
 class FeedItemOut(CamelModel):
