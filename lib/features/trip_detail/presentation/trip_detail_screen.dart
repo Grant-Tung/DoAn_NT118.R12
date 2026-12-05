@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/app_colors.dart';
+import '../../../shared/widgets/animated_widgets.dart';
 import '../../../shared/widgets/app_image.dart';
 import '../../../shared/widgets/app_images.dart';
 import '../../../shared/widgets/app_toast.dart';
@@ -527,8 +528,9 @@ class _TripDetailScreenState extends ConsumerState<TripDetailScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        '${formatDotCount(trip.totalExpenseVnd)}đ',
+                      AnimatedNumber(
+                        value: trip.totalExpenseVnd,
+                        suffix: 'đ',
                         style: TextStyle(
                           fontSize: 20,
                           fontWeight: FontWeight.w800,

@@ -215,7 +215,9 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
       separatorBuilder: (_, _) => const SizedBox(height: 28),
       itemBuilder: (_, i) {
         final post = posts[i];
-        return PostCard(
+        return FadeSlideIn(
+          delay: Duration(milliseconds: (i % 5) * 60),
+          child: PostCard(
           post: post,
           onTap: () => context.push('/home/post/${post.id}'),
           // §6.2-7b: chỉ mở Ticket card khi bài thật sự gắn trip (backend
@@ -231,6 +233,7 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
             ref.read(feedProvider.notifier).toggleSave(post.id);
             showTopAppToast(context, post.isSaved ? 'Đã bỏ lưu' : 'Đã thêm');
           },
+          ),
         );
       },
     );
