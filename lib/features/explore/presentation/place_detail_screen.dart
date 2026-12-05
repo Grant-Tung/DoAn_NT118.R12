@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:latlong2/latlong.dart' hide Path;
 
+import '../../../core/config/env_config.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../shared/widgets/app_image.dart';
 import '../../../shared/widgets/app_images.dart';
@@ -11,6 +13,7 @@ import '../../../shared/widgets/app_toast.dart';
 import '../../../shared/widgets/app_ui_widgets.dart';
 import '../../../shared/widgets/sky_background.dart';
 import '../application/explore_provider.dart';
+import '../application/review_provider.dart';
 import '../data/explore_models.dart';
 
 /// Chi tiết địa điểm theo Hình 14.23–14.25 (Hồ Hoàn Kiếm).
@@ -54,12 +57,59 @@ class _PlaceDetailScreenState extends ConsumerState<PlaceDetailScreen> {
       final c = _scrollCtrl.offset > 50;
       if (c != _collapsed) setState(() => _collapsed = c);
     });
+    Future.microtask(
+      () => ref.read(placeReviewsProvider.notifier).load(widget.placeId),
+    );
   }
 
   @override
   void dispose() {
     _scrollCtrl.dispose();
     super.dispose();
+  }
+
+  /// Ảnh review từ server trả về dạng tương đối "/uploads/..." — nối thêm
+  /// API base URL để AppImage tải được. Ảnh local/asset giữ nguyên.
+  String _resolvePhotoUrl(String url) {
+    if (url.startsWith('http://') || url.startsWith('https://')) return url;
+    if (url.startsWith('/') && EnvConfig.apiBaseUrl.isNotEmpty) {
+      return '${EnvConfig.apiBaseUrl}$url';
+    }
+    return url;
+  }
+
+  /// Mở form viết đánh giá (P0-6). Kiểm tra eligibility trước: server yêu
+  /// cầu đã check-in hoặc đặt hoạt động trước, nếu chưa đủ điều kiện thì
+  /// báo rõ lý do và không mở form.
+  Future<void> _openReviewForm(BuildContext context, PlaceSummary place) async {
+    final check = await ref
+        .read(placeReviewsProvider.notifier)
+        .checkEligibility(widget.placeId);
+    if (!context.mounted) return;
+    if (!check.eligible) {
+      showTopAppToast(
+        context,
+        check.reason ?? 'Bạn cần check-in hoặc đặt hoạt động trước',
+      );
+      return;
+    }
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppColors.cardBg(context),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+      ),
+      builder: (ctx) => Padding(
+        padding: EdgeInsets.fromLTRB(
+          20,
+          12,
+          20,
+          MediaQuery.of(ctx).viewInsets.bottom + 24,
+        ),
+        child: _ReviewFormSheet(placeId: widget.placeId),
+      ),
+    );
   }
 
   void _openSaveOrAddSheet(BuildContext context, PlaceSummary place) {
@@ -208,6 +258,7 @@ class _PlaceDetailScreenState extends ConsumerState<PlaceDetailScreen> {
     }
 
     final gallery = place.gallery.isNotEmpty ? place.gallery : [place.image];
+    final reviewState = ref.watch(placeReviewsProvider);
 
     return Scaffold(
       floatingActionButton: FloatingActionButton(
@@ -669,32 +720,90 @@ class _PlaceDetailScreenState extends ConsumerState<PlaceDetailScreen> {
                         ),
                       ),
                       const SizedBox(height: 18),
-                      // Đánh giá mẫu (Hình 14.24–14.25)
-                      _ReviewBlock(
-                        author: 'quyen nguyen',
-                        avatarImage: AppImages.man4,
-                        avatarColor: const Color(0xFF8B5CF6),
-                        time: '3 thg 12, 2026 20:42',
-                        place: place,
-                        text: 'Ngỡ như mùa Thu Hà Nội về lần nữa',
-                        subLabel: 'Không gian',
-                        subScore: 5,
-                        likes: 5,
-                        images: gallery.take(2).toList(),
+                      // Đánh giá (Hình 14.24–14.25) — P0-6: nối API thật.
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              'Đánh giá',
+                              style: TextStyle(
+                                fontSize: 19,
+                                fontWeight: FontWeight.w800,
+                                color: AppColors.textPrimary(context),
+                              ),
+                            ),
+                          ),
+                          OutlinedButton.icon(
+                            onPressed: () => _openReviewForm(context, place),
+                            icon: const Icon(
+                              Icons.rate_review_outlined,
+                              size: 18,
+                            ),
+                            label: const Text('Viết đánh giá'),
+                          ),
+                        ],
                       ),
-                      const SizedBox(height: 20),
-                      _ReviewBlock(
-                        author: 'kimdidau',
-                        avatarImage: AppImages.woman2,
-                        avatarColor: const Color(0xFF22A06B),
-                        time: '3 thg 12, 2026 17:20',
-                        place: place,
-                        text: 'Hồ Gươm mùa thu bây giờ mới đến sao',
-                        likes: 2,
-                        images: gallery.length > 1
-                            ? gallery.sublist(1)
-                            : gallery,
-                      ),
+                      const SizedBox(height: 12),
+                      if (reviewState.isLoading &&
+                          reviewState.reviews.isEmpty)
+                        const Center(child: CircularProgressIndicator())
+                      else if (reviewState.error != null &&
+                          reviewState.reviews.isEmpty)
+                        Column(
+                          children: [
+                            Text(
+                              reviewState.error!,
+                              style: TextStyle(
+                                color: AppColors.textSecondary(context),
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            OutlinedButton(
+                              onPressed: () => ref
+                                  .read(placeReviewsProvider.notifier)
+                                  .load(widget.placeId),
+                              child: const Text('Thử lại'),
+                            ),
+                          ],
+                        )
+                      else if (reviewState.reviews.isEmpty)
+                        Text(
+                          'Chưa có đánh giá nào — hãy là người đầu tiên!',
+                          style: TextStyle(
+                            fontSize: 14,
+                            color: AppColors.textSecondary(context),
+                          ),
+                        )
+                      else
+                        ...reviewState.reviews.map((r) {
+                          final avatarColors = const [
+                            Color(0xFF8B5CF6),
+                            Color(0xFF22A06B),
+                            Color(0xFF0EA5E9),
+                            Color(0xFFF59E0B),
+                            Color(0xFFE5484D),
+                          ];
+                          return Padding(
+                            padding: const EdgeInsets.only(bottom: 20),
+                            child: _ReviewBlock(
+                              author: r.authorName,
+                              avatarColor: avatarColors[r.authorName.hashCode
+                                      .abs() %
+                                  avatarColors.length],
+                              time: r.timeLabel,
+                              place: place,
+                              text: r.text,
+                              subLabel: r.scores.containsKey('space')
+                                  ? 'Không gian'
+                                  : null,
+                              subScore: r.scores['space'],
+                              likes: r.helpfulCount,
+                              images: r.photoUrls.isNotEmpty
+                                  ? r.photoUrls.map(_resolvePhotoUrl).toList()
+                                  : gallery.take(1).toList(),
+                            ),
+                          );
+                        }),
                     ],
                   ),
                 ),
@@ -702,6 +811,180 @@ class _PlaceDetailScreenState extends ConsumerState<PlaceDetailScreen> {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Form viết đánh giá: 5 khía cạnh chấm sao + nhận xét + tối đa 3 ảnh.
+/// Gửi qua POST /reviews (target_type="place"). Ảnh upload qua /files/upload.
+class _ReviewFormSheet extends ConsumerStatefulWidget {
+  const _ReviewFormSheet({required this.placeId});
+
+  final String placeId;
+
+  @override
+  ConsumerState<_ReviewFormSheet> createState() => _ReviewFormSheetState();
+}
+
+class _ReviewFormSheetState extends ConsumerState<_ReviewFormSheet> {
+  static const _aspects = [
+    ('food', 'Đồ ăn'),
+    ('price', 'Giá cả'),
+    ('space', 'Không gian'),
+    ('service', 'Dịch vụ'),
+    ('overall', 'Tổng thể'),
+  ];
+
+  final _scores = <String, int>{
+    'food': 5,
+    'price': 5,
+    'space': 5,
+    'service': 5,
+    'overall': 5,
+  };
+  final _textCtrl = TextEditingController();
+  final List<XFile> _photos = [];
+
+  @override
+  void dispose() {
+    _textCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _pickPhotos() async {
+    final picked = await ImagePicker().pickMultiImage(maxWidth: 1600);
+    if (picked.isEmpty || !mounted) return;
+    setState(() {
+      _photos.addAll(picked.take(3 - _photos.length));
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final submitting = ref.watch(placeReviewsProvider).submitting;
+    return SingleChildScrollView(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Center(
+            child: Container(
+              width: 36,
+              height: 4,
+              decoration: BoxDecoration(
+                color: AppColors.muted.withValues(alpha: 0.4),
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Viết đánh giá',
+                  style: TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.textPrimary(context),
+                  ),
+                ),
+              ),
+              CircleIconButton(
+                icon: Icons.close,
+                size: 34,
+                onTap: () => Navigator.pop(context),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          ..._aspects.map(
+            (a) => Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: Row(
+                children: [
+                  SizedBox(
+                    width: 84,
+                    child: Text(
+                      a.$2,
+                      style: const TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                  ...List.generate(5, (i) {
+                    final filled = i < (_scores[a.$1] ?? 5);
+                    return InkWell(
+                      onTap: () => setState(() => _scores[a.$1] = i + 1),
+                      child: Icon(
+                        filled ? Icons.star : Icons.star_border,
+                        size: 26,
+                        color: AppColors.starAmber,
+                      ),
+                    );
+                  }),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 10),
+          TextField(
+            controller: _textCtrl,
+            maxLines: 3,
+            decoration: const InputDecoration(
+              labelText: 'Nhận xét của bạn',
+              hintText: 'Chia sẻ trải nghiệm ở đây...',
+            ),
+          ),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            children: [
+              OutlinedButton.icon(
+                onPressed: _photos.length >= 3 ? null : _pickPhotos,
+                icon: const Icon(Icons.add_a_photo_outlined, size: 18),
+                label: Text('Thêm ảnh (${_photos.length}/3)'),
+              ),
+              if (_photos.isNotEmpty)
+                TextButton(
+                  onPressed: () => setState(_photos.clear),
+                  child: const Text('Xóa ảnh'),
+                ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton(
+              onPressed: submitting
+                  ? null
+                  : () async {
+                      final error = await ref
+                          .read(placeReviewsProvider.notifier)
+                          .submit(
+                            placeId: widget.placeId,
+                            scores: Map.of(_scores),
+                            text: _textCtrl.text.trim(),
+                            photos: List.of(_photos),
+                          );
+                      if (!context.mounted) return;
+                      if (error != null) {
+                        showTopAppToast(context, error);
+                      } else {
+                        Navigator.pop(context);
+                        showTopAppToast(context, 'Đã gửi đánh giá');
+                      }
+                    },
+              style: FilledButton.styleFrom(
+                backgroundColor: AppColors.accentPink,
+                padding: const EdgeInsets.symmetric(vertical: 14),
+              ),
+              child: Text(
+                submitting ? 'Đang gửi...' : 'Gửi đánh giá',
+                style: const TextStyle(fontWeight: FontWeight.w700),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -763,7 +1046,6 @@ class _CollapsibleTile extends StatelessWidget {
 class _ReviewBlock extends StatelessWidget {
   const _ReviewBlock({
     required this.author,
-    this.avatarImage = '',
     required this.avatarColor,
     required this.time,
     required this.place,
@@ -775,7 +1057,6 @@ class _ReviewBlock extends StatelessWidget {
   });
 
   final String author;
-  final String avatarImage;
   final Color avatarColor;
   final String time;
   final PlaceSummary place;
@@ -793,7 +1074,6 @@ class _ReviewBlock extends StatelessWidget {
         Row(
           children: [
             AppAvatar(
-              imagePath: avatarImage,
               name: author,
               color: avatarColor,
               radius: 21,

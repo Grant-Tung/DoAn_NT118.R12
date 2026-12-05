@@ -41,6 +41,20 @@ class ApiConfig {
   static const String postsFollowing = '/v1/api/posts/following';
   static const String contentComments = '/v1/api/content-comments';
 
+  // Notifications, invitations & access requests (P0-3)
+  static const String notifications = '/v1/api/notifications';
+  static const String notificationsUnreadCount =
+      '/v1/api/notifications/unread-count';
+  static const String notificationsReadAll = '/v1/api/notifications/read-all';
+  static const String tripsInvitationsPending =
+      '/v1/api/trips/invitations/pending';
+  static const String tripsAccessRequestsPending =
+      '/v1/api/trips/access-requests/pending';
+
+  // Reviews & files (P0-6)
+  static const String reviews = '/v1/api/reviews';
+  static const String filesUpload = '/v1/api/files/upload';
+
   // Trips, Budget, Check-in, Tracker, Quest
   static const String trips = '/v1/api/trips';
   static const String tripsJoinByCode = '/v1/api/trips/join-by-code';
