@@ -79,6 +79,13 @@ class FeedImpressionsCreate(CamelModel):
     content_ids: list[str] = Field(default_factory=list)
 
 
+class FeedTripRef(CamelModel):
+    """Tóm tắt trip đính kèm bài feed chia sẻ trip (additive)."""
+    id: str
+    title: str
+    cover_image: str | None = None
+
+
 class FeedItemOut(CamelModel):
     kind: str  # "post" / "checkin"
     id: str
@@ -87,6 +94,11 @@ class FeedItemOut(CamelModel):
     caption: str | None = None
     photo_urls: list[str] = Field(default_factory=list)
     place_id: str | None = None
+    # BỔ SUNG (additive): bài chia sẻ trip thì có tripId + trip
+    # {id, title, coverImage} để Flutter render Ticket card thay vì
+    # post đánh giá (báo cáo §6.2-7); bài thường thì null.
+    trip_id: str | None = None
+    trip: FeedTripRef | None = None
     created_at: datetime | None = None
 
 

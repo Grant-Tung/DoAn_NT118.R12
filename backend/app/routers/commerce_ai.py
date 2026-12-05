@@ -533,13 +533,30 @@ def list_assistant_conversations(
     db: Session = Depends(get_db),
     pg: tuple = Depends(pagination),
 ):
-    """GET /assistant/conversations — SUY LUẬN, MOCK (chưa có AI thật)."""
+    """GET /assistant/conversations — SUY LUẬN, MOCK (chưa có AI thật).
+
+    BỔ SUNG (báo cáo §6.2-11): user chưa có thread nào thì tự tạo 1
+    thread Pengoo mặc định (title "Pengoo" + 1 lượt chào của Pengoo)
+    để màn Trò chuyện không trống. Cùng pattern với
+    GET /assistant/conversation (tự tạo khi chưa có) và chỉ tạo khi
+    danh sách đang rỗng nên idempotent; DB đã seed trước đó cũng được
+    sửa ngay ở lần GET đầu, không cần seed lại."""
     skip, limit = pg
     q = db.query(AssistantThread).filter(
         AssistantThread.user_id == current_user.id)
     total = q.count()
-    items = (q.order_by(AssistantThread.updated_at.desc())
-             .offset(skip).limit(limit).all())
+    if total == 0:
+        thread = AssistantThread(user_id=current_user.id, title="Pengoo")
+        db.add(thread)
+        db.flush()
+        _add_turn(db, thread.id, "assistant", ASSISTANT_GENERIC_TEXT)
+        db.commit()
+        db.refresh(thread)
+        total = 1
+        items = [thread]
+    else:
+        items = (q.order_by(AssistantThread.updated_at.desc())
+                 .offset(skip).limit(limit).all())
     return page([_thread_out(db, t) for t in items], total, skip, limit)
 
 

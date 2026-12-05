@@ -150,6 +150,10 @@ class TripDetailOut(TripOut):
     destinations: list[TripDestinationOut] = []
     members: list[TripMemberOut] = []
     stats: TripStatsOut | None = None
+    # BỔ SUNG (additive): ảnh bìa = ảnh của điểm đến đầu tiên có ảnh
+    # (báo cáo §4: trip Huế fallback placeholder vì thiếu coverImage).
+    # None khi không có điểm đến nào có ảnh.
+    cover_image: str | None = None
 
 
 class TripInvitationOut(CamelModel):
@@ -214,11 +218,20 @@ class PlaceOut(CamelModel):
     created_at: datetime | None = None
     # Chỉ có ở GET /places/{id}: "Có trong N lịch trình".
     trip_count: int | None = None
+    # BỔ SUNG (additive): ảnh bìa = ảnh đầu tiên trong images (None nếu
+    # place chưa có ảnh). Flutter đọc coverImage cho hero địa điểm/trip.
+    cover_image: str | None = None
 
     @field_validator("images", mode="before")
     @classmethod
     def images_from_json(cls, value):
         return _parse_json_list(value)
+
+    @model_validator(mode="after")
+    def cover_from_images(self):
+        if self.cover_image is None and self.images:
+            self.cover_image = self.images[0]
+        return self
 
 
 class PlaceTileOut(CamelModel):

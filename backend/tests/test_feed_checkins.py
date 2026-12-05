@@ -10,7 +10,7 @@ import pytest
 
 import app.feed_checkins_models  # noqa: F401  (đăng ký bảng cụm C)
 import app.trips_places_models  # noqa: F401  (đăng ký bảng places)
-from app.trips_places_models import Place
+from app.trips_places_models import Place, Trip, TripDestination
 from app.feed_checkins_models import CityStory
 from app.routers.feed_checkins import router
 from tests.conftest import build_client
@@ -224,6 +224,39 @@ def test_feed_for_you_merges_posts_and_checkins(client, auth_headers, places):
 
 def test_feed_for_you_no_token_401(client):
     assert client.get("/v1/api/feed/for-your").status_code == 401
+
+
+def test_feed_for_you_trip_share_has_trip_ref(client, auth_headers, db):
+    """Hồi quy báo cáo §6.2-7: bài chia sẻ trip phải mang tripId + trip
+    {id, title, coverImage} để Flutter render Ticket card; bài thường
+    thì tripId/trip là null. kind và các field cũ giữ nguyên."""
+    headers, user = auth_headers()
+    place = Place(id="hue-temple", name="Chùa Thiên Mụ", city="Huế",
+                  category="Di tích",
+                  images='["assets/images/places/hue_temple.jpg"]')
+    db.add(place)
+    trip = Trip(title="Huế 3N2D", owner_id=user.id, invite_code="HUE999")
+    db.add(trip)
+    db.flush()
+    db.add(TripDestination(trip_id=trip.id, place_id=place.id,
+                           name="Chùa Thiên Mụ", day_index=1, order_index=0))
+    db.commit()
+    resp = _post(client, headers, text="Huế 3N2D — chia sẻ chuyến đi",
+                 tripId=trip.id)
+    assert resp.status_code == 200, resp.text
+    items = _data(client.get("/v1/api/feed/for-your", headers=headers))
+    shared = [it for it in items if it.get("tripId") == trip.id]
+    assert len(shared) == 1
+    assert shared[0]["kind"] == "post"  # kind cũ giữ nguyên
+    assert shared[0]["trip"]["id"] == trip.id
+    assert shared[0]["trip"]["title"] == "Huế 3N2D"
+    assert shared[0]["trip"]["coverImage"] == "assets/images/places/hue_temple.jpg"
+    _post(client, headers, text="Bài thường")
+    items = _data(client.get("/v1/api/feed/for-your", headers=headers))
+    plain = [it for it in items if it.get("text") == "Bài thường"]
+    assert len(plain) == 1
+    assert plain[0]["tripId"] is None
+    assert plain[0]["trip"] is None
 
 
 def test_feed_events_empty_with_note(client, auth_headers):

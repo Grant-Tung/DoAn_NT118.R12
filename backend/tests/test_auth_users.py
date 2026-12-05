@@ -8,9 +8,11 @@ import io
 import pytest
 
 from app import auth_users_models  # noqa: F401  (đăng ký bảng consents/consent_states)
+import app.trips_places_models  # noqa: F401  (đăng ký bảng trips/trip_members)
 from app.config import settings
 from app.economy_models import AiCreditWallet, StarWallet
 from app.routers.auth_users import router
+from app.trips_places_models import Trip, TripMember
 from app.user_model import UserSettings
 from tests.conftest import build_client
 
@@ -208,6 +210,31 @@ def test_get_me_ok_stats_zero_without_other_tables(client, auth_headers):
     assert data["tripCount"] == 0
     assert data["checkinCount"] == 0
     assert data["reviewCount"] == 0
+
+
+def test_get_me_trip_count_counts_owner_and_member(client, auth_headers, db):
+    """Hồi quy báo cáo §6.2-4: tripCount phải đếm trip user THAM GIA
+    (owner HOẶC member), mỗi trip đếm 1 lần. Trước đây _count_table đếm
+    theo cột user_id (bảng trips chỉ có owner_id) nên luôn trả 0."""
+    headers_owner, owner = auth_headers(username="owner1", email="o1@ex.com")
+    headers_member, member = auth_headers(username="member1", email="m1@ex.com")
+    headers_other, _ = auth_headers(username="other1", email="x1@ex.com")
+    trip_a = Trip(title="Trip A", owner_id=owner.id, invite_code="TRIPA1")
+    trip_b = Trip(title="Trip B", owner_id=member.id, invite_code="TRIPB1")
+    db.add_all([trip_a, trip_b])
+    db.flush()
+    db.add(TripMember(trip_id=trip_a.id, user_id=member.id, role="member"))
+    db.add(TripMember(trip_id=trip_a.id, user_id=owner.id, role="owner"))
+    db.add(TripMember(trip_id=trip_b.id, user_id=member.id, role="owner"))
+    db.commit()
+    # member1: thành viên trip A + owner trip B = 2.
+    resp = client.get("/v1/api/users/me", headers=headers_member)
+    assert resp.status_code == 200, resp.text
+    assert _data(resp)["tripCount"] == 2
+    # owner1: owner trip A = 1 (dù cũng là member trip A thì chỉ đếm 1).
+    assert _data(client.get("/v1/api/users/me", headers=headers_owner))["tripCount"] == 1
+    # other1: không tham gia trip nào = 0.
+    assert _data(client.get("/v1/api/users/me", headers=headers_other))["tripCount"] == 0
 
 
 def test_get_me_unauthorized_401(client):

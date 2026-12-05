@@ -59,6 +59,7 @@ from app.trips_places_models import (
     TripDestination,
     TripInvitation,
     TripMember,
+    _json_list,
 )
 from app.user_model import User
 
@@ -135,6 +136,51 @@ def _add_member(db: Session, trip_id: str, user_id: str, role: str = "member") -
     return member
 
 
+def _place_cover_image(db: Session, place_id: str) -> str | None:
+    """Ảnh đầu tiên của 1 place: Place.images[0]; nếu rỗng thì ảnh đầu
+    trong bảng location_images (cụm C, đọc phòng thủ qua metadata).
+    Trả None khi place không có ảnh nào."""
+    place = db.get(Place, place_id)
+    if place is not None:
+        images = _json_list(place.images)
+        if images:
+            return images[0]
+    table = Base.metadata.tables.get("location_images")
+    if table is None or "place_id" not in table.columns:
+        return None
+    try:
+        row = (
+            db.query(table)
+            .filter(table.columns["place_id"] == place_id)
+            .order_by(table.columns["created_at"])
+            .first()
+        )
+    except Exception:
+        return None
+    if row is None:
+        return None
+    return getattr(row, "url", None) or None
+
+
+def _trip_cover_image(db: Session, trip: Trip) -> str | None:
+    """Ảnh bìa trip = ảnh của điểm đến ĐẦU TIÊN (theo day/order) có ảnh.
+    Điểm đến đầu không có ảnh thì xét điểm tiếp theo (vd trip Huế:
+    sân bay Phú Bài không có ảnh → Meliá Vinpearl Hue)."""
+    dests = (
+        db.query(TripDestination)
+        .filter(TripDestination.trip_id == trip.id)
+        .order_by(TripDestination.day_index, TripDestination.order_index)
+        .all()
+    )
+    for dest in dests:
+        if not dest.place_id:
+            continue
+        cover = _place_cover_image(db, dest.place_id)
+        if cover:
+            return cover
+    return None
+
+
 def _trip_stats(db: Session, trip: Trip) -> TripStatsOut:
     member_count = (
         db.query(func.count(TripMember.id))
@@ -169,6 +215,7 @@ def _trip_detail(db: Session, trip: Trip) -> dict:
         destinations=[_dump(TripDestinationOut.model_validate(d)) for d in dests],
         members=[_dump(TripMemberOut.model_validate(m)) for m in members],
         stats=_dump(_trip_stats(db, trip)),
+        cover_image=_trip_cover_image(db, trip),
     )
     return _dump(detail)
 
