@@ -57,33 +57,38 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
             _buildHeader(context),
             const SizedBox(height: 12),
             Expanded(
-              child: IndexedStack(
-                index: _tabIndex,
-                children: [
-                  Column(
-                    children: [
-                      FilterChipRow(
-                        labels: _filters,
-                        icons: _filterIcons,
-                        selectedIndex: _filterIndex,
-                        onSelected: (i) => setState(
-                          () => _filterIndex = _filterIndex == i ? -1 : i,
-                        ),
-                        leadingIcon: Icons.send,
-                        onLeadingTap: () => setState(() => _filterIndex = -1),
-                      ),
-                      const SizedBox(height: 16),
-                      Expanded(
-                        child: RefreshIndicator(
-                          onRefresh: () =>
-                              ref.read(feedProvider.notifier).load(),
-                          child: _buildFeedList(context, posts),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const FriendsTab(),
-                ],
+              // AnimatedSwitcher thay IndexedStack: chuyển tab có fade,
+              // và FriendsTab chỉ được build khi tab Bạn bè đang mở.
+              child: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 250),
+                transitionBuilder: (child, animation) =>
+                    FadeTransition(opacity: animation, child: child),
+                child: _tabIndex == 0
+                    ? Column(
+                        key: const ValueKey('feed-for-you'),
+                        children: [
+                          FilterChipRow(
+                            labels: _filters,
+                            icons: _filterIcons,
+                            selectedIndex: _filterIndex,
+                            onSelected: (i) => setState(
+                              () => _filterIndex = _filterIndex == i ? -1 : i,
+                            ),
+                            leadingIcon: Icons.send,
+                            onLeadingTap: () =>
+                                setState(() => _filterIndex = -1),
+                          ),
+                          const SizedBox(height: 16),
+                          Expanded(
+                            child: RefreshIndicator(
+                              onRefresh: () =>
+                                  ref.read(feedProvider.notifier).load(),
+                              child: _buildFeedList(context, posts),
+                            ),
+                          ),
+                        ],
+                      )
+                    : const FriendsTab(key: ValueKey('feed-friends')),
               ),
             ),
           ],
@@ -130,7 +135,9 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
 
   Widget _buildFeedList(BuildContext context, List<FeedPost> posts) {
     if (posts.isEmpty) {
+      // Luôn cuộn được để kéo-refresh hoạt động cả khi danh sách rỗng.
       return ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(16, 48, 16, 110),
         children: [
           Center(
@@ -144,6 +151,7 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
     }
 
     return ListView.separated(
+      physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 110),
       itemCount: posts.length,
       separatorBuilder: (_, _) => const SizedBox(height: 28),

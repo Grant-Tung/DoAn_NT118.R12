@@ -1,4 +1,6 @@
 /// Đường dẫn endpoint chuẩn `/v1/api/...` theo đặc tả OnDetour.
+/// Backend trong repo hiện là backend-full nên authLogin là
+/// `/v1/api/auth/login` (bản MVP cũ dùng `/v1/api/auth`).
 class ApiConfig {
   const ApiConfig._();
 

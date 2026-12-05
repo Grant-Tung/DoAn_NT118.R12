@@ -38,7 +38,13 @@ class Settings:
     DAILY_STAR_CAP: int = 50
     # Đã tự quyết vòng trước: tạm đặt cost = 0 (không trừ credit AI trip) cho tới khi bắt traffic thật.
     AI_TRIP_CREDIT_COST: int = int(os.environ.get("AI_TRIP_CREDIT_COST", "0"))
-    CORS_ORIGINS: list = os.environ.get("CORS_ORIGINS", "*").split(",")
+    # Không dùng '*' khi allow_credentials=True (trình duyệt sẽ chặn).
+    # Mặc định chỉ cho origin local dùng để dev.
+    CORS_ORIGINS: list = os.environ.get(
+        "CORS_ORIGINS",
+        "http://127.0.0.1:8000,http://localhost:8000,"
+        "http://127.0.0.1:3000,http://localhost:3000",
+    ).split(",")
 
 
 settings = Settings()
