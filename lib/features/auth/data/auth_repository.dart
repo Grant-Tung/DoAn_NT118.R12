@@ -105,6 +105,39 @@ class RemoteAuthRepository implements AuthRepository {
   final DioClient _dioClient;
   final SecureStorageService _secureStorage;
 
+  Future<User> _enrichBalances(User base) async {
+    var stars = base.stars;
+    var credits = base.aiCredits;
+    try {
+      final sRes = await _dioClient.dio.get<Map<String, dynamic>>(
+        ApiConfig.meStars,
+      );
+      stars = (sRes.data?['balance'] as num?)?.toInt() ?? stars;
+    } catch (_) {}
+    try {
+      final cRes = await _dioClient.dio.get<Map<String, dynamic>>(
+        ApiConfig.meAiCredits,
+      );
+      credits = (cRes.data?['balance'] as num?)?.toInt() ?? credits;
+    } catch (_) {}
+    return User(
+      id: base.id,
+      email: base.email,
+      displayName: base.displayName,
+      username: base.username,
+      avatarUrl: base.avatarUrl,
+      bio: base.bio,
+      isPro: base.isPro,
+      stars: stars,
+      aiCredits: credits,
+    );
+  }
+
+  String _normalizeLoginEmail(String raw) {
+    final trimmed = raw.trim().toLowerCase();
+    return trimmed.contains('@') ? trimmed : '$trimmed@demo.local';
+  }
+
   @override
   Future<User> loginWithEmail({
     required String email,
@@ -112,16 +145,17 @@ class RemoteAuthRepository implements AuthRepository {
   }) async {
     final res = await _dioClient.dio.post<Map<String, dynamic>>(
       ApiConfig.authLogin,
-      data: {'email': email, 'password': password},
+      data: {'email': _normalizeLoginEmail(email), 'password': password},
     );
     final data = res.data ?? <String, dynamic>{};
     await _secureStorage.saveTokens(
       accessToken: data['accessToken'] as String? ?? '',
       refreshToken: data['refreshToken'] as String? ?? '',
     );
-    return UserDto.fromJson(
+    final user = UserDto.fromJson(
       data['user'] as Map<String, dynamic>? ?? data,
     ).toDomain();
+    return _enrichBalances(user);
   }
 
   @override
@@ -130,18 +164,25 @@ class RemoteAuthRepository implements AuthRepository {
     required String email,
     required String password,
   }) async {
+    final cleanEmail = _normalizeLoginEmail(email);
     final res = await _dioClient.dio.post<Map<String, dynamic>>(
       ApiConfig.authRegister,
-      data: {'displayName': displayName, 'email': email, 'password': password},
+      data: {
+        'displayName': displayName,
+        'username': cleanEmail.split('@').first,
+        'email': cleanEmail,
+        'password': password,
+      },
     );
     final data = res.data ?? <String, dynamic>{};
     await _secureStorage.saveTokens(
       accessToken: data['accessToken'] as String? ?? '',
       refreshToken: data['refreshToken'] as String? ?? '',
     );
-    return UserDto.fromJson(
+    final user = UserDto.fromJson(
       data['user'] as Map<String, dynamic>? ?? data,
     ).toDomain();
+    return _enrichBalances(user);
   }
 
   @override
@@ -149,15 +190,21 @@ class RemoteAuthRepository implements AuthRepository {
     // shortcut: tích hợp GoogleSignIn SDK thật khi cấu hình OAuth web client id
     final res = await _dioClient.dio.post<Map<String, dynamic>>(
       ApiConfig.authGoogle,
+      data: const {
+        'idToken': 'demo-google-token',
+        'email': 'tung@demo.local',
+        'displayName': 'Tùng Công (Grunt)',
+      },
     );
     final data = res.data ?? <String, dynamic>{};
     await _secureStorage.saveTokens(
       accessToken: data['accessToken'] as String? ?? '',
       refreshToken: data['refreshToken'] as String? ?? '',
     );
-    return UserDto.fromJson(
+    final user = UserDto.fromJson(
       data['user'] as Map<String, dynamic>? ?? data,
     ).toDomain();
+    return _enrichBalances(user);
   }
 
   @override
@@ -167,13 +214,18 @@ class RemoteAuthRepository implements AuthRepository {
     final res = await _dioClient.dio.get<Map<String, dynamic>>(
       ApiConfig.usersMe,
     );
-    return UserDto.fromJson(res.data ?? <String, dynamic>{}).toDomain();
+    final user = UserDto.fromJson(res.data ?? <String, dynamic>{}).toDomain();
+    return _enrichBalances(user);
   }
 
   @override
   Future<void> logout() async {
+    final refresh = await _secureStorage.getRefreshToken();
     try {
-      await _dioClient.dio.post<void>(ApiConfig.authLogout);
+      await _dioClient.dio.post<void>(
+        ApiConfig.authLogout,
+        data: {if (refresh != null && refresh.isNotEmpty) 'refreshToken': refresh},
+      );
     } finally {
       await _secureStorage.clearTokens();
     }

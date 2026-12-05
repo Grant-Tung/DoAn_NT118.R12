@@ -25,6 +25,15 @@ class DioClient {
           }
           handler.next(options);
         },
+        onResponse: (response, handler) {
+          final body = response.data;
+          if (body is Map<String, dynamic> &&
+              body.containsKey('ok') &&
+              body.containsKey('data')) {
+            response.data = body['data'];
+          }
+          handler.next(response);
+        },
         onError: (error, handler) async {
           // shortcut: refresh JWT 1 lần khi 401; chưa có offline request replay queue (làm ở phase sau)
           if (error.response?.statusCode == 401 &&

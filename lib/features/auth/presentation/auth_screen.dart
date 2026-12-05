@@ -21,6 +21,75 @@ class AuthScreen extends ConsumerWidget {
     if (context.mounted) context.go('/home');
   }
 
+  void _openDemoLoginSheet(BuildContext context, WidgetRef ref) {
+    final userCtrl = TextEditingController(text: 'tung');
+    final passCtrl = TextEditingController(text: 'demo1234');
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppColors.cardBg(context),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) => Padding(
+        padding: EdgeInsets.fromLTRB(
+          20,
+          20,
+          20,
+          MediaQuery.of(ctx).viewInsets.bottom + 24,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              'Đăng nhập tài khoản demo',
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.w800,
+                color: AppColors.textPrimary(context),
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: userCtrl,
+              decoration: const InputDecoration(
+                labelText: 'Tài khoản hoặc email',
+              ),
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              controller: passCtrl,
+              obscureText: true,
+              decoration: const InputDecoration(labelText: 'Mật khẩu'),
+            ),
+            const SizedBox(height: 16),
+            FilledButton(
+              onPressed: () async {
+                Navigator.pop(ctx);
+                final ok = await ref
+                    .read(authProvider.notifier)
+                    .login(userCtrl.text.trim(), passCtrl.text);
+                if (ok && context.mounted) context.go('/home');
+              },
+              style: FilledButton.styleFrom(
+                backgroundColor: AppColors.primary,
+                padding: const EdgeInsets.symmetric(vertical: 14),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(999),
+                ),
+              ),
+              child: const Text(
+                'Đăng nhập',
+                style: TextStyle(fontWeight: FontWeight.w700),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final auth = ref.watch(authProvider);
@@ -121,6 +190,14 @@ class AuthScreen extends ConsumerWidget {
                         fontWeight: FontWeight.w700,
                         fontSize: 15,
                       ),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  TextButton(
+                    onPressed: () => _openDemoLoginSheet(context, ref),
+                    child: const Text(
+                      'Đăng nhập tài khoản demo (tung)',
+                      style: TextStyle(fontWeight: FontWeight.w600),
                     ),
                   ),
                 ],

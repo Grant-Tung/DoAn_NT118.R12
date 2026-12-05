@@ -76,6 +76,21 @@
 - **Lệnh kiểm chứng đợt 1 (trên máy thật `VSSCU8UKMFFMXOLB`)**: `flutter analyze` (`No issues found!`), `flutter test` (`2 passed`), `flutter build apk --debug`, đã cài lại và chụp xác nhận trên `VSSCU8UKMFFMXOLB` (`Feed`, `Bạn bè`, `Thông báo`, `Map` sáng/tối, `Khám phá`, `Chi tiết địa điểm`, `Chuyến đi của tôi` 4 tab, `Shared Trip`, `Profile`, `Cài đặt` sáng/tối, `Ví`, `Menu +`, `Check-in` 2 bước + camera thật, `Tạo lịch trình` 4 bước, `Thêm chi phí`, `Trò chuyện`).
 - **Lệnh kiểm chứng sau đợt cập nhật luồng tạo chuyến đi → Hồ sơ & Thêm chi phí 2 trường hợp**: `flutter analyze` (`No issues found!`), `flutter test` (`5 passed`), `flutter build apk --debug` (`Built build\app\outputs\flutter-apk\app-debug.apk`, `127.7s`). Chưa cài lên điện thoại ở đợt cập nhật này vì thiết bị `VSSCU8UKMFFMXOLB` đã rút cáp (`adb devices` trống).
 
-## 7. Bước tiếp theo
-- Người dùng duyệt các mục trong **"Đã tự quyết"** ở trên và kiểm tra trực tiếp app trên điện thoại.
-- Khi có môi trường capture traffic từ app gốc: bắt traffic API thật để xác nhận Base URL, JSON schema 332 model, endpoint `/auth/*`, `/saved-places/*`, giá AI Trip / PRO / Marketplace, rồi nối lại `Remote*Repository`.
+## 7. Tích hợp `backend-full` & kiểm chứng `USE_MOCK_DATA=false`
+- **Thay backend đầy đủ**: Đã chép đè toàn bộ từ `03-code-mau/backend-full/backend-full/` sang `backend/` (53 nhóm endpoint / 180 endpoint, SQLite `ondetour.db`). Lưu ý: **mọi endpoint, method và shape API theo `04-hop-dong-api/api-contract-draft.md` đều là SUY LUẬN, chưa kiểm chứng bằng traffic thật.**
+- **Cấu hình & sửa `backend/`**:
+  - Sinh `SECRET_KEY` ngẫu nhiên 64 ký tự vào `backend/.env` (tránh cảnh báo PyJWT dev key 20 byte).
+  - Đặt `AI_TRIP_CREDIT_COST=0` trong `.env` và `backend/app/config.py` (kèm tự đọc `.env`), sửa [test_commerce_ai.py](file:///d:/clone%20Ondetour/backend/tests/test_commerce_ai.py) xác nhận không trừ AI credit khi tạo AI Trip (vẫn giữ test 402 qua `monkeypatch`).
+  - `pytest -q` đạt **350 passed, 0 failed**.
+- **Căn chỉnh Flutter phía `Remote*Repository` cho khớp `backend-full` (backend mới là chuẩn)**:
+  - `lib/core/network/dio_client.dart`: tự unwrap envelope `{"ok": true, "data": ...}` trong interceptor `onResponse`.
+  - `lib/core/config/api_config.dart`: sửa `/v1/api/auth` → `/v1/api/auth/login`, bổ sung `/v1/api/personal-expenses`, `/v1/api/personal-expenses/budget`, `/v1/api/ai-trips/eligibility`, `/v1/api/ai-trip-generations`, `/v1/api/users`.
+  - `lib/features/auth/data/auth_repository.dart` & `presentation/auth_screen.dart`: thêm sheet đăng nhập tài khoản demo (`tung` → `tung@demo.local` / `demo1234`), sửa payload Google auth (`idToken`), đọc thêm số dư sao & AI credits từ `/v1/api/me/stars` và `/v1/api/me/ai-credits`.
+  - `lib/features/trip_detail/data/trip_repository.dart` & `presentation/trip_detail_screen.dart`: ghép chi tiết chuyến (`/trips/:id`), chi phí (`/personal-expenses?tripId=...`), ví (`/wallet`), AI Trip (`POST /ai-trip-generations`), bổ sung thẻ tổng kết `9.868.104đ` / `822.342đ/người · 4 khoản chi` ở tab `Chi tiêu` (và chỉnh `e4` mock lên `4.130.104đ` cho đồng bộ).
+  - `lib/features/explore/data/explore_models.dart`, `explore_repository.dart`, `feed/data/feed_repository.dart`, `chat/data/chat_repository.dart`, `marketplace/data/marketplace_repository.dart`: khớp endpoint & field `backend-full` (`/places`, `/saved-places` + `/saved-places/remove` + `/saved-places/recent`, `/feed/for-your`, `AssistantThreadOut`, `ActivityOut.priceMinor`, `CartOut.items`).
+- **Kiểm chứng live trên `uvicorn` (`http://127.0.0.1:8000`)**:
+  - Script kiểm chứng HTTP trực tiếp & test Flutter `test/live_backend_e2e_test.dart` với `--dart-define=USE_MOCK_DATA=false --dart-define=API_BASE_URL=http://127.0.0.1:8000` pass hoàn toàn: đăng nhập `tung / demo1234`, AI Trip `cost = 0` (`5 -> 5` credits), `/saved-places/overview` + `/recent` + `POST /saved-places` + `/remove`, và mở chuyến Huế tab `Chi tiêu` hiển thị đúng **`9.868.104đ`** (**`822.342đ/người`**), **4 khoản chi**.
+
+## 8. Bước tiếp theo
+- Người dùng duyệt các mục trong **"Đã tự quyết"** ở trên; nếu muốn test trực tiếp APK live trên PKB110 thì cắm lại cáp USB, chạy `adb reverse tcp:8000 tcp:8000` và build/install với `--dart-define=USE_MOCK_DATA=false --dart-define=API_BASE_URL=http://127.0.0.1:8000`.
+- Khi có môi trường capture traffic từ app gốc: bắt traffic API thật để xác nhận Base URL, JSON schema 332 model, endpoint `/auth/*`, `/saved-places/*`, giá AI Trip / PRO / Marketplace, rồi cập nhật lại DTO chính thức.

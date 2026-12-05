@@ -3,7 +3,7 @@ class ApiConfig {
   const ApiConfig._();
 
   // Auth & Consents
-  static const String authLogin = '/v1/api/auth';
+  static const String authLogin = '/v1/api/auth/login';
   static const String authRegister = '/v1/api/auth/register';
   static const String authGoogle = '/v1/api/auth/google';
   static const String authLogout = '/v1/api/auth/logout';
@@ -12,6 +12,7 @@ class ApiConfig {
   static const String consentsMe = '/v1/api/consents/me';
 
   // Users & Public
+  static const String users = '/v1/api/users';
   static const String usersMe = '/v1/api/users/me';
   static const String usersMeSettings = '/v1/api/users/me/settings';
   static const String usersTopActive = '/v1/api/users/top-active';
@@ -42,6 +43,9 @@ class ApiConfig {
   static const String trips = '/v1/api/trips';
   static const String tripsJoinByCode = '/v1/api/trips/join-by-code';
   static const String checkins = '/v1/api/checkins';
+  static const String personalExpenses = '/v1/api/personal-expenses';
+  static const String personalExpensesBudget =
+      '/v1/api/personal-expenses/budget';
   static const String expensesReceiptScan = '/v1/api/expenses/receipt-scan';
   static const String settlements = '/v1/api/settlements';
   static const String meTracks = '/v1/api/me/tracks';
@@ -57,6 +61,8 @@ class ApiConfig {
   static const String wallet = '/v1/api/wallet';
   static const String meStars = '/v1/api/me/stars';
   static const String meAiCredits = '/v1/api/me/ai-credits';
+  static const String aiTripEligibility = '/v1/api/ai-trips/eligibility';
+  static const String aiTripGenerations = '/v1/api/ai-trip-generations';
   static const String aiTripStream = '/v1/api/ai-trip-generations/stream';
   static const String assistantConversations = '/v1/api/assistant/conversations';
   static const String marketplaceChat = '/v1/api/marketplace-chat/conversations';
