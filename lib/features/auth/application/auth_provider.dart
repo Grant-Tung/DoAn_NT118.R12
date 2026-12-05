@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/storage/prefs_service.dart';
 import '../../notifications/application/device_provider.dart';
@@ -34,6 +35,35 @@ class AuthState {
       errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
     );
   }
+}
+
+/// Rút gọn lỗi auth thành câu ngắn thân thiện — KHÔNG hiện raw
+/// DioException (dài nhiều dòng, từng gây BOTTOM OVERFLOWED BY 105 PIXELS
+/// ở màn Auth — BAO-CAO-TEST-3 P1). Màn Auth còn được bọc scroll để
+/// không tràn ở mọi kích thước (xem auth_screen.dart).
+String _friendlyAuthError(Object e, String action) {
+  if (e is DioException) {
+    final status = e.response?.statusCode;
+    if (status == 401) return '$action thất bại: sai tài khoản hoặc mật khẩu.';
+    if (status == 403) return '$action thất bại: tài khoản không có quyền.';
+    if (status != null && status >= 500) {
+      return '$action thất bại: máy chủ đang lỗi, thử lại sau.';
+    }
+    switch (e.type) {
+      case DioExceptionType.connectionTimeout:
+      case DioExceptionType.sendTimeout:
+      case DioExceptionType.receiveTimeout:
+      case DioExceptionType.connectionError:
+      case DioExceptionType.unknown:
+        return '$action thất bại: không kết nối được máy chủ.';
+      case DioExceptionType.badResponse:
+      case DioExceptionType.cancel:
+      case DioExceptionType.badCertificate:
+      case DioExceptionType.transformTimeout:
+        return '$action thất bại. Vui lòng thử lại.';
+    }
+  }
+  return '$action thất bại. Vui lòng thử lại.';
 }
 
 class AuthNotifier extends Notifier<AuthState> {
@@ -96,7 +126,7 @@ class AuthNotifier extends Notifier<AuthState> {
     } catch (e) {
       state = state.copyWith(
         isLoading: false,
-        errorMessage: 'Đăng nhập thất bại: $e',
+        errorMessage: _friendlyAuthError(e, 'Đăng nhập'),
       );
       return false;
     }
@@ -122,7 +152,7 @@ class AuthNotifier extends Notifier<AuthState> {
     } catch (e) {
       state = state.copyWith(
         isLoading: false,
-        errorMessage: 'Đăng ký thất bại: $e',
+        errorMessage: _friendlyAuthError(e, 'Đăng ký'),
       );
       return false;
     }
@@ -142,7 +172,7 @@ class AuthNotifier extends Notifier<AuthState> {
     } catch (e) {
       state = state.copyWith(
         isLoading: false,
-        errorMessage: 'Đăng nhập Google thất bại: $e',
+        errorMessage: _friendlyAuthError(e, 'Đăng nhập Google'),
       );
       return false;
     }

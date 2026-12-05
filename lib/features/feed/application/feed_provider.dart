@@ -12,6 +12,8 @@ class FeedState {
     this.selectedTab = 0, // 0: Dành cho bạn, 1: Bạn bè
     this.selectedCategory = 'Tất cả',
     this.isLoading = false,
+    this.isRefreshing = false,
+    this.error,
   });
 
   final List<FeedPost> posts;
@@ -23,6 +25,15 @@ class FeedState {
   final String selectedCategory;
   final bool isLoading;
 
+  /// Đang tải lại trong khi đã có bài hiển thị (kéo refresh / gọi load()
+  /// lần nữa): màn hình giữ bài cũ + hiện thanh loading, KHÔNG hiện
+  /// skeleton đè lên danh sách.
+  final bool isRefreshing;
+
+  /// Lỗi của lần tải bài gần nhất (null = không lỗi). Màn hình hiện widget
+  /// lỗi có nút thử lại thay vì màn trống im lặng khi lỗi mà chưa có bài.
+  final String? error;
+
   FeedState copyWith({
     List<FeedPost>? posts,
     List<TopActiveUser>? topActive,
@@ -30,6 +41,9 @@ class FeedState {
     int? selectedTab,
     String? selectedCategory,
     bool? isLoading,
+    bool? isRefreshing,
+    String? error,
+    bool clearError = false,
   }) => FeedState(
     posts: posts ?? this.posts,
     topActive: topActive ?? this.topActive,
@@ -37,10 +51,23 @@ class FeedState {
     selectedTab: selectedTab ?? this.selectedTab,
     selectedCategory: selectedCategory ?? this.selectedCategory,
     isLoading: isLoading ?? this.isLoading,
+    isRefreshing: isRefreshing ?? this.isRefreshing,
+    error: clearError ? null : (error ?? this.error),
   );
 }
 
 class FeedNotifier extends Notifier<FeedState> {
+  /// Skeleton phải hiện tối thiểu chừng này khi chưa có bài: backend local
+  /// trả trong ~30ms (kiểm chứng live 2026-12-06: for-your ~7ms,
+  /// top-active ~8ms, users/places ~6ms) nên không có mức sàn thì
+  /// `isLoading` tắt trước khi skeleton kịp vẽ 1 frame — user báo
+  /// "không còn phần loading" trên tài khoản chính.
+  static const minSkeletonTime = Duration(milliseconds: 600);
+
+  /// Số thứ tự lần load — chỉ lần load mới nhất mới được ghi state, tránh
+  /// lần load cũ (đang chờ đủ 600ms) ghi đè dữ liệu mới hơn của lần sau.
+  int _loadSeq = 0;
+
   @override
   FeedState build() {
     Future.microtask(load);
@@ -48,28 +75,56 @@ class FeedNotifier extends Notifier<FeedState> {
   }
 
   Future<void> load() async {
-    state = state.copyWith(isLoading: true);
+    final seq = ++_loadSeq;
+    final hadPosts = state.posts.isNotEmpty;
+    state = state.copyWith(
+      isLoading: true,
+      // Đã có bài thì đây là refresh: giữ bài cũ, chỉ báo đang tải lại.
+      isRefreshing: hadPosts,
+      clearError: true,
+    );
+    final startedAt = DateTime.now();
     try {
       final repo = ref.read(feedRepositoryProvider);
-      final results = await Future.wait([
-        repo.getForYouPosts(),
-        repo.getTopActiveUsers(),
-      ]);
+      // Bài viết quyết định màn hình (lỗi bài → màn lỗi); Top tích cực
+      // chỉ là phụ — lỗi của nó không được làm mất cả feed.
+      final postsFuture = repo.getForYouPosts();
+      final topFuture = repo
+          .getTopActiveUsers()
+          .catchError((_) => <TopActiveUser>[]);
+      final results = await Future.wait([postsFuture, topFuture]);
+      final posts = results[0] as List<FeedPost>;
+      if (!hadPosts) {
+        final elapsed = DateTime.now().difference(startedAt);
+        if (elapsed < minSkeletonTime) {
+          await Future.delayed(minSkeletonTime - elapsed);
+        }
+      }
+      // Đã có lần load mới hơn chen vào thì bỏ kết quả cũ này.
+      if (seq != _loadSeq) return;
       state = state.copyWith(
-        posts: results[0] as List<FeedPost>,
+        posts: posts,
         topActive: results[1] as List<TopActiveUser>,
         isLoading: false,
+        isRefreshing: false,
       );
       // §7.2: tải sự kiện trong feed + ghi nhận lượt hiển thị của các bài
       // vừa tải (fire-and-forget, không chặn UI; lỗi tự bỏ qua).
       unawaited(loadFeedEvents());
       unawaited(
-        recordImpressions(
-          (results[0] as List<FeedPost>).map((p) => p.id).toList(),
-        ),
+        recordImpressions(posts.map((p) => p.id).toList()),
       );
     } catch (_) {
-      state = state.copyWith(isLoading: false);
+      if (seq != _loadSeq) return;
+      // Trước đây catch nuốt lỗi rồi chỉ tắt isLoading: màn hình rơi vào
+      // empty state "Chưa có bài đăng" — màn trống im lặng, không lỗi,
+      // không nút thử lại. Nay ghi lỗi để màn hình hiện widget lỗi.
+      state = state.copyWith(
+        isLoading: false,
+        isRefreshing: false,
+        error:
+            'Không tải được bài viết. Kiểm tra kết nối mạng rồi thử lại.',
+      );
     }
   }
 

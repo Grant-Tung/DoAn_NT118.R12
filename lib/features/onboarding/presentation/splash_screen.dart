@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/storage/prefs_service.dart';
 import '../../../core/theme/app_colors.dart';
-import '../../../shared/widgets/hamster_loader.dart';
+import '../../../shared/widgets/radar_loader.dart';
 import '../../auth/application/auth_provider.dart';
 
 class SplashScreen extends ConsumerStatefulWidget {
@@ -55,7 +55,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const HamsterWheelLoader(size: 120),
+            const RadarLoader(size: 120),
             const SizedBox(height: 20),
             Row(
               mainAxisSize: MainAxisSize.min,

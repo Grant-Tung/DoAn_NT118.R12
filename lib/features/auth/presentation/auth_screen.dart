@@ -114,13 +114,24 @@ class AuthScreen extends ConsumerWidget {
     final auth = ref.watch(authProvider);
 
     return Scaffold(
+      // P1 (BAO-CAO-TEST-3): bọc scroll để màn Auth không tràn khi báo lỗi
+      // dài hoặc ở màn hình nhỏ. IntrinsicHeight + minHeight giữ nguyên
+      // bố cục cũ (2 Spacer đẩy mascot/btn về giữa và đáy) khi nội dung
+      // vừa màn hình, và cho cuộn khi nội dung vượt màn hình.
       body: SkyBackground(
         child: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
+          child: LayoutBuilder(
+            builder: (context, constraints) => SingleChildScrollView(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  minHeight: constraints.maxHeight,
+                ),
+                child: IntrinsicHeight(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
                 Align(
                   alignment: Alignment.centerRight,
                   child: TextButton(
@@ -159,6 +170,8 @@ class AuthScreen extends ConsumerWidget {
                   Text(
                     auth.errorMessage!,
                     textAlign: TextAlign.center,
+                    maxLines: 4,
+                    overflow: TextOverflow.ellipsis,
                     style: const TextStyle(color: AppColors.dangerRed),
                   ),
                 ],
@@ -222,7 +235,11 @@ class AuthScreen extends ConsumerWidget {
                   ),
                 ],
                 const SizedBox(height: 24),
-              ],
+                      ],
+                    ),
+                  ),
+                ),
+              ),
             ),
           ),
         ),

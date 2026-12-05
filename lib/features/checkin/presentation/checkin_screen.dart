@@ -311,7 +311,11 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen> {
             ),
           ),
           const SizedBox(height: 16),
-          Row(
+          // Wrap thay Row: màn hẹp (320px) 2 chip vượt ~39px — chip
+          // thứ 2 xuống dòng dưới thay vì tràn; màn rộng vẫn 1 dòng.
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
             children: [
               _outlineChip(
                 context,
@@ -321,7 +325,6 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen> {
                   filtered.isNotEmpty ? filtered.first : null,
                 ),
               ),
-              const SizedBox(width: 8),
               _outlineChip(
                 context,
                 icon: Icons.add_location_alt_outlined,

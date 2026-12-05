@@ -1,5 +1,38 @@
 import 'package:flutter/material.dart';
 
+import '../../../shared/widgets/app_images.dart';
+
+/// Ảnh món ăn khi server không trả ảnh: `FoodOut` của backend không có
+/// field `image` nên `fromJson` trước đây mặc định mọi món đều là ảnh tô
+/// phở — trên máy thật (real mode) Kem Tràng Tiền và Bún chả 74 cùng
+/// hiện 1 ảnh phở. Map theo tên món, khớp đúng ảnh mock đã có sẵn
+/// (MockExploreRepository): Kem -> chợ, Bún chả -> bún chả, Phở -> phở...
+String foodImageFor(String foodName) {
+  final name = foodName.toLowerCase();
+  if (name.contains('kem')) return AppImages.market;
+  if (name.contains('chợ')) return AppImages.market;
+  if (name.contains('bún chả') || name.contains('bún')) {
+    return AppImages.bunCha;
+  }
+  if (name.contains('phở')) return AppImages.pho;
+  if (name.contains('bánh bèo') ||
+      name.contains('nậm') ||
+      name.contains('lọc')) {
+    return AppImages.noodle;
+  }
+  if (name.contains('bánh mì')) return AppImages.banhMi;
+  if (name.contains('cà phê') || name.contains('coffee')) {
+    return AppImages.coffee;
+  }
+  // 'ốc' phải là 1 từ nguyên vẹn — contains thường khớp nhầm bên trong
+  // từ khác, vd 'Quốc' (xem _hasWord trong stop_photo.dart).
+  if (name.contains('hải sản') ||
+      name.split(RegExp(r'[^\p{L}]+', unicode: true)).contains('ốc')) {
+    return AppImages.seafood;
+  }
+  if (name.contains('lẩu')) return AppImages.hotpot;
+  return AppImages.pho;
+}
 Color parseHexColor(String? raw, {Color fallback = const Color(0xFF10A3FE)}) {
   if (raw == null || raw.isEmpty) return fallback;
   final clean = raw.replaceFirst('#', '');
@@ -162,9 +195,10 @@ class FoodItem {
 
   factory FoodItem.fromJson(Map<String, dynamic> json) {
     final city = json['city'] as String? ?? '';
+    final name = json['name'] as String? ?? '';
     return FoodItem(
       id: json['id'] as String? ?? '',
-      name: json['name'] as String? ?? '',
+      name: name,
       city: city,
       placeName: (json['placeName'] as String?) ?? city,
       rating: (json['rating'] as num?)?.toDouble() ?? 4.5,
@@ -178,9 +212,9 @@ class FoodItem {
           '',
       regionalVariant: json['regionalVariant'] as String? ?? '',
       accentColor: parseHexColor(json['accentColor'] as String?),
-      image:
-          json['image'] as String? ??
-          'assets/images/food/pho.jpg',
+      // Server không trả ảnh (FoodOut không có field image) -> map theo
+      // tên món để 2 món không chung 1 ảnh phở (xem foodImageFor).
+      image: json['image'] as String? ?? foodImageFor(name),
     );
   }
 }

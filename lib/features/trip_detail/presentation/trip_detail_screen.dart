@@ -12,6 +12,7 @@ import '../../../shared/widgets/pengoo_mascot.dart';
 import '../../../shared/widgets/photo_viewer.dart';
 import '../application/trip_provider.dart';
 import '../data/trip_models.dart';
+import 'stop_photo.dart';
 import 'trip_members_sheet.dart';
 
 /// Hash ổn định theo chuỗi (dùng để xoay vòng ảnh fallback theo id,
@@ -68,53 +69,13 @@ String _coverImageForTrip(Trip trip) {
   return pool[_stableHash(trip.id) % pool.length];
 }
 
-/// Ảnh thật cho một hoạt động trong chế độ Câu chuyện (model
-/// `TripActivity` không có field ảnh): chọn theo nhóm danh mục rồi xoay
-/// vòng theo id hoạt động để các thẻ kề nhau không trùng ảnh.
-String _storyPhotoFor(TripActivity activity) {
-  final title = activity.title.toLowerCase();
-  final category = activity.category.toLowerCase();
-  const food = [
-    AppImages.pho,
-    AppImages.noodle,
-    AppImages.bunCha,
-    AppImages.banhMi,
-    AppImages.hotpot,
-    AppImages.coffee,
-    AppImages.seafood,
-  ];
-  const stay = [
-    AppImages.resortPool,
-    AppImages.saigon,
-    AppImages.daNangBeach,
-  ];
-  const places = [
-    AppImages.hueCitadel,
-    AppImages.hueTemple,
-    AppImages.hanoiLake,
-    AppImages.hanoiCathedral,
-    AppImages.hoiAnLanterns,
-    AppImages.halong,
-    AppImages.saPaTerraces,
-    AppImages.haGiang,
-    AppImages.ninhBinh,
-    AppImages.goldenBridge,
-    AppImages.banGioc,
-    AppImages.mekong,
-  ];
-  final pool = (category.contains('ăn') ||
-          category.contains('nhà hàng') ||
-          title.contains('quán') ||
-          title.contains('cơm') ||
-          title.contains('chè') ||
-          title.contains('ốc') ||
-          title.contains('coffee'))
-      ? food
-      : (category.contains('khách sạn') || category.contains('lưu trú')
-            ? stay
-            : places);
-  return pool[_stableHash(activity.id + activity.title) % pool.length];
-}
+/// Ảnh thật cho một hoạt động trong chế độ Câu chuyện: dùng chung
+/// [photoForStop] với màn trip được chia sẻ (xem `stop_photo.dart`) —
+/// khớp từ khóa theo tên hoạt động + category thay vì xoay mù theo
+/// hash như trước (dữ liệu server đặt category 'Tham quan' cho mọi
+/// hoạt động nên sân bay/Meliá đều nhận ảnh sai).
+String _storyPhotoFor(TripActivity activity, int index) =>
+    photoForStop(activity.title, index, category: activity.category);
 
 /// Chi tiết trip của chính mình (Hình 14.19 & 14.5–14.7) — ĐÚNG 4 tab:
 /// Lịch trình / Chi tiêu / Kỷ niệm / Ghi chú.
@@ -1129,7 +1090,7 @@ class _StoryActivityCard extends StatelessWidget {
                 ClipRRect(
                   borderRadius: BorderRadius.circular(4),
                   child: AppImage(
-                    path: _storyPhotoFor(activity),
+                    path: _storyPhotoFor(activity, index),
                     width: double.infinity,
                     height: 190,
                   ),
