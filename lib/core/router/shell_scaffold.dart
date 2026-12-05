@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:go_router/go_router.dart';
+import '../offline/offline_banner.dart';
 import '../theme/app_colors.dart';
 
 class ShellScaffold extends StatefulWidget {
@@ -29,9 +30,15 @@ class _ShellScaffoldState extends State<ShellScaffold> {
     final currentIndex = widget.navigationShell.currentIndex;
 
     return Scaffold(
-      body: Stack(
+      // Banner offline (P1-10) nằm trên cùng mọi màn trong shell; khi có
+      // mạng và không có thao tác chờ thì banner tự ẩn (SizedBox.shrink).
+      body: Column(
         children: [
-          widget.navigationShell,
+          const OfflineBanner(),
+          Expanded(
+            child: Stack(
+              children: [
+                widget.navigationShell,
           // Lớp mờ phủ toàn bộ vùng body, mờ dần khi mở/đóng menu.
           Positioned.fill(
             child: AnimatedOpacity(
@@ -75,6 +82,9 @@ class _ShellScaffoldState extends State<ShellScaffold> {
                     )
                   : const SizedBox.shrink(key: ValueKey('plus-menu-closed')),
             ),
+          ),
+        ],
+      ),
           ),
         ],
       ),

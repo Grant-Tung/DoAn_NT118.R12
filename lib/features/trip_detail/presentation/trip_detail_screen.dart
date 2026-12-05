@@ -454,6 +454,24 @@ class _TripDetailScreenState extends ConsumerState<TripDetailScreen> {
               style: TextStyle(fontWeight: FontWeight.w700),
             ),
           ),
+          const SizedBox(height: 10),
+          // Quyết toán đầy đủ (P1-8): sổ cái theo danh mục, cảnh báo vượt
+          // ngân sách, nợ đã tối giản, nhắc nợ, xác nhận đã trả.
+          OutlinedButton.icon(
+            onPressed: () =>
+                context.push('/trips/${trip.id}/settlement'),
+            style: OutlinedButton.styleFrom(
+              padding: const EdgeInsets.symmetric(vertical: 14),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(24),
+              ),
+            ),
+            icon: const Icon(Icons.account_balance_wallet_outlined),
+            label: const Text(
+              'Quyết toán & nhắc nợ',
+              style: TextStyle(fontWeight: FontWeight.w700),
+            ),
+          ),
           const SizedBox(height: 16),
           if (trip.expenses.isEmpty)
             const _TabEmptyState(

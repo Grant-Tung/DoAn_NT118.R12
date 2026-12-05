@@ -1,9 +1,11 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/config/api_config.dart';
 import '../../../core/config/env_config.dart';
 import '../../../core/network/dio_client.dart';
+import '../../../core/offline/offline_cache.dart';
 import '../../../shared/widgets/app_images.dart';
 import 'explore_models.dart';
 
@@ -564,14 +566,26 @@ class RemoteExploreRepository implements ExploreRepository {
   Future<List<PlaceSummary>> getPlaces({String? city, String? query}) async {
     final hasQuery = query != null && query.trim().isNotEmpty;
     final hasCity = city != null && city.isNotEmpty && city != 'Tất cả';
-    final res = await _dioClient.dio.get<List<dynamic>>(
-      hasQuery ? ApiConfig.placesSearch : ApiConfig.places,
-      queryParameters: {
-        if (hasQuery) 'q': query.trim(),
-        if (!hasQuery && hasCity) 'city': city,
-        'limit': 50,
-      },
-    );
+    // P1-10: lưu response để hiển thị lại khi mất mạng.
+    final cacheKey = 'explore_places:${city ?? ''}:${query ?? ''}';
+    List<dynamic> rawPlaces;
+    try {
+      final res = await _dioClient.dio.get<List<dynamic>>(
+        hasQuery ? ApiConfig.placesSearch : ApiConfig.places,
+        queryParameters: {
+          if (hasQuery) 'q': query.trim(),
+          if (!hasQuery && hasCity) 'city': city,
+          'limit': 50,
+        },
+      );
+      rawPlaces = res.data ?? const [];
+      await OfflineCache.instance.put(cacheKey, rawPlaces);
+    } on DioException catch (e) {
+      if (!OfflineCache.isNetworkError(e)) rethrow;
+      final cached = await OfflineCache.instance.get(cacheKey);
+      if (cached == null) rethrow;
+      rawPlaces = (cached as List?) ?? const [];
+    }
     var savedIds = <String>{};
     try {
       final sRes = await _dioClient.dio.get<List<dynamic>>(
@@ -584,7 +598,7 @@ class RemoteExploreRepository implements ExploreRepository {
           .where((id) => id.isNotEmpty)
           .toSet();
     } catch (_) {}
-    final list = (res.data ?? const [])
+    final list = rawPlaces
         .map((e) => PlaceSummary.fromJson(e as Map<String, dynamic>))
         .map((p) => savedIds.contains(p.id) ? p.copyWith(isSaved: true) : p)
         .toList();

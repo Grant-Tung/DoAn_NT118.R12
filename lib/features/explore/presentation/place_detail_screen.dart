@@ -15,6 +15,7 @@ import '../../../shared/widgets/sky_background.dart';
 import '../application/explore_provider.dart';
 import '../application/review_provider.dart';
 import '../data/explore_models.dart';
+import '../../contribution/presentation/place_edit_sheet.dart';
 
 /// Chi tiết địa điểm theo Hình 14.23–14.25 (Hồ Hoàn Kiếm).
 class PlaceDetailScreen extends ConsumerStatefulWidget {
@@ -504,6 +505,22 @@ class _PlaceDetailScreenState extends ConsumerState<PlaceDetailScreen> {
                             color: AppColors.textSecondary(context),
                           ),
                         ],
+                      ),
+                      const SizedBox(height: 6),
+                      Center(
+                        child: TextButton.icon(
+                          onPressed: () => showPlaceEditSheet(
+                            context,
+                            ref,
+                            placeId: place.id,
+                            placeName: place.name,
+                          ),
+                          icon: const Icon(
+                            Icons.edit_location_alt_outlined,
+                            size: 18,
+                          ),
+                          label: const Text('Thấy thông tin sai? Đề xuất sửa'),
+                        ),
                       ),
                       const SizedBox(height: 6),
                       Center(
