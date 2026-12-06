@@ -41,15 +41,20 @@ class _MapScreenState extends ConsumerState<MapScreen> {
   int _selectedChip = 0; // 0 = Đề xuất (mặc định hồng như Hình 14.9)
   PlaceSummary? _selectedPlace;
   FriendMapPin? _selectedFriend;
-  // Sheet thu gọn mặc định để BẢN ĐỒ hiện ngay khi mở tab (trước đây sheet
-  // mở rộng che hết bản đồ, user tưởng tab Bản đồ không hoạt động).
-  bool _sheetExpanded = false; // Thu gọn = xem bản đồ, mở rộng = xem danh sách
+  // Sheet bản đồ kéo được (DraggableScrollableSheet): mặc định chia đôi
+  // màn hình (0.5) — nửa trên bản đồ, nửa dưới danh sách. Kéo xuống để
+  // xem nhiều bản đồ hơn (0.2), kéo lên để xem nhiều danh sách hơn (0.9).
+  // Trước đây sheet chỉ có 2 nấc bật/tắt bằng nút (thu gọn/mở rộng) nên
+  // user tưởng bản đồ "không chia đôi" được.
+  final _sheetController = DraggableScrollableController();
+  static const _sheetSnapSizes = [0.2, 0.5, 0.9];
   // Lỗi tải tile OSM (mất mạng / tile server chặn): hiện banner thử lại.
   bool _tileError = false;
   int _tileKey = 0; // tăng để ép FlutterMap tải lại tile khi bấm Thử lại
   // Lộ trình theo ngày (§7.1 /routes/day): user chọn trip + ngày ở mục
-  // "Lộ trình theo ngày" trong sheet mở rộng thì vẽ DayRouteOverlay lên
-  // bản đồ. Null = chưa chọn trip nào (không vẽ gì).
+  // "Lộ trình theo ngày" trong sheet (kéo sheet lên để thấy mục chọn
+  // trip + ngày) thì vẽ DayRouteOverlay lên bản đồ. Null = chưa chọn
+  // trip nào (không vẽ gì).
   String? _routeTripId;
   int _routeDay = 1;
 
@@ -66,6 +71,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
   void dispose() {
     _mapController.dispose();
     _searchCtrl.dispose();
+    _sheetController.dispose();
     super.dispose();
   }
 
@@ -93,18 +99,8 @@ class _MapScreenState extends ConsumerState<MapScreen> {
     }
     final showFriends = _selectedChip == 1 || _selectedChip == 0;
 
-final sheetContent = Container(
-    width: double.infinity,
+final sheetContent = Padding(
     padding: const EdgeInsets.fromLTRB(16, 10, 16, 20),
-    decoration: BoxDecoration(
-      color: AppColors.surfaceBg(context),
-      borderRadius: const BorderRadius.vertical(
-        top: Radius.circular(26),
-      ),
-      boxShadow: AppColors.isDark(context)
-          ? null
-          : AppColors.navShadow,
-    ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
@@ -123,22 +119,48 @@ final sheetContent = Container(
                 ),
               ),
             ),
-            // Chuyển bản đồ / danh sách (§4.1): thu gọn sheet
-            // để xem bản đồ, mở rộng để xem danh sách.
+            // Nút mũi tên: sheet đang mở rộng (> 0.7) thì bấm để thu
+            // về chỉ còn bản đồ (0.2), còn không thì mở rộng xem danh
+            // sách (0.9). Kéo tay cầm cũng đổi được — icon tự đổi theo
+            // kích thước sheet hiện tại qua AnimatedBuilder.
             GestureDetector(
-              onTap: () => setState(
-                () => _sheetExpanded = !_sheetExpanded,
-              ),
-              child: Icon(
-                _sheetExpanded
-                    ? Icons.keyboard_arrow_down
-                    : Icons.keyboard_arrow_up,
-                color: AppColors.textSecondary(context),
+              key: const ValueKey('map_sheet_toggle'),
+              onTap: () {
+                if (!_sheetController.isAttached) return;
+                final target =
+                    _sheetController.size > 0.7 ? 0.2 : 0.9;
+                _sheetController.animateTo(
+                  target,
+                  duration: const Duration(milliseconds: 250),
+                  curve: Curves.easeOutCubic,
+                );
+              },
+              child: AnimatedBuilder(
+                animation: _sheetController,
+                builder: (context, _) {
+                  final expanded = _sheetController.isAttached &&
+                      _sheetController.size > 0.7;
+                  return Icon(
+                    expanded
+                        ? Icons.keyboard_arrow_down
+                        : Icons.keyboard_arrow_up,
+                    color: AppColors.textSecondary(context),
+                  );
+                },
               ),
             ),
           ],
         ),
         const SizedBox(height: 12),
+        // Hàng chip lọc Đề xuất/Bạn bè/Sự kiện/Tham quan: nằm trong
+        // sheet (dưới tay cầm) để kéo theo sheet khi đổi nấc.
+        FilterChipRow(
+          labels: _filterLabels,
+          icons: _filterIcons,
+          selectedIndex: _selectedChip,
+          onSelected: (i) => setState(() => _selectedChip = i),
+        ),
+        const SizedBox(height: 10),
         // Home (§4.1): chuyến đi sắp tới + hoạt động tiếp theo.
         if (home.upcomingTrip != null) ...[
           HomeUpcomingTripCard(trip: home.upcomingTrip!),
@@ -152,7 +174,10 @@ final sheetContent = Container(
           ),
           const SizedBox(height: 14),
         ],
-        if (_sheetExpanded) ...[
+        // Mọi mục dưới đây luôn được build (không còn cổng theo nấc
+        // sheet như trước): sheet cao bao nhiêu thì hiện bấy nhiêu,
+        // phần còn lại nằm dưới nếp gấp, kéo sheet lên là thấy.
+        ...[
           Text(
             'Khuya rồi, ăn gì đây?',
             style: TextStyle(
@@ -642,55 +667,71 @@ final sheetContent = Container(
               ),
             ),
 
-          // Bottom sheet "Khuya rồi, ăn gì đây?" + "Điểm đến quanh Hà Nội" (Hình 14.9)
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 0,
-            // Khi mở rộng: neo đỉnh sheet ngay dưới status bar (đệm 8)
-            // để hàng chip lọc không dính sát status bar. Sheet neo đáy
-            // + nội dung cao hơn màn hình thì chỉ thêm đệm trên không có
-            // tác dụng (đệm bị đẩy khỏi màn hình cùng phần đầu sheet),
-            // nên phải giới hạn chiều cao sheet + cho nội dung cuộn bên
-            // trong (Expanded + SingleChildScrollView dưới đây). Khi thu
-            // gọn giữ nguyên (top: null) để bản đồ hiện ngay như cũ.
-            top: _sheetExpanded
-                ? MediaQuery.paddingOf(context).top + 8
-                : null,
-            child: Column(
-              mainAxisSize: _sheetExpanded
-                  ? MainAxisSize.max
-                  : MainAxisSize.min,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.only(right: 16, bottom: 8),
-                  child: Align(
-                    alignment: Alignment.centerRight,
-                    child: CircleIconButton(
-                      icon: Icons.my_location,
-                      size: 42,
-                      onTap: () => _mapController.move(
-                        _cityCenter(explore.selectedCity),
-                        12.5,
-                      ),
-                    ),
+          // Nút vị trí của tôi: nổi ngay trên mép sheet, tự bám theo
+          // khi sheet kéo lên/xuống; mờ dần + không bấm được khi sheet
+          // mở rộng (0.9) để khỏi che danh sách.
+          AnimatedBuilder(
+            animation: _sheetController,
+            builder: (context, child) {
+              final sheetSize = _sheetController.isAttached
+                  ? _sheetController.size
+                  : 0.5;
+              final visible = sheetSize < 0.6;
+              return Positioned(
+                right: 16,
+                bottom:
+                    sheetSize * MediaQuery.sizeOf(context).height + 12,
+                child: IgnorePointer(
+                  ignoring: !visible,
+                  child: AnimatedOpacity(
+                    opacity: visible ? 1 : 0,
+                    duration: const Duration(milliseconds: 200),
+                    child: child,
                   ),
                 ),
-                FilterChipRow(
-                  labels: _filterLabels,
-                  icons: _filterIcons,
-                  selectedIndex: _selectedChip,
-                  onSelected: (i) => setState(() => _selectedChip = i),
-                ),
-                const SizedBox(height: 10),
-                if (_sheetExpanded)
-                  Expanded(
-                    child: SingleChildScrollView(child: sheetContent),
-                  )
-                else
-                  sheetContent,
-              ],
+              );
+            },
+            child: CircleIconButton(
+              icon: Icons.my_location,
+              size: 42,
+              onTap: () => _mapController.move(
+                _cityCenter(explore.selectedCity),
+                12.5,
+              ),
             ),
+          ),
+
+          // Bottom sheet kéo được "Khuya rồi, ăn gì đây?" + "Điểm đến
+          // quanh Hà Nội" (Hình 14.9): mặc định chia đôi màn hình
+          // (0.5) — nửa trên bản đồ, nửa dưới danh sách. Kéo xuống để
+          // xem nhiều bản đồ hơn (0.2), kéo lên để xem nhiều danh sách
+          // hơn (0.9), có snap ở 3 nấc. Ở nấc cao nhất (0.9) đỉnh sheet
+          // còn cách mép trên 10% màn hình nên hàng chip lọc không bao
+          // giờ dính sát status bar.
+          DraggableScrollableSheet(
+            controller: _sheetController,
+            initialChildSize: 0.5,
+            minChildSize: 0.2,
+            maxChildSize: 0.9,
+            snap: true,
+            snapSizes: _sheetSnapSizes,
+            builder: (context, scrollController) {
+              return Container(
+                decoration: BoxDecoration(
+                  color: AppColors.surfaceBg(context),
+                  borderRadius: const BorderRadius.vertical(
+                    top: Radius.circular(26),
+                  ),
+                  boxShadow: AppColors.isDark(context)
+                      ? null
+                      : AppColors.navShadow,
+                ),
+                child: SingleChildScrollView(
+                  controller: scrollController,
+                  child: sheetContent,
+                ),
+              );
+            },
           ),
         ],
       ),
