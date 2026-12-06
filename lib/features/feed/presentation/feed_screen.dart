@@ -124,6 +124,7 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
             child: Row(
               children: [
                 Flexible(
+                  flex: 2,
                   child: _TopTab(
                     label: 'Dành cho bạn',
                     selected: _tabIndex == 0,
@@ -132,6 +133,7 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
                 ),
                 const SizedBox(width: 12),
                 Flexible(
+                  flex: 1,
                   child: _TopTab(
                     label: 'Bạn bè',
                     selected: _tabIndex == 1,
@@ -498,7 +500,7 @@ class _TopTab extends StatelessWidget {
           softWrap: false,
           overflow: TextOverflow.ellipsis,
           style: TextStyle(
-            fontSize: 18,
+            fontSize: 17,
             fontWeight: selected ? FontWeight.w800 : FontWeight.w500,
             color: selected
                 ? AppColors.textPrimary(context)

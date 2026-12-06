@@ -108,8 +108,21 @@ void main() {
     // (chuỗi async của CacheStore kẹt sau khi testWidgets kết thúc).
     // Mỗi test dùng thư mục tạm riêng nên xóa thư mục là đủ — file cache
     // + JSON metadata đều nằm trong đó.
+    // Windows: file cache có thể vẫn bị khóa lúc tearDown chạy (handle
+    // của CacheManager chưa nhả) → PathAccessException làm fail test
+    // trên PC dù app chạy bình thường. Thử xóa lại sau 100ms, vẫn lỗi
+    // thì bỏ qua — thư mục tạm của hệ thống tự dọn sau.
     if (await tempDir.exists()) {
-      await tempDir.delete(recursive: true);
+      try {
+        await tempDir.delete(recursive: true);
+      } on FileSystemException {
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+        try {
+          await tempDir.delete(recursive: true);
+        } on FileSystemException {
+          // Bỏ qua: thư mục tạm mồ côi, OS tự dọn.
+        }
+      }
     }
   });
 
