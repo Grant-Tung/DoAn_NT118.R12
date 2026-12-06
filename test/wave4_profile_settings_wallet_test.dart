@@ -131,16 +131,6 @@ Future<void> _scrollThrough(WidgetTester tester) async {
   }
 }
 
-Future<void> _tapText(WidgetTester tester, String text) async {
-  final f = find.text(text);
-  if (f.evaluate().isEmpty) return;
-  await tester.ensureVisible(f.first);
-  await tester.pump(const Duration(milliseconds: 200));
-  await tester.tap(f.first, warnIfMissed: false);
-  await tester.pump(const Duration(milliseconds: 300));
-  await tester.pump(const Duration(milliseconds: 300));
-}
-
 Future<void> _loadAppFonts() async {
   final loader = FontLoader('BeVietnamPro')
     ..addFont(rootBundle.load('assets/fonts/BeVietnamPro-Regular.ttf'))
