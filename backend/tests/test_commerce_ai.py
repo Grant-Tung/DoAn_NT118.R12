@@ -675,6 +675,78 @@ def test_book_unauthorized(client):
     assert client.get("/v1/api/book").status_code == 401
 
 
+def test_book_export_docx(client, auth_headers):
+    """C6 (Đợt 3): POST /book/export-docx trả file .docx thật, mở được
+    bằng python-docx và có đúng tiêu đề, điểm đến, bảng chi tiêu + tổng."""
+    import io as _io
+
+    from docx import Document
+
+    headers, _ = auth_headers()
+    payload = {
+        "title": "Huế 3N2D",
+        "dateRange": "13.11 → 15.11.2026",
+        "destinations": ["Chùa Thiên Mụ", "Đại Nội Huế"],
+        "notes": ["Đi sớm để tránh nắng."],
+        "expenses": [
+            {"title": "Ăn sáng", "category": "Ăn uống",
+             "amountVnd": 150000, "paidBy": "tung",
+             "dateLabel": "13.11.2026"},
+            {"title": "Vé thuyền", "category": "Hoạt động",
+             "amountVnd": 364000, "paidBy": "kimdidau",
+             "dateLabel": "13.11.2026"},
+        ],
+        "memories": ["Hoàng hôn trên sông Hương"],
+    }
+    resp = client.post("/v1/api/book/export-docx", headers=headers,
+                       json=payload)
+    assert resp.status_code == 200, resp.text
+    assert "wordprocessingml.document" in resp.headers["content-type"]
+    assert "travel-book.docx" in resp.headers["content-disposition"]
+    doc = Document(_io.BytesIO(resp.content))
+    texts = [p.text for p in doc.paragraphs]
+    assert texts[0] == "Huế 3N2D"
+    assert "13.11 → 15.11.2026" in texts
+    assert "Chùa Thiên Mụ" in texts
+    assert "Đi sớm để tránh nắng." in texts
+    assert "Hoàng hôn trên sông Hương" in texts
+    assert len(doc.tables) == 1
+    table = doc.tables[0]
+    assert [c.text for c in table.rows[0].cells] == [
+        "Khoản chi", "Nhóm", "Người trả", "Ngày", "Số tiền (VND)"]
+    assert table.rows[1].cells[0].text == "Ăn sáng"
+    assert table.rows[1].cells[4].text == "150.000"
+    assert table.rows[-1].cells[0].text == "Tổng cộng"
+    assert table.rows[-1].cells[4].text == "514.000"
+
+
+def test_book_export_docx_minimal_and_errors(client, auth_headers):
+    """C6: chỉ cần title cũng xuất được (không chi tiêu -> không bảng);
+    chưa login -> 401; thiếu title / title rỗng / số tiền âm -> 422."""
+    import io as _io
+
+    from docx import Document
+
+    headers, _ = auth_headers()
+    assert client.post("/v1/api/book/export-docx",
+                       json={"title": "X"}).status_code == 401
+    resp = client.post("/v1/api/book/export-docx", headers=headers,
+                       json={"title": "Chỉ tiêu đề"})
+    assert resp.status_code == 200, resp.text
+    doc = Document(_io.BytesIO(resp.content))
+    assert doc.paragraphs[0].text == "Chỉ tiêu đề"
+    assert doc.tables == []
+    assert client.post("/v1/api/book/export-docx", headers=headers,
+                       json={}).status_code == 422
+    assert client.post("/v1/api/book/export-docx", headers=headers,
+                       json={"title": ""}).status_code == 422
+    assert client.post(
+        "/v1/api/book/export-docx", headers=headers,
+        json={"title": "X", "expenses": [
+            {"title": "Âm", "amountVnd": -1}]},
+    ).status_code == 422
+
+
 # ------------------------------------------------------------------ Partner
 def _approve_partner(db, user, organization="Công ty Tour ABC"):
     p = PartnerProfile(user_id=user.id, organization=organization,

@@ -303,18 +303,43 @@ class _PostImages extends StatelessWidget {
         Expanded(
           child: GestureDetector(
             onTap: () => _openViewer(context, images, 0),
-            child: AppImage(path: images[0], height: 210, borderRadius: 12),
+            child: AppImage(
+              path: images[0],
+              height: 210,
+              borderRadius: 12,
+              // D1: ảnh nằm trong Expanded nên AppImage không tự suy ra
+              // được chiều rộng hiển thị — truyền tường minh nửa màn
+              // hình (trừ padding 16×2 + khoảng giữa 6) × DPR.
+              memCacheWidth: _halfFeedImageWidth(context),
+              memCacheHeight:
+                  (210 * MediaQuery.devicePixelRatioOf(context)).round(),
+            ),
           ),
         ),
         const SizedBox(width: 6),
         Expanded(
           child: GestureDetector(
             onTap: () => _openViewer(context, images, 1),
-            child: AppImage(path: images[1], height: 210, borderRadius: 12),
+            child: AppImage(
+              path: images[1],
+              height: 210,
+              borderRadius: 12,
+              memCacheWidth: _halfFeedImageWidth(context),
+              memCacheHeight:
+                  (210 * MediaQuery.devicePixelRatioOf(context)).round(),
+            ),
           ),
         ),
       ],
     );
+  }
+
+  /// Chiều rộng hiển thị (pixel vật lý) của 1 ảnh trong hàng 2 ảnh của
+  /// bài feed: (rộng màn hình − padding 16×2 − khoảng giữa 6) / 2 × DPR.
+  static int _halfFeedImageWidth(BuildContext context) {
+    final dpr = MediaQuery.devicePixelRatioOf(context);
+    final screenWidth = MediaQuery.sizeOf(context).width;
+    return ((screenWidth - 32 - 6) / 2 * dpr).round();
   }
 }
 

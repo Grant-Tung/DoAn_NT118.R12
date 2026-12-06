@@ -12,6 +12,15 @@ import 'core/theme/theme_provider.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // D4 — rà soát khởi động: đây là việc duy nhất chạy đồng bộ trước
+  // frame đầu, và nó chỉ là đọc SharedPreferences trên đĩa cục bộ
+  // (không mạng, không decode ảnh/font, không khởi tạo repository).
+  // Mọi thứ nặng khác đều lazy sau frame đầu: khôi phục phiên auth chạy
+  // trong SplashScreen.initState (có timeout 6s), feed/explore/trip
+  // tải bằng Future.microtask trong provider build, deep link gắn sau
+  // frame đầu (xem _OnDetourAppState). Vì vậy KHÔNG dời việc đọc
+  // prefs này đi — nó là dữ liệu PrefsService cần ngay để quyết định
+  // route khởi động (onboarding/legal/auth/home).
   final prefs = await SharedPreferences.getInstance();
 
   runApp(
@@ -22,17 +31,36 @@ Future<void> main() async {
   );
 }
 
-class OnDetourApp extends ConsumerWidget {
+class OnDetourApp extends ConsumerStatefulWidget {
   const OnDetourApp({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<OnDetourApp> createState() => _OnDetourAppState();
+}
+
+class _OnDetourAppState extends ConsumerState<OnDetourApp> {
+  @override
+  void initState() {
+    super.initState();
+    // D4: gắn lắng nghe deep link / share intent 1 lần SAU frame đầu
+    // (post-frame callback), không làm trong build nữa. Trước đây
+    // `build()` gọi `ref.read(deepLinkServiceProvider).attach(...)` mỗi
+    // lần build lại (dù service đã tự guard `_attached`, việc đọc
+    // provider + tạo AppLinks vẫn chạy trong đường vẽ frame đầu).
+    // Hành vi không đổi: attach vẫn chỉ chạy 1 lần, splash vẫn hiện
+    // radar loader + timeout 6s như cũ.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      ref.read(deepLinkServiceProvider).attach(ref.read(appRouterProvider));
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final router = ref.watch(appRouterProvider);
     final themeMode = ref.watch(themeProvider);
     // P2-12: ngôn ngữ do người dùng chọn (null = theo hệ thống).
     final locale = ref.watch(localeProvider);
-    // P2-11: gắn lắng nghe deep link / share intent (chỉ gắn 1 lần).
-    ref.read(deepLinkServiceProvider).attach(ref.read(appRouterProvider));
 
     return MaterialApp.router(
       title: 'OnDetour',

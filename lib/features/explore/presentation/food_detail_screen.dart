@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/localization/app_strings.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../shared/widgets/app_image.dart';
 import '../../../shared/widgets/app_toast.dart';
@@ -23,8 +24,8 @@ class FoodDetailScreen extends ConsumerWidget {
 
     if (food == null) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Đặc sản')),
-        body: const Center(child: Text('Không tìm thấy món ăn')),
+        appBar: AppBar(title: Text(AppStrings.of(context, 'foodDetailTitle'))),
+        body: Center(child: Text(AppStrings.of(context, 'foodNotFound'))),
       );
     }
 
@@ -75,8 +76,8 @@ class FoodDetailScreen extends ConsumerWidget {
             ],
           ),
           const SizedBox(height: 16),
-          const Text(
-            'Nguyên liệu chính',
+          Text(
+            AppStrings.of(context, 'mainIngredients'),
             style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
           ),
           const SizedBox(height: 8),
@@ -88,15 +89,15 @@ class FoodDetailScreen extends ConsumerWidget {
                 .toList(),
           ),
           const SizedBox(height: 16),
-          const Text(
-            'Cách thưởng thức',
+          Text(
+            AppStrings.of(context, 'howToEnjoy'),
             style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
           ),
           const SizedBox(height: 6),
           Text(food.howToEat, style: const TextStyle(height: 1.45)),
           const SizedBox(height: 16),
-          const Text(
-            'Biến thể vùng miền',
+          Text(
+            AppStrings.of(context, 'regionalVariations'),
             style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
           ),
           const SizedBox(height: 6),
@@ -108,12 +109,12 @@ class FoodDetailScreen extends ConsumerWidget {
                 LucideIcons.map_pin,
                 color: AppColors.primary,
               ),
-              title: const Text('Địa điểm gợi ý'),
+              title: Text(AppStrings.of(context, 'suggestedPlaces')),
               subtitle: Text(food.placeName),
               trailing: TextButton(
                 onPressed: () =>
                     showTopAppToast(context, 'Đã thêm vào mục lưu'),
-                child: const Text('Lưu'),
+                child: Text(AppStrings.of(context, 'save')),
               ),
             ),
           ),

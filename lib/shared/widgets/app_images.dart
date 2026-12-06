@@ -32,7 +32,6 @@ class AppImages {
   static const mekong = '$_places/mekong.jpg';
   static const banGioc = '$_places/ban_gioc.jpg';
   static const saigon = '$_places/saigon.jpg';
-  static const saigonStreet = '$_places/saigon_street.jpg';
   static const mountainClouds = '$_places/mountain_clouds.jpg';
   static const resortPool = '$_places/resort_pool.jpg';
   static const aoDai = '$_places/aodai.jpg';
@@ -54,7 +53,6 @@ class AppImages {
   static const man2 = '$_people/man2.jpg';
   static const man3 = '$_people/man3.jpg';
   static const woman3 = '$_people/woman3.jpg';
-  static const man4 = '$_people/man4.jpg';
   static const woman4 = '$_people/woman4.jpg';
 
   // --- Ảnh feed / chuyến đi ---

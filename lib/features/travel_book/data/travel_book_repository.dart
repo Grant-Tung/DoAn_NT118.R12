@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/config/api_config.dart';
@@ -15,7 +16,33 @@ abstract interface class TravelBookRepository {
 
   Future<TravelBookPage> createPage(TravelBookPage page);
   Future<TravelBookPage> getPage(String pageId);
+
+  /// Xuất sách của 1 trip ra file .docx (bytes) qua server
+  /// (`POST /book/export-docx`). Trả null khi không xuất được ở chế
+  /// độ demo (Mock: không có server để render — xem `exportDocxPayload`).
+  Future<List<int>?> exportDocx(Trip trip);
 }
+
+/// Nội dung gửi lên `POST /book/export-docx` — server chỉ render đúng
+/// nội dung này (không tự suy ra trip từ book).
+Map<String, dynamic> exportDocxPayload(Trip trip) => {
+  'title': trip.title,
+  'dateRange': trip.dateRangeLabel,
+  'destinations': trip.destinations,
+  'notes': trip.notes.map((n) => n.text).toList(),
+  'expenses': trip.expenses
+      .map(
+        (e) => {
+          'title': e.title,
+          'category': e.category,
+          'amountVnd': e.amountVnd,
+          'paidBy': e.paidBy,
+          'dateLabel': e.dateLabel,
+        },
+      )
+      .toList(),
+  'memories': trip.memoryLabels,
+};
 
 /// Mock local: sách + trang giữ trong bộ nhớ (demo offline).
 class MockTravelBookRepository implements TravelBookRepository {
@@ -56,6 +83,14 @@ class MockTravelBookRepository implements TravelBookRepository {
           ? _pages.first
           : const TravelBookPage(id: '', layout: 'default'),
     );
+  }
+
+  @override
+  Future<List<int>?> exportDocx(Trip trip) async {
+    // Chế độ demo (Mock): không có server để render .docx — Dart cũng
+    // không có lib docx miễn phí tin cậy nên không render local được.
+    await Future<void>.delayed(const Duration(milliseconds: 80));
+    return null;
   }
 
   /// Trang đã tạo trong phiên mock (để UI/preview dùng).
@@ -101,6 +136,18 @@ class RemoteTravelBookRepository implements TravelBookRepository {
       '${ApiConfig.travelBookPages}/$pageId',
     );
     return TravelBookPage.fromJson(res.data ?? const {});
+  }
+
+  @override
+  Future<List<int>?> exportDocx(Trip trip) async {
+    // File nhị phân: interceptor chỉ bóc envelope khi data là Map nên
+    // bytes .docx đi qua nguyên vẹn.
+    final res = await _dioClient.dio.post<List<int>>(
+      ApiConfig.travelBookExportDocx,
+      data: exportDocxPayload(trip),
+      options: Options(responseType: ResponseType.bytes),
+    );
+    return res.data;
   }
 }
 

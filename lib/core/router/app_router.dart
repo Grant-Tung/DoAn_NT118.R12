@@ -17,6 +17,7 @@ import 'core_routes.dart';
 import 'discovery_routes.dart';
 import 'events_routes.dart';
 import 'itinerary_export_routes.dart';
+import 'lookback_routes.dart';
 import 'marketplace_routes.dart';
 import 'moderation_routes.dart';
 import 'partner_routes.dart';
@@ -68,6 +69,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ...buildMarketplaceRoutes(),
       ...buildProfileRoutes(),
       ...buildTravelBookRoutes(),
+      ...buildLookbackRoutes(),
       ...buildContributionRoutes(),
       ...buildPartnerRoutes(),
       ...buildPassportRoutes(),

@@ -14,6 +14,7 @@ import '../../explore/application/explore_provider.dart';
 import '../../explore/data/explore_models.dart';
 import '../../home/application/home_provider.dart';
 import '../../home/presentation/home_sections.dart';
+import '../../map/data/cached_tile_provider.dart';
 import '../../routes/application/route_provider.dart';
 import '../../routes/presentation/day_route_overlay.dart';
 import '../../trip_detail/application/trip_provider.dart';
@@ -23,7 +24,12 @@ import '../../trip_detail/data/trip_models.dart';
 /// tìm địa điểm, chuông, chip Đề xuất/Bạn bè/Sự kiện, bottom sheet
 /// "Khuya rồi, ăn gì đây?" & "Điểm đến quanh {city}".
 class MapScreen extends ConsumerStatefulWidget {
-  const MapScreen({super.key});
+  const MapScreen({super.key, this.tileProvider});
+
+  /// Tile provider của bản đồ — điểm chích để test (mặc định
+  /// [CachedTileProvider] có cache đĩa + retry, xem
+  /// `lib/features/map/data/cached_tile_provider.dart`).
+  final TileProvider? tileProvider;
 
   @override
   ConsumerState<MapScreen> createState() => _MapScreenState();
@@ -317,11 +323,34 @@ final sheetContent = Container(
                 urlTemplate:
                     'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
                 userAgentPackageName: 'app.ondetour.goroute_fe',
+                // D3: tile qua CachedTileProvider — cache đĩa 30 ngày /
+                // 500 file (mở lại vùng đã xem không gọi mạng) + retry
+                // tối đa 3 lần khi tile lỗi. Hết lượt retry thì tile báo
+                // lỗi xuống đây -> banner thử lại như trước.
+                tileProvider:
+                    widget.tileProvider ?? CachedTileProvider(),
+                // D3: trục xuất tile lỗi khỏi ImageCache khi layer bị
+                // dispose — mặc định của flutter_map là `none` (không bao
+                // giờ trục xuất tile lỗi), nên tile lỗi xong vẫn nằm trong
+                // `_pendingImages` của ImageCache: bấm "Thử lại" rebuild
+                // lại map cũng chỉ nhận lại completer lỗi cũ, KHÔNG gọi
+                // mạng nữa (đã đo: requestCount đứng yên ở 75 sau khi
+                // bấm). `dispose` trục xuất tile lỗi khi layer dispose
+                // (vd: đổi `_tileKey` lúc thử lại) để map tải lại thật.
+                evictErrorTileStrategy: EvictErrorTileStrategy.dispose,
                 // Tile lỗi (mất mạng/server chặn) -> banner thử lại thay
                 // vì để nền xám trơ trọi không báo gì cho user.
+                // D3: KHÔNG gọi setState trực tiếp trong callback này —
+                // tile có thể lỗi ngay trong lúc build frame đầu (vd:
+                // mất mạng), gọi setState lúc đó throw "setState()
+                // called during build" và banner không bao giờ hiện.
+                // Ghi cờ ngay, rebuild banner ở frame sau.
                 errorTileCallback: (tile, error, _) {
-                  if (!_tileError && mounted) {
-                    setState(() => _tileError = true);
+                  if (!_tileError) {
+                    _tileError = true;
+                    WidgetsBinding.instance.addPostFrameCallback((_) {
+                      if (mounted) setState(() {});
+                    });
                   }
                 },
               ),
@@ -527,10 +556,29 @@ final sheetContent = Container(
                       ),
                       const SizedBox(width: 8),
                       FilledButton(
-                        onPressed: () => setState(() {
-                          _tileKey++;
-                          _tileError = false;
-                        }),
+                        onPressed: () {
+                          // D3: trục xuất tile lỗi khỏi ImageCache TRƯỚC
+                          // khi rebuild — completer lỗi vẫn nằm trong
+                          // `_pendingImages`/`_liveImages` của ImageCache
+                          // (flutter_map mặc định không trục xuất, xem
+                          // `evictErrorTileStrategy` ở TileLayer trên);
+                          // `evict()` của provider là async (microtask)
+                          // nên chạy sau lần tải lại đầu tiên — đã đo:
+                          // bấm lần 1 không gọi mạng (req đứng yên), bấm
+                          // lần 2 mới tải lại. `clear()` +
+                          // `clearLiveImages()` chạy đồng bộ nên lần bấm
+                          // đầu tiên tải lại thật. Chỉ xóa ảnh đã decode
+                          // trong RAM — cache đĩa của tile/ảnh còn nguyên
+                          // nên tile đã tải thành công chỉ decode lại,
+                          // không gọi mạng.
+                          PaintingBinding.instance.imageCache.clear();
+                          PaintingBinding.instance.imageCache
+                              .clearLiveImages();
+                          setState(() {
+                            _tileKey++;
+                            _tileError = false;
+                          });
+                        },
                         style: FilledButton.styleFrom(
                           backgroundColor: AppColors.primary,
                           padding: const EdgeInsets.symmetric(

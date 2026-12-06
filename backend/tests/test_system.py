@@ -275,6 +275,42 @@ def test_search_unauthorized(client):
     assert client.get("/v1/api/search?q=x").status_code == 401
 
 
+def test_search_pagination(client, auth_headers, db):
+    """B6: GET /search trước đây không có phân trang (luôn trả tối đa 10
+    kết quả/nhóm, param limit/skip bị bỏ qua). Nay hỗ trợ skip/limit cho
+    từng nhóm (mặc định 10 như cũ, tối đa 50); gọi không kèm param vẫn
+    trả đúng như cũ (tương thích ngược)."""
+    from app.trips_places_models import Place
+
+    headers, _ = auth_headers()
+    db.add_all([
+        Place(id=f"hue-{i}", name=f"Địa điểm Huế {i}", city="Huế",
+              category="Điểm tham quan")
+        for i in range(3)
+    ])
+    db.commit()
+    # Mặc định: 3 places, meta totals = 3, limit mặc định 10
+    resp = client.get("/v1/api/search?q=Huế", headers=headers)
+    assert resp.status_code == 200, resp.text
+    data = _data(resp)
+    assert [p["id"] for p in data["places"]] == ["hue-0", "hue-1", "hue-2"]
+    assert data["counts"]["places"] == 3
+    assert resp.json()["meta"] == {"skip": 0, "limit": 10,
+                                    "totals": {"places": 3, "posts": 0, "users": 0, "foods": 0}}
+    # limit=1: 1 item/trang, totals vẫn 3
+    resp = client.get("/v1/api/search?q=Huế&limit=1", headers=headers)
+    data = _data(resp)
+    assert len(data["places"]) == 1 and data["places"][0]["id"] == "hue-0"
+    assert resp.json()["meta"]["totals"]["places"] == 3
+    # skip=1&limit=1: trang 2; skip=3: hết
+    assert _data(client.get("/v1/api/search?q=Huế&skip=1&limit=1", headers=headers))["places"][0]["id"] == "hue-1"
+    assert _data(client.get("/v1/api/search?q=Huế&skip=3&limit=1", headers=headers))["places"] == []
+    # Giới hạn: limit > 50 / limit < 1 / skip âm -> 422
+    assert client.get("/v1/api/search?q=Huế&limit=51", headers=headers).status_code == 422
+    assert client.get("/v1/api/search?q=Huế&limit=0", headers=headers).status_code == 422
+    assert client.get("/v1/api/search?q=Huế&skip=-1", headers=headers).status_code == 422
+
+
 # ---------------------------------------------------------------- saved-places
 def _save_place(client, headers, place_id="place-1", **kw):
     payload = {"placeId": place_id}
@@ -376,6 +412,37 @@ def test_events_validation_422(client, auth_headers):
     assert resp.status_code == 422, resp.text
     resp = _make_event(client, headers, title="")
     assert resp.status_code == 422, resp.text
+
+
+def test_events_attendee_count(client, auth_headers):
+    """B1: EventOut phải trả attendeeCount (đếm từ bảng event_attendees,
+    0 nếu chưa có ai) — client events_models.dart đã parse sẵn field này
+    nhưng server trước đây không trả nên card list không hiện số."""
+    headers, _ = auth_headers()
+    event = _data(_make_event(client, headers))
+    assert event["attendeeCount"] == 0  # lúc tạo chưa có ai tham gia
+    # list / mine / public đều 0
+    assert _data(client.get("/v1/api/events", headers=headers))[0]["attendeeCount"] == 0
+    assert _data(client.get("/v1/api/events/mine", headers=headers))[0]["attendeeCount"] == 0
+    assert _data(client.get("/v1/api/public/events"))[0]["attendeeCount"] == 0
+    assert _data(client.get(f"/v1/api/public/events/{event['id']}"))["attendeeCount"] == 0
+    detail = _data(client.get(f"/v1/api/events/{event['id']}", headers=headers))
+    assert detail["event"]["attendeeCount"] == 0 and detail["attendees"] == []
+    # 2 người khác tham gia -> đếm 2 ở mọi đường trả EventOut
+    h2, _ = auth_headers(username="ev2", email="ev2@example.com")
+    h3, _ = auth_headers(username="ev3", email="ev3@example.com")
+    assert client.post(f"/v1/api/events/{event['id']}/attend", json={"status": "going"}, headers=h2).status_code == 200
+    assert client.post(f"/v1/api/events/{event['id']}/attend", json={"status": "interested"}, headers=h3).status_code == 200
+    assert _data(client.get("/v1/api/events", headers=headers))[0]["attendeeCount"] == 2
+    assert _data(client.get("/v1/api/events/mine", headers=h2))[0]["attendeeCount"] == 2
+    assert _data(client.get("/v1/api/public/events"))[0]["attendeeCount"] == 2
+    assert _data(client.get(f"/v1/api/public/events/{event['id']}"))["attendeeCount"] == 2
+    detail = _data(client.get(f"/v1/api/events/{event['id']}", headers=headers))
+    assert detail["event"]["attendeeCount"] == 2
+    assert len(detail["attendees"]) == 2
+    # Tham gia lại (đổi trạng thái) không tăng số đếm (unique event+user)
+    assert client.post(f"/v1/api/events/{event['id']}/attend", json={"status": "going"}, headers=h2).status_code == 200
+    assert _data(client.get("/v1/api/events", headers=headers))[0]["attendeeCount"] == 2
 
 
 # ---------------------------------------------------------------- meetups
@@ -517,6 +584,31 @@ def test_public_marketplace_activities_returns_price_minor_camelcase(client, db)
     assert hotels[0]["price_minor"] == 285000
 
 
+def test_public_marketplace_activities_pagination(client, db):
+    """B6: GET /public/marketplace-activities ĐÃ hỗ trợ skip/limit qua
+    dependency pagination chung (mặc định 20, tối đa 100) — test này chỉ
+    chứng minh hành vi đó; gọi không kèm param vẫn trả đủ danh sách."""
+    for i in range(3):
+        db.add(Activity(title=f"Tour {i}", city="Hà Nội", price_minor=100000 + i))
+    db.commit()
+    resp = client.get("/v1/api/public/marketplace-activities")
+    assert resp.status_code == 200, resp.text
+    assert len(_data(resp)) == 3
+    assert resp.json()["meta"] == {"total": 3, "skip": 0, "limit": 20, "note": None}
+    resp = client.get("/v1/api/public/marketplace-activities?skip=0&limit=1")
+    assert len(_data(resp)) == 1
+    assert resp.json()["meta"]["total"] == 3
+    assert resp.json()["meta"]["limit"] == 1
+    resp = client.get("/v1/api/public/marketplace-activities?skip=2&limit=1")
+    assert len(_data(resp)) == 1
+    assert _data(resp)[0]["title"] == "Tour 2"
+    assert _data(client.get("/v1/api/public/marketplace-activities?skip=3&limit=1")) == []
+    # limit vượt trần chung bị kẹp về 100 (không 422), vẫn trả đủ 3 item
+    resp = client.get("/v1/api/public/marketplace-activities?limit=999")
+    assert resp.json()["meta"]["limit"] == 100
+    assert len(_data(resp)) == 3
+
+
 def test_public_music_tracks(client):
     resp = client.get("/v1/api/public/music-tracks")
     assert resp.status_code == 200, resp.text
@@ -594,3 +686,50 @@ def test_ws_ping_pong_and_echo(client, auth_headers):
         ws.send_json({"type": "hello", "x": 1})
         msg = ws.receive_json()
         assert msg["type"] == "echo" and msg["data"] == {"type": "hello", "x": 1}
+
+
+def test_public_trips_search_pagination(client, db):
+    """Đợt 3: GET /public/trips/search trước đây bỏ qua limit (trả mọi
+    kết quả khớp). Nay hỗ trợ skip/limit theo mẫu GET /search (mặc định
+    10, tối đa 50, vượt -> 422); meta.total = tổng số khớp, không kèm
+    param vẫn trả đúng như cũ (tương thích ngược)."""
+    from datetime import date
+
+    from app.trips_places_models import Trip
+
+    for i in range(3):
+        db.add(Trip(
+            title=f"Hà Nội {i}", owner_id="owner-1",
+            start_date=date(2026, 11, 1), end_date=date(2026, 11, 2),
+            budget_minor=1000000, status="done", visibility="public",
+            invite_code=f"HN{i}",
+        ))
+    # Trip private khớp từ khóa nhưng không được trả.
+    db.add(Trip(
+        title="Hà Nội riêng tư", owner_id="owner-1",
+        start_date=date(2026, 11, 1), end_date=date(2026, 11, 2),
+        budget_minor=1000000, status="done", visibility="private",
+        invite_code="HNPRIV",
+    ))
+    db.commit()
+    # Mặc định: đủ 3 trip public, meta.total = 3, limit mặc định 10.
+    resp = client.get("/v1/api/public/trips/search?q=Hà Nội")
+    assert resp.status_code == 200, resp.text
+    assert len(_data(resp)) == 3
+    assert resp.json()["meta"] == {
+        "total": 3, "skip": 0, "limit": 10, "note": None}
+    # limit=1: 1 item/trang, total vẫn 3; skip=1: trang 2; skip=3: hết.
+    resp = client.get("/v1/api/public/trips/search?q=Hà Nội&limit=1")
+    assert len(_data(resp)) == 1
+    assert resp.json()["meta"]["total"] == 3
+    assert _data(client.get(
+        "/v1/api/public/trips/search?q=Hà Nội&skip=1&limit=1"))[0]["title"] == "Hà Nội 1"
+    assert _data(client.get(
+        "/v1/api/public/trips/search?q=Hà Nội&skip=3&limit=1")) == []
+    # Giới hạn: limit > 50 / limit < 1 / skip âm -> 422.
+    assert client.get(
+        "/v1/api/public/trips/search?q=Hà Nội&limit=51").status_code == 422
+    assert client.get(
+        "/v1/api/public/trips/search?q=Hà Nội&limit=0").status_code == 422
+    assert client.get(
+        "/v1/api/public/trips/search?q=Hà Nội&skip=-1").status_code == 422

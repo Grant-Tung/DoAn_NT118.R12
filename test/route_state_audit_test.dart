@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:goroute_fe/core/deeplink/deep_link_parser.dart';
+import 'package:goroute_fe/core/localization/app_strings.dart';
 import 'package:goroute_fe/core/storage/prefs_service.dart';
 import 'package:goroute_fe/core/theme/app_theme.dart';
 import 'package:goroute_fe/features/budget/data/settlement_models.dart';
@@ -210,9 +212,12 @@ void main() {
 
     testWidgets('trip detail id lạ: spinner trước, lỗi sau', (tester) async {
       await tester.pumpWidget(
-        const ProviderScope(
+        ProviderScope(
           child: MaterialApp(
-            home: TripDetailScreen(tripId: 'unknown-id'),
+            locale: const Locale('vi'),
+            supportedLocales: AppStrings.supportedLocales,
+            localizationsDelegates: GlobalMaterialLocalizations.delegates,
+            home: const TripDetailScreen(tripId: 'unknown-id'),
           ),
         ),
       );

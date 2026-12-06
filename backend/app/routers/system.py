@@ -96,6 +96,37 @@ def _dump_list(model, items):
     return [_dump(model, i) for i in items]
 
 
+def _event_counts(db: Session, event_ids: list[str]) -> dict[str, int]:
+    """Đếm người tham gia cho nhiều event bằng 1 query GROUP BY (tránh N+1).
+
+    Event ORM không có cột attendee_count nên EventOut mặc định 0 khi dump
+    trực tiếp — mọi endpoint trả EventOut phải đi qua _event_out(_list)."""
+    if not event_ids:
+        return {}
+    rows = (
+        db.query(EventAttendee.event_id, func.count(EventAttendee.id))
+        .filter(EventAttendee.event_id.in_(event_ids))
+        .group_by(EventAttendee.event_id)
+        .all()
+    )
+    return {event_id: n for event_id, n in rows}
+
+
+def _event_out(db: Session, event, counts: dict[str, int] | None = None) -> dict:
+    """Serialize 1 Event kèm attendeeCount (0 nếu chưa có ai tham gia)."""
+    data = _dump(EventOut, event)
+    if counts is None:
+        counts = _event_counts(db, [event.id])
+    data["attendeeCount"] = counts.get(event.id, 0)
+    return data
+
+
+def _event_out_list(db: Session, events) -> list[dict]:
+    """Serialize danh sách Event kèm attendeeCount (1 query đếm chung)."""
+    counts = _event_counts(db, [e.id for e in events])
+    return [_event_out(db, e, counts) for e in events]
+
+
 def _table_rows(db: Session, table: str) -> list[dict]:
     """PHÒNG THỦ: đọc toàn bộ 1 bảng của cụm khác qua SQL thô.
 
@@ -539,9 +570,11 @@ def get_weather(
 router_search = APIRouter(prefix="/v1/api/search", tags=["search"])
 
 
-def _search_rows(db: Session, table: str, q: str, name_keys: tuple[str, ...]) -> list[dict]:
+def _search_rows(db: Session, table: str, q: str, name_keys: tuple[str, ...],
+                 cap: int | None = None) -> list[dict]:
     """PHÒNG THỦ: tìm trong 1 bảng của cụm khác qua SQL thô; bảng chưa có
-    hoặc cột chưa biết → trả [] cho nhóm đó."""
+    hoặc cột chưa biết → trả [] cho nhóm đó. cap=None = trả mọi kết quả
+    khớp (bảng đã load hết vào RAM qua _table_rows nên không tốn query)."""
     rows = _table_rows(db, table)
     needle = q.lower()
     out = []
@@ -551,18 +584,26 @@ def _search_rows(db: Session, table: str, q: str, name_keys: tuple[str, ...]) ->
             hay = " ".join(str(v) for v in r.values() if isinstance(v, str))
         if needle in hay.lower():
             out.append({"id": str(r.get("id")), "name": str(r.get("name") or r.get("title") or r.get("username") or "")})
-    return out[:10]
+    return out if cap is None else out[:cap]
 
 
 @router_search.get("")
 def search_all(
     q: str = Query(...),
+    skip: int = Query(0, ge=0),
+    limit: int = Query(10, ge=1, le=50),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
     """Tìm kiếm tổng hợp. Gom từ các bảng nếu tồn tại trong metadata
     (places, posts, users, foods — kiểm tra từng bảng, bảng nào chưa có thì
-    trả [] cho nhóm đó). SUY LUẬN."""
+    trả [] cho nhóm đó). SUY LUẬN.
+
+    Phân trang (B6): skip/limit áp dụng cho TỪNG nhóm (mặc định limit=10
+    như trước đây, tối đa 50). Gọi không kèm skip/limit vẫn trả đúng như
+    cũ (tương thích ngược). `counts` = số item trả về trong trang này;
+    `meta.totals` = tổng số khớp của từng nhóm (để client biết còn trang
+    nữa hay không)."""
     places = _search_rows(db, "places", q, ("name", "title", "address", "city"))
     posts = _search_rows(db, "posts", q, ("title", "content", "caption"))
     foods = _search_rows(db, "foods", q, ("name", "title"))
@@ -570,15 +611,25 @@ def search_all(
     users_q = (
         db.query(User)
         .filter((User.username.ilike(f"%{q}%")) | (User.display_name.ilike(f"%{q}%")))
-        .limit(10)
         .all()
     )
-    users = [
+    users_all = [
         {"id": u.id, "name": u.display_name or u.username, "username": u.username}
         for u in users_q
     ]
+    totals = {
+        "places": len(places), "posts": len(posts),
+        "users": len(users_all), "foods": len(foods),
+    }
+    places = places[skip:skip + limit]
+    posts = posts[skip:skip + limit]
+    foods = foods[skip:skip + limit]
+    users = users_all[skip:skip + limit]
     counts = {"places": len(places), "posts": len(posts), "users": len(users), "foods": len(foods)}
-    return ok({"places": places, "posts": posts, "users": users, "foods": foods, "counts": counts})
+    return ok(
+        {"places": places, "posts": posts, "users": users, "foods": foods, "counts": counts},
+        {"skip": skip, "limit": limit, "totals": totals},
+    )
 
 
 # ---------------------------------------------------------------- saved-places
@@ -793,7 +844,7 @@ def my_events(
     )
     total = q.count()
     items = q.order_by(Event.start_time.asc()).offset(skip).limit(limit).all()
-    return page(_dump_list(EventOut, items), total, skip, limit)
+    return page(_event_out_list(db, items), total, skip, limit)
 
 
 @router_events.get("")
@@ -809,7 +860,7 @@ def list_events(
         q = q.filter(Event.city.ilike(f"%{city}%"))
     total = q.count()
     items = q.order_by(Event.start_time.asc()).offset(skip).limit(limit).all()
-    return page(_dump_list(EventOut, items), total, skip, limit)
+    return page(_event_out_list(db, items), total, skip, limit)
 
 
 @router_events.get("/{event_id}")
@@ -826,7 +877,8 @@ def get_event(
     )
     return ok(
         {
-            "event": _dump(EventOut, event),
+            # Đếm lại từ danh sách attendees vừa truy vấn (khỏi query thêm).
+            "event": _event_out(db, event, {event.id: len(attendees)}),
             "attendees": _dump_list(EventAttendeeOut, attendees),
         }
     )
@@ -852,7 +904,7 @@ def create_event(
     db.add(event)
     db.commit()
     db.refresh(event)
-    return ok(_dump(EventOut, event))
+    return ok(_event_out(db, event))
 
 
 @router_events.post("/{event_id}/attend")
@@ -1210,7 +1262,7 @@ def public_events(
     q = db.query(Event)
     total = q.count()
     items = q.order_by(Event.start_time.asc()).offset(skip).limit(limit).all()
-    return page(_dump_list(EventOut, items), total, skip, limit)
+    return page(_event_out_list(db, items), total, skip, limit)
 
 
 @router_public.get("/events/{event_id}")
@@ -1218,7 +1270,7 @@ def public_event_detail(event_id: str, db: Session = Depends(get_db)):
     event = db.get(Event, event_id)
     if event is None:
         raise HTTPException(status_code=404, detail="Không tìm thấy sự kiện")
-    return ok(_dump(EventOut, event))
+    return ok(_event_out(db, event))
 
 
 @router_public.get("/geo")
@@ -1345,9 +1397,19 @@ def public_music_tracks():
 
 
 @router_public.get("/trips/search")
-def public_trips_search(q: str = Query(...), db: Session = Depends(get_db)):
+def public_trips_search(
+    q: str = Query(...),
+    skip: int = Query(0, ge=0),
+    limit: int = Query(10, ge=1, le=50),
+    db: Session = Depends(get_db),
+):
     """PHÒNG THỦ: tìm trip công khai trong bảng trips của cụm B; không có
-    bảng thì trả [] kèm meta note. SUY LUẬN."""
+    bảng thì trả [] kèm meta note. SUY LUẬN.
+
+    Phân trang (Đợt 3): skip/limit theo đúng mẫu GET /search (mặc định
+    limit=10 như trước đây, tối đa 50, vượt → 422). `meta.total` = tổng
+    số trip khớp (trước khi cắt trang); gọi không kèm skip/limit vẫn
+    trả đúng như cũ (tương thích ngược)."""
     rows = _table_rows(db, "trips")
     needle = q.lower()
     out = []
@@ -1356,9 +1418,10 @@ def public_trips_search(q: str = Query(...), db: Session = Depends(get_db)):
             hay = " ".join(str(v) for v in r.values() if isinstance(v, str))
             if needle in hay.lower():
                 out.append(r)
+    total = len(out)
     return ok(
-        out,
-        {"total": len(out),
+        out[skip:skip + limit],
+        {"total": total, "skip": skip, "limit": limit,
          "note": None if rows else "Bảng trips chưa tồn tại (cụm B chưa viết model) — trả danh sách rỗng"},
     )
 

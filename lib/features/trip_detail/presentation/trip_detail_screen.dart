@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/localization/app_strings.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../shared/widgets/animated_widgets.dart';
 import '../../../shared/widgets/app_image.dart';
@@ -89,7 +90,15 @@ class TripDetailScreen extends ConsumerStatefulWidget {
 }
 
 class _TripDetailScreenState extends ConsumerState<TripDetailScreen> {
-  static const _tabs = ['Lịch trình', 'Chi tiêu', 'Kỷ niệm', 'Ghi chú'];
+  /// Nhãn 4 tab theo locale (C11): 'Lịch trình / Chi tiêu / Kỷ niệm /
+  /// Ghi chú' ở vi, dài hơn ở en/de — pill tab đã dùng Expanded + text
+  /// co theo pill nên không tràn (kiểm chứng ở test c11_detail_i18n).
+  List<String> _tabsFor(BuildContext context) => [
+        AppStrings.of(context, 'tabItinerary'),
+        AppStrings.of(context, 'tabExpenses'),
+        AppStrings.of(context, 'tabMemories'),
+        AppStrings.of(context, 'tabNotes'),
+      ];
   static const _nearbyPopular = [
     (
       'p_hanoi_1',
@@ -144,26 +153,26 @@ class _TripDetailScreenState extends ConsumerState<TripDetailScreen> {
 
     if (trip == null && tripsLoading) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Chi tiết chuyến đi')),
+        appBar: AppBar(title: Text(AppStrings.of(context, 'tripDetailTitle'))),
         body: const Center(child: CircularProgressIndicator()),
       );
     }
 
     if (trip == null && tripsError != null) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Chi tiết chuyến đi')),
+        appBar: AppBar(title: Text(AppStrings.of(context, 'tripDetailTitle'))),
         body: Center(
           child: Padding(
             padding: const EdgeInsets.all(24),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Text('Không tải được chuyến đi.'),
+                Text(AppStrings.of(context, 'tripLoadError')),
                 const SizedBox(height: 12),
                 OutlinedButton(
                   onPressed: () =>
                       ref.read(tripListProvider.notifier).load(),
-                  child: const Text('Thử lại'),
+                  child: Text(AppStrings.of(context, 'retry')),
                 ),
               ],
             ),
@@ -174,8 +183,8 @@ class _TripDetailScreenState extends ConsumerState<TripDetailScreen> {
 
     if (trip == null) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Chi tiết chuyến đi')),
-        body: const Center(child: Text('Không tìm thấy chuyến đi')),
+        appBar: AppBar(title: Text(AppStrings.of(context, 'tripDetailTitle'))),
+        body: Center(child: Text(AppStrings.of(context, 'tripNotFound'))),
       );
     }
 
@@ -217,7 +226,7 @@ class _TripDetailScreenState extends ConsumerState<TripDetailScreen> {
             child: _HeroHeader(
               trip: trip,
               tab: _tab,
-              tabs: _tabs,
+              tabs: _tabsFor(context),
               onTabSelected: (i) => setState(() => _tab = i),
               onMembersTap: () => showTripMembersSheet(context, ref, trip),
             ),
@@ -242,8 +251,7 @@ class _TripDetailScreenState extends ConsumerState<TripDetailScreen> {
           ],
           if (_tab == 1)
             SliverToBoxAdapter(child: _buildExpensesTab(context, trip)),
-          if (_tab == 2)
-            SliverToBoxAdapter(child: _buildMemoriesTab(context, trip)),
+          if (_tab == 2) ..._buildMemoriesSlivers(context, trip),
           if (_tab == 3)
             SliverToBoxAdapter(child: _buildNotesTab(context, trip)),
           const SliverToBoxAdapter(child: SizedBox(height: 110)),
@@ -261,7 +269,10 @@ class _TripDetailScreenState extends ConsumerState<TripDetailScreen> {
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: SegmentedToggle(
-            options: const ['Câu chuyện', 'Lịch trình gọn'],
+            options: [
+              AppStrings.of(context, 'storyMode'),
+              AppStrings.of(context, 'compactMode'),
+            ],
             selectedIndex: _mode,
             onSelected: (i) => setState(() => _mode = i),
           ),
@@ -300,7 +311,7 @@ class _TripDetailScreenState extends ConsumerState<TripDetailScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'NGÀY $_selectedDay',
+                      AppStrings.of(context, 'dayNumber').replaceFirst('{n}', '$_selectedDay'),
                       style: TextStyle(
                         fontSize: 12,
                         letterSpacing: 1.4,
@@ -310,7 +321,7 @@ class _TripDetailScreenState extends ConsumerState<TripDetailScreen> {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      '${dayActivities.length} điểm · ${formatVndShort(dayCostVnd)}',
+                      '${dayActivities.length} ${AppStrings.of(context, 'stops')} · ${formatVndShort(dayCostVnd)}',
                       style: TextStyle(
                         fontSize: 14,
                         color: AppColors.textSecondary(context),
@@ -355,7 +366,7 @@ class _TripDetailScreenState extends ConsumerState<TripDetailScreen> {
                   const PengooMascot(size: 88),
                   const SizedBox(height: 10),
                   Text(
-                    'Thêm hoạt động vào ngày $_selectedDay',
+                    AppStrings.of(context, 'addActivityToDay').replaceFirst('{n}', '$_selectedDay'),
                     style: TextStyle(
                       fontSize: 17,
                       fontWeight: FontWeight.w800,
@@ -364,7 +375,7 @@ class _TripDetailScreenState extends ConsumerState<TripDetailScreen> {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    'Nhấn nút + để chọn mục muốn thêm',
+                    AppStrings.of(context, 'tapPlusHint'),
                     style: TextStyle(
                       fontSize: 13.5,
                       color: AppColors.textSecondary(context),
@@ -404,17 +415,17 @@ class _TripDetailScreenState extends ConsumerState<TripDetailScreen> {
             ),
           ),
         ],
-        const Padding(
-          padding: EdgeInsets.fromLTRB(16, 22, 16, 4),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 22, 16, 4),
           child: Text(
-            'Mọi người hay đến',
+            AppStrings.of(context, 'popularNearby'),
             style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800),
           ),
         ),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Text(
-            'Được thêm vào chuyến đi và check-in nhiều nhất quanh đây',
+            AppStrings.of(context, 'popularNearbySub'),
             style: TextStyle(
               fontSize: 13,
               color: AppColors.textSecondary(context),
@@ -572,7 +583,7 @@ class _TripDetailScreenState extends ConsumerState<TripDetailScreen> {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        '${formatDotCount(trip.perPersonVnd)}đ/người · ${trip.expenses.length} khoản chi',
+                        '${formatDotCount(trip.perPersonVnd)}đ/${AppStrings.of(context, 'perPerson')} · ${trip.expenses.length} ${AppStrings.of(context, 'expenseItems')}',
                         style: TextStyle(
                           fontSize: 13,
                           color: AppColors.textSecondary(context),
@@ -594,8 +605,8 @@ class _TripDetailScreenState extends ConsumerState<TripDetailScreen> {
               ),
             ),
             icon: const Icon(Icons.add),
-            label: const Text(
-              'Thêm chi tiêu',
+            label: Text(
+              AppStrings.of(context, 'addExpense'),
               style: TextStyle(fontWeight: FontWeight.w700),
             ),
           ),
@@ -612,15 +623,15 @@ class _TripDetailScreenState extends ConsumerState<TripDetailScreen> {
               ),
             ),
             icon: const Icon(Icons.account_balance_wallet_outlined),
-            label: const Text(
-              'Quyết toán & nhắc nợ',
+            label: Text(
+              AppStrings.of(context, 'settlement'),
               style: TextStyle(fontWeight: FontWeight.w700),
             ),
           ),
           const SizedBox(height: 16),
           if (trip.expenses.isEmpty)
-            const _TabEmptyState(
-              message: 'Chưa có chi tiêu nào — nhấn + để thêm chi tiêu cho chuyến đi này',
+            _TabEmptyState(
+              message: AppStrings.of(context, 'noExpensesYet'),
             )
           else
             ...trip.expenses.map(
@@ -646,54 +657,80 @@ class _TripDetailScreenState extends ConsumerState<TripDetailScreen> {
     );
   }
 
-  Widget _buildMemoriesTab(BuildContext context, Trip trip) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-          child: OutlinedButton.icon(
-            onPressed: () =>
-                context.push('/travel-book?tripId=${trip.id}'),
-            icon: const Icon(Icons.auto_stories_outlined, size: 18),
-            label: const Text('Tạo sách ảnh từ chuyến này'),
+  /// Tab Kỷ niệm — trả về sliver để lưới ảnh lazy thật (D1 — Đợt 4).
+  ///
+  /// Trước đây dùng `GridView.builder(shrinkWrap: true,
+  /// NeverScrollableScrollPhysics)` bọc trong `SliverToBoxAdapter`: lưới
+  /// phải đo hết chiều cao nên Flutter build + decode TOÀN BỘ ảnh kỷ
+  /// niệm ngay khi mở tab (dù user chưa cuộn tới). Nay dùng [SliverGrid]
+  /// trực tiếp trong [CustomScrollView] của màn này nên chỉ ô nào vào
+  /// viewport mới được build/decode; ảnh trong ô cũng chỉ decode đúng
+  /// cỡ ô (xem `memCacheWidth` dưới đây).
+  List<Widget> _buildMemoriesSlivers(BuildContext context, Trip trip) {
+    final head = SliverToBoxAdapter(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+        child: OutlinedButton.icon(
+          onPressed: () => context.push('/travel-book?tripId=${trip.id}'),
+          icon: const Icon(Icons.auto_stories_outlined, size: 18),
+          label: Text(AppStrings.of(context, 'createPhotoBook')),
+        ),
+      ),
+    );
+    if (trip.memoryLabels.isEmpty) {
+      return [
+        head,
+        SliverToBoxAdapter(
+          child: _TabEmptyState(
+            message: AppStrings.of(context, 'noMemoriesYet'),
           ),
         ),
-        if (trip.memoryLabels.isEmpty)
-          const _TabEmptyState(message: 'Chưa có kỷ niệm nào')
-        else
-          GridView.builder(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 2,
-              mainAxisSpacing: 10,
-              crossAxisSpacing: 10,
-            ),
-            itemCount: trip.memoryLabels.length,
-            itemBuilder: (_, i) {
-              final gallery = trip.galleryImages;
-              final img = gallery.isNotEmpty
-                  ? gallery[i % gallery.length]
-                  : _coverImageForTrip(trip);
-              // Chạm ảnh kỷ niệm -> xem ảnh toàn màn hình, lướt hết gallery.
-              return GestureDetector(
-                onTap: () => openPhotoViewer(
-                  context,
-                  PhotoViewerArgs(
-                    images: gallery.isNotEmpty ? gallery : [img],
-                    initialIndex: gallery.isNotEmpty
-                        ? i % gallery.length
-                        : 0,
-                    title: trip.title,
-                    subtitle: trip.memoryLabels[i],
-                    placeThumb: img,
-                  ),
+      ];
+    }
+    // Cỡ ô lưới (pixel vật lý) để giới hạn decode ảnh: lưới 2 cột,
+    // padding ngang 16×2, khoảng giữa 10, ô vuông (childAspectRatio
+    // mặc định 1.0).
+    final dpr = MediaQuery.devicePixelRatioOf(context);
+    final cellSize =
+        ((MediaQuery.sizeOf(context).width - 32 - 10) / 2 * dpr).round();
+    return [
+      head,
+      SliverPadding(
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        sliver: SliverGrid.builder(
+          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 2,
+            mainAxisSpacing: 10,
+            crossAxisSpacing: 10,
+          ),
+          itemCount: trip.memoryLabels.length,
+          itemBuilder: (_, i) {
+            final gallery = trip.galleryImages;
+            final img = gallery.isNotEmpty
+                ? gallery[i % gallery.length]
+                : _coverImageForTrip(trip);
+            // Chạm ảnh kỷ niệm -> xem ảnh toàn màn hình, lướt hết gallery.
+            return GestureDetector(
+              onTap: () => openPhotoViewer(
+                context,
+                PhotoViewerArgs(
+                  images: gallery.isNotEmpty ? gallery : [img],
+                  initialIndex: gallery.isNotEmpty ? i % gallery.length : 0,
+                  title: trip.title,
+                  subtitle: trip.memoryLabels[i],
+                  placeThumb: img,
                 ),
-                child: Stack(
+              ),
+              child: Stack(
                 children: [
-                  Positioned.fill(child: AppImage(path: img, borderRadius: 18)),
+                  Positioned.fill(
+                    child: AppImage(
+                      path: img,
+                      borderRadius: 18,
+                      memCacheWidth: cellSize,
+                      memCacheHeight: cellSize,
+                    ),
+                  ),
                   const Positioned.fill(child: HeroGradient(height: 90)),
                   Positioned(
                     left: 12,
@@ -716,12 +753,12 @@ class _TripDetailScreenState extends ConsumerState<TripDetailScreen> {
                     ),
                   ),
                 ],
-                ),
-              );
-            },
-          ),
-      ],
-    );
+              ),
+            );
+          },
+        ),
+      ),
+    ];
   }
 
   Widget _buildNotesTab(BuildContext context, Trip trip) {
@@ -734,8 +771,8 @@ class _TripDetailScreenState extends ConsumerState<TripDetailScreen> {
               Expanded(
                 child: TextField(
                   controller: _noteCtrl,
-                  decoration: const InputDecoration(
-                    hintText: 'Thêm ghi chú / việc cần làm...',
+                  decoration: InputDecoration(
+                    hintText: AppStrings.of(context, 'addNoteHint'),
                     isDense: true,
                   ),
                 ),
@@ -751,13 +788,13 @@ class _TripDetailScreenState extends ConsumerState<TripDetailScreen> {
                 style: FilledButton.styleFrom(
                   backgroundColor: AppColors.primary,
                 ),
-                child: const Text('Thêm'),
+                child: Text(AppStrings.of(context, 'add')),
               ),
             ],
           ),
           const SizedBox(height: 12),
           if (trip.notes.isEmpty)
-            const _TabEmptyState(message: 'Chưa có ghi chú nào')
+            _TabEmptyState(message: AppStrings.of(context, 'noNotesYet'))
           else
             ...trip.notes.map(
               (n) => Card(
@@ -910,7 +947,7 @@ class _HeroHeader extends StatelessWidget {
                     ),
                     const SizedBox(width: 12),
                     Text(
-                      '${trip.activities.length} hoạt động',
+                      '${trip.activities.length} ${AppStrings.of(context, 'activities')}',
                       style: const TextStyle(fontSize: 13, color: Colors.white),
                     ),
                   ],
@@ -1015,7 +1052,7 @@ class _BudgetCard extends StatelessWidget {
                   ),
                   TextSpan(
                     text:
-                        'tổng · ${formatDotCount(trip.perPersonVnd)} VND / người',
+                        '${AppStrings.of(context, 'totalLabel')} · ${formatDotCount(trip.perPersonVnd)} VND ${AppStrings.of(context, 'perPersonSuffix')}',
                   ),
                 ],
               ),
@@ -1028,13 +1065,13 @@ class _BudgetCard extends StatelessWidget {
                 child: Column(
                   children: [
                     _SplitRow(
-                      'Ăn uống',
+                      AppStrings.of(context, 'catFood'),
                       formatVndShort(byCat['Ăn uống'] ?? 0),
                       AppColors.catFood,
                     ),
                     const SizedBox(height: 10),
                     _SplitRow(
-                      'Hoạt động',
+                      AppStrings.of(context, 'catActivity'),
                       formatVndShort(byCat['Hoạt động'] ?? 0),
                       AppColors.catActivity,
                     ),
@@ -1046,13 +1083,13 @@ class _BudgetCard extends StatelessWidget {
                 child: Column(
                   children: [
                     _SplitRow(
-                      'Di chuyển',
+                      AppStrings.of(context, 'catTransport'),
                       formatVndShort(byCat['Di chuyển'] ?? 0),
                       AppColors.catTransport,
                     ),
                     const SizedBox(height: 10),
                     _SplitRow(
-                      'Khác',
+                      AppStrings.of(context, 'catOther'),
                       formatVndShort(byCat['Khác'] ?? 0),
                       AppColors.catOther,
                     ),
@@ -1370,7 +1407,8 @@ class _DayChipsHeaderDelegate extends SliverPersistentHeaderDelegate {
           children: [
             for (var i = 0; i < dayCount; i++) ...[
               _DayChip(
-                label: 'Ngày ${i + 1}',
+                label: AppStrings.of(context, 'dayChip')
+                    .replaceFirst('{n}', '${i + 1}'),
                 selected: selectedDay == i + 1,
                 onTap: () => onSelected(i + 1),
               ),

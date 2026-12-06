@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:goroute_fe/core/localization/app_strings.dart';
 import 'package:goroute_fe/core/storage/prefs_service.dart';
 import 'package:goroute_fe/core/theme/app_theme.dart';
 import 'package:goroute_fe/features/auth/application/auth_provider.dart';
@@ -50,7 +52,13 @@ Widget _wrap(
 ) {
   return UncontrolledProviderScope(
     container: container,
-    child: MaterialApp(theme: AppTheme.lightTheme, home: child),
+    child: MaterialApp(
+      theme: AppTheme.lightTheme,
+      locale: const Locale('vi'),
+      supportedLocales: AppStrings.supportedLocales,
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      home: child,
+    ),
   );
 }
 

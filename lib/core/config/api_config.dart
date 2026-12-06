@@ -58,6 +58,9 @@ class ApiConfig {
   // Travel book (P1-1)
   static const String travelBook = '/v1/api/book';
   static const String travelBookPages = '/v1/api/book/pages';
+  // DOCX export (Đợt 3 — C6): POST /book/export-docx, server render
+  // bằng python-docx rồi trả file (Dart không có lib docx tin cậy).
+  static const String travelBookExportDocx = '/v1/api/book/export-docx';
 
   // Quest builder (P1-3)
   static const String questBuilder = '/v1/api/quest-builder/quests';

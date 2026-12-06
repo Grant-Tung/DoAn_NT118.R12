@@ -3,7 +3,9 @@ import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/app_colors.dart';
+import '../../../shared/widgets/animated_widgets.dart';
 import '../../../shared/widgets/app_toast.dart';
+import '../../../shared/widgets/app_ui_widgets.dart';
 import '../application/quest_builder_provider.dart';
 import '../data/qr_code.dart';
 import '../data/quest_builder_models.dart';
@@ -28,28 +30,55 @@ class QuestBuilderScreen extends ConsumerWidget {
       body: Builder(
         builder: (context) {
           if (state.isLoading && state.drafts.isEmpty) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          if (state.error != null) {
-            return Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Text(
-                  state.error!,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(color: Colors.red),
+            // Skeleton đúng hình card thay cho spinner trơ.
+            return ListView.separated(
+              padding: const EdgeInsets.all(16),
+              itemCount: 3,
+              separatorBuilder: (_, _) => const SizedBox(height: 10),
+              itemBuilder: (_, _) => const Card(
+                child: Padding(
+                  padding: EdgeInsets.all(14),
+                  child: Row(
+                    children: [
+                      SkeletonBox(width: 40, height: 40, borderRadius: 20),
+                      SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            SkeletonBox(width: 150, height: 15),
+                            SizedBox(height: 8),
+                            SkeletonBox(width: 180, height: 12),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             );
           }
+          if (state.error != null) {
+            return Center(
+              child: AppEmptyState(
+                icon: Icons.error_outline,
+                title: 'Không tải được quest đã dựng',
+                subtitle: state.error!,
+                actionLabel: 'Thử lại',
+                onAction: () =>
+                    ref.read(questBuilderProvider.notifier).load(),
+              ),
+            );
+          }
           if (state.drafts.isEmpty) {
-            return const Center(
-              child: Padding(
-                padding: EdgeInsets.all(24),
-                child: Text(
-                  'Bạn chưa dựng quest nào.\nNhấn + để tạo quest: đặt tên, thêm checkpoint (câu hỏi + đáp án + gợi ý), rồi phát hành.',
-                  textAlign: TextAlign.center,
-                ),
+            return Center(
+              child: AppEmptyState(
+                icon: LucideIcons.trophy,
+                title: 'Bạn chưa dựng quest nào',
+                subtitle:
+                    'Đặt tên, thêm checkpoint (câu hỏi + đáp án + gợi ý), rồi phát hành cho mọi người chơi.',
+                actionLabel: 'Tạo quest',
+                onAction: () => _openEditor(context, ref, null),
               ),
             );
           }
@@ -214,6 +243,11 @@ class _QuestDraftEditorState extends ConsumerState<_QuestDraftEditor> {
             onPressed: () {
               if (qCtrl.text.trim().isEmpty ||
                   aCtrl.text.trim().isEmpty) {
+                // Báo rõ field nào thiếu thay vì đóng im lặng.
+                showTopAppToast(
+                  context,
+                  'Nhập câu hỏi và đáp án trước đã',
+                );
                 return;
               }
               setState(() {

@@ -50,28 +50,61 @@ class _CreateTripScreenState extends ConsumerState<CreateTripScreen> {
   String _query = '';
   final List<(String, String, String)> _selected = [];
 
-  DateTime _shownMonth = DateTime(2026, 12, 1);
+  // Ngày hiện tại thật (không hardcode): dùng để chặn chọn ngày quá khứ
+  // và mở lịch đúng tháng hiện tại.
+  static DateTime _today() {
+    final now = DateTime.now();
+    return DateTime(now.year, now.month, now.day);
+  }
+
+  late DateTime _shownMonth = DateTime(
+    DateTime.now().year,
+    DateTime.now().month,
+    1,
+  );
   DateTime? _startDate;
   DateTime? _endDate;
-  static final DateTime _today = DateTime(2026, 12, 5);
 
   final _budgetCtrl = TextEditingController();
+  bool _submitting = false;
+  String? _submitError;
 
-  @override
-  void dispose() {
-    _budgetCtrl.dispose();
-    super.dispose();
-  }
+  int get _budgetValue => int.tryParse(_budgetCtrl.text.trim()) ?? 0;
 
   bool get _canContinue {
     switch (_step) {
       case 0:
         return _selected.isNotEmpty;
       case 1:
-        return _startDate != null;
+        // Ngày bắt đầu bắt buộc; ngày kết thúc bỏ trống = đi trong ngày
+        // (start == end). _onDayTap đã bảo đảm start <= end.
+        return _startDate != null && !_startDate!.isBefore(_today());
+      case 2:
+        return _budgetValue > 0;
       default:
         return true;
     }
+  }
+
+  /// Hint nhỏ hiện khi nút Tiếp theo đang disabled — không để nút chết im.
+  String? get _stepHint {
+    if (_canContinue) return null;
+    switch (_step) {
+      case 0:
+        return 'Chọn ít nhất 1 điểm đến để tiếp tục';
+      case 1:
+        return 'Chọn ngày bắt đầu (không chọn ngày đã qua)';
+      case 2:
+        return 'Nhập ngân sách hoặc chọn một mức nhanh bên dưới';
+      default:
+        return null;
+    }
+  }
+
+  @override
+  void dispose() {
+    _budgetCtrl.dispose();
+    super.dispose();
   }
 
   void _back() {
@@ -93,6 +126,11 @@ class _CreateTripScreenState extends ConsumerState<CreateTripScreen> {
   }
 
   void _onDayTap(DateTime day) {
+    // Không cho chọn ngày quá khứ.
+    if (day.isBefore(_today())) {
+      showTopAppToast(context, 'Không chọn ngày đã qua');
+      return;
+    }
     setState(() {
       if (_startDate == null || (_startDate != null && _endDate != null)) {
         _startDate = day;
@@ -140,9 +178,14 @@ class _CreateTripScreenState extends ConsumerState<CreateTripScreen> {
   }
 
   Future<void> _submitTrip() async {
-    final budget = int.tryParse(_budgetCtrl.text.trim()) ?? 0;
+    if (_submitting) return;
+    final budget = _budgetValue;
     final names = _selected.map((e) => e.$1).toList();
     final days = _dayCount;
+    setState(() {
+      _submitting = true;
+      _submitError = null;
+    });
     try {
       final trip = await ref
           .read(tripListProvider.notifier)
@@ -155,6 +198,7 @@ class _CreateTripScreenState extends ConsumerState<CreateTripScreen> {
             endDate: _endDate ?? _startDate,
           );
       if (!mounted) return;
+      setState(() => _submitting = false);
       showTopAppToast(context, 'Đã tạo chuyến đi');
       if (context.canPop()) {
         context.pushReplacement('/trips/${trip.id}');
@@ -162,7 +206,13 @@ class _CreateTripScreenState extends ConsumerState<CreateTripScreen> {
         context.go('/trips/${trip.id}');
       }
     } catch (e) {
-      if (mounted) showTopAppToast(context, 'Tạo lịch trình thất bại: $e');
+      // Lỗi ngắn gọn, không dump exception; màn bước 4 hiện nút Thử lại.
+      if (mounted) {
+        setState(() {
+          _submitting = false;
+          _submitError = 'Không tạo được chuyến đi. Kiểm tra mạng rồi thử lại.';
+        });
+      }
     }
   }
 
@@ -205,7 +255,8 @@ class _CreateTripScreenState extends ConsumerState<CreateTripScreen> {
                 ],
               ),
             ),
-            // Thanh tiến trình 4 đoạn (Hình 14.15, 14.17, 14.18)
+            // Thanh tiến trình 4 đoạn (Hình 14.15, 14.17, 14.18) + nhãn
+            // bước hiện tại để biết rõ đang ở bước nào.
             Padding(
               padding: const EdgeInsets.fromLTRB(24, 8, 24, 0),
               child: Row(
@@ -226,6 +277,20 @@ class _CreateTripScreenState extends ConsumerState<CreateTripScreen> {
                 }),
               ),
             ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 6, 24, 0),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  'Bước ${_step + 1} trên 4',
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.textSecondary(context),
+                  ),
+                ),
+              ),
+            ),
             Expanded(
               child: SingleChildScrollView(
                 padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
@@ -237,6 +302,55 @@ class _CreateTripScreenState extends ConsumerState<CreateTripScreen> {
                 },
               ),
             ),
+            // Lỗi tạo trip (bước 4): ngắn gọn + nút Thử lại.
+            if (_step == 3 && _submitError != null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 10,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.accentSoft,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: AppColors.accentPink),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(
+                        Icons.error_outline,
+                        size: 18,
+                        color: AppColors.accentPink,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          _submitError!,
+                          style: const TextStyle(fontSize: 13.5),
+                        ),
+                      ),
+                      TextButton(
+                        onPressed: _submitting ? null : _submitTrip,
+                        child: const Text('Thử lại'),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            // Hint khi nút Tiếp theo đang disabled.
+            if (_stepHint != null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
+                child: Text(
+                  _stepHint!,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: AppColors.textSecondary(context),
+                  ),
+                ),
+              ),
             _buildBottomBar(context),
           ],
         ),
@@ -470,6 +584,7 @@ class _CreateTripScreenState extends ConsumerState<CreateTripScreen> {
 
   Widget _buildStep2(BuildContext context) {
     final first = _selected.isNotEmpty ? _selected.first : _destinations.first;
+    final now = DateTime.now();
     final year = _shownMonth.year;
     final month = _shownMonth.month;
     final daysInMonth = DateTime(year, month + 1, 0).day;
@@ -542,9 +657,15 @@ class _CreateTripScreenState extends ConsumerState<CreateTripScreen> {
             children: [
               IconButton(
                 icon: const Icon(Icons.chevron_left, size: 28),
-                onPressed: () => setState(() {
-                  _shownMonth = DateTime(year, month - 1, 1);
-                }),
+                // Không lùi về tháng đã qua.
+                onPressed:
+                    _shownMonth.year < now.year ||
+                        (_shownMonth.year == now.year &&
+                            _shownMonth.month <= now.month)
+                    ? null
+                    : () => setState(() {
+                        _shownMonth = DateTime(year, month - 1, 1);
+                      }),
               ),
               // Expanded + căn giữa: tiêu đề tháng không tràn phải 16px
               // ở màn hẹp 320 (trước đây Row spaceBetween để Text tự
@@ -599,7 +720,8 @@ class _CreateTripScreenState extends ConsumerState<CreateTripScreen> {
   }
 
   Widget _buildDayCell(BuildContext context, DateTime day) {
-    final isToday = day == _today;
+    final isToday = day == _today();
+    final isPast = day.isBefore(_today());
     final isStart = day == _startDate;
     final isEnd = day == _endDate;
     final inRange =
@@ -621,7 +743,13 @@ class _CreateTripScreenState extends ConsumerState<CreateTripScreen> {
     } else if (isToday) {
       borderColor = AppColors.textSecondary(context);
     }
+    // Ngày đã qua: mờ đi, không bấm được.
+    if (isPast && !isEndpoint) {
+      fg = AppColors.textMuted;
+    }
 
+    // Ngày đã qua vẫn bấm được để hiện toast lý do (xem _onDayTap),
+    // nhưng hiển thị mờ hơn ngày chọn được.
     return InkWell(
       onTap: () => _onDayTap(day),
       customBorder: const CircleBorder(),
@@ -658,40 +786,46 @@ class _CreateTripScreenState extends ConsumerState<CreateTripScreen> {
           ),
         ),
         const SizedBox(height: 8),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-          decoration: BoxDecoration(
-            color: AppColors.cardBg(context),
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: AppColors.border(context)),
-          ),
-          child: Row(
-            children: [
-              Icon(
-                Icons.monetization_on_outlined,
-                color: AppColors.textSecondary(context),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  '₫ VND - Việt Nam Đồng',
-                  style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.textPrimary(context),
+        InkWell(
+          onTap: () => _openCurrencySheet(context),
+          borderRadius: BorderRadius.circular(12),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            decoration: BoxDecoration(
+              color: AppColors.cardBg(context),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: AppColors.border(context)),
+            ),
+            child: Row(
+              children: [
+                Icon(
+                  Icons.monetization_on_outlined,
+                  color: AppColors.textSecondary(context),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    '₫ VND - Việt Nam Đồng',
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.textPrimary(context),
+                    ),
                   ),
                 ),
-              ),
-              Icon(
-                Icons.keyboard_arrow_down,
-                color: AppColors.textSecondary(context),
-              ),
-            ],
+                Icon(
+                  Icons.keyboard_arrow_down,
+                  color: AppColors.textSecondary(context),
+                ),
+              ],
+            ),
           ),
         ),
         const SizedBox(height: 20),
+        // Ảnh thật ghi "(không bắt buộc)" nhưng vòng này yêu cầu có ngân
+        // sách để tính tổng ước tính ở bước 4 (xem _stepHint bước 3).
         Text(
-          'Ngân sách (không bắt buộc)',
+          'Ngân sách *',
           style: TextStyle(
             fontSize: 16,
             fontWeight: FontWeight.w700,
@@ -761,6 +895,77 @@ class _CreateTripScreenState extends ConsumerState<CreateTripScreen> {
     );
   }
 
+  /// Sheet chọn tiền tệ: chỉ VND dùng được, các loại khác ghi "Sắp có"
+  /// — không đổi tiền tệ, không convert số tiền (như màn Thêm chi phí).
+  void _openCurrencySheet(BuildContext context) {
+    const currencies = [
+      ('VND', '₫', 'Đồng Việt Nam'),
+      ('USD', '\$', 'Đô la Mỹ'),
+      ('EUR', '€', 'Euro'),
+      ('JPY', '¥', 'Yên Nhật'),
+      ('KRW', '₩', 'Won Hàn Quốc'),
+      ('THB', '฿', 'Baht Thái'),
+      ('SGD', '\$', 'Đô la Singapore'),
+    ];
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: AppColors.cardBg(context),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const SizedBox(height: 8),
+              const Text(
+                'Chọn tiền tệ',
+                style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+              ),
+              const SizedBox(height: 8),
+              ...currencies.map((c) {
+                final isActive = c.$1 == 'VND';
+                return ListTile(
+                  leading: CircleAvatar(
+                    backgroundColor: AppColors.primary.withValues(alpha: 0.12),
+                    child: Text(
+                      c.$2,
+                      style: const TextStyle(fontWeight: FontWeight.w800),
+                    ),
+                  ),
+                  title: Text('${c.$1} · ${c.$3}'),
+                  trailing: isActive
+                      ? const Icon(
+                          Icons.check_circle,
+                          color: AppColors.greenPin,
+                        )
+                      : Text(
+                          'Sắp có',
+                          style: TextStyle(
+                            fontSize: 13,
+                            color: AppColors.textSecondary(context),
+                          ),
+                        ),
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    if (!isActive) {
+                      showTopAppToast(
+                        context,
+                        '${c.$1} sắp có — hiện chỉ hỗ trợ VND, số tiền không đổi.',
+                      );
+                    }
+                  },
+                );
+              }),
+              const SizedBox(height: 8),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _buildStep4(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -800,9 +1005,22 @@ class _CreateTripScreenState extends ConsumerState<CreateTripScreen> {
               ),
               const Divider(height: 24),
               _SummaryRow(
+                icon: Icons.nights_stay_outlined,
+                label: 'Số ngày',
+                value: '$_dayCount ngày',
+              ),
+              const Divider(height: 24),
+              _SummaryRow(
                 icon: Icons.account_balance_wallet_outlined,
                 label: 'Ngân sách',
                 value: _budgetSummary,
+              ),
+              const Divider(height: 24),
+              _SummaryRow(
+                icon: Icons.receipt_long_outlined,
+                label: 'Tổng ước tính',
+                value:
+                    '$_budgetSummary · ${_groupDigits(_budgetValue)} VND/người',
               ),
               const Divider(height: 24),
               const _SummaryRow(
@@ -818,17 +1036,20 @@ class _CreateTripScreenState extends ConsumerState<CreateTripScreen> {
   }
 
   Widget _buildBottomBar(BuildContext context) {
+    final isLastStep = _step == 3;
     final nextBtn = Expanded(
       child: ElevatedButton(
-        onPressed: _canContinue
-            ? () {
-                if (_step == 3) {
-                  _submitTrip();
-                } else {
-                  setState(() => _step++);
-                }
-              }
-            : null,
+        onPressed: _submitting
+            ? null
+            : _canContinue
+                ? () {
+                    if (isLastStep) {
+                      _submitTrip();
+                    } else {
+                      setState(() => _step++);
+                    }
+                  }
+                : null,
         style: ElevatedButton.styleFrom(
           backgroundColor: AppColors.accentPink,
           disabledBackgroundColor: AppColors.border(context),
@@ -839,10 +1060,33 @@ class _CreateTripScreenState extends ConsumerState<CreateTripScreen> {
           ),
           padding: const EdgeInsets.symmetric(vertical: 14),
         ),
-        child: Text(
-          _step == 3 ? 'Tạo chuyến đi' : 'Tiếp tục',
-          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
-        ),
+        child: _submitting && isLastStep
+            ? const Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: Colors.white,
+                    ),
+                  ),
+                  SizedBox(width: 8),
+                  Text(
+                    'Đang tạo...',
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                  ),
+                ],
+              )
+            : Text(
+                isLastStep ? 'Tạo chuyến đi' : 'Tiếp tục',
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
       ),
     );
 

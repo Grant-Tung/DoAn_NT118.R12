@@ -4,7 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../shared/widgets/animated_widgets.dart';
 import '../../../shared/widgets/app_toast.dart';
+import '../../../shared/widgets/app_ui_widgets.dart';
 import '../../explore/data/explore_repository.dart';
 import '../../tracker/data/tracker_models.dart';
 import '../application/quest_provider.dart';
@@ -110,30 +112,46 @@ class _QuestListScreenState extends ConsumerState<QuestListScreen> {
       body: Builder(
         builder: (context) {
           if (state.isLoading && state.quests.isEmpty) {
-            return const Center(child: CircularProgressIndicator());
+            // Skeleton đúng hình card thay cho spinner trơ.
+            return ListView.separated(
+              padding: const EdgeInsets.all(16),
+              itemCount: 3,
+              separatorBuilder: (_, _) => const SizedBox(height: 12),
+              itemBuilder: (_, _) => const Card(
+                child: Padding(
+                  padding: EdgeInsets.all(14),
+                  child: Row(
+                    children: [
+                      SkeletonBox(width: 48, height: 48, borderRadius: 24),
+                      SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            SkeletonBox(width: 170, height: 15),
+                            SizedBox(height: 8),
+                            SkeletonBox(width: 220, height: 12),
+                            SizedBox(height: 6),
+                            SkeletonBox(width: 120, height: 12),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            );
           }
           if (state.quests.isEmpty) {
             return Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      state.error ?? 'Chưa có quest nào',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        color: AppColors.textSecondary(context),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    OutlinedButton(
-                      onPressed: () =>
-                          ref.read(questProvider.notifier).load(),
-                      child: const Text('Thử lại'),
-                    ),
-                  ],
-                ),
+              child: AppEmptyState(
+                icon: LucideIcons.trophy,
+                title: 'Chưa có quest nào',
+                subtitle:
+                    state.error ??
+                    'Hiện chưa có quest để chơi. Quay lại sau nhé.',
+                actionLabel: 'Thử lại',
+                onAction: () => ref.read(questProvider.notifier).load(),
               ),
             );
           }
@@ -157,6 +175,22 @@ class _QuestListScreenState extends ConsumerState<QuestListScreen> {
                   );
                 }
                 final q = state.quests[i];
+                // Tiến độ checkpoint của lượt đang chơi (nếu có): vd 2/3.
+                // Quest chưa chơi thì ghi rõ "Chưa chơi".
+                final run = state.selectedQuest?.id == q.id
+                    ? state.currentRun
+                    : null;
+                final total = q.checkpoints.length;
+                final done = run == null
+                    ? 0
+                    : run.isFinished
+                        ? total
+                        : run.visited.length;
+                final progressLabel = run == null
+                    ? 'Chưa chơi · $total checkpoint'
+                    : run.isFinished
+                        ? 'Đã hoàn thành · $total/$total checkpoint'
+                        : 'Đang chơi · $done/$total checkpoint';
                 return Card(
                   child: ListTile(
                     contentPadding: const EdgeInsets.all(14),
@@ -173,8 +207,49 @@ class _QuestListScreenState extends ConsumerState<QuestListScreen> {
                       q.title,
                       style: const TextStyle(fontWeight: FontWeight.w800),
                     ),
-                    subtitle: Text(
-                      '${q.city} · Độ khó: ${q.difficulty} · Thưởng +${q.rewardStars} sao · ${q.checkpoints.length} checkpoint',
+                    subtitle: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          '${q.city} · Độ khó: ${q.difficulty} · Thưởng +${q.rewardStars} sao',
+                        ),
+                        if (q.description.isNotEmpty) ...[
+                          const SizedBox(height: 2),
+                          Text(
+                            q.description,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 13,
+                              color: AppColors.textSecondary(context),
+                            ),
+                          ),
+                        ],
+                        const SizedBox(height: 4),
+                        Text(
+                          progressLabel,
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w700,
+                            color: run?.isFinished == true
+                                ? Colors.green
+                                : AppColors.textSecondary(context),
+                          ),
+                        ),
+                        if (run != null) ...[
+                          const SizedBox(height: 4),
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(999),
+                            child: LinearProgressIndicator(
+                              value: total == 0 ? 0 : done / total,
+                              minHeight: 5,
+                              backgroundColor: AppColors.border(context),
+                              color: AppColors.primary,
+                            ),
+                          ),
+                        ],
+                      ],
                     ),
                     trailing: FilledButton(
                       onPressed: () => Navigator.of(context).push(
@@ -346,11 +421,11 @@ class _QuestPlayScreenState extends ConsumerState<_QuestPlayScreen> {
         _distanceM = d;
         _measuredForCpId = cp.id;
       });
-    } catch (e) {
+    } catch (_) {
       if (!mounted) return;
       setState(() {
         _locLoading = false;
-        _locError = 'Không lấy được vị trí của bạn: $e';
+        _locError = 'Không lấy được vị trí của bạn. Kiểm tra GPS rồi thử lại.';
       });
     }
   }
@@ -440,6 +515,16 @@ class _QuestPlayScreenState extends ConsumerState<_QuestPlayScreen> {
             if (run == null && state.error == null) ...[
               const SizedBox(height: 24),
               const Center(child: CircularProgressIndicator()),
+            ] else if (run == null) ...[
+              // Bắt đầu lượt chơi thất bại (lỗi mạng/server): báo lỗi +
+              // nút thử lại thay vì màn trắng.
+              const SizedBox(height: 24),
+              OutlinedButton.icon(
+                onPressed: () =>
+                    ref.read(questProvider.notifier).startRun(quest),
+                icon: const Icon(Icons.refresh, size: 18),
+                label: const Text('Thử lại'),
+              ),
             ] else if (finished) ...[
               const SizedBox(height: 24),
               const Icon(

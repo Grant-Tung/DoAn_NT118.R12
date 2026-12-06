@@ -7,6 +7,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:latlong2/latlong.dart' hide Path;
 
 import '../../../core/config/env_config.dart';
+import '../../../core/localization/app_strings.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../shared/widgets/app_image.dart';
 import '../../../shared/widgets/app_images.dart';
@@ -184,7 +185,7 @@ class _PlaceDetailScreenState extends ConsumerState<PlaceDetailScreen> {
               children: [
                 Expanded(
                   child: Text(
-                    'Lưu hoặc thêm',
+                    AppStrings.of(context, 'saveOrAdd'),
                     style: TextStyle(
                       fontSize: 20,
                       fontWeight: FontWeight.w800,
@@ -241,7 +242,7 @@ class _PlaceDetailScreenState extends ConsumerState<PlaceDetailScreen> {
               decoration: InputDecoration(
                 prefixIcon: const Icon(Icons.description_outlined),
                 hintText:
-                    'Vì sao bạn lưu nơi này? Món nên thử, ai giới thiệu...',
+                    AppStrings.of(context, 'saveReasonHint'),
                 hintStyle: TextStyle(
                   fontSize: 13.5,
                   color: AppColors.textSecondary(context),
@@ -251,8 +252,8 @@ class _PlaceDetailScreenState extends ConsumerState<PlaceDetailScreen> {
             const SizedBox(height: 14),
             _SheetActionTile(
               icon: Icons.add_location_alt_outlined,
-              title: 'Thêm vào chuyến đi',
-              subtitle: 'Chọn trip và ngày để đưa item này vào lịch trình',
+              title: AppStrings.of(context, 'addToTrip'),
+              subtitle: AppStrings.of(context, 'addToTripSub'),
               onTap: () async {
                 Navigator.pop(ctx);
                 final added = await showAddToTripSheet(
@@ -269,8 +270,8 @@ class _PlaceDetailScreenState extends ConsumerState<PlaceDetailScreen> {
             const SizedBox(height: 10),
             _SheetActionTile(
               icon: place.isSaved ? Icons.bookmark : Icons.bookmark_border,
-              title: 'Lưu lại',
-              subtitle: 'Giữ lại để xem nhanh trong Profile',
+              title: AppStrings.of(context, 'savePlace'),
+              subtitle: AppStrings.of(context, 'savePlaceSub'),
               onTap: () {
                 ref.read(exploreProvider.notifier).toggleSavePlace(place.id);
                 Navigator.pop(ctx);
@@ -296,8 +297,8 @@ class _PlaceDetailScreenState extends ConsumerState<PlaceDetailScreen> {
 
     if (place == null) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Chi tiết địa điểm')),
-        body: const Center(child: Text('Không tìm thấy địa điểm')),
+        appBar: AppBar(title: Text(AppStrings.of(context, 'placeDetailTitle'))),
+        body: Center(child: Text(AppStrings.of(context, 'placeNotFound'))),
       );
     }
 
@@ -415,7 +416,7 @@ class _PlaceDetailScreenState extends ConsumerState<PlaceDetailScreen> {
                             ),
                             const SizedBox(width: 6),
                             Text(
-                              'Tên gốc: ${place.originalName}',
+                              '${AppStrings.of(context, 'originalName')}: ${place.originalName}',
                               style: TextStyle(
                                 fontSize: 14,
                                 color: AppColors.textSecondary(context),
@@ -497,7 +498,7 @@ class _PlaceDetailScreenState extends ConsumerState<PlaceDetailScreen> {
                             ),
                             const SizedBox(width: 6),
                             Text(
-                              'Có trong ${place.itineraryCount} lịch trình',
+                              AppStrings.of(context, 'inItineraries').replaceFirst('{n}', '${place.itineraryCount}'),
                               style: TextStyle(
                                 fontSize: 14,
                                 fontWeight: FontWeight.w600,
@@ -522,7 +523,7 @@ class _PlaceDetailScreenState extends ConsumerState<PlaceDetailScreen> {
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             Text(
-                              'Xem chi tiết',
+                              AppStrings.of(context, 'seeDetails'),
                               style: TextStyle(
                                 fontSize: 14,
                                 fontWeight: FontWeight.w600,
@@ -609,7 +610,7 @@ class _PlaceDetailScreenState extends ConsumerState<PlaceDetailScreen> {
                             Icons.edit_location_alt_outlined,
                             size: 18,
                           ),
-                          label: const Text('Thấy thông tin sai? Đề xuất sửa'),
+                          label: Text(AppStrings.of(context, 'reportWrongInfo')),
                         ),
                       ),
                       const SizedBox(height: 6),
@@ -623,13 +624,15 @@ class _PlaceDetailScreenState extends ConsumerState<PlaceDetailScreen> {
                                 : Icons.keyboard_arrow_down,
                             size: 18,
                           ),
-                          label: Text(_expandedDesc ? 'Thu gọn' : 'Xem thêm'),
+                          label: Text(_expandedDesc
+                              ? AppStrings.of(context, 'showLess')
+                              : AppStrings.of(context, 'showMore')),
                         ),
                       ),
                       // Hai mục thu gọn: Bản đồ & Bài viết (Hình 14.23–14.24)
                       _CollapsibleTile(
                         icon: Icons.map_outlined,
-                        title: 'Bản đồ',
+                        title: AppStrings.of(context, 'navMap'),
                         expanded: _showMap,
                         onTap: () => setState(() => _showMap = !_showMap),
                         child: SizedBox(
@@ -684,8 +687,8 @@ class _PlaceDetailScreenState extends ConsumerState<PlaceDetailScreen> {
                                     child: Column(
                                       mainAxisSize: MainAxisSize.min,
                                       children: [
-                                        const Text(
-                                          'Không tải được bản đồ',
+                                        Text(
+                                          AppStrings.of(context, 'mapLoadError'),
                                           style: TextStyle(
                                             fontWeight: FontWeight.w700,
                                           ),
@@ -704,7 +707,7 @@ class _PlaceDetailScreenState extends ConsumerState<PlaceDetailScreen> {
                                                   vertical: 6,
                                                 ),
                                           ),
-                                          child: const Text('Thử lại'),
+                                          child: Text(AppStrings.of(context, 'retry')),
                                         ),
                                       ],
                                     ),
@@ -716,7 +719,7 @@ class _PlaceDetailScreenState extends ConsumerState<PlaceDetailScreen> {
                       ),
                       _CollapsibleTile(
                         icon: Icons.article_outlined,
-                        title: 'Bài viết',
+                        title: AppStrings.of(context, 'postsSection'),
                         expanded: _showPosts,
                         onTap: () => setState(() => _showPosts = !_showPosts),
                         child: Padding(
@@ -733,7 +736,7 @@ class _PlaceDetailScreenState extends ConsumerState<PlaceDetailScreen> {
                       const SizedBox(height: 14),
                       // Tour & Hoạt động (Hình 14.24)
                       Text(
-                        'Tour & Hoạt động',
+                        AppStrings.of(context, 'toursActivities'),
                         style: TextStyle(
                           fontSize: 19,
                           fontWeight: FontWeight.w800,
@@ -884,7 +887,7 @@ class _PlaceDetailScreenState extends ConsumerState<PlaceDetailScreen> {
                         children: [
                           Expanded(
                             child: Text(
-                              'Đánh giá',
+                              AppStrings.of(context, 'reviews'),
                               style: TextStyle(
                                 fontSize: 19,
                                 fontWeight: FontWeight.w800,
@@ -898,7 +901,7 @@ class _PlaceDetailScreenState extends ConsumerState<PlaceDetailScreen> {
                               Icons.rate_review_outlined,
                               size: 18,
                             ),
-                            label: const Text('Viết đánh giá'),
+                            label: Text(AppStrings.of(context, 'writeReview')),
                           ),
                         ],
                       ),
@@ -921,13 +924,13 @@ class _PlaceDetailScreenState extends ConsumerState<PlaceDetailScreen> {
                               onPressed: () => ref
                                   .read(placeReviewsProvider.notifier)
                                   .load(widget.placeId),
-                              child: const Text('Thử lại'),
+                              child: Text(AppStrings.of(context, 'retry')),
                             ),
                           ],
                         )
                       else if (reviewState.reviews.isEmpty)
                         Text(
-                          'Chưa có đánh giá nào — hãy là người đầu tiên!',
+                          AppStrings.of(context, 'noReviewsYet'),
                           style: TextStyle(
                             fontSize: 14,
                             color: AppColors.textSecondary(context),
@@ -953,7 +956,7 @@ class _PlaceDetailScreenState extends ConsumerState<PlaceDetailScreen> {
                               place: place,
                               text: r.text,
                               subLabel: r.scores.containsKey('space')
-                                  ? 'Không gian'
+                                  ? AppStrings.of(context, 'aspectSpace')
                                   : null,
                               subScore: r.scores['space'],
                               likes: r.helpfulCount,
@@ -987,13 +990,16 @@ class _ReviewFormSheet extends ConsumerStatefulWidget {
 }
 
 class _ReviewFormSheetState extends ConsumerState<_ReviewFormSheet> {
-  static const _aspects = [
-    ('food', 'Đồ ăn'),
-    ('price', 'Giá cả'),
-    ('space', 'Không gian'),
-    ('service', 'Dịch vụ'),
-    ('overall', 'Tổng thể'),
-  ];
+  /// Nhãn 5 khía cạnh chấm sao theo locale (C11). Key dữ liệu
+  /// ('food'/'price'/'space'/'service'/'overall') giữ nguyên vì là key
+  /// scores gửi lên server — chỉ dịch nhãn hiển thị.
+  List<(String, String)> _aspectsFor(BuildContext context) => [
+        ('food', AppStrings.of(context, 'aspectFood')),
+        ('price', AppStrings.of(context, 'aspectPrice')),
+        ('space', AppStrings.of(context, 'aspectSpace')),
+        ('service', AppStrings.of(context, 'aspectService')),
+        ('overall', AppStrings.of(context, 'aspectOverall')),
+      ];
 
   final _scores = <String, int>{
     'food': 5,
@@ -1042,7 +1048,7 @@ class _ReviewFormSheetState extends ConsumerState<_ReviewFormSheet> {
             children: [
               Expanded(
                 child: Text(
-                  'Viết đánh giá',
+                  AppStrings.of(context, 'writeReview'),
                   style: TextStyle(
                     fontSize: 20,
                     fontWeight: FontWeight.w800,
@@ -1058,7 +1064,7 @@ class _ReviewFormSheetState extends ConsumerState<_ReviewFormSheet> {
             ],
           ),
           const SizedBox(height: 14),
-          ..._aspects.map(
+          ..._aspectsFor(context).map(
             (a) => Padding(
               padding: const EdgeInsets.only(bottom: 6),
               child: Row(
@@ -1067,6 +1073,9 @@ class _ReviewFormSheetState extends ConsumerState<_ReviewFormSheet> {
                     width: 84,
                     child: Text(
                       a.$2,
+                      maxLines: 1,
+                      softWrap: false,
+                      overflow: TextOverflow.ellipsis,
                       style: const TextStyle(fontWeight: FontWeight.w700),
                     ),
                   ),
@@ -1089,9 +1098,9 @@ class _ReviewFormSheetState extends ConsumerState<_ReviewFormSheet> {
           TextField(
             controller: _textCtrl,
             maxLines: 3,
-            decoration: const InputDecoration(
-              labelText: 'Nhận xét của bạn',
-              hintText: 'Chia sẻ trải nghiệm ở đây...',
+            decoration: InputDecoration(
+              labelText: AppStrings.of(context, 'reviewCommentLabel'),
+              hintText: AppStrings.of(context, 'reviewCommentHint'),
             ),
           ),
           const SizedBox(height: 10),
@@ -1101,12 +1110,12 @@ class _ReviewFormSheetState extends ConsumerState<_ReviewFormSheet> {
               OutlinedButton.icon(
                 onPressed: _photos.length >= 3 ? null : _pickPhotos,
                 icon: const Icon(Icons.add_a_photo_outlined, size: 18),
-                label: Text('Thêm ảnh (${_photos.length}/3)'),
+                label: Text('${AppStrings.of(context, 'addPhoto')} (${_photos.length}/3)'),
               ),
               if (_photos.isNotEmpty)
                 TextButton(
                   onPressed: () => setState(_photos.clear),
-                  child: const Text('Xóa ảnh'),
+                  child: Text(AppStrings.of(context, 'deletePhoto')),
                 ),
             ],
           ),

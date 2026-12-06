@@ -318,6 +318,33 @@ class TravelBookPageOut(CamelModel):
     created_at: datetime | None = None
 
 
+# ------------------------------------------------------------------ Book DOCX
+class TravelBookDocxExpense(CamelModel):
+    """1 khoản chi trong file DOCX xuất từ travel book. SUY LUẬN."""
+
+    title: str = ""
+    category: str = "Khác"
+    amount_vnd: int = Field(default=0, ge=0)
+    paid_by: str | None = None
+    date_label: str | None = None
+
+
+class TravelBookDocxExportRequest(CamelModel):
+    """Nội dung sách client gửi lên để server render file .docx.
+
+    SUY LUẬN (Đợt 3 — C6): server chỉ render đúng nội dung client gửi,
+    không tự suy ra thêm từ DB (sách không gắn trip_id)."""
+
+    title: str = Field(min_length=1, max_length=200)
+    date_range: str | None = None
+    destinations: list[str] = Field(default_factory=list, max_length=50)
+    notes: list[str] = Field(default_factory=list, max_length=100)
+    expenses: list[TravelBookDocxExpense] = Field(
+        default_factory=list, max_length=500
+    )
+    memories: list[str] = Field(default_factory=list, max_length=100)
+
+
 # ------------------------------------------------------------------ Partner
 class PartnerProfileOut(CamelModel):
     model_config = ConfigDict(from_attributes=True)

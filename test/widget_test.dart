@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:goroute_fe/core/localization/app_strings.dart';
 import 'package:goroute_fe/core/storage/prefs_service.dart';
 import 'package:goroute_fe/core/theme/app_theme.dart';
 import 'package:goroute_fe/features/auth/presentation/auth_screen.dart';
@@ -23,6 +25,9 @@ Widget _wrap(Widget child, SharedPreferences prefs) {
     child: MaterialApp(
       theme: AppTheme.lightTheme,
       darkTheme: AppTheme.darkTheme,
+      locale: const Locale('vi'),
+      supportedLocales: AppStrings.supportedLocales,
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
       home: child,
     ),
   );

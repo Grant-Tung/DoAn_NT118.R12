@@ -10,12 +10,24 @@ phí nhóm kiểu Splitwise, check-in nhận sao, chat với trợ lý AI Pengoo
 
 ## Trạng thái hiện tại
 
-- **HEAD `main`: `8f45ff7`** (2026-12-05) — đợt sửa tổng theo báo cáo Antigravity
-  (`da940a8` backend + `307bf3d` Flutter + `0f68092` sửa ảnh tour) rồi vòng gắn
-  animation (`8f45ff7`). Đã push lên GitHub, working tree sạch.
-- **Kiểm chứng trên VM (2026-12-05):** `flutter analyze` 0 lỗi / 0 warning
-  (125 info, toàn deprecated `material.dart` có sẵn); `flutter test` **109/109
-  passed**; backend pytest **372 passed** (1 warning anyio có sẵn).
+- **HEAD `main`: `23a26a5`** (2026-12-06) — vòng rà soát toàn diện 5 hướng
+  (nút chết → hành động thật, API coverage, deep link + route chết, tồn đọng,
+  so sánh UI/UX). Đã push lên GitHub.
+- **Working tree sau HEAD (chưa commit/push, 2026-12-06): Đợt 1–4** —
+  Đợt 1: A7 + A14 + A18 (check-in, auth/onboarding, quest); Đợt 2: A5 + A6 +
+  A19 + A20 + A21 + B1 + B6 + B7 (tạo lịch trình, thêm chi tiêu, events,
+  travel book, admin places, rà ApiConfig, phân trang /search, seed
+  idempotent); Đợt 3: C6 DOCX phía server + C9 trip_lookback + phân trang
+  /public/trips/search + C10 cache ảnh + C11 detail 111 key × 12 locale;
+  Đợt 4 nhóm E: dọn dead code + test mới cho Profile/Settings/Wallet/Search/
+  Notifications/Chat/Marketplace/Passport + sweep mở rộng. Chi tiết xem
+  `MEMORY.md` §29–§33. Nhóm D (hiệu năng D1–D4) do agent khác làm, báo cáo riêng.
+- **Kiểm chứng trên VM (2026-12-06):** `flutter analyze` 0 lỗi / 0 warning
+  (179 info, toàn deprecated `material.dart` có sẵn); `flutter test` **671 test
+  — 669 passed, 2 failed** (cả 2 fail ở `test/d4_performance_test.dart` của
+  nhóm D — D3 tile bản đồ; xem `MEMORY.md` §33); backend pytest **407 passed**
+  (1 warning anyio có sẵn). Lưu ý: chạy 1 lần `flutter test` duy nhất không
+  xong trên VM (kẹt ở test d4 timeout), tổng trên ghép từ các batch chạy riêng.
 - **Chưa kiểm chứng trên máy thật** (VM không build được APK): deep link thật,
   tile OSM, Ticket card Huế trên Feed, ví tổng hợp quyết toán, thread Pengoo,
   màn Passport, build APK với `compileSdk 37`. Xem checklist trong

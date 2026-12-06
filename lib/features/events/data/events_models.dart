@@ -17,6 +17,7 @@ class EventItem {
     required this.startTime,
     required this.endTime,
     this.createdAt,
+    this.attendeeCount,
   });
 
   final String id;
@@ -28,6 +29,11 @@ class EventItem {
   final DateTime startTime;
   final DateTime endTime;
   final DateTime? createdAt;
+
+  /// Số người tham gia (chỉ có khi server trả — `EventOut` của backend
+  /// hiện KHÔNG có field này nên list chỉ hiện khi có dữ liệu; số liệu
+  /// đầy đủ luôn có ở màn chi tiết qua danh sách attendees).
+  final int? attendeeCount;
 
   factory EventItem.fromJson(Map<String, dynamic> json) {
     DateTime parseTime(dynamic v, DateTime fallback) {
@@ -48,6 +54,11 @@ class EventItem {
       createdAt: json['createdAt'] is String
           ? DateTime.tryParse(json['createdAt'] as String)
           : null,
+      attendeeCount:
+          (json['attendeeCount'] as num?)?.toInt() ??
+          (json['attendeesCount'] as num?)?.toInt() ??
+          (json['goingCount'] as num?)?.toInt() ??
+          (json['attendee_count'] as num?)?.toInt(),
     );
   }
 }

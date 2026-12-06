@@ -70,6 +70,21 @@ class FeedNotifier extends Notifier<FeedState> {
 
   @override
   FeedState build() {
+    // D2: feed KHÔNG tải lại khi chuyển tab rồi quay lại.
+    //
+    // Cơ chế giữ sống 2 lớp: (1) shell dùng `StatefulShellRoute
+    // .indexedStack` nên widget FeedScreen không bị dispose khi chuyển
+    // tab dưới; (2) provider này là autoDispose + `ref.keepAlive()` nên
+    // kể cả khi widget bị dispose hết (vd: điều hướng sâu rồi quay về
+    // bằng route mới) thì state + danh sách bài vẫn sống, `build()` chỉ
+    // chạy 1 lần duy nhất trong vòng đời app — lần `load()` đầu tiên là
+    // lần duy nhất, cho tới khi có tín hiệu tải lại tường minh.
+    //
+    // Chỉ tải lại khi: pull-to-refresh / nút "Thử lại" (gọi `load()`),
+    // sau khi check-in xong (`checkin_screen.dart` gọi `load()`), hoặc
+    // đăng bài mới (prepend trực tiếp vào state, không tải lại).
+    // Xem test hồi quy `test/d4_performance_test.dart` (D2).
+    ref.keepAlive();
     Future.microtask(load);
     return const FeedState(isLoading: true);
   }
@@ -259,6 +274,7 @@ class FeedNotifier extends Notifier<FeedState> {
   }
 }
 
-final feedProvider = NotifierProvider<FeedNotifier, FeedState>(
+final feedProvider =
+    NotifierProvider.autoDispose<FeedNotifier, FeedState>(
   FeedNotifier.new,
 );
