@@ -42,10 +42,22 @@ class DayRouteNotifier extends Notifier<DayRouteState> {
           .getDayRoute(tripId: key.tripId, day: key.day);
       state = state.copyWith(route: route, isLoading: false);
     } catch (e) {
-      state = state.copyWith(
-        isLoading: false,
-        error: 'Không tải được lộ trình ngày: $e',
-      );
+      // Demo chạy bằng mock, không cần backend: remote lỗi/mất mạng thì
+      // fallback sang MockRouteRepository để bản đồ vẫn vẽ được lộ trình
+      // Huế thay vì hiện lỗi đỏ. Giữ remote-first khi backend chạy được.
+      // Mock không throw nên fallback này chỉ lỗi khi có lỗi lập trình.
+      try {
+        final fallback = await MockRouteRepository().getDayRoute(
+          tripId: key.tripId,
+          day: key.day,
+        );
+        state = state.copyWith(route: fallback, isLoading: false, error: null);
+      } catch (_) {
+        state = state.copyWith(
+          isLoading: false,
+          error: 'Không tải được lộ trình ngày: $e',
+        );
+      }
     }
   }
 }

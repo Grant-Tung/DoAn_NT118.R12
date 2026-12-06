@@ -268,22 +268,52 @@ class _PostImages extends StatelessWidget {
         ? post.images.skip(1).toList()
         : post.images;
     if (images.isEmpty) {
+      // Bài chia sẻ trip: ảnh cover đã là hero lớn trong SharedTripCard —
+      // không hiện thêm gì ở đây. Trước đây là hộp gradient xanh cao
+      // 200px trống với 1 icon, nhìn như lỗi (đặc biệt khi bài chỉ có
+      // đúng 1 ảnh là cover thì skip(1) cũng rỗng).
+      if (post.isTripShare) return const SizedBox.shrink();
+      // Bài thường thật sự không có ảnh: dải nhỏ gọn có chủ đích (icon +
+      // tên địa điểm) thay cho hộp gradient to trống trước đây.
       return Container(
-        height: 200,
+        height: 56,
         width: double.infinity,
+        padding: const EdgeInsets.symmetric(horizontal: 12),
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(16),
-          gradient: LinearGradient(
-            colors: [
-              post.accentColor.withValues(alpha: 0.85),
-              post.accentColor.withValues(alpha: 0.45),
-            ],
-          ),
+          color: AppColors.isDark(context)
+              ? AppColors.darkCard
+              : AppColors.screenBlue,
+          borderRadius: BorderRadius.circular(12),
         ),
-        child: Icon(
-          post.isTripShare ? Icons.route : Icons.image_outlined,
-          color: Colors.white70,
-          size: 42,
+        child: Row(
+          children: [
+            const Icon(
+              Icons.image_outlined,
+              size: 20,
+              color: AppColors.muted,
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                post.placeName,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.textPrimary(context),
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Text(
+              'Chưa có ảnh',
+              style: TextStyle(
+                fontSize: 12,
+                color: AppColors.textSecondary(context),
+              ),
+            ),
+          ],
         ),
       );
     }
@@ -349,30 +379,65 @@ class SharedTripCard extends StatelessWidget {
   final FeedPost post;
   final VoidCallback? onTap;
 
+  /// Tổng chi đã biết của trip Huế — ĐÃ TỰ QUYẾT: [FeedPost] chưa có
+  /// field ngân sách nên không đọc từ model/feed data được. Số liệu từ
+  /// backend seed (`budget_minor=9.868.104`, `seed.py::_make_trip_hue`)
+  /// + text bài đăng gốc "Huế 3N2D — 12 người, 27 điểm đến, tổng 9,87
+  /// triệu". Chỉ hiện cho đúng trip Huế: khớp cả tripId và tên Huế
+  /// (mock bài Quảng Trị dùng chung tripId `trip_hue_2026` nên chỉ khớp
+  /// tripId sẽ gán nhầm tổng chi Huế cho Quảng Trị). Trip khác không có
+  /// số liệu thì ẩn stat TỔNG CHI. Cần backend trả budget trong trip ref
+  /// để bỏ hardcode này.
+  static const _knownTripTotalById = {'trip_hue_2026': '9,87 triệu'};
+
+  String? get _tripTotalLabel {
+    if (post.placeName != 'Huế') return null;
+    return _knownTripTotalById[post.tripId];
+  }
+
   @override
   Widget build(BuildContext context) {
+    // Ảnh hero = ảnh cover thật của trip (ảnh đầu của bài). Chưa có ảnh
+    // thì dùng ảnh Thiên Mụ (điểm dừng ngày 1 của trip Huế, đã là
+    // fallback cũ của card): nhận ra Huế ngay, không dùng ảnh
+    // resort/pool vì không mang đặc trưng Huế.
     final thumb = post.images.isNotEmpty
         ? post.images.first
         : AppImages.hueTemple;
+    final totalLabel = _tripTotalLabel;
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
           color: AppColors.cardBg(context),
           borderRadius: BorderRadius.circular(AppColors.cardRadius),
           boxShadow: AppColors.isDark(context) ? null : AppColors.cardShadow,
         ),
-        child: Row(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Expanded(
+            // Ảnh hero lớn (thay thumb 84×84 cũ bên phải): toàn bộ chiều
+            // rộng card, bo góc trên theo card. Giữ đúng nội dung spec
+            // (tiêu đề / địa điểm / 3 stat / caption) phía dưới ảnh.
+            ClipRRect(
+              borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(AppColors.cardRadius),
+              ),
+              child: AppImage(
+                path: thumb,
+                width: double.infinity,
+                height: 190,
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     post.title,
                     style: TextStyle(
-                      fontSize: 17,
+                      fontSize: 18,
                       fontWeight: FontWeight.w800,
                       color: AppColors.textPrimary(context),
                     ),
@@ -399,16 +464,24 @@ class SharedTripCard extends StatelessWidget {
                   Row(
                     children: [
                       _Stat(label: 'NGÀY', value: '${post.tripDays ?? 3}'),
-                      const SizedBox(width: 22),
+                      const SizedBox(width: 16),
                       _Stat(
                         label: 'ĐIỂM DỪNG',
                         value: '${post.tripStops ?? 27}',
                       ),
-                      const SizedBox(width: 22),
+                      const SizedBox(width: 16),
                       _Stat(
                         label: 'NGƯỜI ĐI',
                         value: '${post.tripMembers ?? 1}',
                       ),
+                      if (totalLabel != null) ...[
+                        const SizedBox(width: 16),
+                        _Stat(
+                          label: 'TỔNG CHI',
+                          value: totalLabel,
+                          valueFontSize: 15,
+                        ),
+                      ],
                     ],
                   ),
                   if (post.caption.isNotEmpty) ...[
@@ -421,11 +494,32 @@ class SharedTripCard extends StatelessWidget {
                       ),
                     ),
                   ],
+                  const SizedBox(height: 12),
+                  SizedBox(
+                    width: double.infinity,
+                    child: FilledButton.icon(
+                      onPressed: onTap,
+                      style: FilledButton.styleFrom(
+                        backgroundColor: AppColors.primary,
+                        foregroundColor: Colors.white,
+                        minimumSize: const Size.fromHeight(46),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                      icon: const Icon(Icons.route, size: 18),
+                      label: const Text(
+                        'Xem lịch trình',
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ),
                 ],
               ),
             ),
-            const SizedBox(width: 10),
-            AppImage(path: thumb, width: 84, height: 84, borderRadius: 12),
           ],
         ),
       ),
@@ -434,10 +528,15 @@ class SharedTripCard extends StatelessWidget {
 }
 
 class _Stat extends StatelessWidget {
-  const _Stat({required this.label, required this.value});
+  const _Stat({
+    required this.label,
+    required this.value,
+    this.valueFontSize = 16,
+  });
 
   final String label;
   final String value;
+  final double valueFontSize;
 
   @override
   Widget build(BuildContext context) {
@@ -456,7 +555,7 @@ class _Stat extends StatelessWidget {
         Text(
           value,
           style: TextStyle(
-            fontSize: 16,
+            fontSize: valueFontSize,
             fontWeight: FontWeight.w800,
             color: AppColors.textPrimary(context),
           ),

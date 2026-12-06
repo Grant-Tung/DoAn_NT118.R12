@@ -54,21 +54,61 @@ class ExploreNotifier extends Notifier<ExploreState> {
   Future<void> load() async {
     state = state.copyWith(isLoading: true);
     final repo = ref.read(exploreRepositoryProvider);
-    final results = await Future.wait([
-      repo.getPlaces(city: state.selectedCity, query: state.searchQuery),
-      repo.getFoods(city: state.selectedCity),
-      repo.getWeather(state.selectedCity),
-      repo.getCityStories(),
-      repo.getFriendPins(),
-    ]);
-    state = state.copyWith(
-      places: results[0] as List<PlaceSummary>,
-      foods: results[1] as List<FoodItem>,
-      weather: results[2] as CityWeather,
-      stories: results[3] as List<CityStoryGroup>,
-      friendPins: results[4] as List<FriendMapPin>,
-      isLoading: false,
-    );
+    try {
+      final results = await Future.wait([
+        repo.getPlaces(city: state.selectedCity, query: state.searchQuery),
+        repo.getFoods(city: state.selectedCity),
+        repo.getWeather(state.selectedCity),
+        repo.getCityStories(),
+        repo.getFriendPins(),
+      ]);
+      final places = results[0] as List<PlaceSummary>;
+      final foods = results[1] as List<FoodItem>;
+      // Backend tắt / trả rỗng (vd: mất mạng, DB trống) thì Explore trắng
+      // trơn -> fallback toàn bộ sang mock để demo vẫn chạy đầy đủ.
+      if (places.isEmpty || foods.isEmpty) {
+        await _loadFromMock();
+        return;
+      }
+      if (!ref.mounted) return;
+      state = state.copyWith(
+        places: places,
+        foods: foods,
+        weather: results[2] as CityWeather,
+        stories: results[3] as List<CityStoryGroup>,
+        friendPins: results[4] as List<FriendMapPin>,
+        isLoading: false,
+      );
+    } catch (_) {
+      await _loadFromMock();
+    }
+  }
+
+  /// Nạp toàn bộ dữ liệu từ [MockExploreRepository] (demo offline).
+  /// Luôn tắt [ExploreState.isLoading] kể cả khi mock cũng lỗi, để UI
+  /// không kẹt ở trạng thái loading.
+  Future<void> _loadFromMock() async {
+    final mock = MockExploreRepository();
+    try {
+      final results = await Future.wait([
+        mock.getPlaces(city: state.selectedCity, query: state.searchQuery),
+        mock.getFoods(city: state.selectedCity),
+        mock.getWeather(state.selectedCity),
+        mock.getCityStories(),
+        mock.getFriendPins(),
+      ]);
+      if (!ref.mounted) return;
+      state = state.copyWith(
+        places: results[0] as List<PlaceSummary>,
+        foods: results[1] as List<FoodItem>,
+        weather: results[2] as CityWeather,
+        stories: results[3] as List<CityStoryGroup>,
+        friendPins: results[4] as List<FriendMapPin>,
+        isLoading: false,
+      );
+    } catch (_) {
+      if (ref.mounted) state = state.copyWith(isLoading: false);
+    }
   }
 
   Future<void> selectCity(String city) async {
@@ -78,10 +118,28 @@ class ExploreNotifier extends Notifier<ExploreState> {
 
   Future<void> setSearchQuery(String query) async {
     state = state.copyWith(searchQuery: query);
-    final places = await ref
-        .read(exploreRepositoryProvider)
-        .getPlaces(city: state.selectedCity, query: query);
-    state = state.copyWith(places: places);
+    // Đường này không gọi load() mà gọi thẳng getPlaces, nên cũng cần
+    // fallback sang mock khi remote lỗi / trả rỗng (backend tắt).
+    try {
+      final places = await ref
+          .read(exploreRepositoryProvider)
+          .getPlaces(city: state.selectedCity, query: query);
+      if (places.isEmpty) {
+        final mockPlaces = await MockExploreRepository().getPlaces(
+          city: state.selectedCity,
+          query: query,
+        );
+        if (ref.mounted) state = state.copyWith(places: mockPlaces);
+        return;
+      }
+      if (ref.mounted) state = state.copyWith(places: places);
+    } catch (_) {
+      final mockPlaces = await MockExploreRepository().getPlaces(
+        city: state.selectedCity,
+        query: query,
+      );
+      if (ref.mounted) state = state.copyWith(places: mockPlaces);
+    }
   }
 
   Future<void> toggleSavePlace(String placeId) async {
