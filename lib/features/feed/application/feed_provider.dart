@@ -103,7 +103,30 @@ class FeedNotifier extends Notifier<FeedState> {
       final repo = ref.read(feedRepositoryProvider);
       // Bài viết quyết định màn hình (lỗi bài → màn lỗi); Top tích cực
       // chỉ là phụ — lỗi của nó không được làm mất cả feed.
-      final postsFuture = repo.getForYouPosts();
+      //
+      // Fallback mock (Chunk 4, 2026-12-06): demo chạy ĐẦY ĐỦ bằng
+      // mock, không cần backend. Khi repo là remote (backend đã cấu
+      // hình) mà lỗi hoặc trả rỗng thì rơi về MockFeedRepository để
+      // feed vẫn có bài lướt; remote-first vẫn giữ khi backend chạy
+      // được. Chỉ áp dụng cho RemoteFeedRepository: repo mock hoặc
+      // repo giả trong test lỗi thì giữ nguyên hành vi cũ (màn lỗi
+      // có nút "Thử lại", xem test/feed_loading_test.dart).
+      Future<List<FeedPost>> loadPosts() async {
+        try {
+          final posts = await repo.getForYouPosts();
+          if (posts.isEmpty && repo is RemoteFeedRepository) {
+            return await MockFeedRepository().getForYouPosts();
+          }
+          return posts;
+        } catch (_) {
+          if (repo is RemoteFeedRepository) {
+            return await MockFeedRepository().getForYouPosts();
+          }
+          rethrow;
+        }
+      }
+
+      final postsFuture = loadPosts();
       final topFuture = repo
           .getTopActiveUsers()
           .catchError((_) => <TopActiveUser>[]);

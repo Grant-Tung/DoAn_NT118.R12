@@ -99,8 +99,16 @@ class _MapScreenState extends ConsumerState<MapScreen> {
     }
     final showFriends = _selectedChip == 1 || _selectedChip == 0;
 
-final sheetContent = Padding(
-    padding: const EdgeInsets.fromLTRB(16, 10, 16, 20),
+    // Đệm đáy sheet phải đủ để nội dung cuối cuộn lên trên thanh pill
+    // nav nổi (shell_scaffold.dart: pill cao 64, cách đáy 16, bọc
+    // SafeArea(top: false) nên mép trên pill nằm ở
+    // bottom 16 + 64 + MediaQuery padding.bottom; cộng thêm 24 khoảng
+    // thở) — nếu không chip Ngày 1/2/3, dòng lỗi lộ trình và card điểm
+    // đến cuối sheet bị che dưới pill và không bấm được.
+    final sheetBottomPadding =
+        16.0 + 64.0 + MediaQuery.of(context).padding.bottom + 24.0;
+    final sheetContent = Padding(
+      padding: EdgeInsets.fromLTRB(16, 10, 16, sheetBottomPadding),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,

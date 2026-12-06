@@ -338,7 +338,9 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Padding(
-                padding: const EdgeInsets.fromLTRB(8, 8, 16, 8),
+                // Chunk 6: gọn padding dọc 8 -> 0 (IconButton đã cao 48)
+                // để ảnh preview bước 2 có thêm chỗ.
+                padding: const EdgeInsets.fromLTRB(8, 0, 16, 0),
                 child: Row(
                   children: [
                     IconButton(
@@ -709,7 +711,9 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen> {
       child: ClipRRect(
         borderRadius: BorderRadius.circular(16),
         child: SizedBox(
-          height: 120,
+          // Chunk 6: mini-map chỉ còn dải nhỏ 96px — vị trí không quan
+          // trọng ở bước 2, nhường chỗ cho ảnh preview to lên.
+          height: 96,
           child: Stack(
             fit: StackFit.expand,
             children: [
@@ -772,7 +776,8 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen> {
     return Padding(
       padding: const EdgeInsets.fromLTRB(24, 10, 24, 0),
       child: Container(
-        padding: const EdgeInsets.fromLTRB(12, 10, 12, 6),
+        // Chunk 6: gọn padding dọc (10/6 -> 6/2) để ảnh có thêm chỗ.
+        padding: const EdgeInsets.fromLTRB(12, 6, 12, 2),
         decoration: BoxDecoration(
           color: Colors.orange.withValues(alpha: 0.12),
           borderRadius: BorderRadius.circular(12),
@@ -805,7 +810,7 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen> {
                 onPressed: () => _openPlacePicker(placeNames),
                 style: TextButton.styleFrom(
                   padding: const EdgeInsets.symmetric(horizontal: 8),
-                  minimumSize: const Size(0, 32),
+                  minimumSize: const Size(0, 28),
                   tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 ),
                 child: const Text('Chọn điểm gần nhất'),
@@ -833,7 +838,8 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen> {
           child: GestureDetector(
             onTap: () => _openPlacePicker(placeNames),
             child: Container(
-              height: 60,
+              // Chunk 6: gọn 60 -> 48px để ảnh preview có thêm chỗ.
+              height: 48,
               padding: const EdgeInsets.symmetric(horizontal: 18),
               decoration: BoxDecoration(
                 color: AppColors.cardBg(context),
@@ -870,14 +876,15 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen> {
             ),
           ),
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 8),
         _buildVerifyRow(context, place),
         _buildMiniMap(context, place),
         if (!_verifying &&
             _locationVerified == false &&
             _verifiedDistanceM == null)
           _buildGpsFallbackBanner(context, placeNames),
-        const SizedBox(height: 14),
+        // Chunk 6: gọn 14 -> 8px để ảnh preview có thêm chỗ.
+        const SizedBox(height: 8),
         Expanded(
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 24),
@@ -1037,7 +1044,8 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen> {
             ),
           ),
         ),
-        const SizedBox(height: 8),
+        // Chunk 6: gọn 8 -> 4px để ảnh preview có thêm chỗ.
+        const SizedBox(height: 4),
         // Đánh giá 5 sao & công khai (giữ đúng đặc tả mục 4.6)
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 24),
@@ -1079,7 +1087,7 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen> {
             ],
           ),
         ),
-        const SizedBox(height: 6),
+        const SizedBox(height: 4),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 24),
           child: Text(
@@ -1091,10 +1099,12 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen> {
             ),
           ),
         ),
-        const SizedBox(height: 10),
+        // Chunk 6: gọn 10 -> 6px để ảnh preview có thêm chỗ.
+        const SizedBox(height: 6),
         Container(
           color: AppColors.surfaceBg(context),
-          padding: const EdgeInsets.fromLTRB(24, 12, 24, 20),
+          // Chunk 6: gọn padding (12/20 -> 8/8) để ảnh có thêm chỗ.
+          padding: const EdgeInsets.fromLTRB(24, 8, 24, 8),
           child: Row(
             children: [
               _roundButton(
@@ -1117,7 +1127,8 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen> {
                 child: GestureDetector(
                   onTap: _submitting ? null : () => _submitCheckin(activePlace),
                   child: Container(
-                    height: 54,
+                    // Chunk 6: gọn 54 -> 48px để ảnh preview có thêm chỗ.
+                    height: 48,
                     decoration: BoxDecoration(
                       color: AppColors.cardBg(context),
                       borderRadius: BorderRadius.circular(27),
@@ -1199,8 +1210,9 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen> {
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        width: 54,
-        height: 54,
+        // Chunk 6: nút tròn đáy gọn 54 -> 48px để ảnh có thêm chỗ.
+        width: 48,
+        height: 48,
         decoration: BoxDecoration(color: background, shape: BoxShape.circle),
         child: Icon(icon, size: 25, color: iconColor),
       ),

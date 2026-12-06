@@ -284,8 +284,13 @@ const _viewports = [
 ];
 
 /// Đi từ bước 1 sang bước 2 check-in bằng cách chạm địa điểm đầu tiên.
+/// ensureVisible trước khi chạm: sau _scrollThrough tile đầu có thể nằm
+/// dưới thanh tiêu đề (danh sách dài hơn sau khi làm giàu mock data),
+/// chạm thẳng sẽ trượt và kẹt ở bước 1 — không phải lỗi app.
 Future<void> _goToCheckinStep2(WidgetTester tester) async {
   final firstPlace = find.byType(ListTile).first;
+  await tester.ensureVisible(firstPlace);
+  await tester.pump(const Duration(milliseconds: 300));
   await tester.tap(firstPlace);
   await tester.pump(const Duration(milliseconds: 300));
   await tester.pump(const Duration(milliseconds: 300));
