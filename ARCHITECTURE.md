@@ -178,6 +178,7 @@ Data Repository (Interface / Implementation)
 - `/assistant`: `/conversation`, `/conversations`, `/conversations/`, `/mer`, `/profile`, `/proposals/r`
 - `/auth`: `/google`, `/logout`, `/refreshr`, `/refresh`, `/authr`
 - `/book`: `/pages/`, `/pages/{id}`
+- `/book/export-docx`: `POST` — server render file `.docx` bằng python-docx rồi trả file nhị phân (KHÔNG bọc envelope). Endpoint này là **SUY LUẬN** (đặc tả không có), thêm ở Đợt 3 để xuất DOCX vì Dart không có lib docx miễn phí đáng tin; client `POST ResponseType.bytes`, Mock trả null (báo "chưa khả dụng — cần kết nối server").
 - `/checkins`: ``, `/`, `/context`, `/events/`, `/feed`, `/following`, `/locations/`, `/mine`, `/places/`, `/trips/`, `/users/`, `/videos`, `/visited-wards`
 - `/city-stories`: `/`, `/feed`
 - `/consents`: ``, `/me`
@@ -205,7 +206,7 @@ Data Repository (Interface / Implementation)
 - `/place-edit-suggestions`: `/`, `/me`
 - `/places`: ``, `/`, `/map-tiles`, `/search`, `/search/sub-type-counts`, `/trending`
 - `/posts`: ``, `/feed`, `/following`, `/policyr`
-- `/public`: `/configs`, `/events`, `/events/`, `/geo`, `/geo/provinces/`, `/geo/provincesr`, `/geo/wards/at`, `/hotels`, `/hotels/`, `/marketplace-activities`, `/marketplace-activities/`, `/marketplace-activities/packages/`, `/music-tracks`, `/trips/`, `/trips/search`, `/users/`, `/users/{id}`
+- `/public`: `/configs`, `/events`, `/events/`, `/geo`, `/geo/provinces/`, `/geo/provincesr`, `/geo/wards/at`, `/hotels`, `/hotels/`, `/marketplace-activities`, `/marketplace-activities/`, `/marketplace-activities/packages/`, `/music-tracks`, `/trips/`, `/trips/search` (phân trang `skip` mặc định 0 + `limit` mặc định 10, tối đa 50, vượt → 422; `meta` có `total` + `skip`/`limit` — thêm ở Đợt 3, cùng mẫu `GET /search`), `/users/`, `/users/{id}`
 - `/quest-builder`: `/questsr`, `/quests`
 - `/quest-runs`: `/`
 - `/quests`: ``, `/`
@@ -260,5 +261,9 @@ Data Repository (Interface / Implementation)
 | Check-in, Passport, Tracker | `Location Picker`, `Directions` (`fluttertemplates.dev`, MIT), `geolocator`, `image_picker`, `pro_image_editor` (kiểm tra license trước khi dùng) |
 | Chat & Trợ lý AI Pengoo | `flutter_chat_ui` (Apache-2.0) + `Team Chat` (`fluttertemplates.dev`, MIT) |
 | Marketplace, Booking, Ví | `Food Delivery App`, `Listings Grid`, `Listing Detail`, `Checkout Flow`, `Order History` (`fluttertemplates.dev`, MIT), `Shope` (MIT) |
+| Travel book: xuất DOCX | Server render bằng `python-docx` (`POST /v1/api/book/export-docx`, SUY LUẬN — đặc tả không có endpoint này); client tải bytes + chia sẻ qua `share_plus`; Mock trả null |
+| Ảnh cache đĩa | `cached_network_image` + `flutter_cache_manager` (`lib/shared/widgets/app_image_cache.dart`, Đợt 3 — C10): `AppImage`/`AppAvatar` tải qua cache đĩa, lỗi 404 vẫn hiện placeholder, ảnh asset local không chạm mạng |
+| Nhìn lại chuyến đi (trip_lookback) | Client-only từ `GET /v1/api/trips` có sẵn (Đợt 3 — C9, không thêm endpoint): "đã qua" = endDate trước hôm nay, thiếu endDate suy ra `startDate + dayCount - 1`; route `/lookback` + `/lookback/:id` |
+| Màn detail đa ngôn ngữ | `AppStrings` 111 key × 12 locale (Đợt 3 — C11); tiền tệ vẫn VND ở mọi locale (không quy đổi) |
 | AI Trip | `trip-planner-genai` (MIT), `compass-ai-travel-planning-sample-flutter` (Apache-2.0, tham khảo) |
 | Icon & Font | `flutter_lucide` (ISC) + `google_fonts` (`Be Vietnam Pro`, OFL) |

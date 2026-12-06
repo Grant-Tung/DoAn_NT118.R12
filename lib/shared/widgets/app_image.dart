@@ -1,5 +1,8 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 
+import 'app_image_cache.dart';
 import 'app_images.dart';
 
 /// Widget ảnh dùng chung cho toàn app, thay cho `Image.asset` /
@@ -8,9 +11,23 @@ import 'app_images.dart';
 /// - Asset local: hiện ảnh thật [fallbackPhoto] trong lúc decode, lỗi thì
 ///   fallback về ảnh thật đó (không bao giờ để lại ô trống/xám hay ô chữ
 ///   "placeholder" — ảnh demo phải là ảnh thật rực rỡ).
-/// - URL http(s) (vd: ảnh trả về từ API): dùng `Image.network` với
-///   `loadingBuilder` + `errorBuilder` fallback về cùng ảnh thật.
+/// - URL http(s) (vd: ảnh trả về từ API): dùng `CachedNetworkImage` với
+///   cache đĩa [AppImageCache.instance] — tải lại cùng URL không gọi mạng
+///   nữa; lỗi vẫn fallback về ảnh thật như trước.
 /// - `fit` mặc định `BoxFit.cover`; truyền [borderRadius] để bo góc.
+/// - Ảnh chỉ decode đúng kích thước hiển thị (D1 — Đợt 4): [memCacheWidth]/
+///   [memCacheHeight] (pixel vật lý) giới hạn kích thước decode; không
+///   truyền thì tự suy ra từ [width]/[height] × mật độ điểm ảnh của màn
+///   hình (tối đa 1200px mỗi chiều). Nhờ đó ảnh gốc 2000px+ hiển thị ở
+///   ô 162dp không bị decode full-res gây giật + tốn RAM. Đây chính là
+///   bước "thumbnail" của D1: decode ở đúng cỡ hiển thị thay vì cỡ gốc;
+///   ảnh chờ tải vẫn là ảnh fallback thật như trước (không thêm request
+///   thumbnail riêng — server không có endpoint thumbnail).
+///
+/// [cacheManager] là điểm chích để test (mặc định là cache đĩa thật của
+/// app): test truyền một `CacheManager` riêng với `HttpFileService` dùng
+/// HTTP client giả đếm số request — xem `test/c10_image_cache_test.dart`.
+/// Không truyền gì thì mọi màn dùng chung một cache đĩa.
 class AppImage extends StatelessWidget {
   const AppImage({
     super.key,
@@ -21,6 +38,9 @@ class AppImage extends StatelessWidget {
     this.borderRadius = 0,
     this.fallback = AppImages.fallbackPhoto,
     this.alignment = Alignment.center,
+    this.cacheManager,
+    this.memCacheWidth,
+    this.memCacheHeight,
   });
 
   final String path;
@@ -31,6 +51,46 @@ class AppImage extends StatelessWidget {
   final String fallback;
   final Alignment alignment;
 
+  /// Cache manager dùng cho ảnh mạng. Null = [AppImageCache.instance].
+  final BaseCacheManager? cacheManager;
+
+  /// Giới hạn kích thước decode, tính bằng PIXEL VẬT LÝ (đúng đơn vị
+  /// của `CachedNetworkImage.memCacheWidth` / `Image.cacheWidth`).
+  /// Null = tự suy ra từ kích thước hiển thị (xem [_resolveMemCache]).
+  /// Truyền tường minh khi widget không biết kích thước hiển thị của
+  /// chính nó (vd: ảnh trong `Expanded`/`Positioned.fill` không có
+  /// [width]/[height]).
+  final int? memCacheWidth;
+  final int? memCacheHeight;
+
+  /// Giới hạn decode tối đa khi tự suy ra từ kích thước hiển thị:
+  /// ảnh hiển thị lớn nhất toàn màn hình ở DPR 3 cũng chỉ cần ~1080px.
+  static const int _maxMemCacheDimension = 1200;
+
+  /// Kích thước decode (pixel vật lý) cho ảnh này.
+  ///
+  /// - Truyền tường minh [memCacheWidth]/[memCacheHeight] thì dùng đúng
+  ///   số đó (kể cả khi chỉ truyền 1 chiều — chiều còn lại tự suy ra).
+  /// - Không truyền: lấy [width]/[height] × DPR; `double.infinity`
+  ///   thì lấy chiều rộng màn hình; không có kích thước thì để null
+  ///   (decode cỡ gốc — chỉ xảy ra với ảnh không giới hạn kích thước).
+  ({int? width, int? height}) _resolveMemCache(BuildContext context) {
+    final dpr = MediaQuery.devicePixelRatioOf(context);
+    int? derive(double? logical, int? explicit) {
+      if (explicit != null) return explicit;
+      if (logical == null) return null;
+      final physical = logical.isInfinite
+          ? MediaQuery.sizeOf(context).width * dpr
+          : logical * dpr;
+      return physical.round().clamp(1, _maxMemCacheDimension);
+    }
+
+    return (
+      width: derive(width, memCacheWidth),
+      height: derive(height, memCacheHeight),
+    );
+  }
+
   bool get _isNetwork =>
       path.startsWith('http://') || path.startsWith('https://');
 
@@ -39,20 +99,27 @@ class AppImage extends StatelessWidget {
     final radius = borderRadius > 0
         ? BorderRadius.circular(borderRadius)
         : BorderRadius.zero;
-    final Widget image = _isNetwork ? _networkImage() : _assetImage();
+    final memCache = _resolveMemCache(context);
+    final Widget image = _isNetwork
+        ? _networkImage(memCache)
+        : _assetImage(memCache);
     return ClipRRect(
       borderRadius: radius,
       child: SizedBox(width: width, height: height, child: image),
     );
   }
 
-  Widget _assetImage() {
+  Widget _assetImage(({int? width, int? height}) memCache) {
     return Image.asset(
       path,
       fit: fit,
       width: width,
       height: height,
       alignment: alignment,
+      // D1: decode asset đúng cỡ hiển thị (vd: ảnh 2000px trong ô
+      // 162dp chỉ decode ~486px ở DPR 3), giống ảnh mạng bên dưới.
+      cacheWidth: memCache.width,
+      cacheHeight: memCache.height,
       errorBuilder: (_, _, _) => _fallbackImage(),
       frameBuilder: (context, child, frame, _) {
         // KHÔNG dùng SkeletonBox (animation lặp vô hạn) ở đây: trong
@@ -64,26 +131,36 @@ class AppImage extends StatelessWidget {
     );
   }
 
-  /// Ảnh mạng: dùng `Image.network` trực tiếp (KHÔNG cache đĩa).
+  /// Ảnh mạng: `CachedNetworkImage` với cache đĩa (C10 — Đợt 3).
   ///
-  /// ĐÃ CÂN NHẮC `cached_network_image` (2026-12-06): bản 3.4.1 tương
-  /// thích Flutter 3.50 / Dart 3.13, nhưng CHƯA đổi vì (a) widget test
-  /// hiện không mock HTTP — `CachedNetworkImage` sẽ gọi mạng thật trong
-  /// test, dễ làm suite treo/flaky; (b) cache đĩa không kiểm chứng được
-  /// trên VM (cần build APK + điện thoại). Muốn đổi thì làm sau kèm mock
-  /// `HttpClient` cho test (xem `test/live_backend_e2e_test.dart`).
-  Widget _networkImage() {
-    return Image.network(
-      path,
+  /// Đổi từ `Image.network` trực tiếp (vòng trước chưa đổi vì widget test
+  /// không mock HTTP nên `CachedNetworkImage` sẽ gọi mạng thật, dễ treo/
+  /// flaky + không kiểm chứng được cache đĩa trên VM). Nay đổi đúng cách:
+  /// [cacheManager] là điểm chích để test truyền `CacheManager` riêng với
+  /// `HttpFileService` dùng HTTP client giả đếm request — test
+  /// `test/c10_image_cache_test.dart` assert lần tải thứ 2 không gọi mạng
+  /// nữa (cache hit trên đĩa, đã xóa cả image cache bộ nhớ giữa 2 lần),
+  /// ảnh lỗi vẫn hiện placeholder thật, và chạy ổn định 3 lần liên tiếp.
+  /// Ảnh trong feed / place detail / avatar đều đi qua [AppImage] nên
+  /// tự động được cache đĩa mà không cần sửa từng màn.
+  Widget _networkImage(({int? width, int? height}) memCache) {
+    return CachedNetworkImage(
+      imageUrl: path,
+      cacheManager: cacheManager ?? AppImageCache.instance,
       fit: fit,
       width: width,
       height: height,
       alignment: alignment,
-      loadingBuilder: (context, child, progress) {
-        if (progress == null) return child;
-        return _loadingPlaceholder();
-      },
-      errorBuilder: (_, _, _) => _fallbackImage(),
+      // D1: decode ảnh mạng đúng cỡ hiển thị thay vì decode ảnh gốc
+      // (vd: ảnh 2000px trong ô 162×112 chỉ decode ~486×336 ở DPR 3).
+      memCacheWidth: memCache.width,
+      memCacheHeight: memCache.height,
+      // Giữ hành vi như Image.network cũ: đổi ảnh ngay, không fade 500ms
+      // (cũng tránh animation treo pumpAndSettle trong test).
+      fadeInDuration: Duration.zero,
+      fadeOutDuration: Duration.zero,
+      placeholder: (_, _) => _loadingPlaceholder(),
+      errorWidget: (_, _, _) => _fallbackImage(),
     );
   }
 
@@ -138,12 +215,16 @@ class AppAvatar extends StatelessWidget {
     this.imagePath,
     this.color = const Color(0xFF0EA5E9),
     this.radius = 20,
+    this.cacheManager,
   });
 
   final String name;
   final String? imagePath;
   final Color color;
   final double radius;
+
+  /// Chuyển tiếp xuống [AppImage] (điểm chích để test cache đĩa).
+  final BaseCacheManager? cacheManager;
 
   @override
   Widget build(BuildContext context) {
@@ -168,6 +249,7 @@ class AppAvatar extends StatelessWidget {
         width: radius * 2,
         height: radius * 2,
         fallback: AppImages.fallbackPhoto,
+        cacheManager: cacheManager,
       ),
     );
   }

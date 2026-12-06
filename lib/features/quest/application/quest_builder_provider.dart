@@ -43,10 +43,10 @@ class QuestBuilderNotifier extends Notifier<QuestBuilderState> {
           .read(questBuilderRepositoryProvider)
           .getDrafts();
       state = state.copyWith(drafts: drafts, isLoading: false);
-    } catch (e) {
+    } catch (_) {
       state = state.copyWith(
         isLoading: false,
-        error: 'Không tải được quest đã dựng: $e',
+        error: 'Không tải được quest đã dựng. Kiểm tra mạng rồi thử lại.',
       );
     }
   }
@@ -71,8 +71,11 @@ class QuestBuilderNotifier extends Notifier<QuestBuilderState> {
         lastSaved: 'Đã lưu "${saved.title}"',
       );
       return saved;
-    } catch (e) {
-      state = state.copyWith(isLoading: false, error: 'Không lưu được: $e');
+    } catch (_) {
+      state = state.copyWith(
+        isLoading: false,
+        error: 'Không lưu được. Kiểm tra mạng rồi thử lại.',
+      );
       return null;
     }
   }
@@ -91,10 +94,10 @@ class QuestBuilderNotifier extends Notifier<QuestBuilderState> {
         isLoading: false,
         lastSaved: 'Đã phát hành "${published.title}" — quest sẽ xuất hiện ở danh sách chung.',
       );
-    } catch (e) {
+    } catch (_) {
       state = state.copyWith(
         isLoading: false,
-        error: 'Không phát hành được: $e',
+        error: 'Không phát hành được. Kiểm tra mạng rồi thử lại.',
       );
     }
   }

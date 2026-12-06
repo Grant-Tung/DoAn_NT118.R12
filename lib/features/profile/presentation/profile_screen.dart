@@ -615,6 +615,15 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 ),
               ],
             ),
+            // Đợt 3 — C9: lối vào màn nhìn lại trip đã qua.
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                onPressed: () => context.push('/lookback'),
+                icon: const Icon(Icons.history_outlined, size: 18),
+                label: const Text('Nhìn lại chuyến đi đã qua'),
+              ),
+            ),
             const SizedBox(height: 8),
             // Hướng 3: đang tải trip thì spinner, không hiện "Chưa có
             // chuyến đi nào" giả như trước đây.

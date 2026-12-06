@@ -28,11 +28,10 @@ class AdminPlaceEditScreen extends ConsumerStatefulWidget {
 
 class _AdminPlaceEditScreenState
     extends ConsumerState<AdminPlaceEditScreen> {
-  static const _maxImages = 20;
-
   late final TextEditingController _descriptionController;
   late List<String> _images;
   bool _uploading = false;
+  int _descriptionLength = 0;
 
   /// Ảnh ban đầu: gallery server trả (hoặc asset fallback thì coi như
   /// chưa có ảnh thật — không PATCH đường dẫn asset lên server).
@@ -51,6 +50,13 @@ class _AdminPlaceEditScreenState
     _descriptionController = TextEditingController(
       text: widget.place.description,
     );
+    _descriptionLength = _descriptionController.text.length;
+    _descriptionController.addListener(() {
+      final len = _descriptionController.text.length;
+      if (len != _descriptionLength) {
+        setState(() => _descriptionLength = len);
+      }
+    });
     _images = _initialImages(widget.place);
   }
 
@@ -61,9 +67,9 @@ class _AdminPlaceEditScreenState
   }
 
   Future<void> _pickImages() async {
-    final remaining = _maxImages - _images.length;
+    final remaining = adminPlaceMaxImages - _images.length;
     if (remaining <= 0) {
-      showTopAppToast(context, 'Tối đa $_maxImages ảnh');
+      showTopAppToast(context, 'Tối đa $adminPlaceMaxImages ảnh');
       return;
     }
     final picked = await ImagePicker().pickMultiImage(limit: remaining);
@@ -85,8 +91,16 @@ class _AdminPlaceEditScreenState
   }
 
   Future<void> _save() async {
-    if (_images.length > _maxImages) {
-      showTopAppToast(context, 'Tối đa $_maxImages ảnh');
+    if (_descriptionController.text.length >
+        adminPlaceMaxDescriptionLength) {
+      showTopAppToast(
+        context,
+        'Mô tả tối đa $adminPlaceMaxDescriptionLength ký tự.',
+      );
+      return;
+    }
+    if (_images.length > adminPlaceMaxImages) {
+      showTopAppToast(context, 'Tối đa $adminPlaceMaxImages ảnh');
       return;
     }
     final updated = await ref
@@ -98,9 +112,11 @@ class _AdminPlaceEditScreenState
         );
     if (!mounted) return;
     if (updated != null) {
-      showTopAppToast(context, 'Đã lưu thay đổi');
+      showTopAppToast(context, 'Đã lưu');
       context.pop(true);
     } else {
+      // Lỗi ngắn gọn đã nằm trong state.error và hiện ngay dưới nút Lưu
+      // (nút vẫn bấm được để thử lại) — toast chỉ nhắc ngắn.
       showTopAppToast(
         context,
         ref.read(adminPlacesProvider).error ?? 'Không lưu được',
@@ -141,7 +157,9 @@ class _AdminPlaceEditScreenState
 
   @override
   Widget build(BuildContext context) {
-    final isSaving = ref.watch(adminPlacesProvider).isSaving;
+    final adminState = ref.watch(adminPlacesProvider);
+    final isSaving = adminState.isSaving;
+    final saveError = adminState.error;
     final place = widget.place;
     return Scaffold(
       backgroundColor: AppColors.settingsScreenBg(context),
@@ -193,7 +211,7 @@ class _AdminPlaceEditScreenState
             TextField(
               controller: _descriptionController,
               maxLines: 6,
-              maxLength: 5000,
+              maxLength: adminPlaceMaxDescriptionLength,
               decoration: InputDecoration(
                 hintText: 'Mô tả địa điểm...',
                 border: OutlineInputBorder(
@@ -201,13 +219,29 @@ class _AdminPlaceEditScreenState
                 ),
                 filled: true,
                 fillColor: AppColors.cardBg(context),
+                // Ẩn bộ đếm mặc định — dòng đếm riêng bên dưới rõ hơn.
+                counterText: '',
+              ),
+            ),
+            const SizedBox(height: 4),
+            Align(
+              alignment: Alignment.centerRight,
+              child: Text(
+                '$_descriptionLength/$adminPlaceMaxDescriptionLength ký tự',
+                style: TextStyle(
+                  fontSize: 12,
+                  color: _descriptionLength >
+                          adminPlaceMaxDescriptionLength
+                      ? AppColors.dangerRed
+                      : AppColors.textSecondary(context),
+                ),
               ),
             ),
             const SizedBox(height: 20),
             Row(
               children: [
                 Text(
-                  'Ảnh (${_images.length}/$_maxImages)',
+                  'Ảnh (${_images.length}/$adminPlaceMaxImages)',
                   style: TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
@@ -280,6 +314,15 @@ class _AdminPlaceEditScreenState
               },
             ),
             const SizedBox(height: 24),
+            // Lỗi lưu (vd: 403 không phải admin, 422 vượt giới hạn) hiện
+            // câu ngắn gọn tại đây; nút Lưu vẫn bấm được để thử lại.
+            if (saveError != null) ...[
+              Text(
+                saveError,
+                style: const TextStyle(color: AppColors.dangerRed),
+              ),
+              const SizedBox(height: 8),
+            ],
             SizedBox(
               width: double.infinity,
               child: FilledButton(

@@ -1,10 +1,12 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:goroute_fe/core/config/env_config.dart';
 import 'package:goroute_fe/core/network/dio_client.dart';
+import 'package:goroute_fe/core/localization/app_strings.dart';
 import 'package:goroute_fe/core/storage/prefs_service.dart';
 import 'package:goroute_fe/core/storage/secure_storage_service.dart';
 import 'package:goroute_fe/core/theme/app_theme.dart';
@@ -138,6 +140,9 @@ void main() {
           container: container,
           child: MaterialApp(
             theme: AppTheme.lightTheme,
+            locale: const Locale('vi'),
+            supportedLocales: AppStrings.supportedLocales,
+            localizationsDelegates: GlobalMaterialLocalizations.delegates,
             home: TripDetailScreen(tripId: hueId),
           ),
         ),

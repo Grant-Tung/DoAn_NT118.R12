@@ -142,6 +142,11 @@ class EventOut(CamelModel):
     start_time: datetime
     end_time: datetime
     created_at: datetime | None = None
+    # Số người tham gia (đếm từ bảng event_attendees; 0 nếu chưa có ai).
+    # Client (events_models.dart) đã parse sẵn attendeeCount nhưng server
+    # trước đây không trả nên card list không hiện số — router tự điền
+    # qua _event_out/_event_out_list (xem routers/system.py).
+    attendee_count: int = 0
 
 
 # ---------------------------------------------------------------- meetups

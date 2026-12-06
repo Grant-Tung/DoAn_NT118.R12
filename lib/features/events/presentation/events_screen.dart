@@ -1,11 +1,15 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/localization/app_strings.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../shared/widgets/animated_widgets.dart';
 import '../../../shared/widgets/app_toast.dart';
 import '../../../shared/widgets/app_ui_widgets.dart';
+import '../../auth/application/auth_provider.dart';
 import '../application/events_provider.dart';
 import '../data/events_models.dart';
 import '../data/events_repository.dart';
@@ -32,6 +36,10 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(eventsProvider);
+    // `/events/mine` của server = đã tạo HOẶC đã tham gia — phân biệt
+    // bằng creatorId so với tài khoản hiện tại.
+    final myId = ref.watch(authProvider).user?.id;
+    final myIds = state.myEvents.map((e) => e.id).toSet();
 
     return Scaffold(
       appBar: AppBar(title: const Text('Sự kiện & gặp gỡ')),
@@ -77,11 +85,37 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
             ],
             if (state.isLoading && state.events.isEmpty && _tab == 0 ||
                 state.isLoading && state.meetups.isEmpty && _tab == 1)
-              const Center(child: CircularProgressIndicator())
+              ...List.generate(
+                3,
+                (_) => const Padding(
+                  padding: EdgeInsets.only(bottom: 12),
+                  child: _EventCardSkeleton(),
+                ),
+              )
             else if (state.error != null &&
                 ((_tab == 0 && state.events.isEmpty) ||
                     (_tab == 1 && state.meetups.isEmpty)))
-              Center(child: Text(state.error!))
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 32),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      state.error!,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: AppColors.textSecondary(context),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    OutlinedButton(
+                      onPressed: () =>
+                          ref.read(eventsProvider.notifier).loadAll(),
+                      child: Text(AppStrings.of(context, 'retry')),
+                    ),
+                  ],
+                ),
+              )
             else if (_tab == 0)
               if (state.events.isEmpty)
                 AppEmptyState(
@@ -96,7 +130,8 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
                 ...state.events.map(
                   (e) => _EventCard(
                     event: e,
-                    isMine: state.myEvents.any((m) => m.id == e.id),
+                    isMine: myId != null && e.creatorId == myId,
+                    isJoined: myIds.contains(e.id),
                     onTap: () => context.push('/events/${e.id}'),
                   ),
                 )
@@ -111,7 +146,73 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
                   onAction: () => _openMeetupCreateSheet(context),
                 )
               else
-                ...state.meetups.map((m) => _MeetupCard(meetup: m)),
+                ...state.meetups.map(
+                  (m) => _MeetupCard(
+                    meetup: m,
+                    onTap: () => _openMeetupDetailSheet(context, m),
+                  ),
+                ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _openMeetupDetailSheet(BuildContext context, MeetupItem meetup) {
+    showModalBottomSheet<void>(
+      context: context,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) => Padding(
+        padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              meetup.title,
+              style: const TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              _fmtDateTime(meetup.time),
+              style: TextStyle(color: AppColors.textSecondary(ctx)),
+            ),
+            if (meetup.description.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              Text(meetup.description),
+            ],
+            const SizedBox(height: 8),
+            Text(
+              'Tọa độ: ${meetup.lat.toStringAsFixed(5)}, '
+              '${meetup.lng.toStringAsFixed(5)}'
+              '${meetup.distanceKm != null ? ' · cách bạn ${meetup.distanceKm} km' : ''}',
+              style: TextStyle(color: AppColors.textSecondary(ctx)),
+            ),
+            const SizedBox(height: 16),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                onPressed: () async {
+                  await Clipboard.setData(
+                    ClipboardData(
+                      text:
+                          '${meetup.lat.toStringAsFixed(5)}, ${meetup.lng.toStringAsFixed(5)}',
+                    ),
+                  );
+                  if (ctx.mounted) {
+                    Navigator.of(ctx).pop();
+                    showTopAppToast(context, 'Đã sao chép tọa độ.');
+                  }
+                },
+                icon: const Icon(Icons.copy_outlined),
+                label: const Text('Sao chép tọa độ'),
+              ),
+            ),
           ],
         ),
       ),
@@ -169,34 +270,88 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
   }
 }
 
+/// Skeleton thẻ sự kiện lúc đang tải (dùng chung SkeletonBox).
+class _EventCardSkeleton extends StatelessWidget {
+  const _EventCardSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Row(
+          children: [
+            const SkeletonBox(width: 40, height: 40, borderRadius: 20),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const SkeletonBox(width: double.infinity, height: 14),
+                  const SizedBox(height: 8),
+                  SkeletonBox(
+                    width: MediaQuery.of(context).size.width * 0.45,
+                    height: 12,
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _EventCard extends StatelessWidget {
   const _EventCard({
     required this.event,
     required this.isMine,
+    required this.isJoined,
     required this.onTap,
   });
 
   final EventItem event;
+
+  /// Do chính tôi tạo.
   final bool isMine;
+
+  /// Tôi đã tham gia (nằm trong `/events/mine` nhưng không phải người tạo).
+  final bool isJoined;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
+    final count = event.attendeeCount;
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
       child: ListTile(
         leading: const Icon(Icons.celebration_outlined),
         title: Text(
           event.title,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
           style: const TextStyle(fontWeight: FontWeight.w700),
         ),
         subtitle: Text(
-          '${event.city.isEmpty ? 'Chưa rõ thành phố' : event.city} · '
-          '${_fmtDateTime(event.startTime)}',
+          '${event.city.isEmpty ? AppStrings.of(context, 'unknownCity') : event.city} · '
+          '${_fmtDateTime(event.startTime)}'
+          '${count != null && count > 0 ? ' · $count người tham gia' : ''}',
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
         ),
         trailing: isMine
-            ? const Chip(label: Text('Của tôi'), visualDensity: VisualDensity.compact)
-            : const Icon(Icons.chevron_right),
+            ? const Chip(
+                label: Text('Của tôi'),
+                visualDensity: VisualDensity.compact,
+              )
+            : isJoined
+                ? const Chip(
+                    label: Text('Đã tham gia'),
+                    visualDensity: VisualDensity.compact,
+                  )
+                : const Icon(Icons.chevron_right),
         onTap: onTap,
       ),
     );
@@ -204,9 +359,10 @@ class _EventCard extends StatelessWidget {
 }
 
 class _MeetupCard extends StatelessWidget {
-  const _MeetupCard({required this.meetup});
+  const _MeetupCard({required this.meetup, required this.onTap});
 
   final MeetupItem meetup;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -216,32 +372,82 @@ class _MeetupCard extends StatelessWidget {
         leading: const Icon(Icons.groups_outlined),
         title: Text(
           meetup.title,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
           style: const TextStyle(fontWeight: FontWeight.w700),
         ),
         subtitle: Text(
           '${_fmtDateTime(meetup.time)}'
           '${meetup.distanceKm != null ? ' · cách bạn ${meetup.distanceKm} km' : ''}',
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
         ),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: onTap,
       ),
     );
   }
 }
 
 /// Chi tiết sự kiện: thông tin + người tham gia + nút Tham gia/Quan tâm.
-class EventDetailScreen extends ConsumerWidget {
+///
+/// Trạng thái của tôi được suy ra từ danh sách attendees + tài khoản hiện
+/// tại (backend KHÔNG có endpoint hủy tham gia — chỉ đổi trạng thái
+/// going/interested — nên khi đã tham gia thì nút hiện rõ "Đã tham gia"
+/// thay vì cho bấm lại; muốn đổi ý thì chuyển sang "Quan tâm").
+class EventDetailScreen extends ConsumerStatefulWidget {
   const EventDetailScreen({super.key, required this.eventId});
 
   final String eventId;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final detail = ref.watch(eventDetailProvider(eventId));
-    final repo = ref.watch(eventsRepositoryProvider);
+  ConsumerState<EventDetailScreen> createState() => _EventDetailScreenState();
+}
+
+class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
+  bool _busy = false;
+
+  Future<void> _attend(String status) async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      final repo = ref.read(eventsRepositoryProvider);
+      await repo.attendEvent(widget.eventId, status);
+      if (!mounted) return;
+      showTopAppToast(
+        context,
+        status == 'going' ? 'Đã đăng ký tham gia.' : 'Đã bày tỏ quan tâm.',
+      );
+      ref.invalidate(eventDetailProvider(widget.eventId));
+    } catch (_) {
+      // Không dump raw exception lên toast (dài nhiều dòng, dễ tràn).
+      if (mounted) {
+        showTopAppToast(context, 'Thất bại. Kiểm tra mạng rồi thử lại.');
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final detail = ref.watch(eventDetailProvider(widget.eventId));
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Chi tiết sự kiện')),
+      appBar: AppBar(title: Text(AppStrings.of(context, 'eventDetailTitle'))),
       body: detail.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
+        loading: () => ListView(
+          padding: const EdgeInsets.all(16),
+          children: const [
+            SkeletonBox(width: 220, height: 24),
+            SizedBox(height: 12),
+            SkeletonBox(width: double.infinity, height: 14),
+            SizedBox(height: 8),
+            SkeletonBox(width: 180, height: 14),
+            SizedBox(height: 24),
+            SkeletonBox(width: double.infinity, height: 48),
+          ],
+        ),
         // Hướng 3: lỗi tải sự kiện có nút thử lại (mẫu Feed) thay vì chỉ
         // 1 dòng chữ như trước đây.
         error: (e, _) => Center(
@@ -250,12 +456,12 @@ class EventDetailScreen extends ConsumerWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Text('Không tải được sự kiện.'),
+                Text(AppStrings.of(context, 'eventLoadError')),
                 const SizedBox(height: 12),
                 OutlinedButton(
                   onPressed: () =>
-                      ref.invalidate(eventDetailProvider(eventId)),
-                  child: const Text('Thử lại'),
+                      ref.invalidate(eventDetailProvider(widget.eventId)),
+                  child: Text(AppStrings.of(context, 'retry')),
                 ),
               ],
             ),
@@ -267,6 +473,15 @@ class EventDetailScreen extends ConsumerWidget {
           final interested = d.attendees
               .where((a) => a.status == 'interested')
               .length;
+          final myId = ref.watch(authProvider).user?.id;
+          final myStatus = myId == null
+              ? null
+              : d.attendees
+                    .where((a) => a.userId == myId)
+                    .map((a) => a.status)
+                    .firstOrNull;
+          final alreadyGoing = myStatus == 'going';
+          final alreadyInterested = myStatus == 'interested';
           return ListView(
             padding: const EdgeInsets.all(16),
             children: [
@@ -279,7 +494,7 @@ class EventDetailScreen extends ConsumerWidget {
               ),
               const SizedBox(height: 8),
               Text(
-                '${event.city.isEmpty ? 'Chưa rõ thành phố' : event.city} · '
+                '${event.city.isEmpty ? AppStrings.of(context, 'unknownCity') : event.city} · '
                 '${_fmtDateTime(event.startTime)} — ${_fmtDateTime(event.endTime)}',
                 style: TextStyle(color: AppColors.textSecondary(context)),
               ),
@@ -289,43 +504,41 @@ class EventDetailScreen extends ConsumerWidget {
               ],
               const SizedBox(height: 20),
               Text(
-                '$going người tham gia · $interested người quan tâm',
+                AppStrings.of(context, 'attendeesLine').replaceFirst('{going}', '$going').replaceFirst('{interested}', '$interested'),
                 style: const TextStyle(fontWeight: FontWeight.w700),
               ),
               const SizedBox(height: 16),
               Row(
                 children: [
                   Expanded(
-                    child: FilledButton(
-                      onPressed: () async {
-                        try {
-                          await repo.attendEvent(eventId, 'going');
-                          if (!context.mounted) return;
-                          showTopAppToast(context, 'Đã đăng ký tham gia.');
-                          ref.invalidate(eventDetailProvider(eventId));
-                        } catch (e) {
-                          if (!context.mounted) return;
-                          showTopAppToast(context, 'Tham gia thất bại: $e');
-                        }
-                      },
-                      child: const Text('Tham gia'),
+                    child: FilledButton.icon(
+                      onPressed: _busy || alreadyGoing
+                          ? null
+                          : () => _attend('going'),
+                      icon: alreadyGoing
+                          ? const Icon(Icons.check, size: 18)
+                          : const Icon(Icons.group_add_outlined, size: 18),
+                      label: Text(
+                        alreadyGoing
+                          ? AppStrings.of(context, 'joined')
+                          : AppStrings.of(context, 'join'),
+                      ),
                     ),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
-                    child: OutlinedButton(
-                      onPressed: () async {
-                        try {
-                          await repo.attendEvent(eventId, 'interested');
-                          if (!context.mounted) return;
-                          showTopAppToast(context, 'Đã bày tỏ quan tâm.');
-                          ref.invalidate(eventDetailProvider(eventId));
-                        } catch (e) {
-                          if (!context.mounted) return;
-                          showTopAppToast(context, 'Thất bại: $e');
-                        }
-                      },
-                      child: const Text('Quan tâm'),
+                    child: OutlinedButton.icon(
+                      onPressed: _busy || alreadyInterested
+                          ? null
+                          : () => _attend('interested'),
+                      icon: alreadyInterested
+                          ? const Icon(Icons.check, size: 18)
+                          : const Icon(Icons.favorite_border, size: 18),
+                      label: Text(
+                        alreadyInterested
+                          ? AppStrings.of(context, 'alreadyInterested')
+                          : AppStrings.of(context, 'interested'),
+                      ),
                     ),
                   ),
                 ],

@@ -35,12 +35,18 @@ void showTopAppToast(BuildContext context, String message) {
                   size: 18,
                 ),
                 const SizedBox(width: 8),
-                Text(
-                  message,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w600,
-                    fontSize: 13,
+                // Chữ dài (vd: tên trip + đường dẫn file) phải co/xuống
+                // dòng thay vì tràn phải ở màn hẹp 320px.
+                Flexible(
+                  child: Text(
+                    message,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w600,
+                      fontSize: 13,
+                    ),
                   ),
                 ),
               ],

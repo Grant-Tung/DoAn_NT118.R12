@@ -5,7 +5,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/app_colors.dart';
+import '../../../shared/widgets/animated_widgets.dart';
 import '../../../shared/widgets/app_image.dart';
+import '../../../shared/widgets/app_ui_widgets.dart';
 import '../../auth/application/auth_provider.dart';
 import '../application/admin_places_provider.dart';
 import '../data/admin_places_repository.dart';
@@ -29,6 +31,11 @@ class _AdminPlacesScreenState extends ConsumerState<AdminPlacesScreen> {
   @override
   void initState() {
     super.initState();
+    // Nút × chỉ hiện khi ô tìm kiếm có chữ — TextField không tự rebuild
+    // khi controller đổi nên phải lắng nghe để cập nhật suffixIcon.
+    _searchController.addListener(() {
+      if (mounted) setState(() {});
+    });
     Future.microtask(() {
       if (mounted && (ref.read(authProvider).user?.isAdmin ?? false)) {
         ref.read(adminPlacesProvider.notifier).search('');
@@ -112,18 +119,77 @@ class _AdminPlacesScreenState extends ConsumerState<AdminPlacesScreen> {
                 ),
                 if (state.error != null)
                   Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    child: Text(
-                      state.error!,
-                      style: const TextStyle(color: AppColors.dangerRed),
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            state.error!,
+                            style: const TextStyle(
+                              color: AppColors.dangerRed,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        OutlinedButton(
+                          onPressed: () => ref
+                              .read(adminPlacesProvider.notifier)
+                              .search(_searchController.text),
+                          child: const Text('Thử lại'),
+                        ),
+                      ],
                     ),
                   ),
                 Expanded(
                   child: state.isLoading && state.results.isEmpty
-                      ? const Center(child: CircularProgressIndicator())
+                      ? ListView.builder(
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          itemCount: 5,
+                          itemBuilder: (context, _) => const Padding(
+                            padding: EdgeInsets.only(bottom: 12),
+                            child: Row(
+                              children: [
+                                SkeletonBox(
+                                  width: 56,
+                                  height: 56,
+                                  borderRadius: 8,
+                                ),
+                                SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      SkeletonBox(
+                                        width: double.infinity,
+                                        height: 14,
+                                      ),
+                                      SizedBox(height: 8),
+                                      SkeletonBox(width: 140, height: 12),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        )
                       : state.results.isEmpty
-                      ? const Center(
-                          child: Text('Không tìm thấy địa điểm nào.'),
+                      ? AppEmptyState(
+                          icon: Icons.search_off_outlined,
+                          title: 'Không tìm thấy địa điểm nào',
+                          subtitle: _searchController.text.trim().isEmpty
+                              ? 'Chưa có địa điểm nào trong hệ thống.'
+                              : 'Thử từ khóa khác, ví dụ tên địa điểm hoặc thành phố.',
+                          actionLabel:
+                              _searchController.text.trim().isEmpty
+                              ? null
+                              : 'Xóa tìm kiếm',
+                          onAction: _searchController.text.trim().isEmpty
+                              ? null
+                              : () {
+                                  _searchController.clear();
+                                  _onQueryChanged('');
+                                },
                         )
                       : ListView.builder(
                           itemCount: state.results.length,
@@ -152,10 +218,19 @@ class _AdminPlacesScreenState extends ConsumerState<AdminPlacesScreen> {
                                 overflow: TextOverflow.ellipsis,
                               ),
                               trailing: const Icon(Icons.chevron_right),
-                              onTap: () => context.push(
-                                '/admin/places/${place.id}',
-                                extra: place,
-                              ),
+                              onTap: () async {
+                                // Sau khi lưu ở màn sửa thì tải lại danh
+                                // sách để thấy dữ liệu mới ngay.
+                                final saved = await context.push<bool>(
+                                  '/admin/places/${place.id}',
+                                  extra: place,
+                                );
+                                if (saved == true && context.mounted) {
+                                  ref
+                                      .read(adminPlacesProvider.notifier)
+                                      .search(_searchController.text);
+                                }
+                              },
                             );
                           },
                         ),

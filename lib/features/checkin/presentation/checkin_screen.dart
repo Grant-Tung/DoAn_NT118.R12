@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -9,6 +10,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:latlong2/latlong.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../shared/widgets/app_toast.dart';
+import '../../../shared/widgets/app_ui_widgets.dart';
 import '../../../shared/widgets/sky_background.dart';
 import '../../auth/application/auth_provider.dart';
 import '../../explore/application/explore_provider.dart';
@@ -40,6 +42,11 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen> {
   bool? _locationVerified;
   double? _verifiedDistanceM;
   bool _verifying = false;
+  // Đang gửi check-in lên server — khóa nút "Tiếp tục" chống bấm 2 lần.
+  bool _submitting = false;
+  // Vị trí GPS thật (null = chưa lấy được) + đã bật vị trí hay chưa.
+  LatLng? _currentPos;
+  bool _locationOn = false;
   final _captionCtrl = TextEditingController();
   final _searchCtrl = TextEditingController();
   // Tâm bản đồ thu nhỏ (Hình 14.21): vị trí hiện tại nếu đã có quyền,
@@ -67,7 +74,11 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen> {
         ),
       );
       if (!mounted) return;
-      setState(() => _mapCenter = LatLng(pos.latitude, pos.longitude));
+      setState(() {
+        _mapCenter = LatLng(pos.latitude, pos.longitude);
+        _currentPos = _mapCenter;
+        _locationOn = true;
+      });
     } catch (_) {
       // Không lấy được vị trí thì giữ tâm mặc định Hà Nội.
     }
@@ -80,7 +91,7 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen> {
     super.dispose();
   }
 
-  void _goStep2([String? placeName]) {
+  void _goStep2([String? placeName, bool openPicker = false]) {
     setState(() {
       if (placeName != null) _selectedPlace = placeName;
       _step = 2;
@@ -90,6 +101,16 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen> {
     final places = ref.read(exploreProvider).places;
     final place = _activePlaceSummary(places, _selectedPlace);
     if (place != null) unawaited(_verifyLocation(place));
+    // "Ghim bản đồ": chưa có điểm nào được ghim — mở sheet chọn điểm
+    // để nhập tay điểm check-in thay vì kẹt ở bước 2 không có địa điểm.
+    if (openPicker) {
+      final names = places
+          .map((p) => p.originalName ?? p.name)
+          .toList();
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => _openPlacePicker(names),
+      );
+    }
   }
 
   /// Địa điểm đang chọn theo tên hiển thị (khớp tên gốc trước, tên
@@ -121,6 +142,7 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen> {
     });
     bool verified = false;
     double? distanceM;
+    LatLng? currentPos;
     try {
       final permission = await Geolocator.checkPermission();
       if (permission == LocationPermission.whileInUse ||
@@ -130,6 +152,7 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen> {
             timeLimit: Duration(seconds: 5),
           ),
         );
+        currentPos = LatLng(pos.latitude, pos.longitude);
         distanceM = haversineMeters(
           pos.latitude,
           pos.longitude,
@@ -146,6 +169,10 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen> {
       _verifying = false;
       _locationVerified = verified;
       _verifiedDistanceM = distanceM;
+      if (currentPos != null) {
+        _currentPos = currentPos;
+        _locationOn = true;
+      }
     });
   }
 
@@ -168,8 +195,10 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen> {
           _fromCamera = false;
         });
       }
-    } catch (e) {
-      if (mounted) showTopAppToast(context, 'Không thể mở thư viện: $e');
+    } catch (_) {
+      if (mounted) {
+        showTopAppToast(context, 'Không thể mở thư viện. Thử lại sau.');
+      }
     }
   }
 
@@ -217,7 +246,30 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen> {
     );
   }
 
+  /// Lỗi check-in rút gọn — không hiện raw DioException lên màn hình.
+  String _friendlyCheckinError(Object e) {
+    if (e is DioException) {
+      if (e.response?.statusCode == 401) {
+        return 'Phiên đăng nhập đã hết hạn. Đăng nhập lại nhé.';
+      }
+      switch (e.type) {
+        case DioExceptionType.connectionTimeout:
+        case DioExceptionType.sendTimeout:
+        case DioExceptionType.receiveTimeout:
+        case DioExceptionType.connectionError:
+        case DioExceptionType.unknown:
+          return 'Check-in thất bại: không có mạng. Thử lại sau.';
+        default:
+          break;
+      }
+    }
+    return 'Check-in thất bại. Vui lòng thử lại.';
+  }
+
   Future<void> _submitCheckin(String activePlace) async {
+    // Khóa bấm 2 lần: nút "Tiếp tục" hiện trạng thái đang gửi.
+    if (_submitting) return;
+    setState(() => _submitting = true);
     final caption = _captionCtrl.text.trim().isEmpty
         ? 'Vừa check-in tại $activePlace!'
         : _captionCtrl.text.trim();
@@ -238,15 +290,35 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen> {
       await ref.read(authProvider.notifier).refreshUser();
       await ref.read(feedProvider.notifier).load();
       if (!mounted) return;
-      showTopAppToast(
-        context,
-        earned > 0
-            ? 'Đã check-in! (+$earned sao)'
-            : 'Đã check-in! (Đã đạt tối đa 50 sao/ngày)',
+      setState(() => _submitting = false);
+      // Xác nhận thành công + số sao NHẬN ĐƯỢC TỪ SERVER (earned) —
+      // không bịa số; earned == 0 nghĩa là đã đạt tối đa 50 sao/ngày.
+      final confirmed = await showDialog<bool>(
+        context: context,
+        barrierDismissible: false,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Check-in thành công!'),
+          content: Text(
+            earned > 0
+                ? 'Bạn nhận được +$earned sao.'
+                : 'Bạn đã đạt tối đa 50 sao/ngày nên lần này không cộng thêm sao.',
+          ),
+          actions: [
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              style: FilledButton.styleFrom(
+                backgroundColor: AppColors.primary,
+              ),
+              child: const Text('Xong'),
+            ),
+          ],
+        ),
       );
-      context.pop();
+      if (confirmed == true && mounted) context.pop();
     } catch (e) {
-      if (mounted) showTopAppToast(context, 'Check-in thất bại: $e');
+      if (!mounted) return;
+      setState(() => _submitting = false);
+      showTopAppToast(context, _friendlyCheckinError(e));
     }
   }
 
@@ -412,7 +484,9 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen> {
                 context,
                 icon: Icons.add_location_alt_outlined,
                 label: 'Ghim bản đồ',
-                onTap: () => _goStep2(),
+                // Chưa ghim điểm nào: sang bước 2 rồi mở sheet chọn điểm
+                // để nhập tay điểm check-in (xem _goStep2).
+                onTap: () => _goStep2(null, true),
               ),
             ],
           ),
@@ -437,14 +511,36 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen> {
           ),
           const SizedBox(height: 8),
           Text(
-            'Chưa bật vị trí. Bật vị trí để xem địa điểm quanh bạn, hoặc tìm theo tên ở trên.',
+            _locationOn
+                ? 'Đã bật vị trí — chạm một địa điểm bên dưới để check-in, hoặc tìm theo tên ở trên.'
+                : 'Chưa bật vị trí. Bật vị trí để xem địa điểm quanh bạn, hoặc tìm theo tên ở trên.',
             style: TextStyle(
               fontSize: 14,
               color: AppColors.textSecondary(context),
               height: 1.4,
             ),
           ),
-          if (filtered.isNotEmpty) ...[
+          if (placeNames.isEmpty) ...[
+            const SizedBox(height: 8),
+            AppEmptyState(
+              icon: Icons.location_off_outlined,
+              title: 'Chưa có địa điểm',
+              subtitle: 'Không tải được danh sách địa điểm. Kiểm tra mạng rồi thử lại.',
+              actionLabel: 'Thử lại',
+              onAction: () =>
+                  ref.read(exploreProvider.notifier).load(),
+            ),
+          ] else if (filtered.isEmpty) ...[
+            const SizedBox(height: 8),
+            AppEmptyState(
+              icon: Icons.search_off_outlined,
+              title: 'Không tìm thấy địa điểm',
+              subtitle:
+                  'Thử từ khóa khác, hoặc chọn một địa điểm gần bạn bên dưới.',
+              actionLabel: 'Xóa tìm kiếm',
+              onAction: () => setState(() => _searchCtrl.clear()),
+            ),
+          ] else ...[
             const SizedBox(height: 14),
             ...filtered.map(
               (name) => ListTile(
@@ -566,6 +662,161 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen> {
     );
   }
 
+  /// Mini map xác nhận vị trí ở bước 2: tâm là vị trí GPS hiện tại nếu
+  /// đã lấy được, nếu không thì tọa độ địa điểm đang chọn (fallback,
+  /// không kẹt màn hình). Ghim hồng = địa điểm, chấm xanh = vị trí GPS.
+  Widget _buildMiniMap(BuildContext context, PlaceSummary? place) {
+    final center = _currentPos ??
+        (place != null
+            ? LatLng(place.lat, place.lng)
+            : _mapCenter);
+    final markers = <Marker>[
+      if (place != null)
+        Marker(
+          point: LatLng(place.lat, place.lng),
+          width: 30,
+          height: 30,
+          child: const Icon(
+            Icons.location_on,
+            color: AppColors.accentPink,
+            size: 28,
+          ),
+        ),
+      if (_currentPos != null &&
+          (place == null ||
+              haversineMeters(
+                    _currentPos!.latitude,
+                    _currentPos!.longitude,
+                    place.lat,
+                    place.lng,
+                  ) >
+                  100))
+        Marker(
+          point: _currentPos!,
+          width: 20,
+          height: 20,
+          child: Container(
+            decoration: BoxDecoration(
+              color: AppColors.primary,
+              shape: BoxShape.circle,
+              border: Border.all(color: Colors.white, width: 2),
+            ),
+          ),
+        ),
+    ];
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(24, 12, 24, 0),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(16),
+        child: SizedBox(
+          height: 120,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              FlutterMap(
+                options: MapOptions(
+                  initialCenter: center,
+                  initialZoom: 15,
+                  interactionOptions: const InteractionOptions(
+                    flags: InteractiveFlag.none,
+                  ),
+                ),
+                children: [
+                  TileLayer(
+                    urlTemplate:
+                        'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+                    userAgentPackageName: 'app.ondetour.goroute_fe',
+                  ),
+                  MarkerLayer(markers: markers),
+                ],
+              ),
+              Positioned(
+                left: 8,
+                bottom: 8,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 5,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.black.withValues(alpha: 0.55),
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text(
+                    _currentPos != null
+                        ? 'Vị trí GPS của bạn'
+                        : 'Vị trí địa điểm (chưa có GPS)',
+                    style: const TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w600,
+                      color: Colors.white,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Fallback khi không lấy được GPS: báo rõ + cho chọn điểm gần nhất
+  /// bằng tay (mở sheet chọn địa điểm), không kẹt màn hình. Chỉ hiện
+  /// khi đã đo xong mà không có vị trí (verified == false, không có
+  /// khoảng cách đo được).
+  Widget _buildGpsFallbackBanner(
+    BuildContext context,
+    List<String> placeNames,
+  ) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(24, 10, 24, 0),
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(12, 10, 12, 6),
+        decoration: BoxDecoration(
+          color: Colors.orange.withValues(alpha: 0.12),
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Icon(
+                  Icons.location_off_outlined,
+                  size: 18,
+                  color: Colors.orange,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Không lấy được vị trí GPS — đang hiển thị vị trí địa điểm thay thế.',
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: AppColors.textPrimary(context),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton(
+                onPressed: () => _openPlacePicker(placeNames),
+                style: TextButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  minimumSize: const Size(0, 32),
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
+                child: const Text('Chọn điểm gần nhất'),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _buildStep2(
     BuildContext context,
     List<String> placeNames,
@@ -621,6 +872,11 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen> {
         ),
         const SizedBox(height: 10),
         _buildVerifyRow(context, place),
+        _buildMiniMap(context, place),
+        if (!_verifying &&
+            _locationVerified == false &&
+            _verifiedDistanceM == null)
+          _buildGpsFallbackBanner(context, placeNames),
         const SizedBox(height: 14),
         Expanded(
           child: Padding(
@@ -719,7 +975,15 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen> {
                     right: 12,
                     child: Row(
                       children: [
-                        _darkCircleButton(Icons.download, () {}),
+                        // Tải ảnh về máy chưa có trong bản demo — báo rõ
+                        // thay vì nút chết (trước đây onTap: () {}).
+                        _darkCircleButton(
+                          Icons.download,
+                          () => showTopAppToast(
+                            context,
+                            'Tải ảnh về máy — Sắp có trong bản demo',
+                          ),
+                        ),
                         const SizedBox(width: 8),
                         _darkCircleButton(
                           Icons.close,
@@ -851,7 +1115,7 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen> {
               const SizedBox(width: 12),
               Expanded(
                 child: GestureDetector(
-                  onTap: () => _submitCheckin(activePlace),
+                  onTap: _submitting ? null : () => _submitCheckin(activePlace),
                   child: Container(
                     height: 54,
                     decoration: BoxDecoration(
@@ -864,22 +1128,42 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen> {
                     ),
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Text(
-                          'Tiếp tục',
-                          style: TextStyle(
-                            fontSize: 16.5,
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.textPrimary(context),
-                          ),
-                        ),
-                        const SizedBox(width: 6),
-                        Icon(
-                          Icons.arrow_forward,
-                          size: 20,
-                          color: AppColors.textPrimary(context),
-                        ),
-                      ],
+                      children: _submitting
+                          ? [
+                              SizedBox(
+                                width: 20,
+                                height: 20,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: AppColors.textPrimary(context),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Text(
+                                'Đang gửi...',
+                                style: TextStyle(
+                                  fontSize: 16.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColors.textPrimary(context),
+                                ),
+                              ),
+                            ]
+                          : [
+                              Text(
+                                'Tiếp tục',
+                                style: TextStyle(
+                                  fontSize: 16.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColors.textPrimary(context),
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              Icon(
+                                Icons.arrow_forward,
+                                size: 20,
+                                color: AppColors.textPrimary(context),
+                              ),
+                            ],
                     ),
                   ),
                 ),

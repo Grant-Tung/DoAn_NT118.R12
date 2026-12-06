@@ -16,6 +16,8 @@ class TravelBookState {
     this.error,
     this.lastPdfPath,
     this.lastPdfSize = 0,
+    this.lastDocxPath,
+    this.lastDocxSize = 0,
   });
 
   final TravelBook? book;
@@ -27,6 +29,10 @@ class TravelBookState {
   final String? lastPdfPath;
   final int lastPdfSize;
 
+  /// Đường dẫn file DOCX đã xuất gần nhất (thư mục tạm của app).
+  final String? lastDocxPath;
+  final int lastDocxSize;
+
   TravelBookState copyWith({
     TravelBook? book,
     List<TravelBookPage>? pages,
@@ -34,6 +40,8 @@ class TravelBookState {
     String? error,
     String? lastPdfPath,
     int? lastPdfSize,
+    String? lastDocxPath,
+    int? lastDocxSize,
   }) => TravelBookState(
     book: book ?? this.book,
     pages: pages ?? this.pages,
@@ -41,6 +49,8 @@ class TravelBookState {
     error: error,
     lastPdfPath: lastPdfPath ?? this.lastPdfPath,
     lastPdfSize: lastPdfSize ?? this.lastPdfSize,
+    lastDocxPath: lastDocxPath ?? this.lastDocxPath,
+    lastDocxSize: lastDocxSize ?? this.lastDocxSize,
   );
 }
 
@@ -91,6 +101,32 @@ class TravelBookNotifier extends Notifier<TravelBookState> {
         isLoading: false,
         error: 'Không lưu được trang lên server, đang dùng bản local: $e',
       );
+    }
+  }
+
+  /// Xuất DOCX từ trip qua server (`POST /book/export-docx`), ghi vào
+  /// thư mục tạm của app. Trả null khi server không render được (vd:
+  /// chế độ demo Mock trả null — không có server, Dart không có lib
+  /// docx miễn phí tin cậy nên không render local).
+  Future<String?> exportDocx(Trip trip) async {
+    try {
+      final bytes = await ref
+          .read(travelBookRepositoryProvider)
+          .exportDocx(trip);
+      if (bytes == null || bytes.isEmpty) return null;
+      final dir = await getTemporaryDirectory();
+      final file = File(
+        '${dir.path}/travel_book_${trip.id}_${DateTime.now().millisecondsSinceEpoch}.docx',
+      );
+      await file.writeAsBytes(bytes);
+      state = state.copyWith(
+        lastDocxPath: file.path,
+        lastDocxSize: bytes.length,
+      );
+      return file.path;
+    } catch (e) {
+      state = state.copyWith(error: 'Xuất DOCX thất bại: $e');
+      return null;
     }
   }
 

@@ -28,6 +28,7 @@ Lệch khỏi hợp đồng (ghi rõ):
 import json
 import os
 from datetime import datetime, timezone
+from io import BytesIO
 
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
 from fastapi.responses import StreamingResponse
@@ -90,6 +91,7 @@ from app.schemas_commerce_ai import (
     QuestRunCreate,
     QuestRunOut,
     RedeemRequest,
+    TravelBookDocxExportRequest,
     TravelBookOut,
     TravelBookPageCreate,
     TravelBookPageOut,
@@ -1240,6 +1242,81 @@ def create_book_page(
         slots=loads_json(page_obj.slots, []),
         created_at=page_obj.created_at,
     ).model_dump(by_alias=True))
+
+
+@router_book.post("/export-docx")
+def export_book_docx(
+    body: TravelBookDocxExportRequest,
+    current_user: User = Depends(get_current_user),
+):
+    """POST /book/export-docx — xuất travel book ra file .docx thật.
+
+    Đợt 3 — C6 (SUY LUẬN, endpoint mới do đặc tả không có): server render
+    bằng python-docx (tiêu đề, ngày, điểm đến, ghi chú, bảng chi tiêu +
+    tổng, kỷ niệm) rồi trả file; client tải về và chia sẻ qua share_plus.
+    Làm phía server vì Dart không có lib docx miễn phí tin cậy (đã xác
+    minh ở P1-B2). Nội dung sách chỉ có ở client nên client gửi JSON lên
+    (server không tự suy ra trip từ book — book không gắn trip_id).
+    File trả về KHÔNG bọc envelope (là file nhị phân, không phải JSON)."""
+    try:
+        from docx import Document
+        from docx.shared import Pt
+    except ImportError:
+        raise HTTPException(
+            status_code=503,
+            detail="Máy chủ chưa cài python-docx nên chưa xuất được DOCX",
+        )
+    doc = Document()
+    style = doc.styles["Normal"]
+    style.font.name = "Calibri"
+    style.font.size = Pt(11)
+    doc.add_heading(body.title, level=0)
+    if body.date_range:
+        doc.add_paragraph(body.date_range)
+    if body.destinations:
+        doc.add_heading("Điểm đến", level=1)
+        for dest in body.destinations:
+            doc.add_paragraph(dest, style="List Bullet")
+    if body.notes:
+        doc.add_heading("Ghi chú", level=1)
+        for note in body.notes:
+            doc.add_paragraph(note, style="List Bullet")
+    if body.expenses:
+        doc.add_heading("Chi tiêu", level=1)
+        table = doc.add_table(rows=1, cols=5)
+        table.style = "Table Grid"
+        headers = ["Khoản chi", "Nhóm", "Người trả", "Ngày", "Số tiền (VND)"]
+        for i, h in enumerate(headers):
+            table.rows[0].cells[i].text = h
+        total = 0
+        for exp in body.expenses:
+            total += exp.amount_vnd
+            row = table.add_row().cells
+            row[0].text = exp.title
+            row[1].text = exp.category
+            row[2].text = exp.paid_by or ""
+            row[3].text = exp.date_label or ""
+            row[4].text = f"{exp.amount_vnd:,}".replace(",", ".")
+        row = table.add_row().cells
+        row[0].text = "Tổng cộng"
+        row[4].text = f"{total:,}".replace(",", ".")
+    if body.memories:
+        doc.add_heading("Kỷ niệm", level=1)
+        for memory in body.memories:
+            doc.add_paragraph(memory, style="List Bullet")
+    buf = BytesIO()
+    doc.save(buf)
+    buf.seek(0)
+    return StreamingResponse(
+        buf,
+        media_type=(
+            "application/vnd.openxmlformats-officedocument"
+            ".wordprocessingml.document"
+        ),
+        headers={
+            "Content-Disposition": 'attachment; filename="travel-book.docx"',
+        },
+    )
 
 
 # ------------------------------------------------------------------ Partner

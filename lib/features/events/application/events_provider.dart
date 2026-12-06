@@ -68,6 +68,12 @@ class EventsNotifier extends Notifier<EventsState> {
       }
       final meetups = await repo.listMeetups();
       final mine = await repo.myEvents();
+      // Sắp xếp theo giờ bắt đầu tăng dần (sự kiện gần nhất lên trước) —
+      // đặc tả không quy định thứ tự nên dùng mặc định hợp lý này.
+      // Sắp xếp trên BẢN SAO: repo có thể trả list không sửa được
+      // (vd: `const []` của repo rỗng trong test) — sort trực tiếp sẽ throw.
+      events = List.of(events)
+        ..sort((a, b) => a.startTime.compareTo(b.startTime));
       state = state.copyWith(
         events: events,
         meetups: meetups,
@@ -77,7 +83,8 @@ class EventsNotifier extends Notifier<EventsState> {
     } catch (e) {
       state = state.copyWith(
         isLoading: false,
-        error: 'Không tải được sự kiện: $e',
+        // Không dump raw exception lên màn hình (từng gây tràn ở Auth).
+        error: 'Không tải được sự kiện. Kiểm tra mạng rồi thử lại.',
       );
     }
   }
@@ -105,7 +112,9 @@ class EventsNotifier extends Notifier<EventsState> {
         startTime: startTime,
         endTime: endTime,
       );
-      state = state.copyWith(events: [created, ...state.events]);
+      final events = [created, ...state.events]
+        ..sort((a, b) => a.startTime.compareTo(b.startTime));
+      state = state.copyWith(events: events);
       return null;
     } catch (e) {
       return 'Tạo sự kiện thất bại: $e';

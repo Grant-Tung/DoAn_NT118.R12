@@ -201,12 +201,15 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       description: 'Chia sẻ địa điểm hay lên bản đồ bạn bè',
       image: AppImages.hanoiLake,
       chips: [
+        // Chip phải (top: 70, right: 0) đè lên khung ảnh trên màn hẹp —
+        // chuyển sang trái như các chip trái ở slide 1–3 (đã sửa tương
+        // tự cho 4 badge phải ở BAO-CAO-TEST-2 lỗi 3).
         _FloatChip(
           label: 'You have to go here!',
           icon: LucideIcons.message_circle,
           color: Color(0xFF2563EB),
           top: 70,
-          left: null,
+          left: 0,
           angle: 0.06,
         ),
         _FloatChip(

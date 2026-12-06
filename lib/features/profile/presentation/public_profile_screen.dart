@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/localization/app_strings.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../shared/widgets/app_image.dart';
 import '../application/public_profile_provider.dart';
@@ -18,7 +19,7 @@ class PublicProfileScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final user = ref.watch(publicUserProvider(userId));
     return Scaffold(
-      appBar: AppBar(title: const Text('Hồ sơ')),
+      appBar: AppBar(title: Text(AppStrings.of(context, 'navProfile'))),
       body: user.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => Center(
@@ -27,11 +28,11 @@ class PublicProfileScreen extends ConsumerWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Text('Không tải được hồ sơ này.'),
+                Text(AppStrings.of(context, 'profileLoadError')),
                 const SizedBox(height: 12),
                 OutlinedButton(
                   onPressed: () => ref.refresh(publicUserProvider(userId)),
-                  child: const Text('Thử lại'),
+                  child: Text(AppStrings.of(context, 'retry')),
                 ),
               ],
             ),
@@ -84,9 +85,9 @@ class PublicProfileScreen extends ConsumerWidget {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                   children: [
-                    _Stat(label: 'Chuyến đi', value: profile.tripCount),
-                    _Stat(label: 'Check-in', value: profile.checkinCount),
-                    _Stat(label: 'Đánh giá', value: profile.reviewCount),
+                    _Stat(label: AppStrings.of(context, 'trips'), value: profile.tripCount),
+                    _Stat(label: AppStrings.of(context, 'checkIn'), value: profile.checkinCount),
+                    _Stat(label: AppStrings.of(context, 'reviews'), value: profile.reviewCount),
                   ],
                 ),
               ],

@@ -227,6 +227,32 @@ def test_feed_for_you_no_token_401(client):
     assert client.get("/v1/api/feed/for-your").status_code == 401
 
 
+def test_feed_for_you_pagination(client, auth_headers):
+    """B6: GET /feed/for-your ĐÃ hỗ trợ skip/limit qua dependency
+    pagination chung (mặc định 20, tối đa 100) — test này chỉ chứng minh
+    hành vi đó; gọi không kèm param vẫn trả đủ danh sách."""
+    headers, _ = auth_headers()
+    for i in range(3):
+        assert _post(client, headers, text=f"Bài {i}").status_code == 200
+    resp = client.get("/v1/api/feed/for-your", headers=headers)
+    assert resp.status_code == 200, resp.text
+    assert len(_data(resp)) == 3
+    assert resp.json()["meta"] == {"total": 3, "skip": 0, "limit": 20}
+    resp = client.get("/v1/api/feed/for-your?skip=0&limit=1", headers=headers)
+    assert len(_data(resp)) == 1
+    assert resp.json()["meta"]["total"] == 3
+    assert resp.json()["meta"]["limit"] == 1
+    first_id = _data(resp)[0]["id"]
+    resp = client.get("/v1/api/feed/for-your?skip=1&limit=1", headers=headers)
+    assert len(_data(resp)) == 1
+    assert _data(resp)[0]["id"] != first_id
+    assert _data(client.get("/v1/api/feed/for-your?skip=3&limit=1", headers=headers)) == []
+    # limit vượt trần chung bị kẹp về 100 (không 422), vẫn trả đủ 3 bài
+    resp = client.get("/v1/api/feed/for-your?limit=999", headers=headers)
+    assert resp.json()["meta"]["limit"] == 100
+    assert len(_data(resp)) == 3
+
+
 def test_feed_for_you_trip_share_has_trip_ref(client, auth_headers, db):
     """Hồi quy báo cáo §6.2-7: bài chia sẻ trip phải mang tripId + trip
     {id, title, coverImage} để Flutter render Ticket card; bài thường

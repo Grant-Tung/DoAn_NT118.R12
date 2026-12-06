@@ -52,12 +52,13 @@ class QuestNotifier extends Notifier<QuestState> {
     try {
       final quests = await ref.read(questRepositoryProvider).getQuests();
       state = state.copyWith(quests: quests, isLoading: false);
-    } catch (e) {
-      // Offline / server lỗi: giữ quiz mock để vẫn chơi được.
+    } catch (_) {
+      // Offline / server lỗi: giữ quiz mock để vẫn chơi được. Không
+      // hiện raw exception — chỉ báo ngắn gọn là đang dùng bản mẫu.
       state = state.copyWith(
         quests: mockQuests(),
         isLoading: false,
-        error: 'Không tải được quest từ server, đang dùng bản quiz mẫu: $e',
+        error: 'Không tải được quest từ server, đang dùng bản quiz mẫu.',
       );
     }
   }
@@ -75,8 +76,10 @@ class QuestNotifier extends Notifier<QuestState> {
     try {
       final run = await _repoFor(quest).startRun(quest.id);
       state = state.copyWith(currentRun: run);
-    } catch (e) {
-      state = state.copyWith(error: 'Không bắt đầu được lượt chơi: $e');
+    } catch (_) {
+      state = state.copyWith(
+        error: 'Không bắt đầu được lượt chơi. Kiểm tra mạng rồi thử lại.',
+      );
     }
   }
 
@@ -116,8 +119,10 @@ class QuestNotifier extends Notifier<QuestState> {
     } on QuestWrongAnswer catch (e) {
       state = state.copyWith(lastHint: e.message);
       return false;
-    } catch (e) {
-      state = state.copyWith(lastHint: 'Trả lời thất bại: $e');
+    } catch (_) {
+      state = state.copyWith(
+        lastHint: 'Trả lời thất bại. Kiểm tra mạng rồi thử lại.',
+      );
       return false;
     }
   }

@@ -1,8 +1,12 @@
+import 'dart:io';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:goroute_fe/core/localization/app_strings.dart';
 import 'package:goroute_fe/core/storage/prefs_service.dart';
 import 'package:goroute_fe/core/theme/app_theme.dart';
 import 'package:goroute_fe/features/admin_places/presentation/admin_place_edit_screen.dart';
@@ -16,6 +20,7 @@ import 'package:goroute_fe/features/budget/presentation/wallet_screen.dart';
 import 'package:goroute_fe/features/checkin/presentation/checkin_screen.dart';
 import 'package:goroute_fe/features/events/presentation/events_screen.dart';
 import 'package:goroute_fe/features/explore/data/explore_models.dart';
+import 'package:goroute_fe/features/explore/presentation/place_detail_screen.dart';
 import 'package:goroute_fe/features/feed/presentation/feed_screen.dart';
 import 'package:goroute_fe/features/map/presentation/map_screen.dart';
 import 'package:goroute_fe/features/marketplace/presentation/marketplace_screen.dart';
@@ -28,10 +33,18 @@ import 'package:goroute_fe/features/quest/presentation/quest_screen.dart';
 import 'package:goroute_fe/features/saved_items/presentation/saved_collections_screen.dart';
 import 'package:goroute_fe/features/search/presentation/search_screen.dart';
 import 'package:goroute_fe/features/stars/presentation/stars_screen.dart';
+import 'package:goroute_fe/features/travel_book/application/travel_book_provider.dart';
+import 'package:goroute_fe/features/travel_book/data/travel_book_models.dart';
+import 'package:goroute_fe/features/travel_book/presentation/travel_book_reader_screen.dart';
 import 'package:goroute_fe/features/travel_book/presentation/travel_book_screen.dart';
+import 'package:goroute_fe/features/trip_detail/data/trip_models.dart';
+import 'package:goroute_fe/features/trip_detail/data/trip_repository.dart';
 import 'package:goroute_fe/features/trip_detail/presentation/create_trip_screen.dart';
 import 'package:goroute_fe/features/trip_detail/presentation/shared_trip_screen.dart';
 import 'package:goroute_fe/features/trip_detail/presentation/trip_detail_screen.dart';
+import 'package:goroute_fe/features/trip_lookback/presentation/lookback_detail_screen.dart';
+import 'package:goroute_fe/features/trip_lookback/presentation/lookback_screen.dart';
+import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Quét tràn RenderFlex ("BOTTOM OVERFLOWED BY ... PIXELS" / vệt vàng
@@ -53,6 +66,43 @@ class _FakeAuthNotifier extends AuthNotifier {
   final AuthState _state;
   @override
   AuthState build() => _state;
+}
+
+/// Trình đọc sách sau khi đã dựng trang từ trip (không seed bằng
+/// override: ProviderScope của sweep được tái dùng qua mọi lần pumpWidget
+/// trong cùng 1 test nên container giữ notifier cũ — đổi override giữa
+/// chừng không dựng lại notifier. Gọi createFromTrip thật qua notifier
+/// rồi mới hiện trình đọc).
+class _ReaderWithSeededPages extends ConsumerStatefulWidget {
+  const _ReaderWithSeededPages({required this.trip});
+
+  final Trip trip;
+
+  @override
+  ConsumerState<_ReaderWithSeededPages> createState() =>
+      _ReaderWithSeededPagesState();
+}
+
+class _ReaderWithSeededPagesState
+    extends ConsumerState<_ReaderWithSeededPages> {
+  @override
+  void initState() {
+    super.initState();
+    Future.microtask(() {
+      ref.read(travelBookProvider.notifier).createFromTrip(widget.trip);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final pages = ref.watch(travelBookProvider).pages;
+    if (pages.isEmpty) {
+      return const Scaffold(
+        body: Center(child: CircularProgressIndicator()),
+      );
+    }
+    return const TravelBookReaderScreen();
+  }
 }
 
 /// Chuỗi lỗi dài kiểu DioException thật trên máy (BAO-CAO-TEST-3: lỗi
@@ -100,7 +150,12 @@ Future<SharedPreferences> _mockPrefs() async {
   return SharedPreferences.getInstance();
 }
 
-Widget _wrap(Widget child, SharedPreferences prefs, {AuthState? authState}) {
+Widget _wrap(
+  Widget child,
+  SharedPreferences prefs, {
+  AuthState? authState,
+  Locale locale = const Locale('vi'),
+}) {
   return ProviderScope(
     overrides: [
       sharedPreferencesProvider.overrideWithValue(prefs),
@@ -108,7 +163,13 @@ Widget _wrap(Widget child, SharedPreferences prefs, {AuthState? authState}) {
         () => _FakeAuthNotifier(authState ?? AuthState(user: _adminUser())),
       ),
     ],
-    child: MaterialApp(theme: AppTheme.lightTheme, home: child),
+    child: MaterialApp(
+      theme: AppTheme.lightTheme,
+      locale: locale,
+      supportedLocales: AppStrings.supportedLocales,
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      home: child,
+    ),
   );
 }
 
@@ -116,8 +177,11 @@ Widget _wrap(Widget child, SharedPreferences prefs, {AuthState? authState}) {
 /// FlutterError (dòng đầu của toString() chỉ là header trang trí; các
 /// dòng mô tả chung và stack frame — chứa chữ "overflow" trong tên file
 /// test — phải loại ra).
-final _overflowRe =
-    RegExp(r'A RenderFlex overflowed by (\d+) pixels on the (right|bottom)');
+/// Đợt 4 — E3: regex cũ `(\d+)` bỏ sót tràn lẻ pixel ("4.2 pixels") —
+/// Lookback detail tràn đáy 4.2px ở 320x700 đã lọt qua cổng sweep.
+final _overflowRe = RegExp(
+  r'A RenderFlex overflowed by (\d+(?:\.\d+)?) pixels on the (right|bottom)',
+);
 
 List<String> _overflowLines(String text) {
   final flat = text.replaceAll('\n', ' ').replaceAll(RegExp(r'\s+'), ' ');
@@ -238,9 +302,10 @@ class _Sweep {
     Widget child,
     SharedPreferences prefs, {
     bool recordOnly = false,
+    Locale locale = const Locale('vi'),
   }) async {
     startCapture(label);
-    await tester.pumpWidget(_wrap(child, prefs));
+    await tester.pumpWidget(_wrap(child, prefs, locale: locale));
     await pumpSettled();
     await scrollThrough();
     await pumpSettled();
@@ -255,9 +320,10 @@ class _Sweep {
     SharedPreferences prefs,
     Future<void> Function() interact, {
     bool recordOnly = false,
+    Locale locale = const Locale('vi'),
   }) async {
     startCapture(label);
-    await tester.pumpWidget(_wrap(child, prefs));
+    await tester.pumpWidget(_wrap(child, prefs, locale: locale));
     await pumpSettled();
     await interact();
     await scrollThrough();
@@ -481,6 +547,66 @@ Future<void> _runViewport(WidgetTester tester, Size size) async {
     prefs,
   );
 
+  // Đợt 4 — E3: trình đọc sách ảnh — lật qua các trang. Seed trang từ
+  // trip mock Huế (không thì màn chỉ hiện empty state, rà không trúng
+  // layout trang thật). Dùng runAsync vì getTrips() có delay thật 160ms
+  // — await trực tiếp trong testWidgets sẽ treo (đồng hồ fake không trôi
+  // khi không có pump).
+  final mockTrips =
+      await tester.runAsync(() => MockTripRepository().getTrips()) ??
+      const [];
+  final hueTrip = mockTrips.firstWhere(
+    (t) => t.id == 'trip_hue_2026',
+    orElse: () => mockTrips.first,
+  );
+  final readerPages = buildPagesFromTrip(hueTrip);
+  await sweep.screenWith(
+    'TravelBookReader',
+    _ReaderWithSeededPages(trip: hueTrip),
+    prefs,
+    () async {
+      // Phải có PageView thật (đã dựng trang) thì cú lật trang mới có
+      // ý nghĩa; fail rõ ở đây thay vì quét lặng màn trống.
+      expect(find.byType(PageView), findsOneWidget);
+      expect(find.text('1 / ${readerPages.length}'), findsOneWidget);
+      final pv = find.byType(PageView);
+      for (var i = 0; i < 3; i++) {
+        await tester.drag(pv, Offset(-size.width, 0));
+        await tester.pump(const Duration(milliseconds: 300));
+        await tester.pump(const Duration(milliseconds: 300));
+      }
+      // Lật ngược lại trang đầu để rà cả chiều ngược.
+      for (var i = 0; i < 3; i++) {
+        await tester.drag(pv, Offset(size.width, 0));
+        await tester.pump(const Duration(milliseconds: 300));
+        await tester.pump(const Duration(milliseconds: 300));
+      }
+    },
+  );
+
+  // Đợt 4 — E3: Nhìn lại chuyến đi (mới ở Đợt 3, C9) — danh sách trip
+  // đã qua (mock Huế 13–15.11.2026) + chi tiết của trip đó.
+  await sweep.screen('Lookback list', const LookbackScreen(), prefs);
+  await sweep.screen(
+    'Lookback detail',
+    const LookbackDetailScreen(tripId: 'trip_hue_2026'),
+    prefs,
+  );
+
+  // Đợt 4 — E3: chi tiết địa điểm với locale de (tiếng Đức dài nhất
+  // trong 12 locale — c11 đã rà riêng, sweep này giữ làm cổng chung).
+  await sweep.screenWith(
+    'PlaceDetail locale de',
+    const PlaceDetailScreen(placeId: 'p_hanoi_1'),
+    prefs,
+    () async {
+      await sweep.tapText('Xem thêm');
+      await sweep.tapText('Bản đồ');
+      await sweep.tapText('Bài viết');
+    },
+    locale: const Locale('de'),
+  );
+
   // Quest: danh sách quest (không bấm vào quest để tránh mở màn chơi).
   await sweep.screen('QuestList', const QuestListScreen(), prefs);
 
@@ -537,8 +663,39 @@ Future<void> _loadAppFonts() async {
   await loader.load();
 }
 
+/// PathProvider giả: `flutter_map` (tile cache) gọi
+/// `getApplicationCacheDirectory()` qua MethodChannel — không có plugin
+/// nền tảng trong `flutter test` nên phải fake về thư mục tạm, nếu không
+/// màn nào có bản đồ cũng ném MissingPluginException.
+class _FakePathProviderPlatform extends PathProviderPlatform {
+  _FakePathProviderPlatform(this.tempPath);
+
+  final String tempPath;
+
+  @override
+  Future<String?> getTemporaryPath() async => tempPath;
+
+  @override
+  Future<String?> getApplicationSupportPath() async => tempPath;
+
+  @override
+  Future<String?> getApplicationCachePath() async => tempPath;
+}
+
 void main() {
-  setUpAll(_loadAppFonts);
+  late Directory tempDir;
+  late PathProviderPlatform previousPlatform;
+
+  setUpAll(() async {
+    await _loadAppFonts();
+    tempDir = await Directory.systemTemp.createTemp('overflow-sweep-');
+    previousPlatform = PathProviderPlatform.instance;
+    PathProviderPlatform.instance = _FakePathProviderPlatform(tempDir.path);
+  });
+  tearDownAll(() async {
+    PathProviderPlatform.instance = previousPlatform;
+    if (await tempDir.exists()) await tempDir.delete(recursive: true);
+  });
 
   testWidgets('overflow sweep 360x800', (tester) async {
     await _runViewport(tester, const Size(360, 800));
