@@ -84,6 +84,29 @@ class TripNotifier extends Notifier<List<Trip>> {
     return trip;
   }
 
+  /// Lưu lộ trình gợi ý thành chuyến đi: chuyến mới đứng đầu danh
+  /// sách ngay, đồng thời làm mới chi tiết công khai của nó.
+  Future<Trip> createSuggestedTrip({
+    required String title,
+    required String city,
+    required int dayCount,
+    required int budgetLimitVnd,
+    required List<TripActivity> activities,
+  }) async {
+    final trip = await ref
+        .read(tripRepositoryProvider)
+        .createSuggestedTrip(
+          title: title,
+          city: city,
+          dayCount: dayCount,
+          budgetLimitVnd: budgetLimitVnd,
+          activities: activities,
+        );
+    state = [trip, ...state.where((t) => t.id != trip.id)];
+    ref.invalidate(publicTripProvider(trip.id));
+    return trip;
+  }
+
   Future<bool> joinByCode(String code, String userName) async {
     final normalized = code.trim().toUpperCase();
     if (normalized.isEmpty) return false;
