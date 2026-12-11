@@ -1,5 +1,5 @@
-name: vietdetour
-description: "VietDetour — app du lịch Việt Nam: khám phá địa điểm, lên lịch trình, chia chi phí nhóm và chia sẻ hành trình."
+name: travelplanner
+description: "TravelPlanner — app du lịch Việt Nam: khám phá địa điểm, lên lịch trình, chia chi phí nhóm và chia sẻ hành trình."
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
@@ -97,6 +97,8 @@ flutter:
     - assets/images/food/
     - assets/images/people/
     - assets/images/feed/
+    - assets/images/grunt_mascot.png
+    - assets/images/profile_cong_tung.png
   fonts:
     - family: BeVietnamPro
       fonts:

@@ -213,7 +213,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                 const SizedBox(width: 8),
                 AppFilterChip(
                   icon: LucideIcons.sparkles,
-                  label: 'Hỏi Mít',
+                  label: 'Hỏi Grunt',
                   onTap: () => context.go('/chat'),
                 ),
               ],
@@ -355,7 +355,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                 // {s} = subdomain a/b/c của OSM (giảm tải + tải song song).
                 urlTemplate:
                     'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
-                userAgentPackageName: 'com.vietdetour.app',
+                userAgentPackageName: 'com.travelplanner.app',
                 // Tile qua CachedTileProvider — cache đĩa 30 ngày /
                 // 500 file (mở lại vùng đã xem không gọi mạng) + retry
                 // tối đa 3 lần khi tile lỗi. Hết lượt retry thì tile báo

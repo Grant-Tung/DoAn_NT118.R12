@@ -3,17 +3,17 @@ import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vietdetour/core/localization/app_strings.dart';
-import 'package:vietdetour/core/storage/prefs_service.dart';
-import 'package:vietdetour/core/theme/app_theme.dart';
-import 'package:vietdetour/features/auth/application/auth_provider.dart';
-import 'package:vietdetour/features/auth/data/user_model.dart';
-import 'package:vietdetour/features/feed/presentation/feed_screen.dart';
-import 'package:vietdetour/features/trip_detail/application/trip_provider.dart';
-import 'package:vietdetour/features/trip_detail/data/trip_models.dart';
-import 'package:vietdetour/features/trip_detail/presentation/add_to_trip_sheet.dart';
-import 'package:vietdetour/features/trip_detail/presentation/shared_trip_screen.dart';
-import 'package:vietdetour/features/trip_detail/presentation/trip_detail_screen.dart';
+import 'package:travelplanner/core/localization/app_strings.dart';
+import 'package:travelplanner/core/storage/prefs_service.dart';
+import 'package:travelplanner/core/theme/app_theme.dart';
+import 'package:travelplanner/features/auth/application/auth_provider.dart';
+import 'package:travelplanner/features/auth/data/user_model.dart';
+import 'package:travelplanner/features/feed/presentation/feed_screen.dart';
+import 'package:travelplanner/features/trip_detail/application/trip_provider.dart';
+import 'package:travelplanner/features/trip_detail/data/trip_models.dart';
+import 'package:travelplanner/features/trip_detail/presentation/add_to_trip_sheet.dart';
+import 'package:travelplanner/features/trip_detail/presentation/shared_trip_screen.dart';
+import 'package:travelplanner/features/trip_detail/presentation/trip_detail_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Test cho sheet "Thêm vào chuyến đi" + các nút ⊕ từng chỉ hiện toast

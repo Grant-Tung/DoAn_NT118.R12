@@ -1,62 +1,62 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vietdetour/core/deeplink/deep_link_parser.dart';
-import 'package:vietdetour/core/localization/app_strings.dart';
-import 'package:vietdetour/features/goong/data/goong_models.dart';
-import 'package:vietdetour/features/goong/data/goong_repository.dart';
+import 'package:travelplanner/core/deeplink/deep_link_parser.dart';
+import 'package:travelplanner/core/localization/app_strings.dart';
+import 'package:travelplanner/features/goong/data/goong_models.dart';
+import 'package:travelplanner/features/goong/data/goong_repository.dart';
 
 void main() {
-  group('parseDeepLinkToRoute — scheme vietdetour://', () {
+  group('parseDeepLinkToRoute — scheme travelplanner://', () {
     test('trip / place / event về đúng route', () {
       expect(
-        parseDeepLinkToRoute(Uri.parse('vietdetour://trip/abc123')),
+        parseDeepLinkToRoute(Uri.parse('travelplanner://trip/abc123')),
         '/trips/abc123',
       );
       expect(
-        parseDeepLinkToRoute(Uri.parse('vietdetour://place/hoan-kiem')),
+        parseDeepLinkToRoute(Uri.parse('travelplanner://place/hoan-kiem')),
         '/place/hoan-kiem',
       );
       expect(
-        parseDeepLinkToRoute(Uri.parse('vietdetour://event/ev9')),
+        parseDeepLinkToRoute(Uri.parse('travelplanner://event/ev9')),
         '/events/ev9',
       );
       expect(
-        parseDeepLinkToRoute(Uri.parse('vietdetour://user/u7')),
+        parseDeepLinkToRoute(Uri.parse('travelplanner://user/u7')),
         '/users/u7',
       );
     });
 
     test('dạng số nhiều cũng nhận', () {
       expect(
-        parseDeepLinkToRoute(Uri.parse('vietdetour://trips/abc')),
+        parseDeepLinkToRoute(Uri.parse('travelplanner://trips/abc')),
         '/trips/abc',
       );
       expect(
-        parseDeepLinkToRoute(Uri.parse('vietdetour://places/hoan-kiem')),
+        parseDeepLinkToRoute(Uri.parse('travelplanner://places/hoan-kiem')),
         '/place/hoan-kiem',
       );
     });
 
     test('quest chưa có route chi tiết nên về danh sách quest', () {
       expect(
-        parseDeepLinkToRoute(Uri.parse('vietdetour://quest/q1')),
+        parseDeepLinkToRoute(Uri.parse('travelplanner://quest/q1')),
         '/quests',
       );
     });
 
     test('thiếu id / kind lạ / scheme lạ -> null', () {
-      expect(parseDeepLinkToRoute(Uri.parse('vietdetour://trip/')), isNull);
-      expect(parseDeepLinkToRoute(Uri.parse('vietdetour://unknown/x')), isNull);
+      expect(parseDeepLinkToRoute(Uri.parse('travelplanner://trip/')), isNull);
+      expect(parseDeepLinkToRoute(Uri.parse('travelplanner://unknown/x')), isNull);
       expect(parseDeepLinkToRoute(Uri.parse('myapp://trip/abc')), isNull);
       expect(parseDeepLinkToRoute(Uri.parse('https://example.com/trip/1')), isNull);
     });
   });
 
-  group('parseDeepLinkToRoute — https vietdetour.app', () {
+  group('parseDeepLinkToRoute — https travelplanner.app', () {
     test('/u/{id}', () {
       expect(
         parseDeepLinkToRoute(
-          Uri.parse('https://vietdetour.app/u/user42'),
+          Uri.parse('https://travelplanner.app/u/user42'),
         ),
         '/users/user42',
       );
@@ -65,13 +65,13 @@ void main() {
     test('dạng đối xứng /trip|place|event', () {
       expect(
         parseDeepLinkToRoute(
-          Uri.parse('https://vietdetour.app/trip/t1'),
+          Uri.parse('https://travelplanner.app/trip/t1'),
         ),
         '/trips/t1',
       );
       expect(
         parseDeepLinkToRoute(
-          Uri.parse('https://vietdetour.app/place/p1'),
+          Uri.parse('https://travelplanner.app/place/p1'),
         ),
         '/place/p1',
       );
@@ -79,11 +79,11 @@ void main() {
 
     test('thiếu id hoặc sai host -> null', () {
       expect(
-        parseDeepLinkToRoute(Uri.parse('https://vietdetour.app/u/')),
+        parseDeepLinkToRoute(Uri.parse('https://travelplanner.app/u/')),
         isNull,
       );
       expect(
-        parseDeepLinkToRoute(Uri.parse('https://vietdetour.app/other/u/1')),
+        parseDeepLinkToRoute(Uri.parse('https://travelplanner.app/other/u/1')),
         isNull,
       );
     });
@@ -93,17 +93,17 @@ void main() {
     test('tìm link trong đoạn text được share', () {
       expect(
         extractDeepLinkRoute(
-          'Xem chuyến này nè https://vietdetour.app/u/u9 nhé!',
+          'Xem chuyến này nè https://travelplanner.app/u/u9 nhé!',
         ),
         '/users/u9',
       );
       expect(
-        extractDeepLinkRoute('Mở vietdetour://place/hoan-kiem đi'),
+        extractDeepLinkRoute('Mở travelplanner://place/hoan-kiem đi'),
         '/place/hoan-kiem',
       );
     });
 
-    test('text không chứa link VietDetour -> null', () {
+    test('text không chứa link TravelPlanner -> null', () {
       expect(extractDeepLinkRoute('Chào bạn, khỏe không?'), isNull);
       expect(
         extractDeepLinkRoute('Xem https://google.com/search?q=da+lat nhé'),

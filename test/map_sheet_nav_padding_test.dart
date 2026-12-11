@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vietdetour/core/storage/prefs_service.dart';
-import 'package:vietdetour/core/theme/app_theme.dart';
-import 'package:vietdetour/features/map/presentation/map_screen.dart';
-import 'package:vietdetour/features/trip_detail/application/trip_provider.dart';
-import 'package:vietdetour/features/trip_detail/data/trip_models.dart';
+import 'package:travelplanner/core/storage/prefs_service.dart';
+import 'package:travelplanner/core/theme/app_theme.dart';
+import 'package:travelplanner/features/map/presentation/map_screen.dart';
+import 'package:travelplanner/features/trip_detail/application/trip_provider.dart';
+import 'package:travelplanner/features/trip_detail/data/trip_models.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// nội dung cuối sheet bản đồ bị thanh nav pill nổi che:

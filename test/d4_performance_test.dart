@@ -11,24 +11,24 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vietdetour/core/localization/app_strings.dart';
-import 'package:vietdetour/core/storage/prefs_service.dart';
-import 'package:vietdetour/core/theme/app_theme.dart';
-import 'package:vietdetour/features/auth/data/auth_repository.dart';
-import 'package:vietdetour/features/auth/data/user_model.dart';
-import 'package:vietdetour/features/feed/application/feed_provider.dart';
-import 'package:vietdetour/features/feed/data/feed_models.dart';
-import 'package:vietdetour/features/feed/data/feed_repository.dart';
-import 'package:vietdetour/features/feed/presentation/feed_screen.dart';
-import 'package:vietdetour/features/map/data/cached_tile_provider.dart';
-import 'package:vietdetour/features/map/presentation/map_screen.dart';
-import 'package:vietdetour/features/trip_detail/application/trip_provider.dart';
-import 'package:vietdetour/features/trip_detail/data/trip_models.dart';
-import 'package:vietdetour/features/trip_detail/presentation/trip_detail_screen.dart';
-import 'package:vietdetour/main.dart';
-import 'package:vietdetour/shared/widgets/app_image.dart';
-import 'package:vietdetour/shared/widgets/app_images.dart';
-import 'package:vietdetour/shared/widgets/radar_loader.dart';
+import 'package:travelplanner/core/localization/app_strings.dart';
+import 'package:travelplanner/core/storage/prefs_service.dart';
+import 'package:travelplanner/core/theme/app_theme.dart';
+import 'package:travelplanner/features/auth/data/auth_repository.dart';
+import 'package:travelplanner/features/auth/data/user_model.dart';
+import 'package:travelplanner/features/feed/application/feed_provider.dart';
+import 'package:travelplanner/features/feed/data/feed_models.dart';
+import 'package:travelplanner/features/feed/data/feed_repository.dart';
+import 'package:travelplanner/features/feed/presentation/feed_screen.dart';
+import 'package:travelplanner/features/map/data/cached_tile_provider.dart';
+import 'package:travelplanner/features/map/presentation/map_screen.dart';
+import 'package:travelplanner/features/trip_detail/application/trip_provider.dart';
+import 'package:travelplanner/features/trip_detail/data/trip_models.dart';
+import 'package:travelplanner/features/trip_detail/presentation/trip_detail_screen.dart';
+import 'package:travelplanner/main.dart';
+import 'package:travelplanner/shared/widgets/app_image.dart';
+import 'package:travelplanner/shared/widgets/app_images.dart';
+import 'package:travelplanner/shared/widgets/grunt_mascot.dart';
 import 'package:http/http.dart' as http;
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -1122,14 +1122,14 @@ void main() {
             sharedPreferencesProvider.overrideWithValue(prefs),
             authRepositoryProvider.overrideWithValue(_HangingAuthRepo()),
           ],
-          child: const VietDetourApp(),
+          child: const TravelPlannerApp(),
         ),
       );
-      // Frame đầu đã có splash ngay (radar loader + tên app) mà KHÔNG
+      // Frame đầu đã có splash ngay (Grunt + tên app) mà KHÔNG
       // chờ restoreSession — khởi tạo nặng (mock treo mãi) chạy sau
       // frame đầu, không chặn frame đầu.
-      expect(find.byType(RadarLoader), findsOneWidget);
-      expect(find.text('VietDetour'), findsOneWidget);
+      expect(find.byType(GruntMascot), findsOneWidget);
+      expect(find.text('TravelPlanner'), findsOneWidget);
 
       // Hết timeout 6s của splash: vẫn rời splash về màn chính (/home,
       // chế độ khách vì skipped_login) dù khởi tạo nặng chưa xong.
@@ -1137,7 +1137,7 @@ void main() {
       await tester.pump(const Duration(seconds: 7));
       await tester.pump(const Duration(milliseconds: 800));
       await tester.pump();
-      expect(find.text('VietDetour'), findsNothing);
+      expect(find.text('TravelPlanner'), findsNothing);
       expect(find.text('Dành cho bạn'), findsOneWidget);
       await _drainStaggerTimers(tester);
       expect(tester.takeException(), isNull);

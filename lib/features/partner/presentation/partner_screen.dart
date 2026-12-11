@@ -232,7 +232,7 @@ class _PartnerScreenState extends ConsumerState<PartnerScreen> {
                   if (profile == null) ...[
                     const Text(
                       'Đăng hoạt động, khách sạn và nhận đơn đặt trên '
-                      'VietDetour. Hồ sơ được duyệt thủ công phía server.',
+                      'TravelPlanner. Hồ sơ được duyệt thủ công phía server.',
                     ),
                     const SizedBox(height: 12),
                     SizedBox(

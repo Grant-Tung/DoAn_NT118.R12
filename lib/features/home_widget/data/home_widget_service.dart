@@ -43,7 +43,7 @@ class HomeWidgetService {
       await HomeWidget.saveWidgetData<String>(_tripDatesKey, _tripDates ?? '');
       await HomeWidget.saveWidgetData<int>(_starsKey, _stars);
       await HomeWidget.updateWidget(
-        qualifiedAndroidName: 'com.vietdetour.app.HomeWidgetProvider',
+        qualifiedAndroidName: 'com.travelplanner.app.HomeWidgetProvider',
       );
     } catch (_) {
       // Xem ghi chú đầu file.

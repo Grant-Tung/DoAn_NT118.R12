@@ -20,7 +20,7 @@ import 'qr_scan_screen.dart';
 /// server chưa có quest. QR/AR thật làm ở P1.
 ///
 /// Deep link QR checkpoint: khi mở bằng link
-/// `vietdetour://quest/{id}/checkpoint/{cpId}?answer=...` (parser đã map
+/// `travelplanner://quest/{id}/checkpoint/{cpId}?answer=...` (parser đã map
 /// sang `?quest=&checkpoint=&answer=`), màn này tự mở đúng quest và
 /// khi có đáp án — nộp đáp án đó như quét QR trong app. Quest id lạ thì
 /// chỉ báo toast, không mở nhầm quest khác.

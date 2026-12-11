@@ -118,7 +118,7 @@ class _PhotoViewerScreenState extends State<PhotoViewerScreen> {
           files: [
             XFile.fromData(
               bytes,
-              name: 'vietdetour_photo_${_index + 1}.jpg',
+              name: 'travelplanner_photo_${_index + 1}.jpg',
               mimeType: 'image/jpeg',
             ),
           ],

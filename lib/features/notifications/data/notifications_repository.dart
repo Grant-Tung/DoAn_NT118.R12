@@ -50,7 +50,7 @@ class MockNotificationsRepository implements NotificationsRepository {
     const AppNotification(
       id: 'n_mock_3',
       type: 'all',
-      title: 'Mít: Huế đang đẹp nhất năm',
+      title: 'Grunt: Huế đang đẹp nhất năm',
       body: 'Trời se lạnh, hoa nở rộ — lên đường thôi!',
       isRead: true,
       createdAt: '2026-12-03',

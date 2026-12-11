@@ -3,11 +3,11 @@ import 'dart:convert';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vietdetour/core/network/dio_client.dart';
-import 'package:vietdetour/core/storage/secure_storage_service.dart';
-import 'package:vietdetour/features/feed/application/feed_provider.dart';
-import 'package:vietdetour/features/feed/data/feed_models.dart';
-import 'package:vietdetour/features/feed/data/feed_repository.dart';
+import 'package:travelplanner/core/network/dio_client.dart';
+import 'package:travelplanner/core/storage/secure_storage_service.dart';
+import 'package:travelplanner/features/feed/application/feed_provider.dart';
+import 'package:travelplanner/features/feed/data/feed_models.dart';
+import 'package:travelplanner/features/feed/data/feed_repository.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Fallback feed sang mock + làm giàu mock feed:

@@ -59,7 +59,7 @@ Future<Uint8List> buildItineraryPdf(Trip trip) async {
           mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
           children: [
             pw.Text(
-              'VIETDETOUR',
+              'TRAVELPLANNER',
               style: pw.TextStyle(
                 color: primary,
                 fontSize: 13,
@@ -76,7 +76,7 @@ Future<Uint8List> buildItineraryPdf(Trip trip) async {
       footer: (context) => pw.Container(
         margin: const pw.EdgeInsets.only(top: 12),
         child: pw.Text(
-          'Xuất từ VietDetour · Trang ${context.pageNumber}/${context.pagesCount}',
+          'Xuất từ TravelPlanner · Trang ${context.pageNumber}/${context.pagesCount}',
           style: pw.TextStyle(color: muted, fontSize: 10),
         ),
       ),

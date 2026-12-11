@@ -110,7 +110,7 @@ class _ContributionScreenState extends ConsumerState<ContributionScreen>
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           const Text(
-            'Tìm được chỗ hay chưa có trên VietDetour? Dán link Google Maps '
+            'Tìm được chỗ hay chưa có trên TravelPlanner? Dán link Google Maps '
             'của địa điểm đó, đội ngũ sẽ kiểm tra và thêm vào bản đồ.',
             style: TextStyle(fontSize: 14, height: 1.5),
           ),

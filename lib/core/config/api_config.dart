@@ -1,4 +1,4 @@
-/// Đường dẫn endpoint chuẩn `/v1/api/...` của VietDetour.
+/// Đường dẫn endpoint chuẩn `/v1/api/...` của TravelPlanner.
 class ApiConfig {
   const ApiConfig._();
 

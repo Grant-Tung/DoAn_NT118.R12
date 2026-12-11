@@ -10,7 +10,7 @@ import '../../../shared/widgets/app_image.dart';
 import '../../../shared/widgets/app_images.dart';
 import '../../../shared/widgets/app_toast.dart';
 import '../../../shared/widgets/app_ui_widgets.dart';
-import '../../../shared/widgets/mit_mascot.dart';
+import '../../../shared/widgets/grunt_mascot.dart';
 import '../../../shared/widgets/sky_background.dart';
 import '../../auth/application/auth_provider.dart';
 import '../../checkins/application/my_checkins_provider.dart';
@@ -245,8 +245,12 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     final displayName =
         profile?.displayName.isNotEmpty ?? false
             ? profile!.displayName
-            : (user?.displayName ?? 'Tùng Công (Grunt)');
-    final handle = user != null ? '@${user.username}' : '@tungnguyen1562006';
+            : (user?.displayName ?? 'Công Tùng');
+    final handle = (profile?.username.isNotEmpty ?? false)
+        ? '@${profile!.username}'
+        : user != null
+            ? '@${user.username}'
+            : '@congtung.di';
     final stars = profile?.stars ?? user?.stars ?? 0;
     final rawBio = profile?.bio ?? user?.bio ?? '';
     final bio = rawBio.isNotEmpty
@@ -260,12 +264,13 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     final reviewCount = profile?.reviewCount ?? 0;
     // Avatar server trả dạng /uploads/avatars/... -> ghép base URL để
     // hiển thị; chưa có avatar thì dùng ảnh mặc định.
-    final rawAvatar = profile?.avatarUrl ?? '';
-    final avatarPath = rawAvatar.startsWith('http')
+    final rawAvatar = profile?.avatarUrl ?? user?.avatarUrl ?? '';
+    final avatarPath = rawAvatar.startsWith('http') ||
+            rawAvatar.startsWith('assets/')
         ? rawAvatar
         : rawAvatar.startsWith('/uploads')
             ? '${EnvConfig.apiBaseUrl}$rawAvatar'
-            : AppImages.man2;
+            : AppImages.profileCongTung;
 
     return Scaffold(
       body: SkyBackground(
@@ -273,9 +278,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           children: [
             SingleChildScrollView(
               // Đệm dưới 200 để nội dung cuối (thẻ "Giới thiệu bạn bè")
-              // cuộn được lên hẳn trên nút chat Mít nổi — trước đây
+              // cuộn được lên hẳn trên nút chat Grunt nổi — trước đây
               // nút này bị bỏ vì đè lên nút "Nhập mã" khi cuộn tới
-              // cuối; nay khôi phục bong bóng chat Mít nổi ở Hồ sơ
+              // cuối; nay khôi phục bong bóng chat Grunt nổi ở Hồ sơ
               // và chừa khoảng trống thay vì bỏ nút.
               padding: const EdgeInsets.fromLTRB(20, 56, 20, 200),
               child: Column(
@@ -446,8 +451,11 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   ),
                   const SizedBox(height: 16),
                   _ReferralCard(
-                    myCode:
-                        referral?.myCode ?? profile?.referralCode ?? '',
+                    myCode: (referral?.myCode.isNotEmpty ?? false)
+                        ? referral!.myCode
+                        : (profile?.referralCode.isNotEmpty ?? false)
+                            ? profile!.referralCode
+                            : 'TP-CONGTUNG',
                     invitedCount: referral?.invitedCount ?? 0,
                     appliedCode: referral?.appliedCode,
                     onApply: (code) async {
@@ -531,8 +539,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 ],
               ),
             ),
-            // Bong bóng chat Mít nổi góc dưới-phải:
-            // chạm vào mở tab Trò chuyện (thread Mít ở đầu danh
+            // Bong bóng chat Grunt nổi góc dưới-phải:
+            // chạm vào mở tab Trò chuyện (thread Grunt ở đầu danh
             // sách). Đặt trên thanh bottom bar (bottom: 112) và đệm
             // cuộn dưới 200 để không đè lên thẻ "Giới thiệu bạn bè".
             Positioned(
@@ -553,7 +561,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                             ? null
                             : AppColors.cardShadow,
                       ),
-                      child: const Center(child: MitMascot(size: 44)),
+                      child: const Center(child: GruntMascot(size: 44)),
                     ),
                     Positioned(
                       right: -2,
@@ -776,7 +784,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         return Column(
           children: [
             const SizedBox(height: 8),
-            const Center(child: MitMascot(size: 96)),
+            const Center(child: GruntMascot(size: 96)),
             const SizedBox(height: 12),
             const Center(
               child: Text(
@@ -879,7 +887,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         if (myPosts.isEmpty) {
           return Column(
             children: [
-              const Center(child: MitMascot(size: 96)),
+              const Center(child: GruntMascot(size: 96)),
               const SizedBox(height: 12),
               Center(
                 child: Text(

@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vietdetour/core/localization/app_strings.dart';
-import 'package:vietdetour/features/trip_detail/application/trip_provider.dart';
-import 'package:vietdetour/features/trip_detail/data/trip_models.dart';
-import 'package:vietdetour/features/trip_detail/presentation/trip_detail_screen.dart';
+import 'package:travelplanner/core/localization/app_strings.dart';
+import 'package:travelplanner/features/trip_detail/application/trip_provider.dart';
+import 'package:travelplanner/features/trip_detail/data/trip_models.dart';
+import 'package:travelplanner/features/trip_detail/presentation/trip_detail_screen.dart';
 
 /// TripNotifier cố định cho test: trả danh sách cho trước, không gọi
 /// repository (tránh load async đè state).

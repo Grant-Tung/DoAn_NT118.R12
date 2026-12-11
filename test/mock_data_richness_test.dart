@@ -12,10 +12,10 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
-import 'package:vietdetour/core/localization/app_strings.dart';
-import 'package:vietdetour/core/theme/app_theme.dart';
-import 'package:vietdetour/features/explore/data/explore_repository.dart';
-import 'package:vietdetour/features/explore/presentation/explore_screen.dart';
+import 'package:travelplanner/core/localization/app_strings.dart';
+import 'package:travelplanner/core/theme/app_theme.dart';
+import 'package:travelplanner/features/explore/data/explore_repository.dart';
+import 'package:travelplanner/features/explore/presentation/explore_screen.dart';
 
 final _repo = MockExploreRepository();
 

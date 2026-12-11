@@ -653,7 +653,7 @@ class _PlaceDetailScreenState extends ConsumerState<PlaceDetailScreen> {
                                       urlTemplate:
                                           'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
                                       userAgentPackageName:
-                                          'com.vietdetour.app',
+                                          'com.travelplanner.app',
                                       errorTileCallback: (tile, error, _) {
                                         if (!_mapTileError && mounted) {
                                           setState(

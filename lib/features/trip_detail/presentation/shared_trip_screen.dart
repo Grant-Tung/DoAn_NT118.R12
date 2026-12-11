@@ -260,7 +260,7 @@ class _SharedTripDetailScreenState
 
   Widget _buildTripView(BuildContext context, Trip trip) {
     final userName =
-        ref.watch(authProvider).user?.displayName ?? 'Tùng Công (Grunt)';
+        ref.watch(authProvider).user?.displayName ?? 'Công Tùng';
     final days = _groupByDay(trip);
     final dayIndexes = days.keys.toList()..sort();
 
@@ -398,7 +398,7 @@ class _SharedTripDetailScreenState
               child: Row(
                 children: [
                   AppAvatar(
-                    imagePath: AppImages.man2,
+                    imagePath: AppImages.profileCongTung,
                     name: userName,
                     color: AppColors.primary,
                     radius: 19,
@@ -626,10 +626,10 @@ class _SharedTripDetailScreenState
   }
 
   /// Link chia sẻ trip công khai (deep link của app, đã chuẩn hoá ở
-  /// deep_link_parser: vietdetour:// và https://vietdetour.app/
+  /// deep_link_parser: travelplanner:// và https://travelplanner.app/
   /// đều về đường dẫn nội bộ).
   String get _shareLink =>
-      'https://vietdetour.app/trip/${widget.tripId}';
+      'https://travelplanner.app/trip/${widget.tripId}';
 
   /// Toàn bộ lịch trình dạng text cho nút "Copy":
   /// tiêu đề + từng ngày (giờ + tên điểm).

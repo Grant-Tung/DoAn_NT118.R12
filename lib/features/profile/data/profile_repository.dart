@@ -132,14 +132,15 @@ abstract interface class ProfileRepository {
 class MockProfileRepository implements ProfileRepository {
   UserProfile _profile = const UserProfile(
     id: 'u_demo_01',
-    username: 'tung',
-    displayName: 'Tùng Công (Grunt)',
+    username: 'congtung.di',
+    displayName: 'Công Tùng',
     bio: 'Thích khám phá ẩm thực và cung đường đẹp Việt Nam',
+    avatarUrl: 'assets/images/profile_cong_tung.png',
     stars: 500,
     tripCount: 3,
     checkinCount: 12,
     reviewCount: 5,
-    referralCode: 'TUNG2026',
+    referralCode: 'TP-CONGTUNG',
   );
 
   @override

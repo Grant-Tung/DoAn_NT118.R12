@@ -1,12 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vietdetour/core/config/app_config_models.dart';
-import 'package:vietdetour/features/app_update/data/app_update_models.dart';
-import 'package:vietdetour/features/moderation/data/moderation_repository.dart';
-import 'package:vietdetour/features/moderation/data/report_models.dart';
-import 'package:vietdetour/features/partner/data/partner_models.dart';
-import 'package:vietdetour/features/partner/data/partner_repository.dart';
-import 'package:vietdetour/features/subscription/data/subscription_models.dart';
-import 'package:vietdetour/features/subscription/data/subscription_repository.dart';
+import 'package:travelplanner/core/config/app_config_models.dart';
+import 'package:travelplanner/features/app_update/data/app_update_models.dart';
+import 'package:travelplanner/features/moderation/data/moderation_repository.dart';
+import 'package:travelplanner/features/moderation/data/report_models.dart';
+import 'package:travelplanner/features/partner/data/partner_models.dart';
+import 'package:travelplanner/features/partner/data/partner_repository.dart';
+import 'package:travelplanner/features/subscription/data/subscription_models.dart';
+import 'package:travelplanner/features/subscription/data/subscription_repository.dart';
 
 void main() {
   group('compareVersions', () {

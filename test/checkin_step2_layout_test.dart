@@ -5,11 +5,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:vietdetour/core/storage/prefs_service.dart';
-import 'package:vietdetour/core/storage/secure_storage_service.dart';
-import 'package:vietdetour/core/theme/app_theme.dart';
-import 'package:vietdetour/features/auth/application/auth_provider.dart';
-import 'package:vietdetour/features/checkin/presentation/checkin_screen.dart';
+import 'package:travelplanner/core/storage/prefs_service.dart';
+import 'package:travelplanner/core/storage/secure_storage_service.dart';
+import 'package:travelplanner/core/theme/app_theme.dart';
+import 'package:travelplanner/features/auth/application/auth_provider.dart';
+import 'package:travelplanner/features/checkin/presentation/checkin_screen.dart';
 
 /// Check-in bước 2: ảnh preview to lên, mini-map chỉ còn dải
 /// nhỏ. Harness rút gọn từ test/wave2_checkin_auth_quest_test.dart

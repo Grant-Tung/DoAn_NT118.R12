@@ -72,7 +72,7 @@ class _PartnerOnboardingScreenState
           children: [
             Text(
               'Đăng ký đối tác để đăng hoạt động, khách sạn và nhận đơn đặt '
-              'trên VietDetour.',
+              'trên TravelPlanner.',
               style: TextStyle(
                 fontSize: 14,
                 color: AppColors.textSecondary(context),

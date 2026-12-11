@@ -4,17 +4,17 @@ import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vietdetour/core/localization/app_strings.dart';
-import 'package:vietdetour/core/storage/prefs_service.dart';
-import 'package:vietdetour/core/theme/app_theme.dart';
-import 'package:vietdetour/features/auth/application/auth_provider.dart';
-import 'package:vietdetour/features/auth/data/user_model.dart';
-import 'package:vietdetour/features/events/presentation/events_screen.dart';
-import 'package:vietdetour/features/explore/application/explore_provider.dart';
-import 'package:vietdetour/features/explore/presentation/food_detail_screen.dart';
-import 'package:vietdetour/features/explore/presentation/place_detail_screen.dart';
-import 'package:vietdetour/features/profile/presentation/public_profile_screen.dart';
-import 'package:vietdetour/features/trip_detail/presentation/trip_detail_screen.dart';
+import 'package:travelplanner/core/localization/app_strings.dart';
+import 'package:travelplanner/core/storage/prefs_service.dart';
+import 'package:travelplanner/core/theme/app_theme.dart';
+import 'package:travelplanner/features/auth/application/auth_provider.dart';
+import 'package:travelplanner/features/auth/data/user_model.dart';
+import 'package:travelplanner/features/events/presentation/events_screen.dart';
+import 'package:travelplanner/features/explore/application/explore_provider.dart';
+import 'package:travelplanner/features/explore/presentation/food_detail_screen.dart';
+import 'package:travelplanner/features/explore/presentation/place_detail_screen.dart';
+import 'package:travelplanner/features/profile/presentation/public_profile_screen.dart';
+import 'package:travelplanner/features/trip_detail/presentation/trip_detail_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Đợt 3 — C11: màn detail đa ngôn ngữ.

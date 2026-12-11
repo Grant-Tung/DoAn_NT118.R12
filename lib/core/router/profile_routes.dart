@@ -16,7 +16,7 @@ List<RouteBase> buildProfileRoutes() => [
     builder: (context, state) => const NotificationsScreen(),
   ),
   GoRoute(
-    // đích của deep link /u/{id} + vietdetour://user/{id}.
+    // đích của deep link /u/{id} + travelplanner://user/{id}.
     path: '/users/:id',
     name: 'publicProfile',
     builder: (context, state) =>

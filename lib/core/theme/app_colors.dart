@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-/// Bảng màu VietDetour.
+/// Bảng màu TravelPlanner.
 class AppColors {
   const AppColors._();
 

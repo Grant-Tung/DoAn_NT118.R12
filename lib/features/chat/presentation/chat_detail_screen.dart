@@ -3,7 +3,7 @@ import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../shared/widgets/app_toast.dart';
-import '../../../shared/widgets/mit_mascot.dart';
+import '../../../shared/widgets/grunt_mascot.dart';
 import '../application/chat_provider.dart';
 import '../data/chat_models.dart';
 
@@ -56,7 +56,7 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
         title: Row(
           children: [
             if (conv.isAi) ...[
-              const MitMascot(size: 30),
+              const GruntMascot(size: 30),
               const SizedBox(width: 8),
             ],
             Expanded(

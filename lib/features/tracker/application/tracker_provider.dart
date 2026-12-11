@@ -275,7 +275,7 @@ class TrackerNotifier extends Notifier<TrackerState> {
   /// Chia sẻ lộ trình: trả về bản tóm tắt để UI copy/chia sẻ.
   String shareSummary() {
     final buf = StringBuffer()
-      ..writeln('Hành trình VietDetour — ${DateTime.now().toIso8601String().split('T').first}')
+      ..writeln('Hành trình TravelPlanner — ${DateTime.now().toIso8601String().split('T').first}')
       ..writeln('Quãng đường: ${state.distanceLabel}')
       ..writeln('Thời gian: ${state.durationLabel}')
       ..writeln(

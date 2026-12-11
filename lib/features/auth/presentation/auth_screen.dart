@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/app_colors.dart';
-import '../../../shared/widgets/mit_mascot.dart';
+import '../../../shared/widgets/grunt_mascot.dart';
 import '../../../shared/widgets/sky_background.dart';
 import '../application/auth_provider.dart';
 
@@ -143,10 +143,10 @@ class AuthScreen extends ConsumerWidget {
                   ),
                 ),
                 const Spacer(),
-                const Center(child: MitMascot(size: 112)),
+                const Center(child: GruntMascot(size: 112)),
                 const SizedBox(height: 18),
                 Text(
-                  'VietDetour',
+                  'TravelPlanner',
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontSize: 30,

@@ -2,23 +2,23 @@
 /// không cần platform channel.
 ///
 /// Hỗ trợ:
-/// - Scheme riêng: `vietdetour://trip/{id}`, `vietdetour://place/{id}`,
-/// `vietdetour://quest/{id}`, `vietdetour://event/{id}`,
-/// `vietdetour://user/{id}` (cả dạng số nhiều `trips/places/...`).
+/// - Scheme riêng: `travelplanner://trip/{id}`, `travelplanner://place/{id}`,
+/// `travelplanner://quest/{id}`, `travelplanner://event/{id}`,
+/// `travelplanner://user/{id}` (cả dạng số nhiều `trips/places/...`).
 /// - QR checkpoint do app tự tạo:
-/// `vietdetour://quest/{id}/checkpoint/{cpId}?answer={đáp án}` — giữ
+/// `travelplanner://quest/{id}/checkpoint/{cpId}?answer={đáp án}` — giữ
 /// nguyên checkpoint + đáp án trong query của `/quests` để màn Quest
 /// tự mở đúng quest và nộp đáp án.
-/// - Vị trí được chia sẻ: `vietdetour://location?lat=..&lng=..`.
-/// - Link web chia sẻ: `https://vietdetour.app/u/{id}`
+/// - Vị trí được chia sẻ: `travelplanner://location?lat=..&lng=..`.
+/// - Link web chia sẻ: `https://travelplanner.app/u/{id}`
 /// (+ dạng đối xứng `/trip|place|event/{id}`,
 /// `/quest/{id}/checkpoint/{cpId}`, `/location?...`).
 ///
 /// Trả về `null` khi link không nhận diện được (route không tồn tại hoặc
 /// thiếu id) — caller bỏ qua thay vì crash.
 String? parseDeepLinkToRoute(Uri uri) {
-  if (uri.scheme == 'vietdetour') {
-    // vietdetour://trip/{id}: kind nằm ở host, id ở path.
+  if (uri.scheme == 'travelplanner') {
+    // travelplanner://trip/{id}: kind nằm ở host, id ở path.
     final parts = <String>[
       if (uri.host.isNotEmpty) uri.host,
       ...uri.pathSegments,
@@ -35,8 +35,8 @@ String? parseDeepLinkToRoute(Uri uri) {
     return _routeFromKind(parts[0], parts.length > 1 ? parts[1] : '');
   }
 
-  if (uri.scheme == 'https' && uri.host == 'vietdetour.app') {
-    // https://vietdetour.app/u/{id}: kind + id đều nằm ở path.
+  if (uri.scheme == 'https' && uri.host == 'travelplanner.app') {
+    // https://travelplanner.app/u/{id}: kind + id đều nằm ở path.
     final seg = uri.pathSegments;
     if (seg.isEmpty) return null;
     if (seg[0] == 'location') return _locationRoute(uri.queryParameters);
@@ -85,8 +85,8 @@ String _locationRoute(Map<String, String> query) {
 }
 
 /// Trích route deep link từ một đoạn text được share từ app khác
-/// (vd. "Xem chuyến này nè https://vietdetour.app/u/123").
-/// Trả về null khi text không chứa link VietDetour nào.
+/// (vd. "Xem chuyến này nè https://travelplanner.app/u/123").
+/// Trả về null khi text không chứa link TravelPlanner nào.
 String? extractDeepLinkRoute(String text) {
   final match = _linkPattern.firstMatch(text);
   if (match == null) return null;
@@ -96,7 +96,7 @@ String? extractDeepLinkRoute(String text) {
 }
 
 final _linkPattern = RegExp(
-  r'(vietdetour://\S+|https://vietdetour\.app/\S+)',
+  r'(travelplanner://\S+|https://travelplanner\.app/\S+)',
 );
 
 String? _routeFromKind(String kind, String id) {

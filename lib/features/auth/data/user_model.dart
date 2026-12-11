@@ -32,7 +32,7 @@ class UserDto {
     id: json['id'] as String? ?? '',
     email: json['email'] as String? ?? '',
     displayName: json['displayName'] as String? ?? 'Bạn đồng hành',
-    username: json['username'] as String? ?? 'vietdetour_user',
+    username: json['username'] as String? ?? 'congtung.di',
     avatarUrl: json['avatarUrl'] as String?,
     bio: json['bio'] as String?,
     isPro: json['isPro'] as bool? ?? false,

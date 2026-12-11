@@ -9,7 +9,7 @@ import '../../../shared/widgets/app_image.dart';
 import '../../../shared/widgets/app_images.dart';
 import '../../../shared/widgets/app_toast.dart';
 import '../../../shared/widgets/app_ui_widgets.dart';
-import '../../../shared/widgets/mit_mascot.dart';
+import '../../../shared/widgets/grunt_mascot.dart';
 import '../../../shared/widgets/photo_viewer.dart';
 import '../application/trip_provider.dart';
 import '../data/trip_models.dart';
@@ -363,7 +363,7 @@ class _TripDetailScreenState extends ConsumerState<TripDetailScreen> {
             child: Center(
               child: Column(
                 children: [
-                  const MitMascot(size: 88),
+                  const GruntMascot(size: 88),
                   const SizedBox(height: 10),
                   Text(
                     AppStrings.of(context, 'addActivityToDay').replaceFirst('{n}', '$_selectedDay'),
@@ -1492,7 +1492,7 @@ class _TabEmptyState extends StatelessWidget {
       child: Center(
         child: Column(
           children: [
-            const MitMascot(size: 88),
+            const GruntMascot(size: 88),
             const SizedBox(height: 12),
             Text(
               message,

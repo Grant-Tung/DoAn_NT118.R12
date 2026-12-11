@@ -2,21 +2,21 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vietdetour/core/theme/app_theme.dart';
+import 'package:travelplanner/core/theme/app_theme.dart';
 import 'package:latlong2/latlong.dart';
-import 'package:vietdetour/features/budget/data/settlement_models.dart';
-import 'package:vietdetour/features/budget/data/settlement_repository.dart';
-import 'package:vietdetour/features/checkin/application/checkin_location.dart';
-import 'package:vietdetour/features/feed/data/feed_models.dart';
-import 'package:vietdetour/features/feed/data/feed_repository.dart';
-import 'package:vietdetour/features/feed/presentation/feed_screen.dart';
-import 'package:vietdetour/features/routes/data/route_repository.dart';
-import 'package:vietdetour/features/routes/presentation/day_route_overlay.dart';
-import 'package:vietdetour/features/travel_book/application/travel_book_provider.dart';
-import 'package:vietdetour/features/travel_book/data/travel_book_models.dart';
-import 'package:vietdetour/features/travel_book/data/travel_book_repository.dart';
-import 'package:vietdetour/features/trip_detail/application/trip_provider.dart';
-import 'package:vietdetour/features/trip_detail/data/trip_repository.dart';
+import 'package:travelplanner/features/budget/data/settlement_models.dart';
+import 'package:travelplanner/features/budget/data/settlement_repository.dart';
+import 'package:travelplanner/features/checkin/application/checkin_location.dart';
+import 'package:travelplanner/features/feed/data/feed_models.dart';
+import 'package:travelplanner/features/feed/data/feed_repository.dart';
+import 'package:travelplanner/features/feed/presentation/feed_screen.dart';
+import 'package:travelplanner/features/routes/data/route_repository.dart';
+import 'package:travelplanner/features/routes/presentation/day_route_overlay.dart';
+import 'package:travelplanner/features/travel_book/application/travel_book_provider.dart';
+import 'package:travelplanner/features/travel_book/data/travel_book_models.dart';
+import 'package:travelplanner/features/travel_book/data/travel_book_repository.dart';
+import 'package:travelplanner/features/trip_detail/application/trip_provider.dart';
+import 'package:travelplanner/features/trip_detail/data/trip_repository.dart';
 
 /// Test hướng 4 (rà soát tồn đọng: clone-trip,
 /// public trip detail, feed events section, GPS check-in,

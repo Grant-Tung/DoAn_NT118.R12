@@ -318,7 +318,7 @@ class WalletScreen extends ConsumerWidget {
                   color: Color(0xFFF59E0B),
                 ),
                 title: const Text(
-                  'Nâng cấp VietDetour PRO',
+                  'Nâng cấp TravelPlanner PRO',
                   style: TextStyle(
                     fontWeight: FontWeight.w800,
                     color: AppColors.darkBackground,

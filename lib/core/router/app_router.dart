@@ -39,15 +39,15 @@ final appRouterProvider = Provider<GoRouter>((ref) {
   return GoRouter(
     initialLocation: '/splash',
     // deep link mở app lạnh đi qua initial route của hệ thống nên
-    // GoRouter nhận thẳng location dạng `vietdetour://trip/...` (không phải
+    // GoRouter nhận thẳng location dạng `travelplanner://trip/...` (không phải
     // path nội bộ) rồi báo "no routes for location". Chuẩn hóa ở redirect
     // — trước khi match route — về path nội bộ qua cùng parser mà
     // DeepLinkService dùng. Location `/` (nút "Go to home page" mặc định
     // của GoRouter) cũng không có route nào nên đưa về `/home` hợp lệ.
     redirect: (context, state) {
       final uri = state.uri;
-      if (uri.scheme == 'vietdetour' ||
-          (uri.scheme == 'https' && uri.host == 'vietdetour.app')) {
+      if (uri.scheme == 'travelplanner' ||
+          (uri.scheme == 'https' && uri.host == 'travelplanner.app')) {
         return parseDeepLinkToRoute(uri);
       }
       if (uri.path == '/' && uri.scheme.isEmpty) return '/home';
@@ -165,7 +165,7 @@ class AppErrorScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('VietDetour')),
+      appBar: AppBar(title: const Text('TravelPlanner')),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(24),
         child: Column(

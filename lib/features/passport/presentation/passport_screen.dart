@@ -7,6 +7,7 @@ import 'package:latlong2/latlong.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../shared/widgets/app_image.dart';
 import '../../../shared/widgets/app_images.dart';
+import '../../../shared/widgets/grunt_mascot.dart';
 import '../application/passport_provider.dart';
 import '../data/passport_models.dart';
 
@@ -189,7 +190,7 @@ class _OverviewTab extends StatelessWidget {
               ),
               child: Column(
                 children: [
-                  const Text('🐧', style: TextStyle(fontSize: 40)),
+                  const GruntMascot(size: 72),
                   const SizedBox(height: 8),
                   Text(
                     'Chưa có tem nào',
@@ -386,7 +387,7 @@ class _PassportMapTab extends StatelessWidget {
       children: [
         TileLayer(
           urlTemplate: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
-          userAgentPackageName: 'com.vietdetour.app',
+          userAgentPackageName: 'com.travelplanner.app',
         ),
         MarkerLayer(
           markers: withCoords
