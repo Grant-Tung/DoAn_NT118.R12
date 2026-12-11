@@ -2,7 +2,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/config/api_config.dart';
 import '../../../core/config/env_config.dart';
 import '../../../core/network/dio_client.dart';
+import '../../../core/storage/local_demo_store.dart';
+import '../../trip_detail/data/trip_repository.dart';
 import 'chat_models.dart';
+import 'trip_group_chat.dart';
 
 abstract interface class ChatRepository {
   Future<List<ChatConversation>> getConversations();
@@ -13,16 +16,41 @@ abstract interface class ChatRepository {
   /// `GET /assistant/conversations` trả `[]`.
   Future<ChatConversation> getOrCreateGruntThread();
 
+  /// Phòng chat của một chuyến đi (gắn `tripId`), gồm thành viên, tin
+  /// mẫu theo chuyến và tin đã gửi lưu local. Trả null khi không tìm
+  /// thấy chuyến. Dùng khi mở từ nút Chat ở chi tiết chuyến, kể cả
+  /// chuyến đi một mình chưa có trong danh sách Chat.
+  Future<ChatConversation?> getTripGroupConversation(String tripId);
+
   Future<({ChatMessage userMessage, ChatMessage? aiReply})> sendMessage({
     required String convId,
     required String text,
     required bool isAi,
+
+    /// Có giá trị khi gửi trong nhóm chat theo chuyến: tin được lưu
+    /// local vào `tp_v1_messages` kèm `tripId` này.
+    String? tripId,
   });
 }
 
 class MockChatRepository implements ChatRepository {
+  MockChatRepository({LocalDemoStore? store})
+    : _store = store ?? LocalDemoStore();
+
+  final LocalDemoStore _store;
+
   @override
-  Future<List<ChatConversation>> getConversations() async => const [
+  Future<List<ChatConversation>> getConversations() async {
+    // Nhóm chat của các chuyến chung lấy từ chính danh sách chuyến
+    // (mẫu + chuyến đã lưu local), không còn nhóm Huế viết cứng.
+    var groups = const <ChatConversation>[];
+    try {
+      final trips = await MockTripRepository(store: _store).loadLocalTrips();
+      groups = await loadTripGroupConversations(trips, _store);
+    } catch (_) {
+      groups = const [];
+    }
+    return [
     ChatConversation(
       id: 'conv_grunt',
       title: 'Grunt',
@@ -41,23 +69,7 @@ class MockChatRepository implements ChatRepository {
         ),
       ],
     ),
-    ChatConversation(
-      id: 'conv_hue_group',
-      title: 'Nhóm Huế 3N2D 2026',
-      lastMessage: 'Kim: Mọi người nhớ mang nón lá nhé!',
-      timeLabel: '14:20',
-      category: 'Nhóm',
-      unreadCount: 2,
-      messages: [
-        ChatMessage(
-          id: 'm2',
-          senderName: 'Kim',
-          isMe: false,
-          text: 'Mọi người nhớ mang nón lá nhé!',
-          timeLabel: '14:20',
-        ),
-      ],
-    ),
+      ...groups,
     ChatConversation(
       id: 'conv_partner',
       title: 'Meliá Vinpearl Hue',
@@ -91,18 +103,40 @@ class MockChatRepository implements ChatRepository {
         ),
       ],
     ),
-  ];
+    ];
+  }
 
   @override
   Future<ChatConversation> getOrCreateGruntThread() async =>
       (await getConversations()).firstWhere((c) => c.isAi);
 
   @override
+  Future<ChatConversation?> getTripGroupConversation(String tripId) async {
+    final tripRepo = MockTripRepository(store: _store);
+    // getPublicTrip của mock tìm trong chuyến của tôi (đã gộp bản lưu
+    // local) rồi tới chuyến công khai mẫu — đủ cho cả chuyến tự tạo.
+    final trip = await tripRepo.getPublicTrip(tripId);
+    if (trip == null) return null;
+    return buildTripGroupConversation(trip, _store);
+  }
+
+  @override
   Future<({ChatMessage userMessage, ChatMessage? aiReply})> sendMessage({
     required String convId,
     required String text,
     required bool isAi,
+    String? tripId,
   }) async {
+    // Nhóm chat theo chuyến: lưu local vào tp_v1_messages, không có
+    // phản hồi tự động như chat Grunt.
+    if (tripId != null) {
+      final userMsg = await persistTripMessage(
+        _store,
+        tripId: tripId,
+        text: text,
+      );
+      return (userMessage: userMsg, aiReply: null);
+    }
     final userMsg = ChatMessage(
       id: 'msg_${DateTime.now().millisecondsSinceEpoch}',
       senderName: 'Bạn',
@@ -151,9 +185,14 @@ class MockChatRepository implements ChatRepository {
 }
 
 class RemoteChatRepository implements ChatRepository {
-  RemoteChatRepository(this._dioClient);
+  RemoteChatRepository(this._dioClient, {LocalDemoStore? store})
+    : _store = store ?? LocalDemoStore();
 
   final DioClient _dioClient;
+
+  /// Nhóm chat theo chuyến là dữ liệu demo lưu trên máy (server chưa có
+  /// endpoint nhóm chat), kể cả khi phần còn lại chạy qua API thật.
+  final LocalDemoStore _store;
 
   @override
   Future<List<ChatConversation>> getConversations() async {
@@ -174,11 +213,29 @@ class RemoteChatRepository implements ChatRepository {
   }
 
   @override
+  Future<ChatConversation?> getTripGroupConversation(String tripId) async {
+    final trip = await MockTripRepository(
+      store: _store,
+    ).getPublicTrip(tripId);
+    if (trip == null) return null;
+    return buildTripGroupConversation(trip, _store);
+  }
+
+  @override
   Future<({ChatMessage userMessage, ChatMessage? aiReply})> sendMessage({
     required String convId,
     required String text,
     required bool isAi,
+    String? tripId,
   }) async {
+    if (tripId != null) {
+      final userMsg = await persistTripMessage(
+        _store,
+        tripId: tripId,
+        text: text,
+      );
+      return (userMessage: userMsg, aiReply: null);
+    }
     final userMsg = ChatMessage(
       id: 'u_${DateTime.now().millisecondsSinceEpoch}',
       senderName: 'Bạn',

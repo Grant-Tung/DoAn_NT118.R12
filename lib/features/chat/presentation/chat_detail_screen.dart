@@ -7,6 +7,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../shared/profile_slug.dart';
 import '../../../shared/widgets/app_toast.dart';
 import '../../../shared/widgets/grunt_mascot.dart';
+import '../../assistant/data/assistant_repository.dart';
 import '../application/chat_provider.dart';
 import '../data/chat_models.dart';
 
@@ -21,10 +22,20 @@ class ChatDetailScreen extends ConsumerStatefulWidget {
 
 class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
   final _ctrl = TextEditingController();
+  final _scrollCtrl = ScrollController();
+
+  // --- Chat trợ lý Grunt (chỉ dùng khi hội thoại isAi) ---
+  // Lượt hỏi/đáp với Grunt giữ tại màn hình này: câu trả lời lấy từ
+  // AssistantRepository.askGrunt (bộ local là đường chính, API AI
+  // thật chỉ khi đủ cấu hình --dart-define), kèm thẻ gợi ý bấm được.
+  final _gruntTurns = <_GruntTurn>[];
+  int _gruntPending = 0;
+  String? _gruntCity;
 
   @override
   void dispose() {
     _ctrl.dispose();
+    _scrollCtrl.dispose();
     super.dispose();
   }
 
@@ -56,11 +67,65 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
   }
 
   void _send() {
-    if (_ctrl.text.trim().isEmpty) return;
-    ref
-        .read(chatProvider.notifier)
-        .sendMessage(widget.conversationId, _ctrl.text);
+    final text = _ctrl.text.trim();
+    if (text.isEmpty) return;
     _ctrl.clear();
+    // Hội thoại Grunt đi qua bộ phản hồi trợ lý (local/API tùy chọn);
+    // các hội thoại còn lại giữ nguyên luồng chat thường.
+    final conv = ref
+        .read(chatProvider)
+        .cast<ChatConversation?>()
+        .firstWhere((c) => c?.id == widget.conversationId, orElse: () => null);
+    if (conv?.isAi ?? false) {
+      _sendToGrunt(text);
+      return;
+    }
+    ref.read(chatProvider.notifier).sendMessage(widget.conversationId, text);
+    // Tin mới nằm cuối danh sách (nhóm chuyến có sẵn nhiều tin mẫu):
+    // cuộn xuống để thấy ngay tin vừa gửi sau khi lưu local xong.
+    Future<void>.delayed(const Duration(milliseconds: 350), () {
+      if (mounted) _scrollToBottom();
+    });
+  }
+
+  void _sendQuickQuestion(String question) {
+    _ctrl.clear();
+    _sendToGrunt(question);
+  }
+
+  Future<void> _sendToGrunt(String question) async {
+    setState(() {
+      _gruntTurns.add(_GruntTurn.user(question));
+      _gruntPending++;
+    });
+    _scrollToBottom();
+    // Hiệu ứng "đang gõ" tối thiểu ~700ms kể cả khi bộ local trả lời
+    // ngay; API thật chậm hơn thì chờ tới khi có câu trả lời.
+    final results = await Future.wait<Object?>([
+      ref
+          .read(assistantRepositoryProvider)
+          .askGrunt(question, contextCity: _gruntCity),
+      Future<void>.delayed(const Duration(milliseconds: 700)),
+    ]);
+    if (!mounted) return;
+    final reply = results.first as GruntReply;
+    setState(() {
+      _gruntPending--;
+      _gruntCity = reply.city ?? _gruntCity;
+      _gruntTurns.add(_GruntTurn.reply(reply));
+    });
+    _scrollToBottom();
+  }
+
+  void _scrollToBottom() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!_scrollCtrl.hasClients) return;
+      _scrollCtrl.animateTo(
+        _scrollCtrl.position.maxScrollExtent,
+        duration: const Duration(milliseconds: 250),
+        curve: Curves.easeOut,
+      );
+    });
   }
 
   @override
@@ -129,36 +194,80 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
       ),
       body: Column(
         children: [
-          if (conv.isAi)
+          // Nhóm chat theo chuyến: hàng thành viên của chuyến ngay dưới
+          // tiêu đề, cuộn ngang khi nhóm đông.
+          if (conv.tripId != null && conv.memberNames.isNotEmpty)
             SizedBox(
-              height: 40,
+              height: 46,
               child: ListView(
                 padding: const EdgeInsets.symmetric(horizontal: 12),
                 scrollDirection: Axis.horizontal,
                 children: [
-                  ActionChip(
-                    label: const Text('Gợi ý quán ăn ở Huế'),
-                    onPressed: () {
-                      _ctrl.text = 'Gợi ý quán ăn ở Huế';
-                      _send();
-                    },
+                  Chip(
+                    avatar: const Icon(LucideIcons.users, size: 16),
+                    label: Text('${conv.memberNames.length} thành viên'),
+                    visualDensity: VisualDensity.compact,
                   ),
-                  const SizedBox(width: 8),
-                  ActionChip(
-                    label: const Text('Thời tiết hôm nay?'),
-                    onPressed: () {
-                      _ctrl.text = 'Thời tiết hôm nay thế nào?';
-                      _send();
-                    },
-                  ),
+                  for (final name in conv.memberNames) ...[
+                    const SizedBox(width: 8),
+                    Chip(
+                      avatar: CircleAvatar(
+                        backgroundColor: AppColors.primary.withValues(
+                          alpha: 0.14,
+                        ),
+                        child: Text(
+                          name.characters.first.toUpperCase(),
+                          style: const TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.primary,
+                          ),
+                        ),
+                      ),
+                      label: Text(name),
+                      visualDensity: VisualDensity.compact,
+                    ),
+                  ],
                 ],
+              ),
+            ),
+          if (conv.isAi)
+            SizedBox(
+              height: 44,
+              child: ListView.separated(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                scrollDirection: Axis.horizontal,
+                itemCount: gruntQuickQuestions.length,
+                separatorBuilder: (_, _) => const SizedBox(width: 8),
+                itemBuilder: (context, i) {
+                  final question = gruntQuickQuestions[i];
+                  return ActionChip(
+                    key: ValueKey('grunt-chip-$i'),
+                    label: Text(question),
+                    onPressed: () => _sendQuickQuestion(question),
+                  );
+                },
               ),
             ),
           Expanded(
             child: ListView.builder(
+              controller: _scrollCtrl,
               padding: const EdgeInsets.all(14),
-              itemCount: conv.messages.length,
+              itemCount:
+                  conv.messages.length +
+                  (conv.isAi
+                      ? _gruntTurns.length + (_gruntPending > 0 ? 1 : 0)
+                      : 0),
               itemBuilder: (context, i) {
+                // Sau tin nhắn gốc của hội thoại Grunt là các lượt
+                // hỏi/đáp trong phiên này và bong bóng "đang gõ".
+                if (conv.isAi && i >= conv.messages.length) {
+                  final gruntIndex = i - conv.messages.length;
+                  if (gruntIndex >= _gruntTurns.length) {
+                    return const _GruntTypingBubble();
+                  }
+                  return _GruntTurnBubble(turn: _gruntTurns[gruntIndex]);
+                }
                 final m = conv.messages[i];
                 return Align(
                   alignment: m.isMe
@@ -188,6 +297,23 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
                             height: 1.35,
                           ),
                         ),
+                        // Nhóm chuyến hiện giờ gửi: tin mẫu có giờ cố
+                        // định, tin mình vừa gửi ghi "Vừa xong".
+                        if (conv.tripId != null)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 4),
+                            child: Text(
+                              m.isMe
+                                  ? '${m.senderName} · ${m.timeLabel}'
+                                  : m.timeLabel,
+                              style: TextStyle(
+                                fontSize: 10,
+                                color: m.isMe
+                                    ? Colors.white70
+                                    : AppColors.textMuted,
+                              ),
+                            ),
+                          ),
                         if (m.proposalTitle != null) ...[
                           const SizedBox(height: 8),
                           Container(
@@ -267,6 +393,166 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Một lượt trong phiên chat Grunt: câu hỏi của người dùng hoặc câu
+/// trả lời của Grunt kèm thẻ gợi ý.
+class _GruntTurn {
+  const _GruntTurn.user(this.question) : reply = null;
+  const _GruntTurn.reply(this.reply) : question = null;
+
+  final String? question;
+  final GruntReply? reply;
+
+  bool get isMe => question != null;
+}
+
+class _GruntTurnBubble extends StatelessWidget {
+  const _GruntTurnBubble({required this.turn});
+
+  final _GruntTurn turn;
+
+  @override
+  Widget build(BuildContext context) {
+    final reply = turn.reply;
+    return Align(
+      alignment: turn.isMe ? Alignment.centerRight : Alignment.centerLeft,
+      child: Container(
+        constraints: const BoxConstraints(maxWidth: 310),
+        margin: const EdgeInsets.only(bottom: 10),
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: turn.isMe ? AppColors.primary : Theme.of(context).cardColor,
+          borderRadius: BorderRadius.circular(16),
+          border: turn.isMe
+              ? null
+              : Border.all(color: AppColors.lightBorder),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (!turn.isMe)
+              const Text(
+                'Grunt',
+                style: TextStyle(
+                  fontWeight: FontWeight.w700,
+                  fontSize: 11,
+                  color: AppColors.primary,
+                ),
+              ),
+            Text(
+              turn.question ?? reply?.text ?? '',
+              style: TextStyle(
+                color: turn.isMe ? Colors.white : null,
+                height: 1.35,
+              ),
+            ),
+            if (reply != null && reply.suggestions.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              for (final suggestion in reply.suggestions)
+                _GruntSuggestionCard(suggestion: suggestion),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Thẻ địa điểm/quán Grunt gợi ý — bấm mở `/place/:id` hoặc `/food/:id`.
+class _GruntSuggestionCard extends StatelessWidget {
+  const _GruntSuggestionCard({required this.suggestion});
+
+  final GruntSuggestion suggestion;
+
+  @override
+  Widget build(BuildContext context) {
+    final isFood = suggestion.kind == GruntSuggestionKind.food;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: Material(
+        color: AppColors.onboardingLightBlue,
+        borderRadius: BorderRadius.circular(12),
+        child: InkWell(
+          key: ValueKey('grunt-suggestion-${suggestion.id}'),
+          borderRadius: BorderRadius.circular(12),
+          onTap: () => context.push(suggestion.route),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+            child: Row(
+              children: [
+                Icon(
+                  isFood ? Icons.restaurant : Icons.place,
+                  size: 18,
+                  color: AppColors.primaryFilled,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        suggestion.title,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w800,
+                          color: AppColors.darkBackground,
+                          fontSize: 13,
+                        ),
+                      ),
+                      Text(
+                        suggestion.subtitle,
+                        style: const TextStyle(
+                          color: AppColors.textMuted,
+                          fontSize: 11,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const Icon(
+                  Icons.chevron_right,
+                  size: 18,
+                  color: AppColors.textMuted,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Bong bóng "Grunt đang gõ" hiện ~700ms trước câu trả lời.
+class _GruntTypingBubble extends StatelessWidget {
+  const _GruntTypingBubble();
+
+  @override
+  Widget build(BuildContext context) {
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 10),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        decoration: BoxDecoration(
+          color: Theme.of(context).cardColor,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: AppColors.lightBorder),
+        ),
+        child: const Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            GruntMascot(size: 22),
+            SizedBox(width: 8),
+            Text(
+              'Grunt đang gõ…',
+              style: TextStyle(color: AppColors.textMuted, fontSize: 13),
+            ),
+          ],
+        ),
       ),
     );
   }

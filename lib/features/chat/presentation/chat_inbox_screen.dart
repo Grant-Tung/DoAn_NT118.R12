@@ -189,7 +189,13 @@ class _ChatInboxScreenState extends ConsumerState<ChatInboxScreen> {
                       children: [
                         Expanded(
                           child: Text(
-                            conv.lastMessage,
+                            // Nhóm theo chuyến ghi rõ số thành viên
+                            // trước tin nhắn cuối.
+                            conv.tripId != null &&
+                                    conv.memberNames.isNotEmpty
+                                ? '${conv.memberNames.length} thành viên · '
+                                      '${conv.lastMessage}'
+                                : conv.lastMessage,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(

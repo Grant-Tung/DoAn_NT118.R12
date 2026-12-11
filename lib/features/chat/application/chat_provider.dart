@@ -11,8 +11,41 @@ class ChatNotifier extends Notifier<List<ChatConversation>> {
 
   Future<void> load() async {
     try {
-      state = await ref.read(chatRepositoryProvider).getConversations();
+      final loaded = await ref.read(chatRepositoryProvider).getConversations();
+      // Giữ lại phòng chat chuyến đã mở từ chi tiết chuyến (chuyến đi
+      // một mình không nằm trong danh sách Chat) để lần tải lại này
+      // không làm mất phòng đang xem.
+      final loadedIds = loaded.map((c) => c.id).toSet();
+      state = [
+        ...loaded,
+        ...state.where(
+          (c) => c.tripId != null && !loadedIds.contains(c.id),
+        ),
+      ];
     } catch (_) {}
+  }
+
+  /// Mở phòng chat của một chuyến: phòng đã có trong danh sách thì dùng
+  /// luôn, chưa có (chuyến đi một mình, hoặc danh sách Chat chưa tải
+  /// xong) thì dựng phòng từ dữ liệu chuyến + tin đã lưu local rồi đưa
+  /// vào danh sách. Trả về id hội thoại để điều hướng, null khi không
+  /// tìm thấy chuyến.
+  Future<String?> ensureTripChat(String tripId) async {
+    final existing = state.cast<ChatConversation?>().firstWhere(
+      (c) => c?.tripId == tripId,
+      orElse: () => null,
+    );
+    if (existing != null) return existing.id;
+    try {
+      final room = await ref
+          .read(chatRepositoryProvider)
+          .getTripGroupConversation(tripId);
+      if (room == null) return null;
+      state = [room, ...state.where((c) => c.id != room.id)];
+      return room.id;
+    } catch (_) {
+      return null;
+    }
   }
 
   /// Mở chat Grunt: lấy thread Grunt của tôi (server tự
@@ -55,7 +88,12 @@ class ChatNotifier extends Notifier<List<ChatConversation>> {
     try {
       final res = await ref
           .read(chatRepositoryProvider)
-          .sendMessage(convId: convId, text: trimmed, isAi: conv.isAi);
+          .sendMessage(
+            convId: convId,
+            text: trimmed,
+            isAi: conv.isAi,
+            tripId: conv.tripId,
+          );
       state = state.map((c) {
         if (c.id != convId) return c;
         final nextMsgs = [

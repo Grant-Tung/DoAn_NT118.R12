@@ -34,6 +34,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// chỉ dùng provider/repo mặc định (mock) hoặc override cục bộ, không dựa
 /// vào thay đổi của hướng khác.
 void main() {
+  // Feed/Chat nay đọc bài + tin local từ SharedPreferences (Task 9).
+  setUp(() => SharedPreferences.setMockInitialValues({}));
   group('Deep link chưa map — location + quest checkpoint', () {
     test('travelplanner://location?lat&lng → /social-location kèm tọa độ', () {
       final route = parseDeepLinkToRoute(

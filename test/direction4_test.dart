@@ -17,11 +17,14 @@ import 'package:travelplanner/features/travel_book/data/travel_book_models.dart'
 import 'package:travelplanner/features/travel_book/data/travel_book_repository.dart';
 import 'package:travelplanner/features/trip_detail/application/trip_provider.dart';
 import 'package:travelplanner/features/trip_detail/data/trip_repository.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 /// Test hướng 4 (rà soát tồn đọng: clone-trip,
 /// public trip detail, feed events section, GPS check-in,
 /// travel book list-pages, DayRouteOverlay, đổi tiền ví.
 void main() {
+  // Feed/Chat nay đọc bài + tin local từ SharedPreferences (Task 9).
+  setUp(() => SharedPreferences.setMockInitialValues({}));
   group('buildCloneRequestBody', () {
     const detail = {
       'title': 'Huế 3N2D',

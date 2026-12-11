@@ -43,7 +43,11 @@ class LocalDemoStore {
   Future<SharedPreferences?> _tryPrefs() async {
     if (_prefs != null) return _prefs;
     try {
-      return _prefs = await SharedPreferences.getInstance();
+      // Giới hạn chờ: plugin treo (vd test không mock) thì coi như không
+      // có prefs thay vì kẹt màn hình ở trạng thái tải mãi.
+      return _prefs = await SharedPreferences.getInstance().timeout(
+        const Duration(milliseconds: 400),
+      );
     } catch (_) {
       return null;
     }

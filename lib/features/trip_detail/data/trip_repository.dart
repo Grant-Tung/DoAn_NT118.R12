@@ -185,6 +185,10 @@ class MockTripRepository implements TripRepository {
     return _mergedMyTrips();
   }
 
+  /// Danh sách chuyến local không chờ giả lập mạng, cho nơi cần dữ
+  /// liệu ngay (vd dựng nhóm chat chuyến trong danh sách Chat).
+  Future<List<Trip>> loadLocalTrips() => _mergedMyTrips();
+
   /// Chuyến mẫu thuộc "chuyến của tôi".
   List<Trip> _seedMyTrips() {
     return [
