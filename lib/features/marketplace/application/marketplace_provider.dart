@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../../../core/config/env_config.dart';
 import '../data/marketplace_models.dart';
 import '../data/marketplace_repository.dart';
@@ -9,6 +10,7 @@ class MarketplaceState {
     this.cart = const [],
     this.orders = const [],
     this.filterType = 'Tất cả',
+    this.filterCity = 'Tất cả',
     this.hotelBookings = const [],
     this.activityBookings = const [],
     this.conversations = const [],
@@ -22,6 +24,11 @@ class MarketplaceState {
   final List<CartEntry> cart;
   final List<MarketplaceOrder> orders;
   final String filterType;
+
+  /// Lọc theo thành phố: 'Tất cả' | 'Hà Nội' | 'Huế' | 'Đà Lạt' | 'Khác'
+  /// ('Khác' = mọi thành phố ngoài 3 thành phố chính, vd Quảng Ninh,
+  /// Hội An). Kết hợp với [filterType] khi hiển thị danh mục.
+  final String filterCity;
 
   /// đơn đặt thật (khách sạn / hoạt động) + hội thoại đối tác.
   final List<HotelBooking> hotelBookings;
@@ -46,6 +53,7 @@ class MarketplaceState {
     List<CartEntry>? cart,
     List<MarketplaceOrder>? orders,
     String? filterType,
+    String? filterCity,
     List<HotelBooking>? hotelBookings,
     List<ActivityBooking>? activityBookings,
     List<PartnerConversation>? conversations,
@@ -53,20 +61,20 @@ class MarketplaceState {
     String? bookingError,
     bool? isLoading,
     String? error,
-  }) =>
-      MarketplaceState(
-        catalog: catalog ?? this.catalog,
-        cart: cart ?? this.cart,
-        orders: orders ?? this.orders,
-        filterType: filterType ?? this.filterType,
-        hotelBookings: hotelBookings ?? this.hotelBookings,
-        activityBookings: activityBookings ?? this.activityBookings,
-        conversations: conversations ?? this.conversations,
-        isBooking: isBooking ?? this.isBooking,
-        bookingError: bookingError,
-        isLoading: isLoading ?? this.isLoading,
-        error: error,
-      );
+  }) => MarketplaceState(
+    catalog: catalog ?? this.catalog,
+    cart: cart ?? this.cart,
+    orders: orders ?? this.orders,
+    filterType: filterType ?? this.filterType,
+    filterCity: filterCity ?? this.filterCity,
+    hotelBookings: hotelBookings ?? this.hotelBookings,
+    activityBookings: activityBookings ?? this.activityBookings,
+    conversations: conversations ?? this.conversations,
+    isBooking: isBooking ?? this.isBooking,
+    bookingError: bookingError,
+    isLoading: isLoading ?? this.isLoading,
+    error: error,
+  );
 }
 
 class MarketplaceNotifier extends Notifier<MarketplaceState> {
@@ -110,6 +118,16 @@ class MarketplaceNotifier extends Notifier<MarketplaceState> {
 
   void setFilter(String type) => state = state.copyWith(filterType: type);
 
+  void setCity(String city) => state = state.copyWith(filterCity: city);
+
+  /// Xóa cả hai bộ lọc (nút 'Xóa bộ lọc' ở empty state).
+  void clearFilters() =>
+      state = state.copyWith(filterType: 'Tất cả', filterCity: 'Tất cả');
+
+  /// Xóa sạch giỏ — gọi sau khi thanh toán giỏ tạo đơn thành công
+  /// (onCreated của BookingConfirmSheet kind order).
+  void clearCart() => state = state.copyWith(cart: const []);
+
   Future<void> addToCart(MarketplaceItem item) async {
     if (!EnvConfig.useMock) {
       try {
@@ -123,7 +141,10 @@ class MarketplaceNotifier extends Notifier<MarketplaceState> {
     final idx = state.cart.indexWhere((e) => e.item.id == item.id);
     if (idx == -1) {
       state = state.copyWith(
-        cart: [...state.cart, CartEntry(item: item, quantity: 1)],
+        cart: [
+          ...state.cart,
+          CartEntry(item: item, quantity: 1),
+        ],
       );
     } else {
       final next = [...state.cart];
@@ -160,10 +181,7 @@ class MarketplaceNotifier extends Notifier<MarketplaceState> {
       final order = await ref
           .read(marketplaceRepositoryProvider)
           .checkout(state.cart);
-      state = state.copyWith(
-        cart: const [],
-        orders: [order, ...state.orders],
-      );
+      state = state.copyWith(cart: const [], orders: [order, ...state.orders]);
     } catch (_) {}
   }
 
@@ -186,7 +204,16 @@ class MarketplaceNotifier extends Notifier<MarketplaceState> {
       final convs = await ref
           .read(marketplaceRepositoryProvider)
           .getPartnerConversations();
-      state = state.copyWith(conversations: convs);
+      // Giữ hội thoại người bán (seller_*) tạo local trong lúc chờ tải —
+      // ghi đè thẳng sẽ làm mất hội thoại vừa mở từ thẻ sản phẩm.
+      final sellerConvs = state.conversations
+          .where(
+            (c) =>
+                c.id.startsWith('seller_') &&
+                !convs.any((remote) => remote.id == c.id),
+          )
+          .toList();
+      state = state.copyWith(conversations: [...sellerConvs, ...convs]);
     } catch (_) {}
   }
 
@@ -241,14 +268,71 @@ class MarketplaceNotifier extends Notifier<MarketplaceState> {
     }
   }
 
+  /// Mở (hoặc tái dùng) hội thoại với người bán của [item].
+  ///
+  /// Hội thoại local id `seller_<item.id>`, tiêu đề/đối tác là
+  /// [MarketplaceItem.partnerName]; [PartnerConversation.lastMessage]
+  /// là lời chào gợi ý nhắc tên sản phẩm để màn chat hiện tin chào
+  /// của người bán. Bấm Chat nhiều lần vẫn vào đúng một hội thoại.
+  PartnerConversation openSellerConversation(MarketplaceItem item) {
+    final id = 'seller_${item.id}';
+    for (final c in state.conversations) {
+      if (c.id == id) return c;
+    }
+    final conversation = PartnerConversation(
+      id: id,
+      title: item.partnerName,
+      partnerName: item.partnerName,
+      lastMessage:
+          'Chào bạn! ${item.partnerName} sẵn sàng tư vấn về '
+          '"${item.title}". Bạn cần hỗ trợ gì thêm không?',
+    );
+    state = state.copyWith(
+      conversations: [conversation, ...state.conversations],
+    );
+    return conversation;
+  }
+
+  void _touchConversation(String conversationId, String lastMessage) {
+    state = state.copyWith(
+      conversations: [
+        for (final c in state.conversations)
+          if (c.id == conversationId)
+            PartnerConversation(
+              id: c.id,
+              title: c.title,
+              partnerName: c.partnerName,
+              lastMessage: lastMessage,
+              updatedAt: c.updatedAt,
+            )
+          else
+            c,
+      ],
+    );
+  }
+
   Future<PartnerMessage?> sendPartnerMessage(
     String conversationId,
     String text,
   ) async {
+    // Hội thoại người bán (seller_*) là local: không gọi repository
+    // (backend không có hội thoại này) — tạo tin nhắn ngay và cập
+    // nhật lastMessage để danh sách chat hiện tin mới nhất.
+    if (conversationId.startsWith('seller_')) {
+      final msg = PartnerMessage(
+        id: 'msg_${DateTime.now().millisecondsSinceEpoch}',
+        text: text,
+        isMine: true,
+      );
+      _touchConversation(conversationId, text);
+      return msg;
+    }
     try {
-      return await ref
+      final msg = await ref
           .read(marketplaceRepositoryProvider)
           .sendPartnerMessage(conversationId, text);
+      _touchConversation(conversationId, text);
+      return msg;
     } catch (_) {
       return null;
     }

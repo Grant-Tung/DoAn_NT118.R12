@@ -66,16 +66,58 @@ class MockEventsRepository implements EventsRepository {
   /// chèn sự kiện mới lên đầu mà không sửa catalog dùng chung).
   final List<EventItem> _events = List.of(MockCatalog.events);
 
+  /// Seed gặp gỡ đủ 3 thành phố chính (Hà Nội/Huế/Đà Lạt), thời gian
+  /// luôn ở tương lai so với lúc khởi tạo repository.
   final List<MeetupItem> _meetups = [
     MeetupItem(
       id: 'mu_mock_1',
       creatorId: 'u_mock',
       title: 'Cà phê sáng phố cổ',
       description: 'Ngồi cà phê trứng, bàn lịch trình cuối tuần.',
+      city: 'Hà Nội',
       lat: 21.0285,
       lng: 105.8542,
       time: DateTime.now().add(const Duration(days: 1, hours: 8)),
       distanceKm: 1.2,
+    ),
+    MeetupItem(
+      id: 'mu_hue_1',
+      creatorId: 'u_mock',
+      title: 'Cà phê bờ sông Hương chiều cuối tuần',
+      description:
+          'Hẹn nhau ở phố đi bộ Nguyễn Đình Chiểu, '
+          'đi dạo cầu Trường Tiền rồi ăn chè.',
+      city: 'Huế',
+      lat: 16.4637,
+      lng: 107.5909,
+      time: DateTime.now().add(const Duration(days: 3, hours: 16)),
+      distanceKm: 0.8,
+    ),
+    MeetupItem(
+      id: 'mu_dl_1',
+      creatorId: 'u_mock',
+      title: 'Dạo chợ đêm Đà Lạt cùng nhóm mới',
+      description:
+          'Gặp ở quảng trường Lâm Viên, ăn bánh tráng nướng '
+          'và sữa đậu nành nóng.',
+      city: 'Đà Lạt',
+      lat: 11.9425,
+      lng: 108.4383,
+      time: DateTime.now().add(const Duration(days: 4, hours: 19)),
+      distanceKm: 1.5,
+    ),
+    MeetupItem(
+      id: 'mu_hn_2',
+      creatorId: 'u_mock',
+      title: 'Đi bộ quanh Hồ Tây ngắm hoàng hôn',
+      description:
+          'Xuất phát từ chùa Trấn Quốc, đi bộ ven hồ '
+          'rồi ăn kem Hồ Tây.',
+      city: 'Hà Nội',
+      lat: 21.0479,
+      lng: 105.8367,
+      time: DateTime.now().add(const Duration(days: 6, hours: 17)),
+      distanceKm: 3.4,
     ),
   ];
 

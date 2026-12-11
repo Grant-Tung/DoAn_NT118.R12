@@ -8,12 +8,15 @@ import '../application/marketplace_chat_provider.dart';
 import '../application/marketplace_provider.dart';
 import '../data/marketplace_models.dart';
 
-/// Chat với đối tác.
+/// Chat với đối tác / người bán Marketplace.
 ///
-/// Backend có GET /marketplace-chat/conversations và POST
-/// /conversations/{id}/messages, nhưng KHÔNG có endpoint lấy lịch sử
-/// tin nhắn của một hội thoại — màn chi tiết vì vậy chỉ hiển thị các
-/// tin nhắn gửi trong phiên này, kèm ghi chú rõ ràng.
+/// Hội thoại người bán (id `seller_<item.id>`, mở từ nút 'Chat người
+/// bán' trên thẻ sản phẩm) là local: màn chi tiết hiện sẵn tin chào
+/// của người bán và tin gửi đi hiện ngay. Hội thoại đối tác còn lại
+/// dùng backend GET /marketplace-chat/conversations và POST
+/// /conversations/{id}/messages; backend KHÔNG có endpoint lấy lịch
+/// sử tin nhắn nên các hội thoại đó chỉ hiển thị tin gửi trong phiên
+/// này, kèm ghi chú rõ ràng.
 class MarketplaceChatListScreen extends ConsumerWidget {
   const MarketplaceChatListScreen({super.key});
 
@@ -41,7 +44,7 @@ class MarketplaceChatListScreen extends ConsumerWidget {
       body: state.conversations.isEmpty
           ? const Center(
               child: Text(
-                'Chưa có hội thoại nào.\nĐặt khách sạn/hoạt động để bắt đầu chat với đối tác.',
+                'Chưa có hội thoại nào.\nBấm "Chat người bán" ở một sản phẩm Marketplace để bắt đầu trò chuyện.',
                 textAlign: TextAlign.center,
               ),
             )
@@ -98,6 +101,32 @@ class _MarketplaceChatDetailScreenState
   final _messages = <PartnerMessage>[];
   bool _sending = false;
 
+  bool get _isSeller => widget.conversation.id.startsWith('seller_');
+
+  @override
+  void initState() {
+    super.initState();
+    if (_isSeller) {
+      // Tin chào của người bán: lastMessage lúc mở hội thoại chứa lời
+      // chào nhắc tên sản phẩm (xem openSellerConversation); nếu
+      // lastMessage đã bị ghi đè bởi tin người dùng gửi lần trước thì
+      // chào theo tên đối tác.
+      final c = widget.conversation;
+      final partner = c.partnerName.isNotEmpty ? c.partnerName : c.title;
+      final greeting = c.lastMessage.contains('tư vấn về')
+          ? c.lastMessage
+          : 'Chào bạn! $partner đây ạ. Bạn muốn hỏi thêm về sản phẩm '
+                'này hay cần hỗ trợ đặt chỗ không?';
+      _messages.add(
+        PartnerMessage(
+          id: 'seller_greeting_${c.id}',
+          text: greeting,
+          isMine: false,
+        ),
+      );
+    }
+  }
+
   @override
   void dispose() {
     _ctrl.dispose();
@@ -127,19 +156,21 @@ class _MarketplaceChatDetailScreenState
   Widget build(BuildContext context) {
     final c = widget.conversation;
     return Scaffold(
-      appBar: AppBar(
-        title: Text(c.title.isNotEmpty ? c.title : 'Đối tác'),
-      ),
+      appBar: AppBar(title: Text(c.title.isNotEmpty ? c.title : 'Đối tác')),
       body: Column(
         children: [
           Container(
             width: double.infinity,
             padding: const EdgeInsets.all(10),
             color: AppColors.screenBg(context),
-            child: const Text(
-              'Lịch sử tin nhắn chưa tải được vì backend chưa có endpoint '
-              'lấy tin nhắn của hội thoại — tin nhắn bạn gửi sẽ hiển thị ở đây.',
-              style: TextStyle(fontSize: 12, color: AppColors.textMuted),
+            child: Text(
+              _isSeller
+                  ? 'Bạn đang chat trực tiếp với '
+                        '${c.partnerName.isNotEmpty ? c.partnerName : c.title}.'
+                  : 'Lịch sử tin nhắn chưa tải được vì backend chưa có '
+                        'endpoint lấy tin nhắn của hội thoại — tin nhắn '
+                        'bạn gửi sẽ hiển thị ở đây.',
+              style: const TextStyle(fontSize: 12, color: AppColors.textMuted),
               textAlign: TextAlign.center,
             ),
           ),
@@ -201,6 +232,8 @@ class _MarketplaceChatDetailScreenState
                   ),
                   const SizedBox(width: 8),
                   IconButton(
+                    key: const ValueKey('marketplace_chat_send'),
+                    tooltip: 'Gửi tin nhắn',
                     onPressed: _sending ? null : _send,
                     icon: _sending
                         ? const SizedBox(

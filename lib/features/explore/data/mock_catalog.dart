@@ -1376,6 +1376,9 @@ class MockCatalog {
         startTime: now.add(const Duration(days: 2, hours: 6)),
         endTime: now.add(const Duration(days: 2, hours: 8)),
         attendeeCount: 48,
+        category: 'Thể thao',
+        ticketPriceVnd: 50000,
+        image: AppImages.hanoiLake,
       ),
       EventItem(
         id: 'ev_mock_2',
@@ -1387,6 +1390,9 @@ class MockCatalog {
         startTime: now.add(const Duration(days: 5, hours: 19)),
         endTime: now.add(const Duration(days: 5, hours: 22)),
         attendeeCount: 64,
+        category: 'Trải nghiệm',
+        ticketPriceVnd: 80000,
+        image: AppImages.mountainClouds,
       ),
       EventItem(
         id: 'ev_hue_1',
@@ -1398,6 +1404,9 @@ class MockCatalog {
         startTime: at(6, 19),
         endTime: at(6, 21),
         attendeeCount: 36,
+        category: 'Âm nhạc',
+        ticketPriceVnd: 250000,
+        image: AppImages.halong,
       ),
       EventItem(
         id: 'ev_hn_2',
@@ -1409,6 +1418,9 @@ class MockCatalog {
         startTime: at(7, 17),
         endTime: at(7, 18),
         attendeeCount: 22,
+        category: 'Trải nghiệm',
+        ticketPriceVnd: 200000,
+        image: AppImages.hanoiPuppet,
       ),
       EventItem(
         id: 'ev_dl_2',
@@ -1420,6 +1432,9 @@ class MockCatalog {
         startTime: at(8, 5),
         endTime: at(8, 8),
         attendeeCount: 31,
+        category: 'Trải nghiệm',
+        ticketPriceVnd: 150000,
+        image: AppImages.mountainClouds,
       ),
       EventItem(
         id: 'ev_hn_3',
@@ -1431,6 +1446,9 @@ class MockCatalog {
         startTime: at(9, 20),
         endTime: at(9, 23),
         attendeeCount: 57,
+        category: 'Ẩm thực',
+        ticketPriceVnd: 120000,
+        image: AppImages.hanoiOld,
       ),
       EventItem(
         id: 'ev_dl_3',
@@ -1442,6 +1460,9 @@ class MockCatalog {
         startTime: at(10, 6),
         endTime: at(10, 8),
         attendeeCount: 18,
+        category: 'Thể thao',
+        ticketPriceVnd: 60000,
+        image: AppImages.hanoiLake,
       ),
       EventItem(
         id: 'ev_hue_2',
@@ -1453,6 +1474,9 @@ class MockCatalog {
         startTime: at(11, 7),
         endTime: at(11, 10),
         attendeeCount: 27,
+        category: 'Tham quan',
+        ticketPriceVnd: 200000,
+        image: AppImages.hueCitadel,
       ),
     ];
   }

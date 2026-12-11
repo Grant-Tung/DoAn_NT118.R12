@@ -383,6 +383,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   onTap: () => context.push('/marketplace'),
                 ),
                 _ActivityRow(
+                  icon: Icons.receipt_long_outlined,
+                  label: 'Đơn đặt của tôi',
+                  onTap: () => context.push('/bookings'),
+                ),
+                _ActivityRow(
                   icon: Icons.add_location_alt_outlined,
                   label: 'Đóng góp địa điểm',
                   onTap: () => context.push('/contributions'),
