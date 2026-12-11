@@ -6,48 +6,48 @@ import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:goroute_fe/core/localization/app_strings.dart';
-import 'package:goroute_fe/core/storage/prefs_service.dart';
-import 'package:goroute_fe/core/theme/app_theme.dart';
-import 'package:goroute_fe/features/admin_places/presentation/admin_place_edit_screen.dart';
-import 'package:goroute_fe/features/auth/presentation/auth_screen.dart';
-import 'package:goroute_fe/features/admin_places/presentation/admin_places_screen.dart';
-import 'package:goroute_fe/features/auth/application/auth_provider.dart';
-import 'package:goroute_fe/features/auth/data/user_model.dart';
-import 'package:goroute_fe/features/budget/presentation/add_expense_screen.dart';
-import 'package:goroute_fe/features/budget/presentation/settlement_screen.dart';
-import 'package:goroute_fe/features/budget/presentation/wallet_screen.dart';
-import 'package:goroute_fe/features/checkin/presentation/checkin_screen.dart';
-import 'package:goroute_fe/features/events/presentation/events_screen.dart';
-import 'package:goroute_fe/features/explore/data/explore_models.dart';
-import 'package:goroute_fe/features/explore/presentation/place_detail_screen.dart';
-import 'package:goroute_fe/features/feed/presentation/feed_screen.dart';
-import 'package:goroute_fe/features/map/presentation/map_screen.dart';
-import 'package:goroute_fe/features/marketplace/presentation/marketplace_screen.dart';
-import 'package:goroute_fe/features/onboarding/presentation/onboarding_screen.dart';
-import 'package:goroute_fe/features/onboarding/presentation/splash_screen.dart';
-import 'package:goroute_fe/features/passport/presentation/passport_screen.dart';
-import 'package:goroute_fe/features/profile/presentation/profile_screen.dart';
-import 'package:goroute_fe/features/profile/presentation/settings_screen.dart';
-import 'package:goroute_fe/features/quest/presentation/quest_screen.dart';
-import 'package:goroute_fe/features/saved_items/presentation/saved_collections_screen.dart';
-import 'package:goroute_fe/features/search/presentation/search_screen.dart';
-import 'package:goroute_fe/features/stars/presentation/stars_screen.dart';
-import 'package:goroute_fe/features/travel_book/application/travel_book_provider.dart';
-import 'package:goroute_fe/features/travel_book/data/travel_book_models.dart';
-import 'package:goroute_fe/features/travel_book/presentation/travel_book_reader_screen.dart';
-import 'package:goroute_fe/features/travel_book/presentation/travel_book_screen.dart';
-import 'package:goroute_fe/features/trip_detail/data/trip_models.dart';
-import 'package:goroute_fe/features/trip_detail/data/trip_repository.dart';
-import 'package:goroute_fe/features/trip_detail/presentation/create_trip_screen.dart';
-import 'package:goroute_fe/features/trip_detail/presentation/shared_trip_screen.dart';
-import 'package:goroute_fe/features/trip_detail/presentation/trip_detail_screen.dart';
-import 'package:goroute_fe/features/trip_lookback/presentation/lookback_detail_screen.dart';
-import 'package:goroute_fe/features/trip_lookback/presentation/lookback_screen.dart';
+import 'package:vietdetour/core/localization/app_strings.dart';
+import 'package:vietdetour/core/storage/prefs_service.dart';
+import 'package:vietdetour/core/theme/app_theme.dart';
+import 'package:vietdetour/features/admin_places/presentation/admin_place_edit_screen.dart';
+import 'package:vietdetour/features/auth/presentation/auth_screen.dart';
+import 'package:vietdetour/features/admin_places/presentation/admin_places_screen.dart';
+import 'package:vietdetour/features/auth/application/auth_provider.dart';
+import 'package:vietdetour/features/auth/data/user_model.dart';
+import 'package:vietdetour/features/budget/presentation/add_expense_screen.dart';
+import 'package:vietdetour/features/budget/presentation/settlement_screen.dart';
+import 'package:vietdetour/features/budget/presentation/wallet_screen.dart';
+import 'package:vietdetour/features/checkin/presentation/checkin_screen.dart';
+import 'package:vietdetour/features/events/presentation/events_screen.dart';
+import 'package:vietdetour/features/explore/data/explore_models.dart';
+import 'package:vietdetour/features/explore/presentation/place_detail_screen.dart';
+import 'package:vietdetour/features/feed/presentation/feed_screen.dart';
+import 'package:vietdetour/features/map/presentation/map_screen.dart';
+import 'package:vietdetour/features/marketplace/presentation/marketplace_screen.dart';
+import 'package:vietdetour/features/onboarding/presentation/onboarding_screen.dart';
+import 'package:vietdetour/features/onboarding/presentation/splash_screen.dart';
+import 'package:vietdetour/features/passport/presentation/passport_screen.dart';
+import 'package:vietdetour/features/profile/presentation/profile_screen.dart';
+import 'package:vietdetour/features/profile/presentation/settings_screen.dart';
+import 'package:vietdetour/features/quest/presentation/quest_screen.dart';
+import 'package:vietdetour/features/saved_items/presentation/saved_collections_screen.dart';
+import 'package:vietdetour/features/search/presentation/search_screen.dart';
+import 'package:vietdetour/features/stars/presentation/stars_screen.dart';
+import 'package:vietdetour/features/travel_book/application/travel_book_provider.dart';
+import 'package:vietdetour/features/travel_book/data/travel_book_models.dart';
+import 'package:vietdetour/features/travel_book/presentation/travel_book_reader_screen.dart';
+import 'package:vietdetour/features/travel_book/presentation/travel_book_screen.dart';
+import 'package:vietdetour/features/trip_detail/data/trip_models.dart';
+import 'package:vietdetour/features/trip_detail/data/trip_repository.dart';
+import 'package:vietdetour/features/trip_detail/presentation/create_trip_screen.dart';
+import 'package:vietdetour/features/trip_detail/presentation/shared_trip_screen.dart';
+import 'package:vietdetour/features/trip_detail/presentation/trip_detail_screen.dart';
+import 'package:vietdetour/features/trip_lookback/presentation/lookback_detail_screen.dart';
+import 'package:vietdetour/features/trip_lookback/presentation/lookback_screen.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Quét tràn RenderFlex ("BOTTOM OVERFLOWED BY ... PIXELS" / vệt vàng
+/// Quét tràn RenderFlex ("BOTTOM OVERFLOWED BY... PIXELS" / vệt vàng
 /// sọc đen) trên 3 viewport điện thoại thật: 360x800, 392x851, 320x700.
 ///
 /// Cách bắt lỗi: ghi đè [FlutterError.onError] trong mỗi test để thu mọi
@@ -177,7 +177,7 @@ Widget _wrap(
 /// FlutterError (dòng đầu của toString() chỉ là header trang trí; các
 /// dòng mô tả chung và stack frame — chứa chữ "overflow" trong tên file
 /// test — phải loại ra).
-/// Đợt 4 — E3: regex cũ `(\d+)` bỏ sót tràn lẻ pixel ("4.2 pixels") —
+/// Đợt 4 — E3: regex cũ `(\d+)` bỏ sót tràn lẻ pixel ("4.2 pixels")
 /// Lookback detail tràn đáy 4.2px ở 320x700 đã lọt qua cổng sweep.
 final _overflowRe = RegExp(
   r'A RenderFlex overflowed by (\d+(?:\.\d+)?) pixels on the (right|bottom)',
@@ -487,7 +487,7 @@ Future<void> _runViewport(WidgetTester tester, Size size) async {
 
   await sweep.screen('Wallet', const WalletScreen(), prefs);
 
-  // Hướng 5: 2 màn vừa đổi sang AppEmptyState — rà tràn luôn.
+  // 2 màn vừa đổi sang AppEmptyState — rà tràn luôn.
   await sweep.screen('Stars', const StarsScreen(), prefs);
   await sweep.screen(
     'SavedCollections',
@@ -495,7 +495,7 @@ Future<void> _runViewport(WidgetTester tester, Size size) async {
     prefs,
   );
 
-  // Tạo lịch trình 4 bước (Hình 14.15/14.17/14.18 + bước 4 suy luận):
+  // Tạo lịch trình 4 bước:
   // đi hết 4 bước, dừng ở Xem lại — KHÔNG bấm "Tạo chuyến đi" vì nó
   // điều hướng bằng GoRouter (không có trong harness test này).
   await sweep.screenWith(
@@ -516,7 +516,7 @@ Future<void> _runViewport(WidgetTester tester, Size size) async {
     },
   );
 
-  // Thêm chi phí (Hình 14.14): nhập số tiền + chọn nhóm chi phí.
+  // Thêm chi phí: nhập số tiền + chọn nhóm chi phí.
   await sweep.screenWith(
     'AddExpense',
     const AddExpenseScreen(),
@@ -649,8 +649,8 @@ Future<void> _runViewport(WidgetTester tester, Size size) async {
 
 /// Nạp font BeVietnamPro thật của app trước khi đo.
 /// QUAN TRỌNG: `flutter test` mặc định ép mọi chữ dùng font Ahem (mỗi
-/// ký tự ASCII rộng đúng 1em — "TravelPlanner" 32px đo được 419px thay
-/// vì 227px thật), nên mọi Row có chữ đều "tràn" giả trên test mà trên
+/// ký tự ASCII rộng đúng 1em — chữ splash 32px đo rộng hơn nhiều so
+/// với font thật), nên mọi Row có chữ đều "tràn" giả trên test mà trên
 /// máy thật không tràn. Không nạp font thì sweep này vô dụng.
 Future<void> _loadAppFonts() async {
   final loader = FontLoader('BeVietnamPro')

@@ -11,7 +11,7 @@ const adminPlaceMaxDescriptionLength = 5000;
 const adminPlaceMaxImages = 20;
 
 /// Rút gọn lỗi lưu thành câu ngắn thân thiện — KHÔNG hiện raw DioException
-/// (dài nhiều dòng, từng gây tràn ở Auth — BAO-CAO-TEST-3 P1).
+/// (dài nhiều dòng, từng gây tràn ở Auth).
 String _shortSaveError(Object e) {
   if (e is DioException) {
     final status = e.response?.statusCode;

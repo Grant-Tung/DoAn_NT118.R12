@@ -38,22 +38,22 @@ import 'trip_routes.dart';
 final appRouterProvider = Provider<GoRouter>((ref) {
   return GoRouter(
     initialLocation: '/splash',
-    // §6.2-1: deep link mở app lạnh đi qua initial route của hệ thống nên
-    // GoRouter nhận thẳng location dạng `ondetour://trip/...` (không phải
+    // deep link mở app lạnh đi qua initial route của hệ thống nên
+    // GoRouter nhận thẳng location dạng `vietdetour://trip/...` (không phải
     // path nội bộ) rồi báo "no routes for location". Chuẩn hóa ở redirect
     // — trước khi match route — về path nội bộ qua cùng parser mà
     // DeepLinkService dùng. Location `/` (nút "Go to home page" mặc định
     // của GoRouter) cũng không có route nào nên đưa về `/home` hợp lệ.
     redirect: (context, state) {
       final uri = state.uri;
-      if (uri.scheme == 'ondetour' ||
-          (uri.scheme == 'https' && uri.host == 'onestudy.id.vn')) {
+      if (uri.scheme == 'vietdetour' ||
+          (uri.scheme == 'https' && uri.host == 'vietdetour.app')) {
         return parseDeepLinkToRoute(uri);
       }
       if (uri.path == '/' && uri.scheme.isEmpty) return '/home';
       return null;
     },
-    // §6.2-1: trang lỗi mặc định của GoRouter có nút "Go to home page"
+    // trang lỗi mặc định của GoRouter có nút "Go to home page"
     // đi về `/` (không tồn tại) và tràn `BOTTOM OVERFLOWED BY 25 PIXELS`
     // trên màn hẹp. Trang lỗi riêng: cuộn được + nút về `/home` hợp lệ.
     errorBuilder: (context, state) =>
@@ -152,11 +152,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
   );
 });
 
-/// Trang lỗi route (§6.2-1): thay trang mặc định của GoRouter.
+/// Trang lỗi route: thay trang mặc định của GoRouter.
 ///
 /// - Nút về `/home` (route hợp lệ) thay vì `/` (không có route nào).
 /// - Nội dung cuộn được (`SingleChildScrollView`) để không tràn
-///   `BOTTOM OVERFLOWED BY 25 PIXELS` trên màn hẹp như trang mặc định.
+/// `BOTTOM OVERFLOWED BY 25 PIXELS` trên màn hẹp như trang mặc định.
 class AppErrorScreen extends StatelessWidget {
   const AppErrorScreen({super.key, this.error = ''});
 
@@ -165,7 +165,7 @@ class AppErrorScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('OnDetour')),
+      appBar: AppBar(title: const Text('VietDetour')),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(24),
         child: Column(

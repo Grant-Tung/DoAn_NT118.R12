@@ -1,8 +1,7 @@
-/// Model trình dựng quest — khớp schema backend-full
-/// (schemas_commerce_ai.py: QuestDraftCreate/Update/Out).
+/// Model trình dựng quest — khớp schema backend
 /// `data` là dict tự do; app lưu checkpoints trong data['checkpoints']:
 /// [{id, question, answer, hint, placeId}]. Mọi shape backend đều là
-/// SUY LUẬN nên fromJson chịu được field thiếu/null.
+/// fromJson chịu được field thiếu/null.
 class QuestDraftCheckpoint {
   const QuestDraftCheckpoint({
     required this.id,

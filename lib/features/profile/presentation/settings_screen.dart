@@ -13,7 +13,7 @@ import '../../auth/application/auth_provider.dart';
 import '../../profile/application/profile_provider.dart';
 import '../../subscription/application/subscription_provider.dart';
 
-/// Màn hình Cài đặt riêng (Hình 14.12).
+/// Màn hình Cài đặt riêng.
 /// Ô thứ 4 chỉ hiện icon tia sáng + số 500 — KHÔNG gắn nhãn "AI Credits".
 class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key});
@@ -26,10 +26,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   bool _autoTranslate = true;
   bool _announcementDismissed = false;
 
-  /// P2-12: chọn 1 trong 12 locale, hoặc để theo ngôn ngữ hệ thống.
+  /// chọn 1 trong 12 locale, hoặc để theo ngôn ngữ hệ thống.
   /// Chỉ đổi ngôn ngữ giao diện + chuỗi hệ thống (date picker...); các màn
   /// chi tiết vẫn dùng chuỗi tiếng Việt cứng và sẽ chuyển dần sang bảng
-  /// `AppStrings` — xem MEMORY.md §16.
+  /// `AppStrings`.
   Future<void> _showLanguagePicker(BuildContext context) async {
     final current = ref.read(localeProvider);
     // `chose` phân biệt "bấm chọn 1 mục" với "bấm ngoài dialog để đóng"
@@ -111,12 +111,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final user = ref.watch(authProvider).user;
     final stars = user?.stars ?? 0;
     final credits = user?.aiCredits ?? 500;
-    // P2-7: thông báo hệ thống từ server (/public/configs).
+    // thông báo hệ thống từ server (/public/configs).
     final announcement = ref.watch(appConfigProvider).config?.announcement;
-    // P2-3: trạng thái gói PRO (chỉ hiển thị, không tự đặt giá).
+    // trạng thái gói PRO (chỉ hiển thị, không tự đặt giá).
     final proLabel =
         ref.watch(subscriptionProvider).summary?.statusLabel ?? 'Miễn phí';
-    // P2-6: phiên bản app đang chạy (để hiển thị ở mục cập nhật).
+    // phiên bản app đang chạy (để hiển thị ở mục cập nhật).
     final currentVersion =
         ref.watch(appUpdateProvider).check?.currentVersion ?? '';
 
@@ -144,7 +144,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // P2-7: thông báo hệ thống từ server (nếu có), bấm × để ẩn.
+            // thông báo hệ thống từ server (nếu có), bấm × để ẩn.
             if (announcement != null &&
                 announcement.trim().isNotEmpty &&
                 !_announcementDismissed)
@@ -168,7 +168,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   ],
                 ),
               ),
-            // Hàng 4 ô trên cùng (Hình 14.12): Ví / Thông báo / ★0 / ✨500
+            // Hàng 4 ô trên cùng: Ví / Thông báo / ★0 / ✨500
             Container(
               padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 8),
               decoration: BoxDecoration(
@@ -208,7 +208,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       ),
                     ),
                     onTap: () {
-                      // P2-7: flag aiTrip từ server — tắt thì không vào.
+                      // flag aiTrip từ server — tắt thì không vào.
                       if (!ref
                           .read(appConfigProvider.notifier)
                           .isFeatureEnabled('aiTrip')) {
@@ -233,7 +233,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 _OptionRow(
                   icon: Icons.translate,
                   label: 'Ngôn ngữ',
-                  // P2-12: hiện ngôn ngữ đang dùng; bấm để chọn 1 trong
+                  // hiện ngôn ngữ đang dùng; bấm để chọn 1 trong
                   // 12 locale (hoặc theo hệ thống).
                   trailingText:
                       AppStrings.localeNames[ref
@@ -275,7 +275,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   // Trước đây chỉ toast "Đã mở..." mà không mở gì.
                   // Mở sheet nhập mã thật, gọi cùng
                   // profileProvider.applyReferralCode như thẻ giới thiệu
-                  // trên Profile (Hình 14.16).
+                  // trên Profile.
                   onTap: () => _openReferralSheet(),
                 ),
                 _OptionRow(
@@ -313,7 +313,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   label: 'Chuyến đi của tôi',
                   onTap: () => context.push('/trips'),
                 ),
-                // §7.1: Hộ chiếu du lịch — 1 lối vào duy nhất trong Cài đặt.
+                // Hộ chiếu du lịch — 1 lối vào duy nhất trong Cài đặt.
                 _ActivityRow(
                   icon: Icons.book_outlined,
                   label: 'Hộ chiếu du lịch',
@@ -385,7 +385,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 ),
               ],
             ),
-            // §21: lối vào quản trị địa điểm — CHỈ hiện khi tài khoản là
+            // lối vào quản trị địa điểm — CHỈ hiện khi tài khoản là
             // admin demo (role == "admin"). User thường không thấy gì khác.
             if (user?.isAdmin == true) ...[
               const SizedBox(height: 22),
@@ -420,7 +420,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             const SizedBox(height: 12),
             // Xóa tài khoản — 2 bước xác nhận. Backend KHÔNG có endpoint
             // DELETE /users/me nên chỉ xóa phiên đăng nhập trên thiết bị
-            // này và ghi rõ cho người dùng (xem MEMORY.md P1-5).
+            // này và ghi rõ cho người dùng.
             SizedBox(
               width: double.infinity,
               child: OutlinedButton.icon(

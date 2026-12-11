@@ -3,10 +3,10 @@ import 'package:flutter/material.dart';
 import '../../explore/data/explore_models.dart';
 import '../../../shared/widgets/app_images.dart';
 
-/// Ảnh thật dùng để xoay vòng khi bài đăng / sản phẩm không có ảnh riêng
-/// (§6.2-7, §6.2-9): mọi item từng fallback cùng 1 ảnh `travelPlan`
+/// Ảnh có sẵn dùng để xoay vòng khi bài đăng / sản phẩm không có ảnh riêng
+/// (trước đây mọi item từng fallback cùng 1 ảnh `travelPlan`).
 /// (máy ảnh Nikon) nên feed/marketplace trông như lặp lại 1 ảnh.
-/// Pool chỉ gồm ảnh thật đã có trong [AppImages], không dùng placeholder.
+/// Pool chỉ gồm ảnh có sẵn đã có trong [AppImages], không dùng placeholder.
 const kRotatingRealPhotos = [
   AppImages.hanoiLake,
   AppImages.hanoiCathedral,
@@ -25,7 +25,7 @@ const kRotatingRealPhotos = [
   AppImages.hiker,
 ];
 
-/// Chọn 1 ảnh thật theo `key` một cách xác định (deterministic): cùng key
+/// Chọn 1 ảnh có sẵn theo `key` một cách xác định (deterministic): cùng key
 /// luôn ra cùng ảnh, key khác nhau thường ra ảnh khác nhau — 2 bài liên
 /// tiếp (id khác nhau) không trùng ảnh trừ khi hash trùng (hiếm, và chỉ
 /// trùng 1 ảnh chứ không phải toàn bộ danh sách dùng chung 1 ảnh).
@@ -38,7 +38,7 @@ String rotatingPhotoFor(String key) {
   return kRotatingRealPhotos[hash % kRotatingRealPhotos.length];
 }
 
-/// Khớp nhóm model `FeedForYouPage`, `TopActiveUser`, `PublicTrip` trong mục 6 đặc tả.
+/// Nhóm model `FeedForYouPage`, `TopActiveUser`, `PublicTrip`.
 class FeedComment {
   const FeedComment({
     required this.id,
@@ -129,7 +129,7 @@ class FeedPost {
   final bool isFollowingAuthor;
 
   factory FeedPost.fromJson(Map<String, dynamic> json) {
-    // §6.2-7b: thông tin trip có thể nằm ở top-level (`tripId` /
+    // Thông tin trip có thể nằm ở top-level (`tripId` /
     // `trip_id`) hoặc lồng trong object `trip` ({id, title, days, stops,
     // members}) — backend đang bổ sung field dạng additive nên đọc cả
     // hai, và coi bài là chia sẻ trip khi có trip id dù flag
@@ -258,9 +258,9 @@ class TopActiveUser {
   factory TopActiveUser.fromJson(Map<String, dynamic> json) {
     const palette = [Color(0xFFE5484D), Color(0xFF8B5CF6), Color(0xFF22A06B)];
     final rank = (json['rank'] as num?)?.toInt() ?? 1;
-    // §6.2-8 — shape thật GET /users/top-active (đã kiểm chứng bằng
-    // response thật 2026-12-05): `{user: {id, username, displayName,
-    // avatarUrl, ...}, checkinCount: N}` — tên lồng trong `user`, KHÔNG
+    // shape thật GET /users/top-active (đã kiểm chứng bằng
+    // response thật: `{user: {id, username, displayName,
+    // avatarUrl,...}, checkinCount: N}` — tên lồng trong `user`, KHÔNG
     // nằm ở top-level. Đọc vào trong trước, chỉ fallback top-level rồi
     // mới tới 'Bạn đồng hành' khi server thật sự không trả tên.
     // (Bỏ qua giá trị 'Bạn đồng hành' ở top-level vì đó là placeholder

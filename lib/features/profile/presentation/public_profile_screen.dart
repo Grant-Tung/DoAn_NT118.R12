@@ -7,7 +7,7 @@ import '../../../shared/widgets/app_image.dart';
 import '../application/public_profile_provider.dart';
 
 /// Hồ sơ công khai của người khác — đích của deep link
-/// `https://onestudy.id.vn/goroute/u/{id}` và `ondetour://user/{id}` (P2-11).
+/// `https://vietdetour.app/u/{id}` và `vietdetour://user/{id}`.
 /// Chỉ hiển thị thông tin công khai; không có nút theo dõi ở đây (luồng
 /// theo dõi nằm ở màn Tìm kiếm).
 class PublicProfileScreen extends ConsumerWidget {

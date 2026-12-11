@@ -11,11 +11,11 @@ import '../../trip_detail/application/trip_provider.dart';
 import '../../trip_detail/data/trip_models.dart';
 import '../data/itinerary_pdf.dart';
 
-/// Xuất lịch trình chuyến đi (P1-16).
+/// Xuất lịch trình chuyến đi.
 /// PDF client-side (package `pdf`, font BeVietnamPro). File lưu vào thư
 /// mục tạm rồi chia sẻ qua `share_plus`.
-/// DOCX chưa hỗ trợ — không có package Dart miễn phí đáng tin để tạo .docx
-/// đầy đủ định dạng (ghi rõ trong màn hình + MEMORY.md).
+/// DOCX chưa hỗ trợ — chưa có package Dart miễn phí đáng tin để tạo file .docx
+/// đầy đủ định dạng.
 class ItineraryExportScreen extends ConsumerStatefulWidget {
   const ItineraryExportScreen({super.key, required this.tripId});
 
@@ -35,8 +35,7 @@ class _ItineraryExportScreenState
     for (final t in trips) {
       if (t.id == widget.tripId) return t;
     }
-    // Hướng 3: id lạ KHÔNG được fallback sang trip đầu tiên (cùng lỗi đã
-    // sửa ở TripDetailScreen, BAO-CAO-TEST-2 §6) — xuất nhầm PDF của
+    // Id lạ KHÔNG được fallback sang trip đầu tiên — xuất nhầm PDF của
     // trip khác còn tệ hơn báo không tìm thấy.
     return null;
   }
@@ -72,7 +71,7 @@ class _ItineraryExportScreenState
   @override
   Widget build(BuildContext context) {
     final trip = _findTrip(ref.watch(tripListProvider));
-    // Hướng 3: đang tải trip thì spinner, không báo "không tìm thấy" giả.
+    // đang tải trip thì spinner, không báo "không tìm thấy" giả.
     final tripsLoading = ref.watch(tripListLoadingProvider);
 
     return Scaffold(

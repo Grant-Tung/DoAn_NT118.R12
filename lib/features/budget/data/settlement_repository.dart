@@ -45,7 +45,7 @@ List<SettlementRecord> _parseRecords(dynamic data) {
       .toList();
 }
 
-/// Mock dùng số liệu seed Huế thật: tổng 9.868.104đ, 12 người,
+/// Dữ liệu mẫu dùng số liệu chuyến Huế: tổng 9.868.104đ, 12 người,
 /// 822.342đ/người — 1 người trả hết, 11 người còn lại mỗi người nợ 822.342đ.
 class MockSettlementRepository implements SettlementRepository {
   static const _payer = 'tung';

@@ -9,9 +9,9 @@ import '../data/public_trips_repository.dart';
 /// tab Bạn bè trên Feed (`lib/features/feed/presentation/*`) thuộc agent
 /// khác nên chưa nối UI — khi được phép:
 /// - Tìm kiếm: thêm tab "Chuyến đi" gọi
-///   `ref.read(publicTripsProvider.notifier).search(query)`.
+/// `ref.read(publicTripsProvider.notifier).search(query)`.
 /// - Feed Bạn bè: hiển thị `state.followingTrips` (trip của người đang
-///   theo dõi) qua `ref.watch(publicTripsProvider)`.
+/// theo dõi) qua `ref.watch(publicTripsProvider)`.
 class PublicTripsState {
   const PublicTripsState({
     this.searchResults = const [],

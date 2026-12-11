@@ -4,7 +4,7 @@ import '../../home_widget/data/home_widget_service.dart';
 import '../../trip_detail/application/trip_provider.dart';
 import '../../trip_detail/data/trip_models.dart';
 
-/// Chọn chuyến đi sắp tới / đang diễn ra để nhắc trên Home (§4.1).
+/// Chọn chuyến đi sắp tới / đang diễn ra để nhắc trên Home.
 /// Ưu tiên chuyến đang diễn ra, sau đó là chuyến bắt đầu gần nhất.
 /// Chuyến đã kết thúc (endDate trước hôm nay) bị bỏ qua.
 /// Trip không có startDate/endDate thì không xét được — trả null.
@@ -92,7 +92,7 @@ class HomeNotifier extends Notifier<HomeState> {
       next = nextActivityToday(upcoming, now);
       if (next != null) nextTitle = upcoming.title;
     }
-    // P2-4: đẩy chuyến sắp tới lên widget màn hình chính Android.
+    // đẩy chuyến sắp tới lên widget màn hình chính Android.
     Future.microtask(
       () => ref.read(homeWidgetServiceProvider).updateTrip(
         title: upcoming?.title,

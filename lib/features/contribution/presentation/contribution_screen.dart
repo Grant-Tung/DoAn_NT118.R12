@@ -5,7 +5,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../shared/widgets/app_toast.dart';
 import '../application/contribution_provider.dart';
 
-/// Đóng góp địa điểm + đề xuất sửa địa điểm (P1-7).
+/// Đóng góp địa điểm + đề xuất sửa địa điểm.
 ///
 /// Tab 1: dán link Google Maps → kiểm tra trùng → gửi duyệt.
 /// Tab 2: đóng góp và đề xuất sửa của tôi, kèm trạng thái duyệt.
@@ -110,7 +110,7 @@ class _ContributionScreenState extends ConsumerState<ContributionScreen>
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           const Text(
-            'Tìm được chỗ hay chưa có trên OnDetour? Dán link Google Maps '
+            'Tìm được chỗ hay chưa có trên VietDetour? Dán link Google Maps '
             'của địa điểm đó, đội ngũ sẽ kiểm tra và thêm vào bản đồ.',
             style: TextStyle(fontSize: 14, height: 1.5),
           ),

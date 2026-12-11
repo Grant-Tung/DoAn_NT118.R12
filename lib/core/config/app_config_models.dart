@@ -1,8 +1,7 @@
 /// Cấu hình công khai từ server: `GET /v1/api/public/configs`
-/// (`backend/app/routers/system.py`).
 /// Backend hiện trả MOCK: minVersion "1.0.0", features
 /// {aiTrip, marketplace, quests}, announcement null.
-/// Mọi shape đều là SUY LUẬN — parse chịu được field thiếu/null.
+/// Parse chịu được field thiếu/null.
 class AppConfig {
   const AppConfig({
     this.minVersion = '',

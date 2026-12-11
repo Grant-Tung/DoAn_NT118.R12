@@ -5,7 +5,7 @@ import '../../../shared/widgets/app_images.dart';
 /// Dùng ở CẢ 2 màn: trip của mình (chế độ Câu chuyện trong
 /// `trip_detail_screen.dart`) và trip được chia sẻ
 /// (`shared_trip_screen.dart`). Trước đây mỗi màn có 1 bản riêng:
-/// màn chia sẻ đã map theo tên stop (vòng 1c1a911) nhưng màn trip của
+/// màn chia sẻ đã map theo tên stop nhưng màn trip của
 /// mình vẫn xoay ảnh mù theo hash trong `_storyPhotoFor` — mà dữ liệu
 /// server (real mode) đặt `category: 'Tham quan'` cho MỌI hoạt động
 /// (`RemoteTripRepository._mapApiTrip`) nên sân bay và Meliá đều rơi

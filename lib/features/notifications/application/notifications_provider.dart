@@ -20,7 +20,7 @@ class NotificationsState {
   final List<TripAccessRequest> requests;
   final int unreadCount;
 
-  /// §7.2: thiết bị đã đăng ký push (`GET /notifications/devices`).
+  /// thiết bị đã đăng ký push (`GET /notifications/devices`).
   final List<DeviceInfo> registeredDevices;
   final bool isLoading;
   final String? error;

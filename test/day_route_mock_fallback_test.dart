@@ -1,12 +1,12 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:goroute_fe/features/routes/application/route_provider.dart';
-import 'package:goroute_fe/features/routes/data/route_repository.dart';
+import 'package:vietdetour/features/routes/application/route_provider.dart';
+import 'package:vietdetour/features/routes/data/route_repository.dart';
 
-/// Chunk 3 — DayRoute lỗi đỏ trên bản đồ:
+/// DayRoute lỗi đỏ trên bản đồ:
 /// (1) MockRouteRepository trả lộ trình Huế có stops thật;
 /// (2) DayRouteNotifier fallback sang mock khi repo chính (remote) throw,
-///     nên state.error luôn null sau fallback và bản đồ không còn lỗi đỏ;
+/// nên state.error luôn null sau fallback và bản đồ không còn lỗi đỏ;
 /// (3) trip khác Huế giữ route rỗng, không error.
 void main() {
   group('MockRouteRepository — lộ trình Huế có stops thật', () {

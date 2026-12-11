@@ -15,7 +15,7 @@ class TripListScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final trips = ref.watch(tripListProvider);
-    // Hướng 3: danh sách tải async — đang tải thì spinner, tải lỗi thì
+    // danh sách tải async — đang tải thì spinner, tải lỗi thì
     // màn lỗi + thử lại; trước đây cả 2 trường hợp đều hiện "Chưa có
     // chuyến đi nào" (empty state giả).
     final isLoading = ref.watch(tripListLoadingProvider);

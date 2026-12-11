@@ -10,7 +10,7 @@ import '../../features/trip_detail/presentation/shared_trip_screen.dart';
 import '../../features/trip_detail/presentation/trip_detail_screen.dart';
 import '../../features/trip_detail/presentation/trip_list_screen.dart';
 
-/// Nhóm route `trip_routes` theo mục 3.3 đặc tả.
+/// Nhóm route `trip_routes`.
 List<RouteBase> buildTripRoutes() => [
   GoRoute(
     path: '/trips',

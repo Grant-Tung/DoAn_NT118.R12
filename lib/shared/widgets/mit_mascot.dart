@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
 
-/// Mascot Pengoo (chim cánh cụt đội nón lá, đeo ba lô cam) vẽ bằng vector
-/// theo mô tả mục 13.3 đặc tả — không dùng lại file ảnh của app gốc.
-class PengooMascot extends StatelessWidget {
-  const PengooMascot({super.key, this.size = 96});
+/// Mascot Mít (chim cánh cụt đội nón lá, đeo ba lô cam) vẽ bằng vector.
+class MitMascot extends StatelessWidget {
+  const MitMascot({super.key, this.size = 96});
 
   final double size;
 
@@ -12,12 +11,12 @@ class PengooMascot extends StatelessWidget {
     return SizedBox(
       width: size,
       height: size,
-      child: CustomPaint(painter: _PengooPainter()),
+      child: CustomPaint(painter: _MitPainter()),
     );
   }
 }
 
-class _PengooPainter extends CustomPainter {
+class _MitPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final w = size.width;

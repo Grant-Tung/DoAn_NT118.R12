@@ -34,7 +34,7 @@ class _ShellScaffoldState extends State<ShellScaffold> {
     final currentIndex = widget.navigationShell.currentIndex;
 
     return Scaffold(
-      // Banner offline (P1-10) nằm trên cùng mọi màn trong shell; khi có
+      // Banner offline nằm trên cùng mọi màn trong shell; khi có
       // mạng và không có thao tác chờ thì banner tự ẩn (SizedBox.shrink).
       body: Column(
         children: [
@@ -90,7 +90,7 @@ class _ShellScaffoldState extends State<ShellScaffold> {
                           ),
                   ),
                 ),
-                // Thanh điều hướng nổi dạng capsule pill (Hình 14.1):
+                // Thanh điều hướng nổi dạng capsule pill:
                 // chỉ icon, không chữ, nổi trên nền, bo tròn hoàn toàn.
                 // Vẽ sau lớp mờ nên luôn nhìn thấy và bấm được khi menu mở.
                 Positioned(
@@ -137,7 +137,7 @@ class _ShellScaffoldState extends State<ShellScaffold> {
                               onTap: () => _goBranch(1),
                             ),
                             // Nút + hồng ở giữa: xoay 45° thành X đỏ khi
-                            // menu mở (mục 14.7).
+                            // menu mở.
                             GestureDetector(
                               onTap: _toggleMenu,
                               child: AnimatedContainer(
@@ -202,7 +202,7 @@ class _ShellScaffoldState extends State<ShellScaffold> {
   }
 }
 
-/// Icon điều hướng trong pill: chỉ icon, không chữ (Hình 14.1).
+/// Icon điều hướng trong pill: chỉ icon, không chữ.
 class _NavItem extends StatelessWidget {
   const _NavItem({
     required this.icon,
@@ -228,7 +228,7 @@ class _NavItem extends StatelessWidget {
   }
 }
 
-/// Đúng 4 mục theo ảnh chụp thật mục 14.7 (Hình 14.13):
+/// Menu cộng gồm đúng 4 mục:
 /// Check-in, Thêm chi tiêu, Tham gia chuyến đi, Tạo lịch trình.
 /// Mỗi mục là một pill trắng RỜI xếp dọc trên nền mờ, không mô tả phụ.
 class _PlusActionMenu extends StatefulWidget {

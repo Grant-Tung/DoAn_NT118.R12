@@ -2,7 +2,7 @@
 /// Backend: `GET /v1/api/partner`, `POST /v1/api/partner-onboarding`
 /// (`backend/app/routers/commerce_ai.py`, `schemas_commerce_ai.py`
 /// `PartnerProfileOut`, `PartnerOnboardingCreate`).
-/// Mọi shape đều là SUY LUẬN — parse chịu được field thiếu/null.
+/// Parse chịu được field thiếu/null.
 class PartnerProfile {
   const PartnerProfile({
     required this.id,

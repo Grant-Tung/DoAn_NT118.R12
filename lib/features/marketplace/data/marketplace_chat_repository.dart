@@ -8,7 +8,7 @@ import '../../../core/network/dio_client.dart';
 /// (`GET /v1/api/marketplace-chat/conversations/unread-count`).
 ///
 /// LƯU Ý backend: endpoint hiện LUÔN trả `{count: 0}` vì chưa có model
-/// đánh dấu đã đọc (SUY LUẬN). Provider chỉ hiển thị số server trả —
+/// đánh dấu đã đọc. Provider chỉ hiển thị số server trả
 /// KHÔNG tự đếm tin nhắn phía client để giả vờ có số chưa đọc.
 abstract interface class MarketplaceChatRepository {
   Future<int> getUnreadCount();

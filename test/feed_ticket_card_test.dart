@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:goroute_fe/core/theme/app_theme.dart';
-import 'package:goroute_fe/features/feed/data/feed_models.dart';
-import 'package:goroute_fe/features/feed/presentation/post_card.dart';
-import 'package:goroute_fe/shared/widgets/app_image.dart';
-import 'package:goroute_fe/shared/widgets/app_images.dart';
+import 'package:vietdetour/core/theme/app_theme.dart';
+import 'package:vietdetour/features/feed/data/feed_models.dart';
+import 'package:vietdetour/features/feed/presentation/post_card.dart';
+import 'package:vietdetour/shared/widgets/app_image.dart';
+import 'package:vietdetour/shared/widgets/app_images.dart';
 
-/// Ticket card chuyến đi trong Feed (Chunk 5, vòng sửa 2026-12-06):
+/// Ticket card chuyến đi trong Feed:
 /// hero lớn bằng ảnh cover thật của trip + đủ 4 stat + CTA
 /// "Xem lịch trình"; bài trip-share không có ảnh thì không còn hộp
 /// gradient xanh to trống (cover đã là hero trong ticket card).

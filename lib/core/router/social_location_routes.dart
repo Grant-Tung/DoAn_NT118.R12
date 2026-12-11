@@ -1,9 +1,9 @@
 import 'package:go_router/go_router.dart';
 import '../../features/social_location_share/presentation/social_location_screen.dart';
 
-/// Nhóm route chia sẻ vị trí xã hội (P1-11).
+/// Nhóm route chia sẻ vị trí xã hội.
 ///
-/// Deep link vị trí được chia sẻ (hướng 3):
+/// Deep link vị trí được chia sẻ:
 /// `/social-location?lat=..&lng=..` — màn hình hiện thẻ vị trí được chia
 /// sẻ thay vì bỏ qua link.
 List<RouteBase> buildSocialLocationRoutes() => [

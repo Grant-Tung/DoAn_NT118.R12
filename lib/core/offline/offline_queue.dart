@@ -3,13 +3,12 @@ import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Một thao tác tạo mới (POST) được xếp hàng khi mất mạng, phát lại khi
-/// có mạng (P1-10).
+/// có mạng.
 ///
 /// Mỗi thao tác có `id` duy nhất (uuid theo thời gian) và được gửi kèm
 /// header `X-Idempotency-Key` khi phát lại để server (nếu hỗ trợ) không
-/// tạo trùng. Tên header thật của app gốc **chưa biết** (chưa có traffic)
-/// nên đây là lựa chọn tự quyết — server backend-full hiện tại bỏ qua
-/// header này, thao tác vẫn chạy nhưng không được chống trùng phía server.
+/// tạo trùng. Server hiện bỏ qua header này nên thao tác vẫn chạy
+/// nhưng chưa được chống trùng phía server.
 class OfflineQueueOp {
   const OfflineQueueOp({
     required this.id,

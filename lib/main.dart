@@ -18,7 +18,7 @@ Future<void> main() async {
   // Mọi thứ nặng khác đều lazy sau frame đầu: khôi phục phiên auth chạy
   // trong SplashScreen.initState (có timeout 6s), feed/explore/trip
   // tải bằng Future.microtask trong provider build, deep link gắn sau
-  // frame đầu (xem _OnDetourAppState). Vì vậy KHÔNG dời việc đọc
+  // frame đầu (xem _VietDetourAppState). Vì vậy KHÔNG dời việc đọc
   // prefs này đi — nó là dữ liệu PrefsService cần ngay để quyết định
   // route khởi động (onboarding/legal/auth/home).
   final prefs = await SharedPreferences.getInstance();
@@ -26,19 +26,19 @@ Future<void> main() async {
   runApp(
     ProviderScope(
       overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
-      child: const OnDetourApp(),
+      child: const VietDetourApp(),
     ),
   );
 }
 
-class OnDetourApp extends ConsumerStatefulWidget {
-  const OnDetourApp({super.key});
+class VietDetourApp extends ConsumerStatefulWidget {
+  const VietDetourApp({super.key});
 
   @override
-  ConsumerState<OnDetourApp> createState() => _OnDetourAppState();
+  ConsumerState<VietDetourApp> createState() => _VietDetourAppState();
 }
 
-class _OnDetourAppState extends ConsumerState<OnDetourApp> {
+class _VietDetourAppState extends ConsumerState<VietDetourApp> {
   @override
   void initState() {
     super.initState();
@@ -59,11 +59,11 @@ class _OnDetourAppState extends ConsumerState<OnDetourApp> {
   Widget build(BuildContext context) {
     final router = ref.watch(appRouterProvider);
     final themeMode = ref.watch(themeProvider);
-    // P2-12: ngôn ngữ do người dùng chọn (null = theo hệ thống).
+    // ngôn ngữ do người dùng chọn (null = theo hệ thống).
     final locale = ref.watch(localeProvider);
 
     return MaterialApp.router(
-      title: 'OnDetour',
+      title: 'VietDetour',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.lightTheme,
       darkTheme: AppTheme.darkTheme,

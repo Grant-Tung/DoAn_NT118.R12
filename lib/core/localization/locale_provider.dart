@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../storage/prefs_service.dart';
 import 'app_strings.dart';
 
-/// Ngôn ngữ giao diện do người dùng chọn (P2-12).
+/// Ngôn ngữ giao diện do người dùng chọn.
 ///
 /// `null` = theo ngôn ngữ hệ thống (mặc định). Lựa chọn được lưu vào
 /// SharedPreferences qua `PrefsService.localeCode` và áp dụng lại khi

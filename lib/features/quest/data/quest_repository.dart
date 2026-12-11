@@ -56,13 +56,8 @@ List<Quest> mockQuests() => [
 
 /// Khử trùng quest theo id, giữ lại item đầu tiên.
 ///
-/// §6.2-12: backend seed chỉ có đúng 1 quest "Khám phá Phố cổ Hà Nội"
-/// (`seed.py:360`, đã kiểm chứng `GET /quests` trả `total: 1`) và
-/// Flutter cũng không gộp mock vào list server — 2 item trùng tên trên
-/// máy test nhiều khả năng do DB trên PC bị seed 2 lần (2 row khác id,
-/// cùng title). Dedupe theo id là phòng thủ đúng chỗ (khi trùng id);
-/// nếu 2 row khác id mà cùng title thì đó là dữ liệu backend trùng,
-/// không phải lỗi Flutter — xem báo cáo.
+/// Dedupe theo id là phòng thủ đúng chỗ khi server trả trùng;
+/// app không gộp dữ liệu mẫu vào danh sách từ server.
 List<Quest> dedupeQuestsById(List<Quest> quests) {
   final seen = <String>{};
   return quests.where((q) => seen.add(q.id)).toList();

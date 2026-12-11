@@ -1,18 +1,17 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:home_widget/home_widget.dart';
 
-/// Đồng bộ dữ liệu lên widget màn hình chính Android (P2-4).
+/// Đồng bộ dữ liệu lên widget màn hình chính Android.
 ///
-/// Dùng package `home_widget` (RemoteViews/AppWidgetProvider truyền thống —
-/// KHÔNG phải Jetpack Glance; đặc tả ghi Glance 2×2 nhưng làm Glance thuần
-/// cần viết toàn bộ bằng Kotlin, trong khi `home_widget` đã đủ cho widget
-/// hiển thị chuyến sắp tới + sao). Dữ liệu được lưu qua
+/// Dùng package `home_widget` (RemoteViews/AppWidgetProvider truyền
+/// thống, không phải Jetpack Glance) — đủ cho widget hiển thị chuyến
+/// sắp tới + sao. Dữ liệu được lưu qua
 /// `HomeWidget.saveWidgetData` rồi gọi `updateWidget` để vẽ lại.
 ///
 /// Widget chỉ là tính năng phụ: mọi lỗi (chạy trên nền tảng không hỗ trợ,
 /// chưa cấp quyền widget...) đều được nuốt để không làm hỏng luồng chính.
-/// Chưa kiểm chứng trên máy thật (VM không build được APK) — cần build trên
-/// PC và thêm widget ra màn hình chính để kiểm tra. Xem MEMORY.md §16.
+/// Cần kiểm chứng trên máy thật: thêm widget ra màn hình chính
+/// để kiểm tra hiển thị.
 class HomeWidgetService {
   static const _tripTitleKey = 'trip_title';
   static const _tripDatesKey = 'trip_dates';
@@ -44,7 +43,7 @@ class HomeWidgetService {
       await HomeWidget.saveWidgetData<String>(_tripDatesKey, _tripDates ?? '');
       await HomeWidget.saveWidgetData<int>(_starsKey, _stars);
       await HomeWidget.updateWidget(
-        qualifiedAndroidName: 'app.ondetour.goroute_fe.HomeWidgetProvider',
+        qualifiedAndroidName: 'com.vietdetour.app.HomeWidgetProvider',
       );
     } catch (_) {
       // Xem ghi chú đầu file.

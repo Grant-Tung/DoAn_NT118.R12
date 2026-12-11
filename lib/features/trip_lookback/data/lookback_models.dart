@@ -37,7 +37,7 @@ List<Trip> pastTrips(List<Trip> trips, {DateTime? now}) {
   return past;
 }
 
-/// Tổng chi theo từng nhóm (Ăn uống / Di chuyển / ...) của 1 trip.
+/// Tổng chi theo từng nhóm (Ăn uống / Di chuyển /...) của 1 trip.
 Map<String, int> expenseByCategory(Trip trip) {
   final totals = <String, int>{};
   for (final e in trip.expenses) {

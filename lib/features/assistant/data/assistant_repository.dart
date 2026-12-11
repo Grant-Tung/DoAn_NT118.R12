@@ -4,7 +4,7 @@ import '../../../core/config/api_config.dart';
 import '../../../core/config/env_config.dart';
 import '../../../core/network/dio_client.dart';
 
-/// Hội thoại hiện tại với trợ lý Pengoo — khớp `AssistantThreadOut`
+/// Hội thoại hiện tại với trợ lý Mít — khớp `AssistantThreadOut`
 /// backend (`GET /v1/api/assistant/conversation`).
 ///
 /// Backend MOCK: trả thread mới nhất của tôi, chưa có thì tạo mới

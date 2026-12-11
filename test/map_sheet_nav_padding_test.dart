@@ -1,14 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:goroute_fe/core/storage/prefs_service.dart';
-import 'package:goroute_fe/core/theme/app_theme.dart';
-import 'package:goroute_fe/features/map/presentation/map_screen.dart';
-import 'package:goroute_fe/features/trip_detail/application/trip_provider.dart';
-import 'package:goroute_fe/features/trip_detail/data/trip_models.dart';
+import 'package:vietdetour/core/storage/prefs_service.dart';
+import 'package:vietdetour/core/theme/app_theme.dart';
+import 'package:vietdetour/features/map/presentation/map_screen.dart';
+import 'package:vietdetour/features/trip_detail/application/trip_provider.dart';
+import 'package:vietdetour/features/trip_detail/data/trip_models.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Chunk 1 — nội dung cuối sheet bản đồ bị thanh nav pill nổi che:
+/// nội dung cuối sheet bản đồ bị thanh nav pill nổi che:
 /// pill (shell_scaffold.dart) cao 64, cách đáy 16, bọc SafeArea(top:
 /// false) nên mép trên pill nằm ở `bottom 16 + 64 + padding.bottom`
 /// hệ thống. Đệm đáy sheet phải đủ để mục "Lộ trình theo ngày" cuối

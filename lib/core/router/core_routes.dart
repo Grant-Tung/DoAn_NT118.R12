@@ -4,7 +4,7 @@ import '../../features/onboarding/presentation/legal_consent_screen.dart';
 import '../../features/onboarding/presentation/onboarding_screen.dart';
 import '../../features/onboarding/presentation/splash_screen.dart';
 
-/// Nhóm route `core_routes` theo mục 3.3 đặc tả.
+/// Nhóm route `core_routes`.
 List<RouteBase> buildCoreRoutes() => [
   GoRoute(
     path: '/splash',

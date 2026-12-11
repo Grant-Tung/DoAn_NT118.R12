@@ -1,8 +1,12 @@
-# Nguồn ảnh demo
+# Nguồn ảnh và tài nguyên
 
-Ảnh trong `places/`, `food/`, `people/`, `feed/` chỉ dùng để **demo giao diện**,
-không phải ảnh thật của app OnDetour. Ảnh đã được nén lại (rộng tối đa 800px,
-JPEG q68) để nhẹ cho bản demo.
+Ảnh trong `places/`, `food/`, `people/`, `feed/` là ảnh minh họa đóng gói sẵn
+trong app VietDetour, lấy từ các nguồn miễn phí dưới đây và ghi công theo đúng
+giấy phép của từng nguồn. Ảnh đã được nén lại (rộng tối đa 800px, JPEG q68) để
+nhẹ cho bản cài đặt.
+
+Font Be Vietnam Pro trong `assets/fonts/` được phân phối theo giấy phép
+SIL Open Font License 1.1.
 
 ## Unsplash — Unsplash License (dùng miễn phí, không cần xin phép)
 
@@ -75,10 +79,3 @@ Tải từ `live.staticflickr.com` qua api.openverse.org (đã kiểm tra từng
 | `places/hanoi_old.jpg` | Bà bán hàng rong, Phố cổ Hà Nội | PiktourUK — CC BY |
 | `places/ninhbinh.jpg` | Thuyền chở khách ở Tràng An | Benjamin Smith — CC BY-SA |
 | `food/seafood.jpg` | Vẹm nướng mỡ hành kiểu Việt | morning_rumtea — CC BY |
-
-## Ảnh cũ — `placeholders/`
-
-Ảnh có sẵn từ trước trong repo (nguồn không rõ, chỉ dùng làm fallback khi
-ảnh mới lỗi): `lake.jpg`, `hue_aerial.jpg`, `forest.jpg`, `lantern.jpg`,
-`street_food.jpg`, `beef.jpg`, `hotpot.jpg`, `noodle.jpg`, `puppet.jpg`,
-`cathedral.jpg`, `mausoleum.jpg`, `field.jpg`, `thumb_*.jpg`.

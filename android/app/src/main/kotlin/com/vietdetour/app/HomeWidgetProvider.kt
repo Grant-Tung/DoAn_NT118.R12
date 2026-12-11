@@ -1,4 +1,4 @@
-package app.ondetour.goroute_fe
+package com.vietdetour.app
 
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager

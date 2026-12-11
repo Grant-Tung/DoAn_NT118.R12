@@ -27,7 +27,6 @@ List<GoongSuggestion> _parseSuggestions(dynamic data) {
 
 class MockGoongRepository implements GoongRepository {
   /// Cùng 3 gợi ý mẫu Hà Nội mà backend MOCK trả khi bảng places trống
-  /// (xem `_GOONG_SAMPLES` trong `backend/app/routers/system.py`).
   static const _samples = [
     GoongSuggestion(
       placeId: 'goong-sample-hoan-kiem',

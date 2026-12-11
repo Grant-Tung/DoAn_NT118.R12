@@ -1,14 +1,13 @@
-/// Mã QR checkpoint của quest. Định dạng do app tự đặt (chưa có chuẩn
-/// từ app gốc — ghi "Đã tự quyết" trong MEMORY.md):
-/// `ondetour://quest/<questId>/checkpoint/<cpId>?answer=<đáp án>`
-/// (đáp án nằm trong QR vì server kiểm tra `answer` của checkpoint —
-/// xem backend `answer_quest_checkpoint`). Chấp nhận cả JSON
-/// {"checkpointId": ..., "answer": ...} và mã checkpoint trần.
+/// Mã QR checkpoint của quest, định dạng do app tự đặt:
+/// `vietdetour://quest/<questId>/checkpoint/<cpId>?answer=<đáp án>`
+/// (đáp án nằm trong QR vì server kiểm tra `answer` của checkpoint
+/// phía backend). Chấp nhận cả JSON
+/// {"checkpointId":..., "answer":...} và mã checkpoint trần.
 ({String checkpointId, String? answer})? parseQuestQr(String raw) {
   final value = raw.trim();
   if (value.isEmpty) return null;
   final uri = Uri.tryParse(value);
-  if (uri != null && uri.scheme == 'ondetour') {
+  if (uri != null && uri.scheme == 'vietdetour') {
     final segments = uri.pathSegments;
     final i = segments.indexOf('checkpoint');
     if (i >= 0 && i + 1 < segments.length) {
@@ -38,7 +37,7 @@
 /// Tạo nội dung QR cho 1 checkpoint (để in/chia sẻ khi dựng quest).
 /// Đáp án được nhúng vào QR để quét là qua được checkpoint.
 String buildQuestQr(String questId, String checkpointId, [String? answer]) {
-  final base = 'ondetour://quest/$questId/checkpoint/$checkpointId';
+  final base = 'vietdetour://quest/$questId/checkpoint/$checkpointId';
   if (answer == null || answer.isEmpty) return base;
   return '$base?answer=${Uri.encodeComponent(answer)}';
 }

@@ -1,7 +1,7 @@
 import 'package:go_router/go_router.dart';
 import '../../features/budget/presentation/settlement_screen.dart';
 
-/// Nhóm route quyết toán (P1-8).
+/// Nhóm route quyết toán.
 List<RouteBase> buildSettlementRoutes() => [
   GoRoute(
     path: '/trips/:id/settlement',

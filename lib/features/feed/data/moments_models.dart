@@ -1,8 +1,8 @@
-/// Model Moments bạn bè (P1-12).
+/// Model Moments bạn bè.
 ///
-/// Shape theo `FeedItemOut` mà backend-full trả ở GET
-/// `/v1/api/following/moments` (`backend/app/routers/feed_checkins.py`) —
-/// toàn bộ là SUY LUẬN, chưa đối chiếu traffic thật nên mọi field đều
+/// Shape theo `FeedItemOut` mà backend trả ở GET
+/// `/v1/api/following/moments`
+/// mọi field đều
 /// chịu được thiếu/null. Moments = bài đăng + check-in mới của người tôi
 /// đang theo dõi (không phải story 24h riêng).
 class Moment {

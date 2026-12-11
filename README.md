@@ -1,108 +1,161 @@
-# OnDetour (`goroute_fe`)
+# VietDetour
 
-Bản rebuild bằng Flutter của app du lịch OnDetour (tên code gốc: GoRoute,
-package `app.ondetour` v1.0.27) — khám phá địa điểm, lên lịch trình, chia chi
-phí nhóm kiểu Splitwise, check-in nhận sao, chat với trợ lý AI Pengoo.
+VietDetour là app du lịch mình làm bằng Flutter, hướng tới người trẻ thích đi
+chơi trong nước: khám phá địa điểm và quán ngon theo thành phố, lên lịch trình
+cho chuyến đi, rủ bạn bè đi cùng rồi chia tiền cho đỡ đau đầu, và chia sẻ lại
+hành trình của mình với mọi người.
 
-> Tài liệu kiến trúc đầy đủ xem `ARCHITECTURE.md`, luật làm việc cho agent xem
-> `AGENTS.md`, nhật ký tiến độ xem `MEMORY.md`. Đặc tả chi tiết nằm trong
-> `VietDetour-Antigravity-Package/01-doc-dac-ta/`.
+App chạy được ngay sau khi cài, không cần dựng server: dữ liệu địa điểm, quán
+ăn, chuyến đi mẫu đã có sẵn trong app (Hà Nội, Huế, Đà Lạt là chính, thêm một
+số thành phố khác), còn dữ liệu bạn tự tạo như chuyến đi, bài đăng, mục đã lưu
+thì được lưu ngay trên máy. Trợ lý chat trong app tên là **Mít**.
 
-## Trạng thái hiện tại
+## Tính năng chính
 
-- **HEAD `main`: `23a26a5`** (2026-12-06) — vòng rà soát toàn diện 5 hướng
-  (nút chết → hành động thật, API coverage, deep link + route chết, tồn đọng,
-  so sánh UI/UX). Đã push lên GitHub.
-- **Working tree sau HEAD (chưa commit/push, 2026-12-06): Đợt 1–4** —
-  Đợt 1: A7 + A14 + A18 (check-in, auth/onboarding, quest); Đợt 2: A5 + A6 +
-  A19 + A20 + A21 + B1 + B6 + B7 (tạo lịch trình, thêm chi tiêu, events,
-  travel book, admin places, rà ApiConfig, phân trang /search, seed
-  idempotent); Đợt 3: C6 DOCX phía server + C9 trip_lookback + phân trang
-  /public/trips/search + C10 cache ảnh + C11 detail 111 key × 12 locale;
-  Đợt 4 nhóm E: dọn dead code + test mới cho Profile/Settings/Wallet/Search/
-  Notifications/Chat/Marketplace/Passport + sweep mở rộng. Chi tiết xem
-  `MEMORY.md` §29–§33. Nhóm D (hiệu năng D1–D4) do agent khác làm, báo cáo riêng.
-- **Kiểm chứng trên VM (2026-12-06):** `flutter analyze` 0 lỗi / 0 warning
-  (179 info, toàn deprecated `material.dart` có sẵn); `flutter test` **671 test
-  — 669 passed, 2 failed** (cả 2 fail ở `test/d4_performance_test.dart` của
-  nhóm D — D3 tile bản đồ; xem `MEMORY.md` §33); backend pytest **407 passed**
-  (1 warning anyio có sẵn). Lưu ý: chạy 1 lần `flutter test` duy nhất không
-  xong trên VM (kẹt ở test d4 timeout), tổng trên ghép từ các batch chạy riêng.
-- **Chưa kiểm chứng trên máy thật** (VM không build được APK): deep link thật,
-  tile OSM, Ticket card Huế trên Feed, ví tổng hợp quyết toán, thread Pengoo,
-  màn Passport, build APK với `compileSdk 37`. Xem checklist trong
-  `~/workspace/vietdetour/prompt-test-sau-sua-all.md` (file ngoài repo).
-- **Việc cần làm trên PC trước khi test:** `git pull`, chạy 1 lần
-  `python -m app.seed --reset` trong `backend/` để dọn dòng quest trùng cũ
-  trong DB thật, rồi build APK debug với
-  `--dart-define=USE_MOCK_DATA=false --dart-define=API_BASE_URL=http://127.0.0.1:8000`.
-- Mọi endpoint/shape API trong backend vẫn là **SUY LUẬN** cho tới khi bắt được
-  traffic thật của app gốc (xem `~/workspace/vietdetour/huong-dan-bat-traffic-api.md`).
+**Khám phá**
 
-## Tech stack
+- Trang chủ dạng bảng tin: xem bài đăng, chuyến đi công khai của người khác,
+  bấm vào xem chi tiết lịch trình của họ.
+- Khám phá theo thành phố: địa điểm tham quan, đặc sản và quán ăn, hoạt động
+  và tour quanh điểm đến, lối tắt Ăn đêm / Đi uống.
+- Chi tiết địa điểm và quán ăn: ảnh, mô tả, đánh giá, tour và hoạt động liên
+  quan, nút lưu lại và thêm vào chuyến đi của mình.
+- Bản đồ xem các điểm đến xung quanh, chạm vào pin để mở thông tin địa điểm.
+- Tìm kiếm địa điểm, món ăn, chuyến đi và người dùng; mục Đã lưu để gom những
+  chỗ muốn đi sau.
+- Sự kiện và gặp gỡ: xem danh sách, tạo sự kiện, đăng ký tham gia.
+- Chợ du lịch (marketplace): xem sản phẩm và hoạt động, thêm vào giỏ, thanh
+  toán và nhắn tin với người bán.
 
-- **Flutter** (Dart) + **Riverpod** (state) + **go_router** (điều hướng) + **dio** (HTTP)
-- **Bản đồ:** `flutter_map` + OpenStreetMap (miễn phí, không cần token)
-- **Backend:** Python + FastAPI + SQLite, JWT auth, 53 nhóm endpoint — xem `backend/`
-- **Theme:** Light/Dark (`#0A0F1D` ở dark mode), font Be Vietnam Pro
+**Lên kế hoạch chuyến đi**
 
-> Mọi endpoint, method và shape API trong backend đều là **SUY LUẬN** từ
-> phân tích tĩnh, chưa kiểm chứng bằng traffic thật của app gốc.
+- Tạo lịch trình theo từng bước: chọn điểm đến, ngày đi, ngân sách; hoặc
+  tham gia chuyến của bạn bè bằng mã mời.
+- Gợi ý lịch trình tự động: nhập điểm đến và sở thích, Mít gợi ý lịch trình
+  từng ngày để bạn chỉnh lại.
+- Chi tiết chuyến đi gồm lịch trình theo ngày, thành viên, chi tiêu và kỷ
+  niệm; xuất lịch trình ra file PDF để chia sẻ.
+- Thêm chi tiêu trong chuyến, chia tiền nhóm và xem ai nợ ai bao nhiêu ở màn
+  quyết toán; ví hiển thị số sao tích lũy và các khoản cần thanh toán.
 
-## Chạy app Flutter
+**Trải nghiệm trong chuyến**
 
-Mặc định app chạy bằng **dữ liệu giả** (mock), không cần backend:
+- Check-in tại địa điểm bằng camera trong app, nhận sao thưởng.
+- Thử thách (quest) quét mã QR để hoàn thành nhiệm vụ và nhận thưởng.
+- Passport du lịch: ghi dấu các tỉnh đã đến, xem tiến độ khám phá Việt Nam.
+- Kỷ niệm chuyến đi: xem lại ảnh và ghi chú của chuyến đã qua; tạo sổ tay du
+  lịch (travel book) dạng PDF.
+
+**Cộng đồng và cá nhân**
+
+- Hồ sơ cá nhân: bài đăng, chuyến đi, mục đã lưu; viết bài chia sẻ chuyến đi
+  kèm ảnh, hiện trên bảng tin và trang cá nhân.
+- Xem hồ sơ người dùng khác, theo dõi và nhắn tin; hộp thư chat gồm chat với
+  bạn bè và trợ lý Mít để hỏi gợi ý lịch trình, quán ngon, mẹo chuẩn bị.
+- Thông báo về lời mời chuyến đi, nhắc lịch trình và tương tác bài đăng.
+- Cài đặt: chế độ sáng/tối, ngôn ngữ giao diện, giới thiệu bạn bè bằng mã mời.
+
+## Công nghệ
+
+- **Flutter / Dart** — giao diện đa nền tảng, font Be Vietnam Pro.
+- **Riverpod** — quản lý trạng thái; **go_router** — điều hướng theo route.
+- **flutter_map + OpenStreetMap** — bản đồ, không cần khóa API.
+- **shared_preferences** — lưu dữ liệu người dùng tạo ngay trên máy;
+  **flutter_secure_storage** — lưu thông tin đăng nhập an toàn.
+- **dio** — lớp gọi HTTP khi nối với máy chủ; **cached_network_image** — tải và
+  đệm ảnh mạng.
+- **camera / image_picker** — chụp và chọn ảnh check-in, đăng bài;
+  **mobile_scanner / qr_flutter** — quét và tạo mã QR cho thử thách, mã mời.
+- **geolocator** — định vị; **pdf / share_plus** — xuất và chia sẻ lịch trình,
+  sổ tay du lịch; **connectivity_plus** — theo dõi trạng thái mạng.
+
+## Cấu trúc thư mục
+
+```
+lib/
+  main.dart            Điểm khởi động app
+  core/                Phần dùng chung toàn app
+    config/            Cấu hình môi trường, địa chỉ máy chủ
+    router/            Khai báo route (go_router), khung điều hướng chính
+    theme/             Màu sắc, theme sáng/tối
+    localization/      Chuỗi giao diện đa ngôn ngữ
+    network/           Lớp gọi HTTP
+    storage/           Lưu trữ cục bộ và lưu trữ an toàn
+    offline/           Banner và hàng đợi khi mất mạng
+    deeplink/          Mở app từ liên kết chia sẻ
+  features/            Mỗi tính năng một thư mục, chia 3 lớp:
+    <tính-năng>/
+      presentation/    Màn hình và widget của tính năng
+      application/     Provider Riverpod, logic điều phối
+      data/            Model và repository lấy/lưu dữ liệu
+  shared/widgets/      Widget dùng chung (ảnh, toast, xem ảnh, Mít...)
+assets/
+  images/              Ảnh địa điểm, món ăn, người dùng, bài đăng
+  fonts/               Font Be Vietnam Pro
+test/                  Kiểm thử tự động
+```
+
+Các module tính năng chính: `feed` (bảng tin), `explore` (khám phá),
+`map` (bản đồ), `trip_detail` và `trips` (chuyến đi), `budget` (chi tiêu, ví),
+`checkin` và `quest` (check-in, thử thách), `chat` và `assistant` (chat, trợ
+lý Mít), `profile` (hồ sơ, cài đặt), `passport`, `events`, `marketplace`,
+`search`, `notifications`, `saved_items`, `auth` và `onboarding`. Chi tiết
+kiến trúc xem ở `ARCHITECTURE.md`.
+
+## Cách chạy
+
+Cần cài Flutter SDK trước. Sau đó:
 
 ```bash
 flutter pub get
 flutter run
 ```
 
-Chạy với backend thật trên máy (xem mục backend bên dưới):
+Chạy như trên là dùng được ngay với dữ liệu có sẵn trong app, không cần cấu
+hình thêm.
+
+Nếu muốn bật chat AI thật cho Mít, truyền khóa API lúc chạy qua
+`--dart-define` (khóa không nằm trong mã nguồn):
 
 ```bash
-flutter run \
-  --dart-define=USE_MOCK_DATA=false \
-  --dart-define=API_BASE_URL=http://127.0.0.1:8000
+flutter run --dart-define=CHAT_API_KEY=<khóa-của-bạn>
 ```
 
-Trên điện thoại Android thật, cần chuyển tiếp cổng 8000 từ máy sang điện
-thoại trước khi chạy app:
+Không truyền khóa thì Mít vẫn trả lời được các câu hỏi du lịch thường gặp
+bằng nội dung có sẵn trong app.
+
+Chạy kiểm thử:
 
 ```bash
-adb reverse tcp:8000 tcp:8000
+flutter analyze
+flutter test
 ```
 
-## Chạy backend (backend-full)
+## Tài khoản demo
 
-```bash
-cd <thư-mục-repo>
-python3 -m venv .venv
-source .venv/bin/activate        # Windows: .venv\Scripts\activate
-pip install -r backend/requirements.txt
-cp backend/.env.example backend/.env   # rồi sửa SECRET_KEY trong .env
-uvicorn app.main:app --app-dir backend --host 0.0.0.0 --port 8000
-```
+Mở app, ở màn đăng nhập chọn đăng nhập demo, hoặc nhập:
 
-Backend tự đọc file `backend/.env` (qua `backend/app/config.py`), tự tạo +
-seed database SQLite (`ondetour.db`) khi khởi động. Không commit file
-`.env` thật (`.gitignore` đã chặn).
-
-Chạy test backend:
-
-```bash
-python3 -m pytest backend/tests -q
-```
-
-### Tài khoản demo (backend-full trong repo này)
-
-- Tài khoản: `tung` (đăng nhập bằng `tung` hoặc `tung@demo.local`)
+- Tài khoản: `tung`
 - Mật khẩu: `demo1234`
-- Dữ liệu seed: chuyến Huế 3N2D, 12 người, tổng 9.868.104 VND
-  (822.342 VND/người, 4 khoản chi).
 
-## Lưu ý về tương thích
+Tài khoản này đã có sẵn hồ sơ, bài đăng và chuyến đi mẫu để xem thử mọi tính
+năng mà không cần tự tạo dữ liệu.
 
-Code Flutter đã chuẩn bị để tương thích cả backend-full lẫn JSON phẳng:
-`DioClient` tự bóc envelope `{"ok": true, "data": ...}` khi gặp,
-`ApiConfig.authLogin` là `/v1/api/auth/login` (backend-full).
+## Hướng phát triển
+
+- Hồ sơ cá nhân phong cách travel blogger: ảnh bìa, thống kê bài đăng / chuyến
+  đi / tỉnh đã đi / người theo dõi, lưới ảnh bài đăng.
+- Soạn bài gọn kiểu mạng xã hội: ảnh đính kèm trong khung cố định, vuốt ngang
+  xem nhiều ảnh, gắn địa điểm và chuyến đi.
+- Luồng ăn uống, ăn đêm và sự kiện đầy đủ hơn: lọc theo loại/khu vực, đặt vé
+  và nhận mã xác nhận; thêm đặt tour, đặt phòng khách sạn.
+- Đề xuất lộ trình theo ngày chi tiết hơn theo sở thích và ngân sách, lưu
+  thẳng thành chuyến đi.
+- Bản đồ hiển thị địa điểm đã lưu, chạm để bay tới pin và mở chi tiết.
+- Nhóm chat riêng cho từng chuyến đi chung; chat Mít thông minh hơn khi có
+  khóa API.
+- Passport với bản đồ tô màu tỉnh đã đi và huy hiệu thành tích; đánh giá địa
+  điểm chấm sao lưu trên máy; ví có lịch sử giao dịch đầy đủ.
+- Hoàn thiện chế độ tối và chuyển ngôn ngữ Việt/Anh trên mọi màn hình.
+- Nối máy chủ thật để đồng bộ dữ liệu giữa các thiết bị, đăng nhập bằng tài
+  khoản thật và nhận thông báo đẩy.

@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// Trạng thái mạng (P1-10) — dùng `connectivity_plus` để biết máy có mạng
+/// Trạng thái mạng — dùng `connectivity_plus` để biết máy có mạng
 /// hay không. Lưu ý: "có mạng" ở đây là có kết nối (wifi/mobile), không
 /// đảm bảo gọi được tới server; lỗi gọi server vẫn xử lý ở repository.
 class ConnectivityService {

@@ -5,8 +5,8 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 import '../../../core/theme/app_colors.dart';
 import '../data/qr_code.dart';
 
-/// Quét mã QR checkpoint của quest (P1-3). Chấp nhận định dạng
-/// `ondetour://quest/<id>/checkpoint/<cpId>`, JSON {"checkpointId": ...}
+/// Quét mã QR checkpoint của quest. Chấp nhận định dạng
+/// `vietdetour://quest/<id>/checkpoint/<cpId>`, JSON {"checkpointId":...}
 /// hoặc mã checkpoint trần (`cp1`). Quét xong trả về mã checkpoint qua
 /// Navigator.pop; không khớp định dạng thì báo và tiếp tục quét.
 class QrScanScreen extends StatefulWidget {
@@ -35,7 +35,7 @@ class _QrScanScreenState extends State<QrScanScreen> {
     if (raw == null || raw.isEmpty) return;
     final parsed = parseQuestQr(raw);
     if (parsed == null) {
-      setState(() => _error = 'Mã này không phải mã checkpoint của OnDetour.');
+      setState(() => _error = 'Mã này không phải mã checkpoint của VietDetour.');
       return;
     }
     _handled = true;

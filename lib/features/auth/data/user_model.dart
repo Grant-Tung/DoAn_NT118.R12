@@ -1,5 +1,4 @@
-/// Khớp tên class `User` và `UserDto` trong mục 6 đặc tả.
-/// Lưu ý: tên field chi tiết chưa trích được từ binary AOT, tự thiết kế theo UI mục 4.11 & 13.3.
+/// Model người dùng (`User` / `UserDto`).
 class UserDto {
   const UserDto({
     required this.id,
@@ -33,7 +32,7 @@ class UserDto {
     id: json['id'] as String? ?? '',
     email: json['email'] as String? ?? '',
     displayName: json['displayName'] as String? ?? 'Bạn đồng hành',
-    username: json['username'] as String? ?? 'ondetour_user',
+    username: json['username'] as String? ?? 'vietdetour_user',
     avatarUrl: json['avatarUrl'] as String?,
     bio: json['bio'] as String?,
     isPro: json['isPro'] as bool? ?? false,

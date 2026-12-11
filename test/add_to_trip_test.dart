@@ -3,17 +3,17 @@ import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:goroute_fe/core/localization/app_strings.dart';
-import 'package:goroute_fe/core/storage/prefs_service.dart';
-import 'package:goroute_fe/core/theme/app_theme.dart';
-import 'package:goroute_fe/features/auth/application/auth_provider.dart';
-import 'package:goroute_fe/features/auth/data/user_model.dart';
-import 'package:goroute_fe/features/feed/presentation/feed_screen.dart';
-import 'package:goroute_fe/features/trip_detail/application/trip_provider.dart';
-import 'package:goroute_fe/features/trip_detail/data/trip_models.dart';
-import 'package:goroute_fe/features/trip_detail/presentation/add_to_trip_sheet.dart';
-import 'package:goroute_fe/features/trip_detail/presentation/shared_trip_screen.dart';
-import 'package:goroute_fe/features/trip_detail/presentation/trip_detail_screen.dart';
+import 'package:vietdetour/core/localization/app_strings.dart';
+import 'package:vietdetour/core/storage/prefs_service.dart';
+import 'package:vietdetour/core/theme/app_theme.dart';
+import 'package:vietdetour/features/auth/application/auth_provider.dart';
+import 'package:vietdetour/features/auth/data/user_model.dart';
+import 'package:vietdetour/features/feed/presentation/feed_screen.dart';
+import 'package:vietdetour/features/trip_detail/application/trip_provider.dart';
+import 'package:vietdetour/features/trip_detail/data/trip_models.dart';
+import 'package:vietdetour/features/trip_detail/presentation/add_to_trip_sheet.dart';
+import 'package:vietdetour/features/trip_detail/presentation/shared_trip_screen.dart';
+import 'package:vietdetour/features/trip_detail/presentation/trip_detail_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Test cho sheet "Thêm vào chuyến đi" + các nút ⊕ từng chỉ hiện toast
@@ -259,7 +259,7 @@ void main() {
     await tester.tap(find.text('Ngày 1'));
     await _pumpSettled(tester);
 
-    // Nút ⊕ của điểm vừa thêm biến mất (khớp ảnh thật Hình 14.6):
+    // Nút ⊕ của điểm vừa thêm biến mất:
     // số ⊕ đang hiện giảm đúng 1, toast "Đã thêm" hiện ra, và hoạt
     // động có thật trong trip.
     expect(

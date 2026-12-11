@@ -117,7 +117,7 @@ abstract interface class RouteRepository {
 
 /// Mock lộ trình ngày cho demo (không cần backend).
 ///
-/// Chỉ trip Huế chính (`trip_hue_2026`, "Huế 3N2D 2026") có stops thật —
+/// Chỉ trip Huế chính (`trip_hue_2026`, "Huế 3N2D 2026") có stops thật
 /// tên + giờ khớp activities mock trong `MockTripRepository`, tọa độ thật
 /// đã xác minh (xem ghi chú từng điểm). Trip khác Huế giữ route rỗng
 /// như cũ. Ngày 2/3 của trip Huế chỉ có 1 điểm trong mock trip nên

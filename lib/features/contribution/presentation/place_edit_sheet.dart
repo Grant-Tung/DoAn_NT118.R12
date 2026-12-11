@@ -5,7 +5,7 @@ import '../../../shared/widgets/app_toast.dart';
 import '../application/contribution_provider.dart';
 import '../data/contribution_models.dart';
 
-/// Bottom sheet "Đề xuất sửa" mở từ Chi tiết địa điểm (P1-7).
+/// Bottom sheet "Đề xuất sửa" mở từ Chi tiết địa điểm.
 /// Chọn trường muốn sửa + nhập giá trị đề xuất → gửi duyệt.
 Future<void> showPlaceEditSheet(
   BuildContext context,

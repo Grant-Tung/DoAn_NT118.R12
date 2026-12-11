@@ -1,4 +1,4 @@
-package app.ondetour.goroute_fe
+package com.vietdetour.app
 
 import io.flutter.embedding.android.FlutterActivity
 

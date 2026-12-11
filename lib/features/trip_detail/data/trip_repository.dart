@@ -42,7 +42,7 @@ abstract interface class TripRepository {
     required String style,
   });
 
-  // P1-6: quản lý thành viên trip.
+  // quản lý thành viên trip.
   Future<void> inviteMember(String tripId, String userId);
   Future<List<TripInvitation>> listPendingInvitations();
   Future<void> respondInvitation(String invitationId, bool accept);
@@ -581,7 +581,7 @@ class MockTripRepository implements TripRepository {
     ];
   }
 
-  // --- P1-6 mock: quản lý thành viên ---
+  // --- quản lý thành viên (dữ liệu mẫu) ---
 
   final List<TripInvitation> _pendingInvitations = [];
   final List<TripAccessRequest> _pendingRequests = [];
@@ -769,7 +769,7 @@ class RemoteTripRepository implements TripRepository {
   @override
   Future<List<Trip>> getTrips() async {
     final names = await _loadUserNames();
-    // P1-10: lưu danh sách + chi tiết + chi phí từng trip để hiển thị
+    // lưu danh sách + chi tiết + chi phí từng trip để hiển thị
     // lại khi mất mạng.
     List<dynamic> rawList;
     try {
@@ -1012,7 +1012,7 @@ class RemoteTripRepository implements TripRepository {
     }).toList();
   }
 
-  // --- P1-6: quản lý thành viên ---
+  // --- quản lý thành viên ---
 
   @override
   Future<void> inviteMember(String tripId, String userId) async {

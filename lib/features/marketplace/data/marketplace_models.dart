@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-/// Khớp nhóm model `ActivityBooking`, `ActivityDto`, `StarWallet`, `AiCreditWallet` (mục 6).
+/// Nhóm model `ActivityBooking`, `ActivityDto`, `StarWallet`, `AiCreditWallet`.
 class MarketplaceItem {
   const MarketplaceItem({
     required this.id,
@@ -28,7 +28,7 @@ class MarketplaceItem {
 
   /// Parse chịu cả shape mock (camelCase) lẫn shape thật của
   /// `GET /v1/api/public/marketplace-activities` (đã kiểm chứng bằng
-  /// response thật 2026-12-05):
+  /// response thật:
   /// `{"id": "water-puppet", "title": "Thang Long Water Puppet Show
   /// Ticket", "city": "Hà Nội", "price_minor": 119802, "rating": 4.5,
   /// "review_count": 3300, "images": "[]", "category": "",
@@ -55,14 +55,14 @@ class MarketplaceItem {
           (json['partnerName'] as String?) ??
           (json['partnerId'] as String?) ??
           (json['partner_id'] as String?) ??
-          'OnDetour Partner',
+          'VietDetour Partner',
       isKlook: json['isKlook'] as bool? ?? false,
       image: _firstImage(json['image'], json['images']),
     );
   }
 
   /// Ảnh đầu tiên trong `image`/`images` (server trả `images` dạng
-  /// chuỗi JSON `"[]"` hoặc list). Rỗng = UI/repository xoay ảnh thật.
+  /// chuỗi JSON `"[]"` hoặc list). Rỗng = UI/repository xoay ảnh có sẵn.
   static String _firstImage(Object? image, Object? images) {
     if (image is String && image.isNotEmpty) return image;
     List<dynamic>? list;
@@ -128,7 +128,7 @@ class MarketplaceOrder {
       );
 }
 
-/// Đặt khách sạn — khớp HotelBookingOut (schemas_commerce_ai.py).
+/// Đặt khách sạn — khớp HotelBookingOut.
 class HotelBooking {
   const HotelBooking({
     required this.id,
@@ -168,7 +168,7 @@ class HotelBooking {
   final String status;
 }
 
-/// Đặt hoạt động — khớp ActivityOrderOut (schemas_commerce_ai.py).
+/// Đặt hoạt động — khớp ActivityOrderOut.
 class ActivityBooking {
   const ActivityBooking({
     required this.id,
@@ -206,7 +206,7 @@ class ActivityBooking {
   final String status;
 }
 
-/// Hội thoại với đối tác — khớp ChatConversationOut (SUY LUẬN).
+/// Hội thoại với đối tác — khớp ChatConversationOut.
 class PartnerConversation {
   const PartnerConversation({
     required this.id,

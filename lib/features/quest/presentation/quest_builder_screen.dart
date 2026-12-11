@@ -10,10 +10,10 @@ import '../application/quest_builder_provider.dart';
 import '../data/qr_code.dart';
 import '../data/quest_builder_models.dart';
 
-/// Trình dựng quest (P1-3): danh sách quest tôi đã dựng + tạo/sửa bản nháp
+/// Trình dựng quest: danh sách quest tôi đã dựng + tạo/sửa bản nháp
 /// (tiêu đề, checkpoint: câu hỏi/đáp án/gợi ý/placeId) + phát hành.
 /// Phát hành -> server đồng bộ thành quest công khai (theo backend).
-/// AR chưa làm ở vòng này.
+/// Chế độ AR chưa khả dụng.
 class QuestBuilderScreen extends ConsumerWidget {
   const QuestBuilderScreen({super.key});
 

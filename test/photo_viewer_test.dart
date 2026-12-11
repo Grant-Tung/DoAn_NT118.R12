@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:goroute_fe/shared/widgets/photo_viewer.dart';
+import 'package:vietdetour/shared/widgets/photo_viewer.dart';
 
 void main() {
   testWidgets(

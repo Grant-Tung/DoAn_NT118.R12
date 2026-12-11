@@ -7,7 +7,7 @@ import '../../../shared/widgets/app_toast.dart';
 import '../application/partner_provider.dart';
 import '../data/partner_models.dart';
 
-/// Trang đối tác (P2-1): hồ sơ + hoạt động + khách sạn + inbox khách +
+/// Trang đối tác: hồ sơ + hoạt động + khách sạn + inbox khách +
 /// đánh giá. Backend có sẵn nhóm `/partner` + `/partner-onboarding`.
 /// LƯU Ý: backend KHÔNG có endpoint doanh thu / số đơn / thống kê nên
 /// dashboard không hiển thị doanh thu (không bịa số).
@@ -232,7 +232,7 @@ class _PartnerScreenState extends ConsumerState<PartnerScreen> {
                   if (profile == null) ...[
                     const Text(
                       'Đăng hoạt động, khách sạn và nhận đơn đặt trên '
-                      'OnDetour. Hồ sơ được duyệt thủ công phía server.',
+                      'VietDetour. Hồ sơ được duyệt thủ công phía server.',
                     ),
                     const SizedBox(height: 12),
                     SizedBox(

@@ -34,7 +34,7 @@ class _AdminPlaceEditScreenState
   int _descriptionLength = 0;
 
   /// Ảnh ban đầu: gallery server trả (hoặc asset fallback thì coi như
-  /// chưa có ảnh thật — không PATCH đường dẫn asset lên server).
+  /// chưa có ảnh có sẵn — không PATCH đường dẫn asset lên server).
   static List<String> _initialImages(PlaceSummary place) {
     if (place.gallery.isNotEmpty) return List.of(place.gallery);
     final image = place.image;
@@ -134,7 +134,7 @@ class _AdminPlaceEditScreenState
       return AppImage(path: resolved, width: 110, height: 110);
     }
     if (resolved.startsWith('/uploads/')) {
-      // Mock mode: không có base URL nên /uploads/... không tải được —
+      // Mock mode: không có base URL nên /uploads/... không tải được
       // hiện ảnh fallback thay vì ô lỗi (server thật vẫn lưu đúng URL).
       return AppImage(
         path: AppImages.fallbackPhoto,

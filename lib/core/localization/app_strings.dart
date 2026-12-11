@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 
-/// Chuỗi UI dùng chung, dịch cho 12 locale (P2-12 + C11 Đợt 3:
+/// Chuỗi UI dùng chung, dịch cho 12 locale:
 /// 35 key gốc + 76 key màn detail = 111 key × 12 locale).
 ///
 /// Phạm vi: các chuỗi chính (tab dưới, nút chính, tiêu đề mục) +
 /// label/nút/tiêu đề section/empty state của 5 màn detail (place,
 /// trip 4 tab + Story mode, profile, food, event). Nội dung dữ liệu
-/// (tên địa điểm/món ăn, mô tả, đánh giá của user) KHÔNG dịch —
+/// (tên địa điểm/món ăn, mô tả, đánh giá của user) KHÔNG dịch
 /// không có endpoint/dịch vụ dịch; tiền tệ vẫn VND mọi locale.
 /// Chuỗi nào chưa dịch thì fallback sang tiếng Anh, rồi fallback về chính
 /// key — không bao giờ crash vì thiếu bản dịch.

@@ -5,13 +5,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:goroute_fe/core/storage/prefs_service.dart';
-import 'package:goroute_fe/core/storage/secure_storage_service.dart';
-import 'package:goroute_fe/core/theme/app_theme.dart';
-import 'package:goroute_fe/features/auth/application/auth_provider.dart';
-import 'package:goroute_fe/features/checkin/presentation/checkin_screen.dart';
+import 'package:vietdetour/core/storage/prefs_service.dart';
+import 'package:vietdetour/core/storage/secure_storage_service.dart';
+import 'package:vietdetour/core/theme/app_theme.dart';
+import 'package:vietdetour/features/auth/application/auth_provider.dart';
+import 'package:vietdetour/features/checkin/presentation/checkin_screen.dart';
 
-/// Chunk 6 — Check-in bước 2: ảnh preview to lên, mini-map chỉ còn dải
+/// Check-in bước 2: ảnh preview to lên, mini-map chỉ còn dải
 /// nhỏ. Harness rút gọn từ test/wave2_checkin_auth_quest_test.dart
 /// (mock prefs/secure storage, font BeVietnamPro thật).
 ///

@@ -11,8 +11,8 @@ import '../../goong/application/goong_provider.dart';
 import '../../goong/data/goong_models.dart';
 import '../application/trip_provider.dart';
 
-/// Tạo lịch trình 4 bước (Hình 14.15, 14.17, 14.18).
-/// Bước 4/4 "Xem lại" là suy luận hợp lý (chưa có ảnh thật — ghi vào MEMORY.md).
+/// Tạo lịch trình 4 bước.
+/// Bước 4/4 "Xem lại" tổng kết lựa chọn trước khi tạo chuyến.
 class CreateTripScreen extends ConsumerStatefulWidget {
   const CreateTripScreen({super.key});
 
@@ -255,7 +255,7 @@ class _CreateTripScreenState extends ConsumerState<CreateTripScreen> {
                 ],
               ),
             ),
-            // Thanh tiến trình 4 đoạn (Hình 14.15, 14.17, 14.18) + nhãn
+            // Thanh tiến trình 4 đoạn + nhãn
             // bước hiện tại để biết rõ đang ở bước nào.
             Padding(
               padding: const EdgeInsets.fromLTRB(24, 8, 24, 0),
@@ -486,7 +486,7 @@ class _CreateTripScreenState extends ConsumerState<CreateTripScreen> {
             ),
           );
         }),
-        // P2-8: gợi ý địa điểm qua Goong proxy (backend MOCK — chưa có key
+        // gợi ý địa điểm qua Goong proxy (backend MOCK — chưa có key
         // Goong). Chạm để thêm địa điểm đó vào danh sách đã chọn.
         if (_query.trim().isNotEmpty) _buildGoongSuggestions(context),
       ],
@@ -527,7 +527,7 @@ class _CreateTripScreenState extends ConsumerState<CreateTripScreen> {
       onTap: alreadyAdded
           ? null
           : () {
-              // Địa điểm Goong chưa có ảnh riêng — dùng ảnh thật chung,
+              // Địa điểm Goong chưa có ảnh riêng — dùng ảnh có sẵn chung,
               // tên + địa chỉ thật từ server.
               setState(() {
                 _selected.add((
@@ -822,7 +822,7 @@ class _CreateTripScreenState extends ConsumerState<CreateTripScreen> {
           ),
         ),
         const SizedBox(height: 20),
-        // Ảnh thật ghi "(không bắt buộc)" nhưng vòng này yêu cầu có ngân
+        // Ngân sách là bắt buộc ở bước này để ước tính tổng chi, dù
         // sách để tính tổng ước tính ở bước 4 (xem _stepHint bước 3).
         Text(
           'Ngân sách *',

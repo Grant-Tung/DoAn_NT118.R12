@@ -87,7 +87,7 @@ class SocialLocationNotifier extends Notifier<SocialLocationState> {
     }
   }
 
-  /// Lấy vị trí hiện tại bằng GPS thật (mẫu theo Tracker P1-A).
+  /// Lấy vị trí hiện tại bằng GPS thật.
   Future<void> locateMe() async {
     state = state.copyWith(isLocating: true, locationError: null);
     try {

@@ -1,8 +1,6 @@
-/// Model đóng góp địa điểm + đề xuất sửa địa điểm (P1-7).
+/// Model đóng góp địa điểm + đề xuất sửa địa điểm.
 ///
-/// Shape theo backend-full (`backend/app/schemas_system.py`) — toàn bộ
-/// là SUY LUẬN, chưa đối chiếu traffic thật nên mọi field đều chịu được
-/// thiếu/null.
+/// Shape theo backend; mọi field đều chịu được thiếu/null.
 class Contribution {
   const Contribution({
     required this.id,

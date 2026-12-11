@@ -16,7 +16,7 @@ abstract interface class NotificationsRepository {
   Future<List<TripAccessRequest>> getPendingAccessRequests();
   Future<void> respondAccessRequest(String id, bool approve);
 
-  /// §7.2: thiết bị đã đăng ký push của tôi
+  /// thiết bị đã đăng ký push của tôi
   /// (`GET /v1/api/notifications/devices`).
   Future<List<DeviceInfo>> getRegisteredDevices();
 }
@@ -50,7 +50,7 @@ class MockNotificationsRepository implements NotificationsRepository {
     const AppNotification(
       id: 'n_mock_3',
       type: 'all',
-      title: 'Pengoo: Huế đang đẹp nhất năm',
+      title: 'Mít: Huế đang đẹp nhất năm',
       body: 'Trời se lạnh, hoa nở rộ — lên đường thôi!',
       isRead: true,
       createdAt: '2026-12-03',

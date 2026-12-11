@@ -1,11 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:goroute_fe/features/events/data/events_models.dart';
-import 'package:goroute_fe/features/home/application/home_provider.dart';
-import 'package:goroute_fe/features/itinerary_export/data/itinerary_pdf.dart';
-import 'package:goroute_fe/features/saved_items/data/saved_items_models.dart';
-import 'package:goroute_fe/features/search/data/search_models.dart';
-import 'package:goroute_fe/features/stars/data/stars_models.dart';
-import 'package:goroute_fe/features/trip_detail/data/trip_models.dart';
+import 'package:vietdetour/features/events/data/events_models.dart';
+import 'package:vietdetour/features/home/application/home_provider.dart';
+import 'package:vietdetour/features/itinerary_export/data/itinerary_pdf.dart';
+import 'package:vietdetour/features/saved_items/data/saved_items_models.dart';
+import 'package:vietdetour/features/search/data/search_models.dart';
+import 'package:vietdetour/features/stars/data/stars_models.dart';
+import 'package:vietdetour/features/trip_detail/data/trip_models.dart';
 
 Trip _mockTrip({
   required DateTime start,

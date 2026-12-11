@@ -1,7 +1,7 @@
 import 'package:go_router/go_router.dart';
 import '../../features/chat/presentation/chat_detail_screen.dart';
 
-/// Nhóm route `chat_routes` theo mục 3.3 đặc tả.
+/// Nhóm route `chat_routes`.
 List<RouteBase> buildChatRoutes() => [
   GoRoute(
     path: '/chat/:id',

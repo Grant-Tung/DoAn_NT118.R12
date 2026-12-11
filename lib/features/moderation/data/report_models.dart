@@ -3,7 +3,7 @@
 /// `schemas_system.py` `ReportCreate`: target_type, target_id, reason).
 /// Backend chỉ nhận báo cáo, KHÔNG có endpoint liệt kê/tra cứu trạng
 /// thái xử lý — lịch sử "Báo cáo của tôi" chỉ lưu trên thiết bị.
-/// Mọi shape đều là SUY LUẬN — parse chịu được field thiếu/null.
+/// Parse chịu được field thiếu/null.
 class ReportReason {
   const ReportReason(this.key, this.label);
 

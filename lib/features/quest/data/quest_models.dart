@@ -1,7 +1,7 @@
-/// Model Quest / QuestRun — khớp schema backend-full
+/// Model Quest / QuestRun — khớp schema backend
 /// (schemas_commerce_ai.py: QuestOut, QuestRunOut; checkpoint là JSON
 /// trong Quest.checkpoints: {id, place_id, question, answer, hint}).
-/// Mọi shape backend đều là SUY LUẬN nên fromJson chịu được field thiếu/null.
+/// fromJson chịu được field thiếu/null.
 class QuestCheckpoint {
   const QuestCheckpoint({
     required this.id,
@@ -14,14 +14,14 @@ class QuestCheckpoint {
 
   factory QuestCheckpoint.fromJson(Map<String, dynamic> json, [int index = 0]) {
     final rawId = (json['id'] as Object?)?.toString();
-    // §6.2-12: server trả `place_id` (snake_case) — trước đây chỉ đọc
+    // server trả `place_id` (snake_case) — trước đây chỉ đọc
     // `placeId` nên quest từ server luôn mất placeId, nút gợi ý
     // nóng/lạnh không bao giờ hiện.
     final placeId =
         (json['placeId'] as Object?)?.toString() ??
         (json['place_id'] as Object?)?.toString();
     return QuestCheckpoint(
-      // Server cần id để khớp đáp án; seed/test dùng "cp1", "cp2"...
+      // Server cần id để khớp đáp án; dữ liệu mẫu dùng "cp1", "cp2"...
       // Nếu backend không trả id thì dùng place_id, cuối cùng là vị trí.
       id: (rawId != null && rawId.isNotEmpty)
           ? rawId

@@ -6,7 +6,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:flutter_map/flutter_map.dart';
 
-/// Cache đĩa dùng chung cho tile bản đồ OSM (D3 — Đợt 4).
+/// Cache đĩa dùng chung cho tile bản đồ OSM.
 ///
 /// Tile mặc định của flutter_map ([NetworkTileProvider]) chỉ cache trong
 /// bộ nhớ của Flutter: tắt/mở lại app hoặc cuộn sang vùng khác là tải lại
@@ -32,19 +32,19 @@ class MapTileCache {
   );
 }
 
-/// Tile provider cho bản đồ OSM có cache đĩa + retry (D3 — Đợt 4).
+/// Tile provider cho bản đồ OSM có cache đĩa + retry.
 ///
 /// Thay cho [NetworkTileProvider] mặc định của [TileLayer]:
 ///
 /// - Lần tải đầu: tải tile qua mạng, ghi file vào cache đĩa
-///   ([MapTileCache.instance]); lần sau (kể cả sau khi tắt/mở lại app)
-///   đọc file đĩa, không gọi mạng.
+/// ([MapTileCache.instance]); lần sau (kể cả sau khi tắt/mở lại app)
+/// đọc file đĩa, không gọi mạng.
 /// - Tile lỗi (mất mạng / OSM chặn / 5xx): thử lại tối đa [maxRetries]
-///   lần (mặc định 3), mỗi lần chờ lâu hơn lần trước
-///   ([retryDelay] × số lần đã thử). Hết lượt thì lỗi được ném ra để
-///   flutter_map gọi `errorTileCallback` của [TileLayer] — màn hình hiện
-///   banner "Không tải được bản đồ" + nút Thử lại như trước (xem
-///   `map_screen.dart`).
+/// lần (mặc định 3), mỗi lần chờ lâu hơn lần trước
+/// ([retryDelay] × số lần đã thử). Hết lượt thì lỗi được ném ra để
+/// flutter_map gọi `errorTileCallback` của [TileLayer] — màn hình hiện
+/// banner "Không tải được bản đồ" + nút Thử lại như trước (xem
+/// `map_screen.dart`).
 ///
 /// Dùng chung [flutter_cache_manager] với ảnh feed nên không thêm
 /// dependency mới (không dùng `flutter_map_cache`).

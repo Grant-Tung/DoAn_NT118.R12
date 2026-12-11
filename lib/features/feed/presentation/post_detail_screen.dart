@@ -12,7 +12,7 @@ import '../../moderation/presentation/report_sheet.dart';
 import '../application/feed_provider.dart';
 import 'post_card.dart';
 
-/// Chi tiết bài đăng (Hình 14.2).
+/// Chi tiết bài đăng.
 class PostDetailScreen extends ConsumerStatefulWidget {
   const PostDetailScreen({super.key, required this.postId});
 
@@ -66,7 +66,7 @@ class _PostDetailScreenState extends ConsumerState<PostDetailScreen> {
                         onTap: () => context.pop(),
                       ),
                       const Spacer(),
-                      // P2-5: báo cáo bài đăng vi phạm.
+                      // báo cáo bài đăng vi phạm.
                       CircleIconButton(
                         icon: Icons.flag_outlined,
                         onTap: () => showReportSheet(

@@ -17,7 +17,7 @@ import '../data/events_repository.dart';
 String _fmtDateTime(DateTime d) =>
     '${d.day}/${d.month}/${d.year} ${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
 
-/// Sự kiện + Gặp gỡ (P1-14).
+/// Sự kiện + Gặp gỡ.
 /// Backend: `/events` (list/mine/detail/create/attend),
 /// `/meetups` (list/mine/create/context) — xem `events_repository.dart`.
 /// LƯU Ý: backend KHÔNG có endpoint hủy tham gia sự kiện — chỉ đổi
@@ -448,7 +448,7 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
             SkeletonBox(width: double.infinity, height: 48),
           ],
         ),
-        // Hướng 3: lỗi tải sự kiện có nút thử lại (mẫu Feed) thay vì chỉ
+        // lỗi tải sự kiện có nút thử lại (mẫu Feed) thay vì chỉ
         // 1 dòng chữ như trước đây.
         error: (e, _) => Center(
           child: Padding(

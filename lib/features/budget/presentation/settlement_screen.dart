@@ -10,7 +10,7 @@ import '../../trip_detail/data/trip_models.dart';
 import '../application/settlement_provider.dart';
 import '../data/settlement_models.dart';
 
-/// Màn Quyết toán đầy đủ của 1 trip (P1-8):
+/// Màn Quyết toán đầy đủ của 1 trip:
 /// sổ cái theo danh mục, cảnh báo vượt ngân sách, nợ đã tối giản,
 /// nhắc nợ, xác nhận đã trả.
 class SettlementScreen extends ConsumerStatefulWidget {
@@ -56,7 +56,7 @@ class _SettlementScreenState extends ConsumerState<SettlementScreen> {
                       child: ListTile(
                         leading: const Icon(Icons.error_outline),
                         title: Text(state.error!),
-                        // Hướng 3: lỗi tải quyết toán có nút thử lại
+                        // lỗi tải quyết toán có nút thử lại
                         // (mẫu Feed) thay vì chỉ báo lỗi.
                         trailing: TextButton(
                           onPressed: () => ref
@@ -154,8 +154,8 @@ class _SettlementScreenState extends ConsumerState<SettlementScreen> {
               const SizedBox(height: 6),
               ...budget.byCategory.entries.map((e) {
                 final share = total > 0 ? e.value / total : 0.0;
-                // Ngưỡng tự quyết: 1 danh mục chiếm từ 50% tổng chi trở
-                // lên thì gắn cờ "chiếm phần lớn" (đặc tả không có hạn
+                // Ngưỡng cảnh báo: 1 danh mục chiếm từ 50% tổng chi trở
+                // lên thì gắn cờ "chiếm phần lớn" (chưa quy định hạn
                 // mức riêng từng danh mục).
                 final dominant = share >= 0.5;
                 return Padding(

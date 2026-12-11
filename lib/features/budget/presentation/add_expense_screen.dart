@@ -17,7 +17,7 @@ import '../../trip_detail/application/trip_provider.dart';
 import '../../trip_detail/data/trip_models.dart';
 import '../data/receipt_scan_repository.dart';
 
-/// Màn Thêm chi phí theo đúng Hình 14.14 (mục 14.7):
+/// Màn Thêm chi phí:
 /// Số tiền * (VND), Mô tả *, Nhóm chi phí *, Ngày chi, Chia với *, Quét hóa đơn, Thêm chi tiêu.
 class AddExpenseScreen extends ConsumerStatefulWidget {
   const AddExpenseScreen({super.key, this.tripId});
@@ -40,11 +40,11 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
 
   final _amountCtrl = TextEditingController();
   final _descCtrl = TextEditingController();
-  // Nhóm chi phí: chưa chọn gì lúc mở form (đúng Hình 14.14 — dòng
+  // Nhóm chi phí: chưa chọn gì lúc mở form (đúng — dòng
   // "Còn thiếu" liệt kê cả "Nhóm chi phí"); bắt buộc chọn mới lưu được.
   String? _category;
   // Tiền tệ: chỉ VND dùng được; các tiền tệ khác ghi "Sắp có" — không bịa
-  // tỷ giá, không convert giả (Hình 14.14).
+  // tỷ giá, không convert giả.
   final String _currency = 'VND';
   // Tên những người cùng chia (không tính "Bạn"); rỗng = chỉ mình bạn.
   // Trước đây là Switch "Chia đều nhóm" với 2 tên cứng Kim/Linh.
@@ -65,8 +65,7 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
       _descCtrl.text.trim().isNotEmpty &&
       _category != null;
 
-  /// Các trường còn thiếu, hiện ở dòng "Còn thiếu: ..." trên 2 nút đáy
-  /// (Hình 14.14).
+  /// Các trường còn thiếu, hiện ở dòng "Còn thiếu:..." trên 2 nút đáy
   List<String> get _missingFields {
     final missing = <String>[];
     if ((int.tryParse(_amountCtrl.text.replaceAll(RegExp(r'\D'), '')) ?? 0) <=
@@ -180,7 +179,7 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
     );
   }
 
-  /// Bottom sheet chọn tiền tệ (Hình 14.14: nút "₫ VND" ở cạnh ô số
+  /// Bottom sheet chọn tiền tệ (nút "₫ VND" ở cạnh ô số
   /// tiền). Chỉ VND khả dụng; các tiền tệ khác ghi "Sắp có" và bấm vào
   /// chỉ báo chưa hỗ trợ — không đổi tiền tệ, không convert số tiền.
   void _openCurrencySheet() {
@@ -408,7 +407,7 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
       context.pop();
     } catch (e) {
       if (!mounted) return;
-      // Mất mạng (P1-10): xếp chi tiêu vào hàng đợi để tự gửi lại khi
+      // Mất mạng: xếp chi tiêu vào hàng đợi để tự gửi lại khi
       // có mạng, thay vì bắt nhập lại từ đầu.
       if (OfflineCache.isNetworkError(e)) {
         final now = DateTime.now();
@@ -515,7 +514,7 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
               const SizedBox(height: 12),
             ],
           ],
-          // Ô số tiền + nút chọn tiền tệ (Hình 14.14).
+          // Ô số tiền + nút chọn tiền tệ.
           Container(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
             decoration: BoxDecoration(
@@ -619,7 +618,7 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
             style: TextStyle(fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: 8),
-          // Ngày chi (Hình 14.14): bấm để đổi bằng date picker locale vi.
+          // Ngày chi: bấm để đổi bằng date picker locale vi.
           InkWell(
             onTap: _pickExpenseDate,
             borderRadius: BorderRadius.circular(12),
@@ -659,7 +658,7 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
             ),
           ),
           const SizedBox(height: 6),
-          // Chia với: chip "Bạn" + chip "+ Thêm người" (Hình 14.14),
+          // Chia với: chip "Bạn" + chip "+ Thêm người",
           // thay cho Switch cũ.
           const Text(
             'Chia với *',
@@ -733,7 +732,7 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
               ),
             ),
           ],
-          // Hóa đơn (Hình 14.14): thumbnail ảnh đã chọn + nút xóa.
+          // Hóa đơn: thumbnail ảnh đã chọn + nút xóa.
           if (_receiptPhoto != null) ...[
             const SizedBox(height: 8),
             const Text(
@@ -822,7 +821,7 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
             ),
             const SizedBox(height: 12),
           ],
-          // Dòng "Còn thiếu: ..." + 2 nút CẠNH NHAU ở đáy (Hình 14.14).
+          // Dòng "Còn thiếu:..." + 2 nút CẠNH NHAU ở đáy.
           if (_missingFields.isNotEmpty) ...[
             Center(
               child: Text(

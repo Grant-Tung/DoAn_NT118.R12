@@ -56,7 +56,7 @@ class StarsNotifier extends Notifier<StarsState> {
         creditTransactions: creditTx,
         isLoading: false,
       );
-      // P2-4: đẩy số sao lên widget màn hình chính Android.
+      // đẩy số sao lên widget màn hình chính Android.
       unawaited(
         ref.read(homeWidgetServiceProvider).updateStars(stars.balance),
       );

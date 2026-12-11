@@ -2,11 +2,11 @@ import 'dart:convert';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:goroute_fe/core/files/upload_mime.dart';
-import 'package:goroute_fe/core/network/dio_client.dart';
-import 'package:goroute_fe/core/storage/secure_storage_service.dart';
-import 'package:goroute_fe/features/feed/data/feed_repository.dart';
-import 'package:goroute_fe/features/marketplace/data/marketplace_repository.dart';
+import 'package:vietdetour/core/files/upload_mime.dart';
+import 'package:vietdetour/core/network/dio_client.dart';
+import 'package:vietdetour/core/storage/secure_storage_service.dart';
+import 'package:vietdetour/features/feed/data/feed_repository.dart';
+import 'package:vietdetour/features/marketplace/data/marketplace_repository.dart';
 
 class _InMemorySecureStorage implements SecureStorageService {
   @override
@@ -25,7 +25,7 @@ class _InMemorySecureStorage implements SecureStorageService {
   Future<void> clearTokens() async {}
 }
 
-/// Adapter giả: ghi lại mọi request, trả envelope backend-full.
+/// Adapter giả: ghi lại mọi request, trả envelope backend.
 class _FakeAdapter implements HttpClientAdapter {
   _FakeAdapter(this.handler);
 

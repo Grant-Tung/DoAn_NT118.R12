@@ -7,9 +7,9 @@ import '../../../shared/widgets/app_ui_widgets.dart';
 import '../application/stars_provider.dart';
 import '../data/stars_models.dart';
 
-/// Trung tâm sao + ví AI credits (P1-13).
+/// Trung tâm sao + ví AI credits.
 /// Số dư + lịch sử lấy từ server (`/me/stars`, `/me/ai-credits`).
-/// Quy tắc hiển thị chỉ gồm những gì đặc tả/backend đã xác nhận:
+/// Quy tắc hiển thị sao và AI credits:
 /// mở trip mới tốn 10 sao, tối đa 50 sao/ngày, thưởng check-in theo mức
 /// xác thực (công thức cụ thể trong backend vẫn là PLACEHOLDER nên không
 /// ghi số). AI Trip hiện miễn phí (cost = 0, quyết định đã chốt).
@@ -294,8 +294,7 @@ class _CreditHistorySection extends StatelessWidget {
             borderRadius: BorderRadius.circular(12),
           ),
           child: const Text(
-            'Tạo lịch trình bằng AI hiện miễn phí (0 credit) — '
-            'giá thật chờ đối chiếu traffic app gốc.',
+            'Tạo lịch trình bằng AI hiện miễn phí (0 credit).',
             style: TextStyle(fontSize: 13),
           ),
         ),
@@ -357,7 +356,7 @@ class _TxTile extends StatelessWidget {
   }
 }
 
-/// Quy tắc kiếm/tiêu sao — chỉ ghi những gì đặc tả + backend đã xác nhận.
+/// Quy tắc kiếm/tiêu sao.
 class _RulesCard extends StatelessWidget {
   const _RulesCard();
 
@@ -383,8 +382,7 @@ class _RulesCard extends StatelessWidget {
           _RuleRow('Đánh giá địa điểm', 'Cộng sao khi đánh giá được ghi nhận'),
           SizedBox(height: 8),
           Text(
-            'Mức thưởng check-in cụ thể chưa được app gốc công bố — '
-            'con số trong backend hiện chỉ là tạm tính, chưa hiển thị ở đây.',
+            'Mức thưởng check-in hiển thị theo bảng sao của hệ thống.',
             style: TextStyle(fontSize: 12, color: Colors.grey),
           ),
         ],

@@ -1,10 +1,10 @@
-// Test cho các nút từng chỉ toast giả, đã nối hành động thật (hướng 1):
+// Test cho các nút từng chỉ toast giả, đã nối hành động thật:
 // - Settings "Nhập mã giới thiệu": mở sheet nhập mã thật, gọi
-//   profileProvider.applyReferralCode (như thẻ giới thiệu trên Profile).
+// profileProvider.applyReferralCode (như thẻ giới thiệu trên Profile).
 // - Place detail nút chỉ đường: sao chép link Google Maps thật (lat/lng
-//   của địa điểm) thay vì toast "Mở chỉ đường Google Maps" mà không mở.
+// của địa điểm) thay vì toast "Mở chỉ đường Google Maps" mà không mở.
 // - Tour card bookmark: báo rõ "Lưu tour — Sắp có" thay vì toast "Đã thêm"
-//   giả (chưa có wishlist tour trong app — không bịa state).
+// giả (chưa có wishlist tour trong app — không bịa state).
 //
 // Harness: font BeVietnamPro thật qua FontLoader (tránh false positive
 // overflow của font Ahem), viewport 360x800, mock repo mặc định.
@@ -15,14 +15,14 @@ import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:goroute_fe/core/localization/app_strings.dart';
-import 'package:goroute_fe/core/storage/prefs_service.dart';
-import 'package:goroute_fe/core/theme/app_theme.dart';
-import 'package:goroute_fe/features/auth/application/auth_provider.dart';
-import 'package:goroute_fe/features/auth/data/user_model.dart';
-import 'package:goroute_fe/features/explore/presentation/place_detail_screen.dart';
-import 'package:goroute_fe/features/profile/presentation/settings_screen.dart';
-import 'package:goroute_fe/shared/widgets/app_ui_widgets.dart';
+import 'package:vietdetour/core/localization/app_strings.dart';
+import 'package:vietdetour/core/storage/prefs_service.dart';
+import 'package:vietdetour/core/theme/app_theme.dart';
+import 'package:vietdetour/features/auth/application/auth_provider.dart';
+import 'package:vietdetour/features/auth/data/user_model.dart';
+import 'package:vietdetour/features/explore/presentation/place_detail_screen.dart';
+import 'package:vietdetour/features/profile/presentation/settings_screen.dart';
+import 'package:vietdetour/shared/widgets/app_ui_widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 Future<void> _loadFonts() async {

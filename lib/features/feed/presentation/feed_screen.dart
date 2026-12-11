@@ -13,7 +13,7 @@ import '../data/feed_models.dart';
 import 'friends_tab.dart';
 import 'post_card.dart';
 
-/// Feed (tab Home) — Hình 14.1 / 14.3 / 14.8.
+/// Feed (tab Home).
 /// Không có nút "Đăng bài" (đăng bài đi qua tab Profile),
 /// không có thẻ thời tiết hay City Stories.
 class FeedScreen extends ConsumerStatefulWidget {
@@ -25,7 +25,7 @@ class FeedScreen extends ConsumerStatefulWidget {
 
 class _FeedScreenState extends ConsumerState<FeedScreen> {
   int _tabIndex = 0; // 0 = Dành cho bạn, 1 = Bạn bè
-  int _filterIndex = -1; // -1 = không chip nào được chọn mặc định (Hình 14.1)
+  int _filterIndex = -1; // -1 = không chip nào được chọn mặc định
 
   static const _filters = [
     'Chuyến đi',
@@ -281,7 +281,7 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
     );
   }
 
-  /// Section "Sự kiện sắp tới" (§7.2, `GET /feed/events`): chỉ hiện khi
+  /// Section "Sự kiện sắp tới": chỉ hiện khi
   /// có sự kiện; chạm 1 thẻ mở chi tiết sự kiện (`/events/:id`).
   Widget _buildEventsSection(
     BuildContext context,
@@ -446,7 +446,7 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
           child: PostCard(
           post: post,
           onTap: () => context.push('/home/post/${post.id}'),
-          // §6.2-7b: chỉ mở Ticket card khi bài thật sự gắn trip (backend
+          // Chỉ mở Ticket card khi bài thật sự gắn trip (backend
           // trả tripId); trước đây fallback id mock 'trip_hue_2026' nên
           // bấm bài không có trip cũng mở nhầm chi tiết trip Huế.
           onTripTap: post.tripId == null

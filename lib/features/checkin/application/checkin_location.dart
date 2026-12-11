@@ -1,16 +1,15 @@
 import 'dart:math' as math;
 
-/// Xác thực vị trí khi check-in (mục 4.6 đặc tả: "Sao thưởng theo mức
-/// xác thực, tối đa 50 sao/ngày").
+/// Xác thực vị trí khi check-in: sao thưởng theo mức xác thực,
+/// tối đa 50 sao/ngày.
 ///
 /// Server chỉ nhận cờ `locationVerified` trong body `POST /checkins`
 /// (không nhận tọa độ, không tự đo khoảng cách), nên việc đo khoảng
 /// cách tới địa điểm làm ở client trước khi gửi check-in.
 ///
-/// BÁN KÍNH TỰ QUYẾT: đặc tả chỉ ghi "xác thực vị trí" mà không nêu
-/// khoảng cách — lấy 500m (bán kính "đang ở gần địa điểm" thường dùng).
+/// Bán kính xác thực lấy 500m (khoảng "đang ở gần địa điểm" thường dùng).
 /// Chưa xác thực vẫn check-in được, chỉ thưởng ít sao hơn theo bảng
-/// server (`services_stars.checkin_stars_for`: camera+xác thực=5,
+/// server (camera+xác thực=5,
 /// camera=3, thư viện+xác thực=2, thư viện=1).
 const kCheckinVerifyRadiusM = 500.0;
 

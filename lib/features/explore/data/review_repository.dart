@@ -8,9 +8,9 @@ import '../../../core/files/upload_mime.dart';
 import '../../../core/network/dio_client.dart';
 import '../../../shared/widgets/app_images.dart';
 
-/// Đánh giá địa điểm — khớp ReviewOut (schemas_feed_checkins.py).
+/// Đánh giá địa điểm — khớp ReviewOut.
 /// Backend không trả tên tác giả nên hiển thị "Bạn đồng hành" khi không rõ.
-/// Mọi shape backend đều là SUY LUẬN nên fromJson chịu được field thiếu/null.
+/// fromJson chịu được field thiếu/null.
 class PlaceReview {
   const PlaceReview({
     required this.id,
@@ -84,8 +84,8 @@ abstract interface class ReviewRepository {
   Future<({bool eligible, String? reason})> checkEligibility(String placeId);
   Future<String> uploadPhoto(XFile file);
 
-  /// §7.2: feed đánh giá mới nhất (`GET /reviews/feed`).
-  /// `reviews/eligibility` ĐÃ nối sẵn từ P0-6 (checkEligibility trên).
+  /// feed đánh giá mới nhất (`GET /reviews/feed`).
+  /// `reviews/eligibility` ĐÃ nối sẵn từ (checkEligibility trên).
   Future<List<PlaceReview>> getReviewFeed({int limit = 20});
 }
 

@@ -7,11 +7,11 @@ import '../../features/explore/data/explore_models.dart';
 /// Route quản trị địa điểm (admin demo — chỉ sửa mô tả + ảnh).
 ///
 /// ĐĂNG KÝ (parent áp dụng — KHÔNG tự sửa app_router):
-///   1. Thêm import vào `lib/core/router/app_router.dart`:
-///        `import 'admin_routes.dart';`
-///   2. Thêm vào danh sách `routes` (cùng nhóm với các
-///      `...buildXxxRoutes()` khác, trước `StatefulShellRoute`):
-///        `...buildAdminRoutes(),`
+/// 1. Thêm import vào `lib/core/router/app_router.dart`:
+/// `import 'admin_routes.dart';`
+/// 2. Thêm vào danh sách `routes` (cùng nhóm với các
+/// `...buildXxxRoutes()` khác, trước `StatefulShellRoute`):
+/// `...buildAdminRoutes(),`
 List<RouteBase> buildAdminRoutes() => [
   GoRoute(
     path: '/admin/places',

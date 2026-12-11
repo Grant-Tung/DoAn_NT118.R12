@@ -1,10 +1,9 @@
-/// Model chia sẻ vị trí xã hội (P1-11).
+/// Model chia sẻ vị trí xã hội.
 ///
-/// Shape theo backend-full — toàn bộ là SUY LUẬN, chưa đối chiếu traffic
-/// thật nên mọi field đều chịu được thiếu/null.
+/// Shape theo backend — mọi field đều chịu được thiếu/null.
 /// Lưu ý: endpoint `/social-location/jobs/` là MOCK — server trả job
 /// "done" ngay với candidates lấy từ bảng places có sẵn, chưa trích
-/// địa điểm thật từ link (xem `backend/app/routers/system.py`).
+/// địa điểm thật từ link.
 class SocialLocationJob {
   const SocialLocationJob({
     required this.id,

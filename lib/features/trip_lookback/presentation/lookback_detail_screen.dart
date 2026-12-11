@@ -12,7 +12,7 @@ import '../data/lookback_models.dart';
 
 /// Chi tiết nhìn lại 1 trip đã qua: tóm tắt (tổng chi, số ngày, điểm
 /// đến, thành viên), chi tiêu theo nhóm, ảnh kỷ niệm, ghi chú + nút
-/// chia sẻ lại trip (link công khai, cùng mẫu share trip ở §24).
+/// chia sẻ lại trip.
 class LookbackDetailScreen extends ConsumerWidget {
   const LookbackDetailScreen({super.key, required this.tripId});
 
@@ -62,7 +62,7 @@ class LookbackDetailScreen extends ConsumerWidget {
   }
 
   Future<void> _shareTrip(BuildContext context, Trip trip) async {
-    final link = 'https://onestudy.id.vn/goroute/trip/${trip.id}';
+    final link = 'https://vietdetour.app/trip/${trip.id}';
     try {
       await SharePlus.instance.share(
         ShareParams(
@@ -244,7 +244,7 @@ class _StatsGrid extends StatelessWidget {
         crossAxisCount: 2,
         mainAxisSpacing: 8,
         crossAxisSpacing: 8,
-        // Đợt 4 — E3: 2.6 → 2.2 — ô 140px ở màn 320 chỉ cao 53.8px,
+        // Tỉ lệ 2.2 thay vì 2.6 — ô 140px ở màn 320 chỉ cao 53.8px,
         // nội dung (padding 20 + 2 dòng ~38) tràn đáy 4.2px.
         childAspectRatio: 2.2,
       ),

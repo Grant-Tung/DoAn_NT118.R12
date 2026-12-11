@@ -11,10 +11,9 @@ import '../../../core/theme/app_colors.dart';
 import '../../../shared/widgets/app_image.dart';
 import '../../../shared/widgets/app_images.dart';
 
-/// Poster quảng cáo của app gốc (Hình 13.10–13.13): nền trời xanh tràn
-/// màn hình, khẩu hiệu tiếng Anh lớn, tem bưu chính các tỉnh / chip nổi
-/// xung quanh và khung iPhone nghiêng chứa màn hình app.
-/// Text tiếng Việt giữ nguyên nội dung từ P0 (dịch từ slogan gốc).
+/// Slide giới thiệu: nền trời xanh tràn màn hình, khẩu hiệu tiếng Anh
+/// lớn, tem bưu chính các tỉnh / chip nổi xung quanh và khung điện thoại
+/// nghiêng chứa màn hình app.
 class _OnboardingSlide {
   const _OnboardingSlide({
     required this.headlineEn,
@@ -62,8 +61,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   final _controller = PageController();
   int _index = 0;
 
-  // Đúng 4 slide theo mục 3.1 đặc tả, text theo slogan gốc trong APK
-  // (Hình 13.10–13.13): "Build your own travel map" /
+  // Đúng 4 slide với khẩu hiệu:
+  // "Build your own travel map" /
   // "See where your friends went" / "One plan, the whole crew" /
   // "Found a good spot? Share it".
   static const _slides = [
@@ -201,9 +200,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       description: 'Chia sẻ địa điểm hay lên bản đồ bạn bè',
       image: AppImages.hanoiLake,
       chips: [
-        // Chip phải (top: 70, right: 0) đè lên khung ảnh trên màn hẹp —
+        // Chip phải (top: 70, right: 0) đè lên khung ảnh trên màn hẹp
         // chuyển sang trái như các chip trái ở slide 1–3 (đã sửa tương
-        // tự cho 4 badge phải ở BAO-CAO-TEST-2 lỗi 3).
+        // tự cho 4 badge phải).
         _FloatChip(
           label: 'You have to go here!',
           icon: LucideIcons.message_circle,

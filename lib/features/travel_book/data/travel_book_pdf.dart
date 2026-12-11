@@ -54,7 +54,7 @@ Future<Uint8List> buildTravelBookPdf(
               crossAxisAlignment: pw.CrossAxisAlignment.start,
               children: [
                 pw.Text(
-                  'ONDETOUR',
+                  'VIETDETOUR',
                   style: pw.TextStyle(
                     color: PdfColors.white,
                     fontSize: 13,

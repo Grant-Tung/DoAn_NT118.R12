@@ -1,17 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:goroute_fe/core/storage/prefs_service.dart';
-import 'package:goroute_fe/core/theme/app_theme.dart';
-import 'package:goroute_fe/features/explore/data/explore_models.dart';
-import 'package:goroute_fe/features/map/presentation/map_screen.dart';
-import 'package:goroute_fe/features/trip_detail/application/trip_provider.dart';
-import 'package:goroute_fe/features/trip_detail/data/trip_models.dart';
-import 'package:goroute_fe/features/trip_detail/presentation/stop_photo.dart';
-import 'package:goroute_fe/features/trip_detail/presentation/trip_detail_screen.dart';
-import 'package:goroute_fe/shared/widgets/app_image.dart';
-import 'package:goroute_fe/shared/widgets/app_images.dart';
-import 'package:goroute_fe/shared/widgets/app_ui_widgets.dart';
+import 'package:vietdetour/core/storage/prefs_service.dart';
+import 'package:vietdetour/core/theme/app_theme.dart';
+import 'package:vietdetour/features/explore/data/explore_models.dart';
+import 'package:vietdetour/features/map/presentation/map_screen.dart';
+import 'package:vietdetour/features/trip_detail/application/trip_provider.dart';
+import 'package:vietdetour/features/trip_detail/data/trip_models.dart';
+import 'package:vietdetour/features/trip_detail/presentation/stop_photo.dart';
+import 'package:vietdetour/features/trip_detail/presentation/trip_detail_screen.dart';
+import 'package:vietdetour/shared/widgets/app_image.dart';
+import 'package:vietdetour/shared/widgets/app_images.dart';
+import 'package:vietdetour/shared/widgets/app_ui_widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// TripNotifier cố định cho test: trả danh sách cho trước, không gọi
@@ -25,10 +25,10 @@ class _FixedTripNotifier extends TripNotifier {
   List<Trip> build() => _trips;
 }
 
-/// Trip Huế với đúng dữ liệu SERVER (backend/app/seed.py `_make_trip_hue`):
+/// Trip Huế với đúng dữ liệu SERVER:
 /// ngày 1 có 11 điểm, category của MỌI hoạt động đều là 'Tham quan'
 /// (RemoteTripRepository._mapApiTrip đặt cứng) — đúng dữ liệu máy thật
-/// ở BAO-CAO-TEST-3 §3.2a (sân bay 08:00, Meliá 09:00).
+/// ở BAO-CAO-TEST-3a (sân bay 08:00, Meliá 09:00).
 Trip _serverHueTrip() => const Trip(
       id: 'trip_hue_server',
       title: 'Huế 3N2D',

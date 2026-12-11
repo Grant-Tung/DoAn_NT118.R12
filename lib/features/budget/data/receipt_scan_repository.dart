@@ -7,7 +7,7 @@ import '../../../core/config/env_config.dart';
 import '../../../core/files/upload_mime.dart';
 import '../../../core/network/dio_client.dart';
 
-/// Kết quả quét hóa đơn — khớp ReceiptScanOut (schemas_money.py).
+/// Kết quả quét hóa đơn — khớp ReceiptScanOut.
 /// Backend hiện là MOCK OCR: amount/description/category luôn null,
 /// confidence 0.0, chỉ lưu ảnh. UI KHÔNG được tự điền số tiền giả.
 class ReceiptScan {

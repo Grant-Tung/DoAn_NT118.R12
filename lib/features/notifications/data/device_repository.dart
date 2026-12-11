@@ -25,7 +25,6 @@ abstract interface class DeviceRepository {
   Future<void> unregisterDevice(String deviceId);
 
   /// Danh sách thiết bị đã đăng ký của tôi
-  /// (`GET /v1/api/notifications/devices`, §7.2).
   Future<List<DeviceInfo>> listRegisteredDevices();
 }
 

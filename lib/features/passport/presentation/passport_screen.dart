@@ -10,15 +10,15 @@ import '../../../shared/widgets/app_images.dart';
 import '../application/passport_provider.dart';
 import '../data/passport_models.dart';
 
-/// Màn Hộ chiếu (Passport) — làm mới hoàn toàn ở vòng §7.1.
+/// Màn Hộ chiếu (Passport).
 ///
 /// 3 tab: Tổng quan (số tem + tỉnh đã đến + xã/phường) / Bản đồ (điểm
 /// đã đến trên OSM) / Timeline (mốc đã đến theo thời gian).
 ///
 /// Số liệu lấy HOÀN TOÀN từ server (`GET /v1/api/passport*`). Khi chưa
-/// có check-in nào, server trả rỗng và màn hình hiện empty state —
+/// có check-in nào, server trả rỗng và màn hình hiện empty state
 /// TUYỆT ĐỐI KHÔNG dùng số 18/34 từ ảnh marketing cũ (mock đó đã xóa).
-/// Ảnh tỉnh dùng ảnh thật sẵn có trong `assets/images/places/`.
+/// Ảnh tỉnh dùng ảnh sẵn có trong `assets/images/places/`.
 class PassportScreen extends ConsumerWidget {
   const PassportScreen({super.key});
 
@@ -68,7 +68,7 @@ class PassportScreen extends ConsumerWidget {
                   _OverviewTab(
                     passport: passport,
                     error: state.error,
-                    // Hướng 3: lỗi tải hộ chiếu có nút thử lại (mẫu Feed).
+                    // lỗi tải hộ chiếu có nút thử lại (mẫu Feed).
                     onRetry: () =>
                         ref.read(passportProvider.notifier).loadAll(),
                   ),
@@ -81,7 +81,7 @@ class PassportScreen extends ConsumerWidget {
   }
 }
 
-/// Gán ảnh thật cho tỉnh theo tên (ảnh sẵn có trong assets).
+/// Gán ảnh có sẵn cho tỉnh theo tên (ảnh sẵn có trong assets).
 /// Tỉnh lạ chưa có ảnh riêng -> ảnh fallback (Hồ Hoàn Kiếm).
 String _provincePhoto(String province) {
   final name = province.toLowerCase();
@@ -386,7 +386,7 @@ class _PassportMapTab extends StatelessWidget {
       children: [
         TileLayer(
           urlTemplate: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
-          userAgentPackageName: 'app.ondetour.goroute_fe',
+          userAgentPackageName: 'com.vietdetour.app',
         ),
         MarkerLayer(
           markers: withCoords
