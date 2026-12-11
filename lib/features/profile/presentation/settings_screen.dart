@@ -4,14 +4,25 @@ import 'package:go_router/go_router.dart';
 import '../../../core/config/app_config_provider.dart';
 import '../../../core/localization/app_strings.dart';
 import '../../../core/localization/locale_provider.dart';
+import '../../../core/storage/local_demo_store.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/theme_provider.dart';
 import '../../../shared/widgets/animated_widgets.dart';
 import '../../../shared/widgets/app_toast.dart';
 import '../../app_update/application/app_update_provider.dart';
 import '../../auth/application/auth_provider.dart';
+import '../../chat/application/chat_provider.dart';
+import '../../checkins/application/my_checkins_provider.dart';
+import '../../explore/application/review_provider.dart';
+import '../../feed/application/feed_provider.dart';
+import '../../feed/application/moments_provider.dart';
+import '../../notifications/application/notifications_provider.dart';
+import '../../passport/application/passport_provider.dart';
 import '../../profile/application/profile_provider.dart';
+import '../../saved_items/application/saved_items_provider.dart';
 import '../../subscription/application/subscription_provider.dart';
+import '../../travel_book/application/travel_book_provider.dart';
+import '../../trip_detail/application/trip_provider.dart';
 
 /// Màn hình Cài đặt riêng.
 /// Ô thứ 4 chỉ hiện icon tia sáng + số 500 — KHÔNG gắn nhãn "AI Credits".
@@ -25,6 +36,9 @@ class SettingsScreen extends ConsumerStatefulWidget {
 class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   bool _autoTranslate = true;
   bool _announcementDismissed = false;
+
+  /// Đang đặt lại dữ liệu demo — khóa mục bấm để không reset chồng nhau.
+  bool _resettingDemoData = false;
 
   /// chọn 1 trong 12 locale, hoặc để theo ngôn ngữ hệ thống.
   /// Chỉ đổi ngôn ngữ giao diện + chuỗi hệ thống (date picker...); các màn
@@ -402,6 +416,32 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 ],
               ),
             ],
+            const SizedBox(height: 22),
+            const _SectionLabel('Dữ liệu'),
+            const SizedBox(height: 8),
+            _WhiteCard(
+              children: [
+                _OptionRow(
+                  icon: Icons.restart_alt,
+                  label: 'Đặt lại dữ liệu demo',
+                  subtitle:
+                      'Xóa chuyến đi, bài viết và dữ liệu bạn đã tạo '
+                      'trên máy này',
+                  chevron: true,
+                  showDivider: false,
+                  trailingWidget: _resettingDemoData
+                      ? const SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : null,
+                  onTap: _resettingDemoData
+                      ? null
+                      : () => _confirmResetDemoData(),
+                ),
+              ],
+            ),
             const SizedBox(height: 20),
             SizedBox(
               width: double.infinity,
@@ -439,6 +479,69 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         ),
       ),
     );
+  }
+
+  /// Đặt lại dữ liệu demo: xóa mọi dữ liệu người dùng đã tạo trên máy
+  /// (key `tp_v1_*` + thư mục `user_media/`) rồi làm mới các provider
+  /// đang hiển thị dữ liệu đó để app trở về trạng thái mẫu ban đầu.
+  Future<void> _confirmResetDemoData() async {
+    if (_resettingDemoData) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Đặt lại dữ liệu demo?'),
+        content: const Text(
+          'Chuyến đi, bài viết và dữ liệu bạn đã tạo trên máy này sẽ bị '
+          'xóa, app sẽ trở về trạng thái mẫu ban đầu. Hành động này '
+          'không thể hoàn tác.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Hủy'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            style: FilledButton.styleFrom(
+              backgroundColor: AppColors.dangerRed,
+            ),
+            child: const Text('Đặt lại'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    setState(() => _resettingDemoData = true);
+    try {
+      await LocalDemoStore().resetAllDemoData();
+      // Làm mới mọi provider hiển thị dữ liệu người dùng tạo trên máy.
+      ref.invalidate(tripListProvider);
+      ref.invalidate(walletProvider);
+      ref.invalidate(feedProvider);
+      ref.invalidate(momentsProvider);
+      ref.invalidate(savedItemsProvider);
+      ref.invalidate(savedPlacesProvider);
+      ref.invalidate(profileProvider);
+      ref.invalidate(notificationsProvider);
+      ref.invalidate(chatProvider);
+      ref.invalidate(myCheckinsProvider);
+      ref.invalidate(passportProvider);
+      ref.invalidate(travelBookProvider);
+      ref.invalidate(placeReviewsProvider);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Đã đặt lại dữ liệu demo')),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Đặt lại dữ liệu demo thất bại. Vui lòng thử lại.'),
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _resettingDemoData = false);
+    }
   }
 
   Future<void> _confirmDeleteAccount(
