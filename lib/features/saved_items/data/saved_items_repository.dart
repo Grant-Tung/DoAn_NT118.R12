@@ -68,6 +68,15 @@ class MockSavedItemsRepository implements SavedItemsRepository {
       categoryId: 'cat_mock_1',
     ),
     SavedPlaceEntry(id: 'sp_mock_3', placeId: 'p_hue_1'),
+    // Quán ăn mẫu đã lưu (demo): để màn Đã lưu/Bản đồ có sẵn cả địa
+    // điểm lẫn quán ăn ngay lần mở đầu, lọc theo loại không trống.
+    // placeId là foodId trong MockCatalog, note đánh dấu quán ăn.
+    SavedPlaceEntry(id: 'sp_mock_4', placeId: 'f_hn_2', note: 'Quán ăn đã lưu'),
+    SavedPlaceEntry(
+      id: 'sp_mock_5',
+      placeId: 'f_hue_4',
+      note: 'Quán ăn đã lưu',
+    ),
   ];
 
   @override
