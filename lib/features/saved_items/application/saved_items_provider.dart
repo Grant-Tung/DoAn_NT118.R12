@@ -46,7 +46,17 @@ class SavedItemsNotifier extends Notifier<SavedItemsState> {
     try {
       final categories = await repo.listCategories();
       final overview = await repo.overview();
-      final entries = await repo.recent();
+      final rawEntries = await repo.recent();
+      // Địa điểm thuộc danh mục đã xóa (không còn trong danh sách)
+      // hiển thị ở "Chưa phân loại" thay vì biến mất khỏi màn hình.
+      final categoryIds = categories.map((c) => c.id).toSet();
+      final entries = [
+        for (final e in rawEntries)
+          if (e.categoryId != null && !categoryIds.contains(e.categoryId))
+            e.copyWith(clearCategory: true)
+          else
+            e,
+      ];
       state = state.copyWith(
         categories: categories,
         overview: overview,
@@ -72,6 +82,48 @@ class SavedItemsNotifier extends Notifier<SavedItemsState> {
       return null;
     } catch (e) {
       return 'Tạo danh mục thất bại: $e';
+    }
+  }
+
+  /// Đổi tên danh mục (lưu trên máy). Trả về lỗi, null khi thành công.
+  Future<String?> renameCategory(String categoryId, String name) async {
+    final repo = ref.read(savedItemsRepositoryProvider);
+    try {
+      final renamed = await repo.renameCategory(categoryId, name);
+      state = state.copyWith(
+        categories: [
+          for (final c in state.categories)
+            if (c.id == categoryId) renamed else c,
+        ],
+      );
+      return null;
+    } catch (e) {
+      return 'Đổi tên danh mục thất bại: $e';
+    }
+  }
+
+  /// Xóa danh mục; địa điểm trong đó chuyển về chưa phân loại.
+  /// Trả về lỗi, null khi thành công.
+  Future<String?> deleteCategory(String categoryId) async {
+    final repo = ref.read(savedItemsRepositoryProvider);
+    try {
+      await repo.deleteCategory(categoryId);
+      state = state.copyWith(
+        categories: state.categories
+            .where((c) => c.id != categoryId)
+            .toList(),
+        entries: [
+          for (final e in state.entries)
+            if (e.categoryId == categoryId)
+              e.copyWith(clearCategory: true)
+            else
+              e,
+        ],
+      );
+      await _refreshOverview();
+      return null;
+    } catch (e) {
+      return 'Xóa danh mục thất bại: $e';
     }
   }
 

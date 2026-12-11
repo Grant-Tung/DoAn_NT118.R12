@@ -17,7 +17,7 @@ import 'qr_scan_screen.dart';
 /// nối backend thật — GET /quests, POST /quest-runs/,
 /// POST /quest-runs/{id}/checkpoints (sai -> 400 kèm hint, hết checkpoint
 /// -> finished + cộng sao). Quiz mock cũ giữ làm fallback khi offline hoặc
-/// server chưa có quest. QR/AR thật làm ở P1.
+/// server chưa có quest. QR/AR thật chưa làm.
 ///
 /// Deep link QR checkpoint: khi mở bằng link
 /// `travelplanner://quest/{id}/checkpoint/{cpId}?answer=...` (parser đã map

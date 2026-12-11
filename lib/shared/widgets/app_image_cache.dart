@@ -12,7 +12,7 @@ import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 ///
 /// Trên Android/iOS, `Config` mặc định lưu metadata bằng sqflite; trên
 /// Linux/macOS dùng file JSON. Muốn test thì truyền một [CacheManager]
-/// riêng vào `AppImage(cacheManager:...)` — xem `test/c10_image_cache_test.dart`.
+/// riêng vào `AppImage(cacheManager: ...)` — xem `test/image_disk_cache_test.dart`.
 class AppImageCache {
   AppImageCache._();
 

@@ -11,7 +11,7 @@ import '../../trips/application/public_trips_provider.dart';
 import '../application/search_provider.dart';
 import '../data/search_models.dart';
 
-/// Tìm kiếm tổng (Task 10): một ô tìm địa điểm / món ăn / chuyến đi /
+/// Tìm kiếm tổng: một ô tìm địa điểm / món ăn / chuyến đi /
 /// bài đăng / người dùng. Demo offline chạy trên MockCatalog + chuyến/
 /// bài lưu local, khớp không dấu tiếng Việt ("da lat" ra Đà Lạt);
 /// lịch sử lưu `tp_v1_search_history`, xóa được từng mục/toàn bộ.

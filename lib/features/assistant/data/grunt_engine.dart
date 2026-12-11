@@ -461,7 +461,7 @@ typedef GruntHttpPost = Future<http.Response> Function(
 ///
 /// Khi gọi API thật, POST thẳng tới `AI_BASE_URL` do người dùng cấp
 /// (không tự ghép thêm đường dẫn), kèm `model` và khóa trong header
-/// `Authorization: Bearer ...`, thân JSON dạng chat completions phổ
+/// `Authorization` dạng Bearer, thân JSON dạng chat completions phổ
 /// biến. Mọi lỗi/timeout đều lặng lẽ quay về bộ local.
 class GruntAssistantService {
   GruntAssistantService({

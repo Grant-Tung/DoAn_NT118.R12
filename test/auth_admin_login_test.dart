@@ -12,7 +12,7 @@ import 'package:travelplanner/features/auth/presentation/auth_screen.dart';
 import 'package:travelplanner/features/profile/presentation/settings_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Secure storage trong bộ nhớ (theo mẫu test/fix_test2_splash_test.dart).
+/// Secure storage trong bộ nhớ (theo mẫu test/splash_session_restore_test.dart).
 class _InMemorySecureStorage implements SecureStorageService {
   String? _access;
   String? _refresh;
@@ -201,7 +201,7 @@ DioException _longDioError({int? statusCode, DioExceptionType type =
 }
 
 void main() {
-  group('P0 — RemoteAuthRepository giữ role admin', () {
+  group('RemoteAuthRepository giữ role admin', () {
     late _InMemorySecureStorage storage;
     late DioClient dioClient;
     late RemoteAuthRepository repo;
@@ -278,7 +278,7 @@ void main() {
     });
   });
 
-  group('P0 — Cài đặt hiện mục Quản trị theo role', () {
+  group('Cài đặt hiện mục Quản trị theo role', () {
     Future<SharedPreferences> prefs() async {
       SharedPreferences.setMockInitialValues({});
       return SharedPreferences.getInstance();
@@ -331,7 +331,7 @@ void main() {
     });
   });
 
-  group('P1 — AuthNotifier rút gọn lỗi dài', () {
+  group('AuthNotifier rút gọn lỗi dài', () {
     late SharedPreferences prefs;
 
     setUp(() async {
@@ -377,7 +377,7 @@ void main() {
     });
   });
 
-  group('P1 — Màn Auth không tràn với lỗi dài ở 360×800', () {
+  group('Màn Auth không tràn với lỗi dài ở 360×800', () {
     // Mô phỏng đúng lỗi raw dài từng gây BOTTOM OVERFLOWED BY 105 PIXELS:
     // kể cả khi provider đã rút gọn, màn hình vẫn phải cuộn được thay vì tràn.
     const longRawError =

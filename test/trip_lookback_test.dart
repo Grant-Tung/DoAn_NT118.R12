@@ -8,7 +8,7 @@ import 'package:travelplanner/features/trip_lookback/presentation/lookback_detai
 import 'package:travelplanner/features/trip_lookback/presentation/lookback_screen.dart';
 import 'package:travelplanner/features/travel_book/data/travel_book_repository.dart';
 
-/// Test Đợt 3: C9 trip_lookback (lọc trip đã qua + tóm tắt + màn
+/// Test trip_lookback (lọc trip đã qua + tóm tắt + màn
 /// chi tiết) và C6 (payload DOCX gửi lên server + Mock trả null).
 
 Trip _trip({
@@ -41,8 +41,8 @@ Trip _trip({
   endDate: endDate,
 );
 
-class _FixedTripNotifier extends TripNotifier {
-  _FixedTripNotifier(this._trips);
+class _StubTripNotifier extends TripNotifier {
+  _StubTripNotifier(this._trips);
   final List<Trip> _trips;
   @override
   List<Trip> build() => _trips;
@@ -56,7 +56,7 @@ Future<void> _pumpLookback(
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
-        tripListProvider.overrideWith(() => _FixedTripNotifier(trips)),
+        tripListProvider.overrideWith(() => _StubTripNotifier(trips)),
         tripListLoadingProvider.overrideWith(
           () => TripListLoadingNotifier(false),
         ),
@@ -70,7 +70,7 @@ Future<void> _pumpLookback(
 void main() {
   final now = DateTime(2026, 12, 6);
 
-  group('C9: lọc trip đã qua (pure)', () {
+  group('lọc trip đã qua (pure)', () {
     test('endDate trong quá khứ → past; đang diễn ra/sắp tới → không', () {
       final past = _trip(
         startDate: DateTime(2026, 11, 13),
@@ -164,7 +164,7 @@ void main() {
     });
   });
 
-  group('C9: màn danh sách + chi tiết (widget)', () {
+  group('màn danh sách + chi tiết (widget)', () {
     testWidgets('chỉ hiện trip đã qua, không hiện trip sắp tới', (
       tester,
     ) async {
@@ -262,7 +262,7 @@ void main() {
     });
   });
 
-  group('C6: DOCX export (Flutter)', () {
+  group('DOCX export (Flutter)', () {
     test('exportDocxPayload map đúng dữ liệu trip', () {
       final trip = _trip(
         destinations: ['Chùa Thiên Mụ'],

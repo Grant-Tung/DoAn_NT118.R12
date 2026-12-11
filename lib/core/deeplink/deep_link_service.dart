@@ -16,7 +16,7 @@ import 'deep_link_parser.dart';
 /// - Link không nhận diện được thì bỏ qua, không crash, không điều hướng.
 ///
 /// `attach` chỉ gắn 1 lần (guard `_attached`); app gọi nó 1 lần sau
-/// frame đầu từ `_TravelPlannerAppState.initState` (D4 — không gọi trong
+/// frame đầu từ `_TravelPlannerAppState.initState` (không gọi trong
 /// `build` nữa để đường vẽ frame đầu nhẹ nhất).
 class DeepLinkService {
   bool _attached = false;

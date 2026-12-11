@@ -323,7 +323,7 @@ class AuthorAvatar extends StatelessWidget {
   }
 }
 
-/// Empty state chuẩn của app (hướng 5 — học từ best practice chung của
+/// Empty state chuẩn của app (học từ best practice chung của
 /// Appy Pie / floow.design / Material: minh họa + tiêu đề + phụ đề ngắn +
 /// ĐÚNG 1 nút hành động chính, thay cho dòng text trơ "Chưa có...").
 /// Icon đặt trong vòng tròn nền brand nhạt để đồng nhất với Grunt

@@ -22,6 +22,7 @@ class LocalDemoStore {
   static const String postsKey = 'tp_v1_posts';
   static const String reviewsKey = 'tp_v1_reviews';
   static const String savedKey = 'tp_v1_saved';
+  static const String savedCategoriesKey = 'tp_v1_saved_categories';
   static const String messagesKey = 'tp_v1_messages';
   static const String memoriesKey = 'tp_v1_memories';
   static const String bookingsKey = 'tp_v1_bookings';

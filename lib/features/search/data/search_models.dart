@@ -6,7 +6,7 @@
 /// blockId để bỏ chặn được lưu local (SharedPreferences, xem provider).
 /// Parse chịu được field thiếu/null.
 ///
-/// Demo offline (Task 10): MockSearchRepository tìm trên MockCatalog +
+/// Demo offline: MockSearchRepository tìm trên MockCatalog +
 /// chuyến/bài người dùng tạo lưu local; mỗi kết quả mang sẵn route đích,
 /// subtitle và imageUrl để màn tìm kiếm chỉ việc hiển thị + điều hướng.
 /// Gộp dấu tiếng Việt về chữ không dấu, viết thường: "Đà Lạt" -> "da lat".

@@ -24,8 +24,8 @@ class MarketplaceChatListScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(marketplaceProvider);
     // Số tin chưa đọc trong chat đối tác (GET
-    // /marketplace-chat/conversations/unread-count, nối ở đợt sửa tổng
-    // 05/12/2026). Backend hiện trả 0 — badge chỉ hiện khi > 0.
+    // /marketplace-chat/conversations/unread-count). Backend hiện
+    // trả 0 — badge chỉ hiện khi > 0.
     final unread = ref.watch(marketplaceChatProvider).unreadCount;
     return Scaffold(
       appBar: AppBar(

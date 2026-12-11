@@ -163,7 +163,7 @@ Future<ProviderContainer> _pumpFeed(
 }
 
 void main() {
-  // Feed/Chat nay đọc bài + tin local từ SharedPreferences (Task 9).
+  // Feed/Chat nay đọc bài + tin local từ SharedPreferences.
   setUp(() => SharedPreferences.setMockInitialValues({}));
   // Nạp font thật (BeVietnamPro) 1 lần cho cả file: font mặc định của
   // test (Ahem) cho độ rộng chữ sai. Nạp trong setUpAll (không nạp trong
@@ -285,7 +285,7 @@ void main() {
 
   testWidgets('tab "Dành cho bạn" không bị cắt ở 360×800 và 320×700',
       (tester) async {
-    // BAO-CAO-TEST-CUOI §B.3: tab "Dành cho bạn" bị cắt thành
+    // tab "Dành cho bạn" bị cắt thành
     // "Dành cho..." ở 1080px vì 2 tab chia đều flex 1:1 (chữ dài
     // không đủ chỗ). Sửa: flex 2:1 + cỡ chữ 17.
     const labelStyle = TextStyle(

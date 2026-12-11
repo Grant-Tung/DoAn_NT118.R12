@@ -9,6 +9,14 @@ import 'saved_items_models.dart';
 abstract interface class SavedItemsRepository {
   Future<List<SavedCategory>> listCategories();
   Future<SavedCategory> createCategory(String name);
+
+  /// Đổi tên danh mục, lưu trên máy (`tp_v1_saved_categories`) nên
+  /// tắt/mở lại app vẫn giữ tên mới, kể cả danh mục mẫu.
+  Future<SavedCategory> renameCategory(String categoryId, String name);
+
+  /// Xóa danh mục khỏi máy; địa điểm trong danh mục chuyển về
+  /// chưa phân loại thay vì bị bỏ lưu.
+  Future<void> deleteCategory(String categoryId);
   Future<SavedOverview> overview();
   Future<List<SavedPlaceEntry>> recent();
 
@@ -21,8 +29,7 @@ abstract interface class SavedItemsRepository {
 
   Future<void> removePlace(String placeId);
 
-  /// Chuyển danh mục: server không có endpoint cập nhật nên thực hiện
-  /// bằng remove rồi save lại với danh mục mới.
+  /// Chuyển danh mục bằng remove rồi save lại với danh mục mới.
   Future<SavedPlaceEntry> movePlace(String placeId, String? categoryId);
 }
 
@@ -51,10 +58,32 @@ class MockSavedItemsRepository implements SavedItemsRepository {
   /// được gộp vào [recent]/[overview] để màn Đã lưu thấy cả quán.
   final LocalDemoStore _store;
 
-  final List<SavedCategory> _categories = [
+  static const List<SavedCategory> _seedCategories = [
     SavedCategory(id: 'cat_mock_1', name: 'Muốn đi'),
     SavedCategory(id: 'cat_mock_2', name: 'Đã đi'),
   ];
+
+  /// Danh mục đang hiển thị: mẫu gộp với bản đã lưu trên máy
+  /// (`tp_v1_saved_categories` — danh mục tự tạo, tên đã đổi; danh mục
+  /// mẫu đã xóa nằm ở danh sách ẩn của cùng key). Nạp một lần rồi giữ
+  /// trong bộ nhớ để màn hình vẫn đúng khi prefs không khả dụng.
+  List<SavedCategory> _categories = List.of(_seedCategories);
+  bool _categoriesLoaded = false;
+
+  Future<List<SavedCategory>> _ensureCategories() async {
+    if (!_categoriesLoaded) {
+      _categoriesLoaded = true;
+      final merged = await _store.merged(
+        LocalDemoStore.savedCategoriesKey,
+        [for (final c in _seedCategories) c.toJson()],
+      );
+      _categories = merged
+          .map(SavedCategory.fromJson)
+          .where((c) => c.id.isNotEmpty && c.name.isNotEmpty)
+          .toList();
+    }
+    return List.of(_categories);
+  }
 
   final List<SavedPlaceEntry> _entries = [
     SavedPlaceEntry(
@@ -82,18 +111,46 @@ class MockSavedItemsRepository implements SavedItemsRepository {
   @override
   Future<List<SavedCategory>> listCategories() async {
     await Future<void>.delayed(const Duration(milliseconds: 150));
-    return List.of(_categories);
+    return _ensureCategories();
   }
 
   @override
   Future<SavedCategory> createCategory(String name) async {
     await Future<void>.delayed(const Duration(milliseconds: 200));
-    final item = SavedCategory(
-      id: 'cat_mock_${DateTime.now().millisecondsSinceEpoch}',
-      name: name,
-    );
+    await _ensureCategories();
+    final item = SavedCategory(id: LocalDemoStore.newUserId(), name: name);
     _categories.insert(0, item);
+    await _store.upsert(LocalDemoStore.savedCategoriesKey, item.toJson());
     return item;
+  }
+
+  @override
+  Future<SavedCategory> renameCategory(String categoryId, String name) async {
+    await _ensureCategories();
+    final index = _categories.indexWhere((c) => c.id == categoryId);
+    if (index < 0) throw StateError('Không tìm thấy danh mục.');
+    final renamed = _categories[index].copyWith(name: name);
+    _categories[index] = renamed;
+    // Ghi đè theo id: danh mục mẫu cũng giữ tên mới sau khi mở lại app.
+    await _store.upsert(LocalDemoStore.savedCategoriesKey, renamed.toJson());
+    return renamed;
+  }
+
+  @override
+  Future<void> deleteCategory(String categoryId) async {
+    await _ensureCategories();
+    _categories.removeWhere((c) => c.id == categoryId);
+    for (var i = 0; i < _entries.length; i++) {
+      if (_entries[i].categoryId == categoryId) {
+        _entries[i] = _entries[i].copyWith(clearCategory: true);
+      }
+    }
+    await _store.removeById(LocalDemoStore.savedCategoriesKey, categoryId);
+    // Danh mục mẫu không nằm trong danh sách đã lưu nên ghi vào danh
+    // sách ẩn, mở lại app không hiện lại.
+    if (_seedCategories.any((c) => c.id == categoryId)) {
+      await _store.hideSeed(LocalDemoStore.savedCategoriesKey, categoryId);
+    }
   }
 
   /// Entry trong bộ nhớ gộp với quán đã lưu ở `tp_v1_saved`
@@ -123,6 +180,7 @@ class MockSavedItemsRepository implements SavedItemsRepository {
   @override
   Future<SavedOverview> overview() async {
     await Future<void>.delayed(const Duration(milliseconds: 150));
+    await _ensureCategories();
     final entries = await _mergedEntries();
     final counts = <String?, int>{};
     for (final e in entries) {
@@ -184,9 +242,15 @@ class MockSavedItemsRepository implements SavedItemsRepository {
 }
 
 class RemoteSavedItemsRepository implements SavedItemsRepository {
-  RemoteSavedItemsRepository(this._dioClient);
+  RemoteSavedItemsRepository(this._dioClient, {LocalDemoStore? store})
+    : _store = store ?? LocalDemoStore();
 
   final DioClient _dioClient;
+
+  /// Lớp phủ trên máy cho đổi tên/xóa danh mục
+  /// (`tp_v1_saved_categories`): tên đã đổi thắng tên server, danh mục
+  /// đã xóa bị ẩn khỏi danh sách hiển thị.
+  final LocalDemoStore _store;
 
   @override
   Future<List<SavedCategory>> listCategories() async {
@@ -194,7 +258,14 @@ class RemoteSavedItemsRepository implements SavedItemsRepository {
       ApiConfig.savedCategories,
       queryParameters: const {'limit': 50},
     );
-    return _parseCategories(res.data);
+    final server = _parseCategories(res.data);
+    final merged = await _store.merged(LocalDemoStore.savedCategoriesKey, [
+      for (final c in server) c.toJson(),
+    ]);
+    return merged
+        .map(SavedCategory.fromJson)
+        .where((c) => c.id.isNotEmpty && c.name.isNotEmpty)
+        .toList();
   }
 
   @override
@@ -204,6 +275,19 @@ class RemoteSavedItemsRepository implements SavedItemsRepository {
       data: {'name': name},
     );
     return SavedCategory.fromJson(res.data ?? const {});
+  }
+
+  @override
+  Future<SavedCategory> renameCategory(String categoryId, String name) async {
+    final renamed = SavedCategory(id: categoryId, name: name);
+    await _store.upsert(LocalDemoStore.savedCategoriesKey, renamed.toJson());
+    return renamed;
+  }
+
+  @override
+  Future<void> deleteCategory(String categoryId) async {
+    await _store.removeById(LocalDemoStore.savedCategoriesKey, categoryId);
+    await _store.hideSeed(LocalDemoStore.savedCategoriesKey, categoryId);
   }
 
   @override
@@ -250,7 +334,7 @@ class RemoteSavedItemsRepository implements SavedItemsRepository {
 
   @override
   Future<SavedPlaceEntry> movePlace(String placeId, String? categoryId) async {
-    // Server không có endpoint cập nhật danh mục — remove rồi save lại.
+    // Chuyển danh mục bằng remove rồi save lại với danh mục mới.
     await removePlace(placeId);
     return savePlace(placeId, categoryId: categoryId);
   }

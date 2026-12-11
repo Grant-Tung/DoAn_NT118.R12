@@ -896,8 +896,8 @@ class _CreateTripScreenState extends ConsumerState<CreateTripScreen> {
     );
   }
 
-  /// Sheet chọn tiền tệ: chỉ VND dùng được, các loại khác ghi "Sắp có"
-  /// — không đổi tiền tệ, không convert số tiền (như màn Thêm chi phí).
+  /// Sheet chọn tiền tệ: ngân sách tính bằng VND, chọn tiền khác thì
+  /// mở bộ quy đổi nhanh rồi điền số VND tương đương vào ô ngân sách.
   void _openCurrencySheet(BuildContext context) {
     const currencies = [
       ('VND', '₫', 'Đồng Việt Nam'),

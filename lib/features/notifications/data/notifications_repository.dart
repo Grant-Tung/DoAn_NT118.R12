@@ -31,7 +31,7 @@ List<AppNotification> _parseNotifications(dynamic data) {
       .toList();
 }
 
-/// Thông báo demo offline (Task 10): 8 thông báo mẫu sinh động
+/// Thông báo demo offline: 8 thông báo mẫu sinh động
 /// (lời mời chuyến, tương tác bài viết, nhắc lịch trình, đặt chỗ,
 /// theo dõi mới...), mỗi mục có avatar/ảnh, thời gian tương đối theo
 /// lúc mở app và route đích thật. Trạng thái đã đọc lưu local ở

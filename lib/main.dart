@@ -12,7 +12,7 @@ import 'core/theme/theme_provider.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  // D4 — rà soát khởi động: đây là việc duy nhất chạy đồng bộ trước
+  // rà soát khởi động: đây là việc duy nhất chạy đồng bộ trước
   // frame đầu, và nó chỉ là đọc SharedPreferences trên đĩa cục bộ
   // (không mạng, không decode ảnh/font, không khởi tạo repository).
   // Mọi thứ nặng khác đều lazy sau frame đầu: khôi phục phiên auth chạy
@@ -42,7 +42,7 @@ class _TravelPlannerAppState extends ConsumerState<TravelPlannerApp> {
   @override
   void initState() {
     super.initState();
-    // D4: gắn lắng nghe deep link / share intent 1 lần SAU frame đầu
+    // gắn lắng nghe deep link / share intent 1 lần SAU frame đầu
     // (post-frame callback), không làm trong build nữa. Trước đây
     // `build()` gọi `ref.read(deepLinkServiceProvider).attach(...)` mỗi
     // lần build lại (dù service đã tự guard `_attached`, việc đọc

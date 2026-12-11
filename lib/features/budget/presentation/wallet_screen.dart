@@ -31,7 +31,7 @@ import '../data/settlement_repository.dart';
 /// (người nợ, người được trả, số tiền) — cùng 1 khoản có thể xuất hiện
 /// ở nhiều trip (mock bỏ qua tripId) hoặc vừa trong `/wallet` vừa
 /// trong `/settlements?tripId=`. Giữ lại `tripTitle` của lần gặp đầu.
-/// Hàm thuần để test được (xem `test/group_a_fixes_test.dart`).
+/// Hàm thuần để test được (xem `test/remote_data_parsing_test.dart`).
 List<SettlementItem> mergeSettlementItems(
   List<(List<SettlementDebt> debts, String tripTitle)> perTrip,
   Map<String, String> names,

@@ -16,7 +16,7 @@ import 'package:flutter_map/flutter_map.dart';
 ///
 /// [CacheManager] là điểm chích để test (mặc định là cache đĩa thật của
 /// app): test truyền một `CacheManager` riêng với `HttpFileService` dùng
-/// HTTP client giả đếm request — xem `test/d4_performance_test.dart`.
+/// HTTP client giả đếm request — xem `test/performance_test.dart`.
 /// Không truyền gì thì mọi màn bản đồ dùng chung một cache đĩa.
 class MapTileCache {
   MapTileCache._();

@@ -56,10 +56,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// mới fail ở cuối — để một lần chạy liệt kê hết chỗ tràn thay vì dừng
 /// ở chỗ đầu tiên.
 ///
-/// Hai danh sách: [found] (màn thuộc vòng này — fail khi còn tràn) và
+/// Hai danh sách: [found] (màn chính — fail khi còn tràn) và
 /// [noted] (màn thuộc file của agent khác: Splash/loader, Auth, Feed,
 /// TripDetail chế độ Câu chuyện + header chip ngày, SharedTrip Story,
-/// Map sheet — chỉ GHI RA LOG, không fail, không sửa trong vòng này).
+/// Map sheet — chỉ GHI RA LOG, không fail, chỉ ghi log).
 
 class _FakeAuthNotifier extends AuthNotifier {
   _FakeAuthNotifier(this._state);
@@ -105,7 +105,7 @@ class _ReaderWithSeededPagesState
   }
 }
 
-/// Chuỗi lỗi dài kiểu DioException thật trên máy (BAO-CAO-TEST-3: lỗi
+/// Chuỗi lỗi dài kiểu DioException thật trên máy (lỗi
 /// đăng nhập admin_demo → 401 in nguyên DioException lên màn Auth và
 /// tràn 105px). Chỉ dùng để RÀ màn Auth — agent khác đang sửa file đó.
 const _longAuthError =
@@ -177,7 +177,7 @@ Widget _wrap(
 /// FlutterError (dòng đầu của toString() chỉ là header trang trí; các
 /// dòng mô tả chung và stack frame — chứa chữ "overflow" trong tên file
 /// test — phải loại ra).
-/// Đợt 4 — E3: regex cũ `(\d+)` bỏ sót tràn lẻ pixel ("4.2 pixels")
+/// regex cũ `(\d+)` bỏ sót tràn lẻ pixel ("4.2 pixels")
 /// Lookback detail tràn đáy 4.2px ở 320x700 đã lọt qua cổng sweep.
 final _overflowRe = RegExp(
   r'A RenderFlex overflowed by (\d+(?:\.\d+)?) pixels on the (right|bottom)',
@@ -547,7 +547,7 @@ Future<void> _runViewport(WidgetTester tester, Size size) async {
     prefs,
   );
 
-  // Đợt 4 — E3: trình đọc sách ảnh — lật qua các trang. Seed trang từ
+  // trình đọc sách ảnh — lật qua các trang. Seed trang từ
   // trip mock Huế (không thì màn chỉ hiện empty state, rà không trúng
   // layout trang thật). Dùng runAsync vì getTrips() có delay thật 160ms
   // — await trực tiếp trong testWidgets sẽ treo (đồng hồ fake không trôi
@@ -584,7 +584,7 @@ Future<void> _runViewport(WidgetTester tester, Size size) async {
     },
   );
 
-  // Đợt 4 — E3: Nhìn lại chuyến đi (mới ở Đợt 3, C9) — danh sách trip
+  // Nhìn lại chuyến đi — danh sách trip
   // đã qua (mock Huế 13–15.11.2026) + chi tiết của trip đó.
   await sweep.screen('Lookback list', const LookbackScreen(), prefs);
   await sweep.screen(
@@ -593,7 +593,7 @@ Future<void> _runViewport(WidgetTester tester, Size size) async {
     prefs,
   );
 
-  // Đợt 4 — E3: chi tiết địa điểm với locale de (tiếng Đức dài nhất
+  // chi tiết địa điểm với locale de (tiếng Đức dài nhất
   // trong 12 locale — c11 đã rà riêng, sweep này giữ làm cổng chung).
   await sweep.screenWith(
     'PlaceDetail locale de',

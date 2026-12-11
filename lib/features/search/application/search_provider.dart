@@ -8,7 +8,7 @@ import '../../feed/data/moments_repository.dart';
 import '../data/search_models.dart';
 import '../data/search_repository.dart';
 
-/// Lịch sử tìm kiếm lưu local (Task 10). Key cũ `search_history_v1`
+/// Lịch sử tìm kiếm lưu local. Key cũ `search_history_v1`
 /// vẫn được đọc một lần để không mất lịch sử của bản trước.
 const searchHistoryKey = 'tp_v1_search_history';
 const _legacyHistoryKey = 'search_history_v1';

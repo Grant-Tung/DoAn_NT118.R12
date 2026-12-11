@@ -1,5 +1,5 @@
 /// Mô hình đặt chỗ / thanh toán dùng chung cho sự kiện, khách sạn, tour
-/// và đơn hàng Marketplace (Task 8).
+/// và đơn hàng Marketplace.
 ///
 /// Luồng: màn chi tiết tạo [BookingDraft] → sheet xác nhận cho chọn ngày
 /// + số lượng → [BookingRecord] được lưu local (`tp_v1_bookings`) và hiện

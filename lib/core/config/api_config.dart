@@ -69,7 +69,7 @@ class ApiConfig {
   static const String usersMeAvatar = '/v1/api/users/me/avatar';
   static const String usersSearch = '/v1/api/users/search';
 
-  // P1-B1: Đóng góp địa điểm + đề xuất sửa địa điểm
+  // Đóng góp địa điểm + đề xuất sửa địa điểm
   static const String contributions = '/v1/api/contributions';
   static const String contributionsCheck = '/v1/api/contributions/check';
   static const String contributionsMe = '/v1/api/contributions/me';
@@ -79,38 +79,38 @@ class ApiConfig {
   static const String placeEditSuggestionsMe =
       '/v1/api/place-edit-suggestions/me';
 
-  // P1-B1: Quyết toán + ví
+  // Quyết toán + ví
   static const String walletConverted = '/v1/api/wallet/converted';
   static const String walletReminders = '/v1/api/wallet/reminders';
 
-  // P1-B1: Chia sẻ vị trí xã hội + vùng riêng tư
+  // Chia sẻ vị trí xã hội + vùng riêng tư
   static const String socialLocationJobs = '/v1/api/social-location/jobs/';
   static const String socialLocationJobsMe = '/v1/api/social-location/jobs/me';
   static const String mePrivacyZones = '/v1/api/me/privacy-zones';
 
-  // P1-B1: Moments bạn bè
+  // Moments bạn bè
   static const String followingMoments = '/v1/api/following/moments';
   static const String followingMomentsRead = '/v1/api/following/moments/read';
   static const String following = '/v1/api/following';
 
-  // P1-B2: Trung tâm sao + ví AI credits
+  // Trung tâm sao + ví AI credits
   static const String meStarsExchange = '/v1/api/me/stars/exchange';
   static const String meAiCreditsTransactions =
       '/v1/api/me/ai-credits/transactions';
 
-  // P1-B2: Events + Meetups
+  // Events + Meetups
   static const String events = '/v1/api/events';
   static const String eventsMine = '/v1/api/events/mine';
   static const String meetups = '/v1/api/meetups';
   static const String meetupsMine = '/v1/api/meetups/mine';
   static const String meetupsContext = '/v1/api/meetups/context';
 
-  // P1-B2: Tìm kiếm tổng + tìm người dùng + chặn
+  // Tìm kiếm tổng + tìm người dùng + chặn
   static const String search = '/v1/api/search';
   static const String usersDiscover = '/v1/api/users/discover';
   static const String usersBlocks = '/v1/api/users/blocks';
 
-  // P1-B2: Bộ sưu tập đã lưu
+  // Bộ sưu tập đã lưu
   static const String savedCategories = '/v1/api/saved-categories';
   static const String savedPosts = '/v1/api/saved-posts';
 

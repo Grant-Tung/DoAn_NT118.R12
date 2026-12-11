@@ -58,7 +58,7 @@ Future<void> _loadFonts() async {
 }
 
 void main() {
-  group('Mock explore data richness (Chunk 7)', () {
+  group('Mock explore data richness', () {
     test('giữ nguyên dữ liệu mock cũ', () async {
       final places = await _repo.getPlaces();
       final foods = await _repo.getFoods();
@@ -166,7 +166,7 @@ void main() {
     });
   });
 
-  group('ExploreScreen không tràn khi list dài hơn (Chunk 7)', () {
+  group('ExploreScreen không tràn khi list dài hơn', () {
     setUpAll(_loadFonts);
 
     Future<void> pumpExplore(

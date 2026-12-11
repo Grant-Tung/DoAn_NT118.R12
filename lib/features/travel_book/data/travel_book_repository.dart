@@ -141,7 +141,7 @@ class RemoteTravelBookRepository implements TravelBookRepository {
   @override
   Future<List<int>?> exportDocx(Trip trip) async {
     // File nhị phân: interceptor chỉ bóc envelope khi data là Map nên
-    // bytes .docx đi qua nguyên vẹn.
+    // bytes.docx đi qua nguyên vẹn.
     final res = await _dioClient.dio.post<List<int>>(
       ApiConfig.travelBookExportDocx,
       data: exportDocxPayload(trip),
