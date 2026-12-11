@@ -11,6 +11,7 @@ import '../../../shared/widgets/app_toast.dart';
 import '../../../shared/widgets/app_ui_widgets.dart';
 import '../../../shared/widgets/grunt_mascot.dart';
 import '../../../shared/widgets/photo_viewer.dart';
+import '../../chat/application/chat_provider.dart';
 import '../application/trip_provider.dart';
 import '../data/trip_models.dart';
 import 'stop_photo.dart';
@@ -229,6 +230,20 @@ class _TripDetailScreenState extends ConsumerState<TripDetailScreen> {
               tabs: _tabsFor(context),
               onTabSelected: (i) => setState(() => _tab = i),
               onMembersTap: () => showTripMembersSheet(context, ref, trip),
+              onChatTap: () async {
+                // Phòng chat riêng của chuyến này (gắn tripId): dựng
+                // phòng nếu chưa có trong danh sách Chat rồi mở đúng
+                // phòng đó.
+                final id = await ref
+                    .read(chatProvider.notifier)
+                    .ensureTripChat(trip.id);
+                if (!context.mounted) return;
+                if (id == null) {
+                  showTopAppToast(context, 'Không mở được chat của chuyến');
+                  return;
+                }
+                context.push('/chat/$id');
+              },
             ),
           ),
           const SliverToBoxAdapter(child: SizedBox(height: 16)),
@@ -828,6 +843,7 @@ class _HeroHeader extends StatelessWidget {
     required this.tabs,
     required this.onTabSelected,
     required this.onMembersTap,
+    required this.onChatTap,
   });
 
   final Trip trip;
@@ -837,6 +853,9 @@ class _HeroHeader extends StatelessWidget {
 
   /// Mở sheet quản lý thành viên.
   final VoidCallback onMembersTap;
+
+  /// Mở phòng chat nhóm của chuyến này.
+  final VoidCallback onChatTap;
 
   @override
   Widget build(BuildContext context) {
@@ -878,6 +897,18 @@ class _HeroHeader extends StatelessWidget {
                       onTap: () => context.pop(),
                     ),
                     const Spacer(),
+                    Semantics(
+                      button: true,
+                      label: 'Chat nhóm chuyến đi',
+                      child: Tooltip(
+                        message: 'Chat nhóm',
+                        child: CircleIconButton(
+                          icon: Icons.chat_bubble_outline,
+                          onTap: onChatTap,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
                     CircleIconButton(
                       icon: Icons.picture_as_pdf_outlined,
                       onTap: () => context.push('/trips/${trip.id}/export'),

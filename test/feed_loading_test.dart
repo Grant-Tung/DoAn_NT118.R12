@@ -11,6 +11,7 @@ import 'package:travelplanner/features/feed/data/feed_repository.dart';
 import 'package:travelplanner/features/feed/presentation/feed_screen.dart';
 import 'package:travelplanner/shared/widgets/animated_widgets.dart';
 import 'package:travelplanner/shared/widgets/app_images.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 /// Loading của Feed (vòng sửa: skeleton phải hiện rõ khi đang
 /// tải (kể cả khi repo trả ngay như cache), lỗi tải phải hiện màn lỗi có
@@ -162,6 +163,8 @@ Future<ProviderContainer> _pumpFeed(
 }
 
 void main() {
+  // Feed/Chat nay đọc bài + tin local từ SharedPreferences (Task 9).
+  setUp(() => SharedPreferences.setMockInitialValues({}));
   // Nạp font thật (BeVietnamPro) 1 lần cho cả file: font mặc định của
   // test (Ahem) cho độ rộng chữ sai. Nạp trong setUpAll (không nạp trong
   // từng test) để tránh callback system-fonts còn treo lúc dispose cây.

@@ -1,6 +1,9 @@
 import 'dart:async';
 
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../core/storage/local_demo_store.dart';
+import '../../../shared/widgets/app_images.dart';
 import '../data/feed_models.dart';
 import '../data/feed_repository.dart';
 
@@ -68,6 +71,51 @@ class FeedNotifier extends Notifier<FeedState> {
   /// lần load cũ (đang chờ đủ 600ms) ghi đè dữ liệu mới hơn của lần sau.
   int _loadSeq = 0;
 
+  /// Bài người dùng tự đăng lưu local ở `tp_v1_posts` (mới nhất trước),
+  /// gộp lên đầu Feed mỗi lần tải để tắt mở lại app vẫn còn bài.
+  final LocalDemoStore _store = LocalDemoStore();
+
+  Future<List<FeedPost>> _loadLocalPosts() async {
+    final items = await _store.readList(LocalDemoStore.postsKey);
+    return [
+      for (final item in items)
+        if ((item['id'] as String? ?? '').isNotEmpty)
+          FeedPost.fromJson(item),
+    ];
+  }
+
+  /// Bài local đứng trước, bài từ repository theo sau (bỏ trùng id).
+  List<FeedPost> _withLocalFirst(
+    List<FeedPost> local,
+    List<FeedPost> remote,
+  ) {
+    if (local.isEmpty) return remote;
+    final localIds = {for (final p in local) p.id};
+    return [
+      ...local,
+      for (final p in remote)
+        if (!localIds.contains(p.id)) p,
+    ];
+  }
+
+  /// Ghi lại một bài local sau khi tim/lưu/bình luận để lần mở sau
+  /// vẫn giữ đúng trạng thái.
+  Future<void> _persistLocalPost(FeedPost post) async {
+    final items = await _store.readList(LocalDemoStore.postsKey);
+    final index = items.indexWhere((e) => e['id'] == post.id);
+    if (index < 0) return;
+    items[index] = post.toJson();
+    await _store.writeList(LocalDemoStore.postsKey, items);
+  }
+
+  void _replacePost(FeedPost updated) {
+    state = state.copyWith(
+      posts: [
+        for (final p in state.posts) p.id == updated.id ? updated : p,
+      ],
+    );
+  }
+
   @override
   FeedState build() {
     // D2: feed KHÔNG tải lại khi chuyển tab rồi quay lại.
@@ -99,6 +147,7 @@ class FeedNotifier extends Notifier<FeedState> {
       clearError: true,
     );
     final startedAt = DateTime.now();
+    final localFuture = _loadLocalPosts();
     try {
       final repo = ref.read(feedRepositoryProvider);
       // Bài viết quyết định màn hình (lỗi bài → màn lỗi); Top tích cực
@@ -126,6 +175,8 @@ class FeedNotifier extends Notifier<FeedState> {
         }
       }
 
+      // Bài local đã tải song song từ đầu (localFuture) để không cộng
+      // thêm thời gian chờ sau khi bài từ repository đã về.
       final postsFuture = loadPosts();
       final topFuture = repo
           .getTopActiveUsers()
@@ -140,8 +191,10 @@ class FeedNotifier extends Notifier<FeedState> {
       }
       // Đã có lần load mới hơn chen vào thì bỏ kết quả cũ này.
       if (seq != _loadSeq) return;
+      final merged = _withLocalFirst(await localFuture, posts);
+      if (seq != _loadSeq) return;
       state = state.copyWith(
-        posts: posts,
+        posts: merged,
         topActive: results[1] as List<TopActiveUser>,
         isLoading: false,
         isRefreshing: false,
@@ -154,6 +207,19 @@ class FeedNotifier extends Notifier<FeedState> {
       );
     } catch (_) {
       if (seq != _loadSeq) return;
+      // Repository lỗi nhưng bài tự đăng vẫn còn trên máy: hiện chúng
+      // thay vì màn lỗi, bài của mình không phụ thuộc mạng.
+      final local = await localFuture;
+      if (seq != _loadSeq) return;
+      if (local.isNotEmpty) {
+        state = state.copyWith(
+          posts: local,
+          isLoading: false,
+          isRefreshing: false,
+          clearError: true,
+        );
+        return;
+      }
       // Trước đây catch nuốt lỗi rồi chỉ tắt isLoading: màn hình rơi vào
       // empty state "Chưa có bài đăng" — màn trống im lặng, không lỗi,
       // không nút thử lại. Nay ghi lỗi để màn hình hiện widget lỗi.
@@ -203,6 +269,18 @@ class FeedNotifier extends Notifier<FeedState> {
       orElse: () => null,
     );
     if (target == null) return;
+    if (postId.startsWith('usr_')) {
+      final liked = !target.isLiked;
+      final updated = target.copyWith(
+        isLiked: liked,
+        likeCount: liked
+            ? target.likeCount + 1
+            : (target.likeCount - 1).clamp(0, 999999),
+      );
+      _replacePost(updated);
+      await _persistLocalPost(updated);
+      return;
+    }
     try {
       final res = await ref
           .read(feedRepositoryProvider)
@@ -225,6 +303,12 @@ class FeedNotifier extends Notifier<FeedState> {
       orElse: () => null,
     );
     if (target == null) return;
+    if (postId.startsWith('usr_')) {
+      final updated = target.copyWith(isSaved: !target.isSaved);
+      _replacePost(updated);
+      await _persistLocalPost(updated);
+      return;
+    }
     try {
       final saved = await ref
           .read(feedRepositoryProvider)
@@ -244,6 +328,28 @@ class FeedNotifier extends Notifier<FeedState> {
   ) async {
     final trimmed = content.trim();
     if (trimmed.isEmpty) return;
+    if (postId.startsWith('usr_')) {
+      final target = state.posts.cast<FeedPost?>().firstWhere(
+        (p) => p?.id == postId,
+        orElse: () => null,
+      );
+      if (target == null) return;
+      final updated = target.copyWith(
+        comments: [
+          ...target.comments,
+          FeedComment(
+            id: LocalDemoStore.newUserId(),
+            authorName: authorName,
+            content: trimmed,
+            createdAtLabel: 'Vừa xong',
+            avatar: AppImages.profileCongTung,
+          ),
+        ],
+      );
+      _replacePost(updated);
+      await _persistLocalPost(updated);
+      return;
+    }
     try {
       final comment = await ref
           .read(feedRepositoryProvider)
@@ -294,6 +400,64 @@ class FeedNotifier extends Notifier<FeedState> {
           );
       state = state.copyWith(posts: [newPost, ...state.posts]);
     } catch (_) {}
+  }
+
+  /// Đăng bài kiểu Threads của tài khoản demo: lưu vào `tp_v1_posts`
+  /// (mới nhất đứng đầu) và chèn ngay đầu Feed, tab Bài viết ở Profile
+  /// đọc cùng [state.posts] nên cũng thấy bài ngay. [images] là đường
+  /// dẫn asset mẫu hoặc đường dẫn tương đối `user_media/...` đã copy
+  /// qua [LocalDemoStore.saveLocalMedia] ở màn soạn bài.
+  Future<FeedPost> publishLocalPost({
+    required String authorName,
+    required String authorHandle,
+    required String authorAvatar,
+    required String caption,
+    required List<String> images,
+    String placeName = '',
+    String address = '',
+    String category = 'Chuyến đi',
+    String feeling = '',
+    String? tripId,
+    String attachedTripTitle = '',
+  }) async {
+    final trimmed = caption.trim();
+    final firstLine = trimmed.split('\n').first.trim();
+    final post = FeedPost(
+      id: LocalDemoStore.newUserId(),
+      authorName: authorName,
+      authorHandle: authorHandle,
+      title: placeName.isNotEmpty
+          ? placeName
+          : (firstLine.isNotEmpty ? firstLine : 'Khoảnh khắc chuyến đi'),
+      placeName: placeName,
+      address: address,
+      category: category,
+      createdAtLabel: 'Vừa xong',
+      caption: trimmed,
+      rating: 0,
+      reviewCount: 0,
+      foodScore: 0,
+      priceScore: 0,
+      spaceScore: 0,
+      serviceScore: 0,
+      likeCount: 0,
+      comments: const [],
+      accentColor: const Color(0xFF0284C7),
+      images: images,
+      authorAvatar: authorAvatar,
+      tripId: tripId,
+      feeling: feeling,
+      attachedTripTitle: attachedTripTitle,
+    );
+    final items = await _store.readList(LocalDemoStore.postsKey);
+    items.insert(0, post.toJson());
+    await _store.writeList(LocalDemoStore.postsKey, items);
+    state = state.copyWith(
+      posts: [post, ...state.posts.where((p) => p.id != post.id)],
+      isLoading: false,
+      clearError: true,
+    );
+    return post;
   }
 }
 

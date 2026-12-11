@@ -438,6 +438,8 @@ List<FeedPost> _networkPosts(int n) => List.generate(
 );
 
 void main() {
+  // Feed/Chat nay đọc bài + tin local từ SharedPreferences (Task 9).
+  setUp(() => SharedPreferences.setMockInitialValues({}));
   setUpAll(() async {
     // Nạp font BeVietnamPro thật của app trước khi đo (font Ahem mặc
     // định của flutter test rộng hơn nhiều → tràn RenderFlex giả, xem
@@ -668,16 +670,27 @@ void main() {
         find.byWidgetPredicate(
           (w) => w is ListView && w.scrollDirection == Axis.vertical,
         ),
-        const Offset(0, -1200),
+        // Thẻ bài khung ảnh 4:5 cao hơn trước (Task 9): kéo xa hơn.
+        const Offset(0, -2400),
       );
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
-      final afterScroll =
-          find.byType(CachedNetworkImage).evaluate().length;
+      // Thẻ bài khung 4:5 (Task 9) mỗi bài chỉ build ảnh đầu của
+      // PageView nên số ảnh trong viewport giữ nguyên; thay vào đó
+      // kiểm chứng bài phía dưới chỉ xuất hiện sau khi cuộn tới.
+      await tester.scrollUntilVisible(
+        find.text('Địa điểm 5'),
+        400,
+        scrollable: find.byWidgetPredicate(
+          (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
+        ),
+      );
+      await tester.pump();
+      expect(find.text('Địa điểm 5'), findsOneWidget);
       expect(
-        afterScroll,
-        greaterThan(initialBuilt),
-        reason: 'cuộn tới đâu, ảnh build tới đó',
+        find.byType(CachedNetworkImage).evaluate().length,
+        lessThan(16),
+        reason: 'cuộn tới đâu, ảnh build tới đó, vẫn lazy',
       );
       await _drainStaggerTimers(tester);
       expect(tester.takeException(), isNull);

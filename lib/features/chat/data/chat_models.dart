@@ -27,6 +27,16 @@ class ChatMessage {
     proposalTitle: json['proposalTitle'] as String?,
     proposalSubtitle: json['proposalSubtitle'] as String?,
   );
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'senderName': senderName,
+    'isMe': isMe,
+    'text': text,
+    'timeLabel': timeLabel,
+    'proposalTitle': proposalTitle,
+    'proposalSubtitle': proposalSubtitle,
+  };
 }
 
 class ChatConversation {
@@ -38,6 +48,8 @@ class ChatConversation {
     required this.category, // Nhóm, Tin nhắn, Đặt chỗ, AI
     this.unreadCount = 0,
     this.isAi = false,
+    this.tripId,
+    this.memberNames = const [],
     required this.messages,
   });
 
@@ -48,6 +60,12 @@ class ChatConversation {
   final String category;
   final int unreadCount;
   final bool isAi;
+
+  /// Chuyến đi mà phòng chat này thuộc về (null = hội thoại thường/AI).
+  final String? tripId;
+
+  /// Tên thành viên trong phòng, chỉ có ở nhóm chat theo chuyến.
+  final List<String> memberNames;
   final List<ChatMessage> messages;
 
   factory ChatConversation.fromJson(Map<String, dynamic> json) =>
@@ -59,6 +77,10 @@ class ChatConversation {
         category: json['category'] as String? ?? 'Tin nhắn',
         unreadCount: (json['unreadCount'] as num?)?.toInt() ?? 0,
         isAi: json['isAi'] as bool? ?? false,
+        tripId: json['tripId'] as String?,
+        memberNames: (json['memberNames'] as List<dynamic>? ?? const [])
+            .map((e) => e.toString())
+            .toList(),
         messages: (json['messages'] as List<dynamic>? ?? const [])
             .map((e) => ChatMessage.fromJson(e as Map<String, dynamic>))
             .toList(),
@@ -77,6 +99,8 @@ class ChatConversation {
     category: category,
     unreadCount: unreadCount ?? this.unreadCount,
     isAi: isAi,
+    tripId: tripId,
+    memberNames: memberNames,
     messages: messages ?? this.messages,
   );
 }

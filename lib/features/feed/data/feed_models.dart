@@ -63,6 +63,14 @@ class FeedComment {
     createdAtLabel: json['createdAtLabel'] as String? ?? 'Vừa xong',
     avatar: json['avatar'] as String? ?? '',
   );
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'authorName': authorName,
+    'content': content,
+    'createdAtLabel': createdAtLabel,
+    'avatar': avatar,
+  };
 }
 
 class FeedPost {
@@ -95,6 +103,8 @@ class FeedPost {
     this.isLiked = false,
     this.isSaved = false,
     this.isFollowingAuthor = false,
+    this.feeling = '',
+    this.attachedTripTitle = '',
   });
 
   final String id;
@@ -128,6 +138,13 @@ class FeedPost {
   final bool isSaved;
   final bool isFollowingAuthor;
 
+  /// Cảm xúc gắn kèm khi đăng bài (vd '😊 Vui vẻ'), rỗng = không gắn.
+  final String feeling;
+
+  /// Tên chuyến đi gắn kèm bài thường (khác bài chia sẻ chuyến
+  /// [isTripShare]): hiện thành chip trên thẻ, không đổi bố cục thẻ.
+  final String attachedTripTitle;
+
   factory FeedPost.fromJson(Map<String, dynamic> json) {
     // Thông tin trip có thể nằm ở top-level (`tripId` /
     // `trip_id`) hoặc lồng trong object `trip` ({id, title, days, stops,
@@ -141,8 +158,11 @@ class FeedPost {
         (json['tripId'] as Object?)?.toString() ??
         (json['trip_id'] as Object?)?.toString() ??
         (trip['id'] as Object?)?.toString();
+    // Cờ tường minh thắng: bài thường gắn kèm chuyến đi lưu
+    // isTripShare=false kèm tripId mà vẫn giữ bố cục bài thường.
+    // Thiếu cờ (backend cũ) thì có tripId coi như chia sẻ chuyến.
     final isTripShare =
-        (json['isTripShare'] as bool? ?? false) ||
+        json['isTripShare'] as bool? ??
         (tripId != null && tripId.isNotEmpty);
     final images = (json['images'] as List<dynamic>? ?? const [])
         .map((e) => e.toString())
@@ -193,8 +213,45 @@ class FeedPost {
           (trip['member_count'] as num?)?.toInt(),
       isLiked: json['isLiked'] as bool? ?? false,
       isSaved: json['isSaved'] as bool? ?? false,
+      feeling: json['feeling'] as String? ?? '',
+      attachedTripTitle: json['attachedTripTitle'] as String? ?? '',
     );
   }
+
+  /// JSON lưu local (`tp_v1_posts`): ảnh chỉ giữ đường dẫn asset hoặc
+  /// đường dẫn tương đối `user_media/...`, không bao giờ nhúng base64.
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'authorName': authorName,
+    'authorHandle': authorHandle,
+    'authorAvatar': authorAvatar,
+    'title': title,
+    'placeName': placeName,
+    'address': address,
+    'category': category,
+    'createdAtLabel': createdAtLabel,
+    'caption': caption,
+    'rating': rating,
+    'reviewCount': reviewCount,
+    'foodScore': foodScore,
+    'priceScore': priceScore,
+    'spaceScore': spaceScore,
+    'serviceScore': serviceScore,
+    'likeCount': likeCount,
+    'comments': [for (final c in comments) c.toJson()],
+    'accentColor':
+        '#${accentColor.toARGB32().toRadixString(16).padLeft(8, '0')}',
+    'images': images,
+    'isTripShare': isTripShare,
+    'tripId': tripId,
+    'tripDays': tripDays,
+    'tripStops': tripStops,
+    'tripMembers': tripMembers,
+    'isLiked': isLiked,
+    'isSaved': isSaved,
+    'feeling': feeling,
+    'attachedTripTitle': attachedTripTitle,
+  };
 
   FeedPost copyWith({
     int? likeCount,
@@ -231,6 +288,8 @@ class FeedPost {
     isLiked: isLiked ?? this.isLiked,
     isSaved: isSaved ?? this.isSaved,
     isFollowingAuthor: isFollowingAuthor ?? this.isFollowingAuthor,
+    feeling: feeling,
+    attachedTripTitle: attachedTripTitle,
   );
 }
 

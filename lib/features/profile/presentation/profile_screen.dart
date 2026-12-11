@@ -12,6 +12,7 @@ import '../../../shared/widgets/grunt_mascot.dart';
 import '../../auth/application/auth_provider.dart';
 import '../../feed/application/feed_provider.dart';
 import '../../feed/data/feed_models.dart';
+import '../../feed/presentation/post_composer_sheet.dart';
 import '../../trip_detail/application/trip_provider.dart';
 import '../../trip_detail/data/trip_models.dart';
 import '../application/profile_provider.dart';
@@ -33,114 +34,21 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   /// Nhóm đang chọn trong tab Đã lưu: 0 Địa điểm · 1 Quán ăn.
   int _savedGroup = 0;
 
-  void _openWritePostSheet(String userName) {
-    final placeCtrl = TextEditingController();
-    final addressCtrl = TextEditingController();
-    final captionCtrl = TextEditingController();
-    var category = 'Đồ uống';
-
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: AppColors.cardBg(context),
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setSheetState) => Padding(
-          padding: EdgeInsets.only(
-            left: 20,
-            right: 20,
-            top: 20,
-            bottom: MediaQuery.of(ctx).viewInsets.bottom + 24,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                'Viết bài',
-                style: TextStyle(
-                  fontWeight: FontWeight.w800,
-                  fontSize: 18,
-                  color: AppColors.textPrimary(context),
-                ),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: placeCtrl,
-                decoration: const InputDecoration(labelText: 'Tên địa điểm *'),
-              ),
-              const SizedBox(height: 10),
-              TextField(
-                controller: addressCtrl,
-                decoration: const InputDecoration(labelText: 'Địa chỉ'),
-              ),
-              const SizedBox(height: 10),
-              DropdownButtonFormField<String>(
-                initialValue: category,
-                items: const [
-                  DropdownMenuItem(value: 'Đồ uống', child: Text('Đồ uống')),
-                  DropdownMenuItem(value: 'Nhà hàng', child: Text('Nhà hàng')),
-                  DropdownMenuItem(
-                    value: 'Tham quan',
-                    child: Text('Tham quan'),
-                  ),
-                  DropdownMenuItem(value: 'Lưu trú', child: Text('Lưu trú')),
-                  DropdownMenuItem(
-                    value: 'Chuyến đi',
-                    child: Text('Chuyến đi'),
-                  ),
-                ],
-                onChanged: (v) =>
-                    setSheetState(() => category = v ?? 'Đồ uống'),
-                decoration: const InputDecoration(labelText: 'Danh mục'),
-              ),
-              const SizedBox(height: 10),
-              TextField(
-                controller: captionCtrl,
-                maxLines: 3,
-                decoration: const InputDecoration(
-                  labelText: 'Chia sẻ cảm nhận...',
-                ),
-              ),
-              const SizedBox(height: 16),
-              FilledButton(
-                onPressed: () {
-                  if (placeCtrl.text.trim().isEmpty) return;
-                  ref
-                      .read(feedProvider.notifier)
-                      .createPost(
-                        authorName: userName,
-                        placeName: placeCtrl.text.trim(),
-                        address: addressCtrl.text.trim().isEmpty
-                            ? 'Việt Nam'
-                            : addressCtrl.text.trim(),
-                        category: category,
-                        caption: captionCtrl.text.trim().isEmpty
-                            ? 'Trải nghiệm tuyệt vời!'
-                            : captionCtrl.text.trim(),
-                      );
-                  Navigator.pop(ctx);
-                  showTopAppToast(context, 'Đã đăng bài');
-                },
-                style: FilledButton.styleFrom(
-                  backgroundColor: AppColors.accentPink,
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(24),
-                  ),
-                ),
-                child: const Text(
-                  'Đăng bài',
-                  style: TextStyle(fontWeight: FontWeight.w700),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
+  /// Mở màn soạn bài kiểu Threads (khung ảnh 4:5): đăng xong bài hiện
+  /// ngay đầu Feed và trong tab Bài viết, lưu local ở `tp_v1_posts`.
+  Future<void> _openWritePostSheet(
+    String userName,
+    String username,
+    String avatarPath,
+  ) async {
+    final posted = await showPostComposerSheet(
+      context,
+      authorName: userName,
+      authorHandle: '@$username',
+      avatarPath: avatarPath,
     );
+    if (!mounted || !posted) return;
+    showTopAppToast(context, 'Đã đăng bài');
   }
 
   /// Sheet chỉnh sửa hồ sơ (tên hiển thị + bio) — PATCH /users/me.
@@ -353,7 +261,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             borderRadius: BorderRadius.circular(999),
             child: InkWell(
               borderRadius: BorderRadius.circular(999),
-              onTap: () => _openWritePostSheet(displayName),
+              onTap: () => _openWritePostSheet(displayName, username, avatarPath),
               child: Container(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 16,

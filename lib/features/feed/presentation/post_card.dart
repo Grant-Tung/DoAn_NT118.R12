@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -129,6 +130,7 @@ class PostCard extends StatelessWidget {
           if (post.isTripShare)
             SharedTripCard(post: post, onTap: onTripTap)
           else ...[
+            if (post.placeName.isNotEmpty)
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -166,14 +168,15 @@ class PostCard extends StatelessWidget {
                           ],
                         ],
                       ),
-                      Text(
-                        post.address,
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontStyle: FontStyle.italic,
-                          color: AppColors.textSecondary(context),
+                      if (post.address.isNotEmpty)
+                        Text(
+                          post.address,
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontStyle: FontStyle.italic,
+                            color: AppColors.textSecondary(context),
+                          ),
                         ),
-                      ),
                     ],
                   ),
                 ),
@@ -193,6 +196,26 @@ class PostCard extends StatelessWidget {
               const SizedBox(height: 6),
               SubRatingRow(ratings: subRatings),
             ],
+            if (post.feeling.isNotEmpty ||
+                post.attachedTripTitle.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 6,
+                children: [
+                  if (post.feeling.isNotEmpty)
+                    _PostMetaChip(
+                      icon: Icons.emoji_emotions_outlined,
+                      label: post.feeling,
+                    ),
+                  if (post.attachedTripTitle.isNotEmpty)
+                    _PostMetaChip(
+                      icon: Icons.route_outlined,
+                      label: post.attachedTripTitle,
+                    ),
+                ],
+              ),
+            ],
           ],
           const SizedBox(height: 10),
           _PostImages(post: post),
@@ -200,7 +223,12 @@ class PostCard extends StatelessWidget {
           Row(
             children: [
               GestureDetector(
-                onTap: onLike,
+                onTap: onLike == null
+                    ? null
+                    : () {
+                        HapticFeedback.lightImpact();
+                        onLike!();
+                      },
                 child: Row(
                   children: [
                     Icon(
@@ -223,7 +251,12 @@ class PostCard extends StatelessWidget {
               ),
               const SizedBox(width: 18),
               GestureDetector(
-                onTap: onComment ?? onTap,
+                onTap: (onComment ?? onTap) == null
+                    ? null
+                    : () {
+                        HapticFeedback.selectionClick();
+                        (onComment ?? onTap)!();
+                      },
                 child: Row(
                   children: [
                     Icon(
@@ -250,7 +283,12 @@ class PostCard extends StatelessWidget {
               ),
               const Spacer(),
               IconButton(
-                onPressed: onBookmark,
+                onPressed: onBookmark == null
+                    ? null
+                    : () {
+                        HapticFeedback.lightImpact();
+                        onBookmark!();
+                      },
                 icon: Icon(
                   post.isSaved ? Icons.bookmark : Icons.bookmark_border,
                   size: 22,
@@ -347,59 +385,140 @@ class _PostImages extends StatelessWidget {
         ),
       );
     }
-    if (images.length == 1) {
-      return GestureDetector(
-        onTap: () => _openViewer(context, images, 0),
-        child: AppImage(
-          path: images.first,
-          width: double.infinity,
-          height: 260,
-          borderRadius: 16,
-        ),
-      );
-    }
-    return Row(
-      children: [
-        Expanded(
-          child: GestureDetector(
-            onTap: () => _openViewer(context, images, 0),
-            child: AppImage(
-              path: images[0],
-              height: 210,
-              borderRadius: 12,
-              // Ảnh nằm trong Expanded nên AppImage không tự suy ra
-              // được chiều rộng hiển thị — truyền tường minh nửa màn
-              // hình (trừ padding 16×2 + khoảng giữa 6) × DPR.
-              memCacheWidth: _halfFeedImageWidth(context),
-              memCacheHeight: (210 * MediaQuery.devicePixelRatioOf(context))
-                  .round(),
-            ),
-          ),
-        ),
-        const SizedBox(width: 6),
-        Expanded(
-          child: GestureDetector(
-            onTap: () => _openViewer(context, images, 1),
-            child: AppImage(
-              path: images[1],
-              height: 210,
-              borderRadius: 12,
-              memCacheWidth: _halfFeedImageWidth(context),
-              memCacheHeight: (210 * MediaQuery.devicePixelRatioOf(context))
-                  .round(),
-            ),
-          ),
-        ),
-      ],
+    // Khung ảnh 4:5 kiểu Threads: một ảnh chiếm trọn khung, nhiều ảnh
+    // vuốt ngang trong cùng khung, có chấm chỉ báo + bộ đếm góc phải.
+    return _PostImagePager(
+      images: images,
+      onImageTap: (index) => _openViewer(context, images, index),
     );
   }
+}
 
-  /// Chiều rộng hiển thị (pixel vật lý) của 1 ảnh trong hàng 2 ảnh của
-  /// bài feed: (rộng màn hình − padding 16×2 − khoảng giữa 6) / 2 × DPR.
-  static int _halfFeedImageWidth(BuildContext context) {
-    final dpr = MediaQuery.devicePixelRatioOf(context);
-    final screenWidth = MediaQuery.sizeOf(context).width;
-    return ((screenWidth - 32 - 6) / 2 * dpr).round();
+/// Chip nhỏ hiện cảm xúc / chuyến đi gắn kèm bài đăng.
+class _PostMetaChip extends StatelessWidget {
+  const _PostMetaChip({required this.icon, required this.label});
+
+  final IconData icon;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: AppColors.isDark(context)
+            ? AppColors.primarySoftDark
+            : AppColors.primarySoft,
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 14, color: AppColors.primaryFilled),
+          const SizedBox(width: 5),
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: AppColors.textPrimary(context),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Ảnh bài đăng trong khung 4:5, vuốt ngang khi có nhiều ảnh.
+class _PostImagePager extends StatefulWidget {
+  const _PostImagePager({required this.images, required this.onImageTap});
+
+  final List<String> images;
+  final ValueChanged<int> onImageTap;
+
+  @override
+  State<_PostImagePager> createState() => _PostImagePagerState();
+}
+
+class _PostImagePagerState extends State<_PostImagePager> {
+  int _page = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    final images = widget.images;
+    return Column(
+      children: [
+        AspectRatio(
+          aspectRatio: 4 / 5,
+          child: Stack(
+            children: [
+              PageView.builder(
+                itemCount: images.length,
+                onPageChanged: (i) => setState(() => _page = i),
+                itemBuilder: (context, i) => GestureDetector(
+                  onTap: () => widget.onImageTap(i),
+                  child: AppImage(
+                    path: images[i],
+                    width: double.infinity,
+                    height: double.infinity,
+                    fit: BoxFit.cover,
+                    borderRadius: 16,
+                  ),
+                ),
+              ),
+              if (images.length > 1)
+                Positioned(
+                  top: 10,
+                  right: 10,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 3,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.black.withValues(alpha: 0.55),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Text(
+                      '${_page + 1}/${images.length}',
+                      style: const TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+        if (images.length > 1) ...[
+          const SizedBox(height: 8),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              for (var i = 0; i < images.length; i++)
+                Container(
+                  width: i == _page ? 16 : 6,
+                  height: 6,
+                  margin: const EdgeInsets.symmetric(horizontal: 2),
+                  decoration: BoxDecoration(
+                    color: i == _page
+                        ? AppColors.primaryFilled
+                        : AppColors.muted.withValues(alpha: 0.5),
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                ),
+            ],
+          ),
+        ],
+      ],
+    );
   }
 }
 

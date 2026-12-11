@@ -1,7 +1,10 @@
+import 'dart:io';
+
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 
+import '../../core/storage/local_demo_store.dart';
 import 'app_image_cache.dart';
 import 'app_images.dart';
 
@@ -94,6 +97,14 @@ class AppImage extends StatelessWidget {
   bool get _isNetwork =>
       path.startsWith('http://') || path.startsWith('https://');
 
+  /// Ảnh người dùng chọn đã copy vào máy: JSON chỉ giữ đường dẫn tương
+  /// đối `user_media/...` (xem LocalDemoStore.saveLocalMedia), hiển thị
+  /// thì đổi lại thành file thật trong thư mục tài liệu của app.
+  bool get _isLocalMedia => path.startsWith('user_media/');
+
+  bool get _isFilePath =>
+      path.startsWith('/') || RegExp(r'^[A-Za-z]:[\\/]').hasMatch(path);
+
   @override
   Widget build(BuildContext context) {
     final radius = borderRadius > 0
@@ -102,6 +113,10 @@ class AppImage extends StatelessWidget {
     final memCache = _resolveMemCache(context);
     final Widget image = _isNetwork
         ? _networkImage(memCache)
+        : _isLocalMedia
+        ? _localMediaImage(memCache)
+        : _isFilePath
+        ? _fileImage(File(path), memCache)
         : _assetImage(memCache);
     return ClipRRect(
       borderRadius: radius,
@@ -128,6 +143,30 @@ class AppImage extends StatelessWidget {
         if (frame == null) return _loadingPlaceholder();
         return child;
       },
+    );
+  }
+
+  Widget _localMediaImage(({int? width, int? height}) memCache) {
+    return FutureBuilder<File>(
+      future: LocalDemoStore().resolveMedia(path),
+      builder: (context, snapshot) {
+        final file = snapshot.data;
+        if (file == null) return _loadingPlaceholder();
+        return _fileImage(file, memCache);
+      },
+    );
+  }
+
+  Widget _fileImage(File file, ({int? width, int? height}) memCache) {
+    return Image.file(
+      file,
+      fit: fit,
+      width: width,
+      height: height,
+      alignment: alignment,
+      cacheWidth: memCache.width,
+      cacheHeight: memCache.height,
+      errorBuilder: (_, _, _) => _fallbackImage(),
     );
   }
 
