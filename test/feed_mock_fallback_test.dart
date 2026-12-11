@@ -161,7 +161,7 @@ void main() {
     SharedPreferences.setMockInitialValues({});
   });
 
-  group('MockFeedRepository làm giàu (7 -> 11 bài)', () {
+  group('MockFeedRepository làm giàu (7 -> 12 bài)', () {
     test('tổng >= 10 bài, giữ nguyên 7 bài cũ theo đúng thứ tự', () async {
       final posts = await MockFeedRepository().getForYouPosts();
       expect(posts.length, greaterThanOrEqualTo(10));
@@ -171,7 +171,7 @@ void main() {
       );
       expect(
         posts.skip(7).map((p) => p.id).toList(),
-        ['post_8', 'post_9', 'post_10', 'post_11'],
+        ['post_8', 'post_9', 'post_10', 'post_11', 'post_12'],
       );
     });
 
@@ -194,10 +194,10 @@ void main() {
           reason: 'chip "$cat" không có bài nào',
         );
       }
-      // Phân bổ sau khi thêm: Chuyến đi 3, Nhà hàng 3, Đồ uống 2,
+      // Phân bổ sau khi thêm: Chuyến đi 4, Nhà hàng 3, Đồ uống 2,
       // Tham quan 3.
       expect(byCategory, {
-        'Chuyến đi': 3,
+        'Chuyến đi': 4,
         'Nhà hàng': 3,
         'Đồ uống': 2,
         'Tham quan': 3,

@@ -366,7 +366,7 @@ void main() {
       expect(find.text('1 người'), findsOneWidget);
       await tester.tap(find.text('Tạo chuyến đi'));
       await tester.pumpAndSettle();
-      expect(find.textContaining('Chi tiết trip trip_'), findsOneWidget);
+      expect(find.textContaining('Chi tiết trip usr_'), findsOneWidget);
       // Xả timer 2s của toast "Đã tạo chuyến đi" (postTest fail nếu còn).
       await _flushToast(tester);
     });

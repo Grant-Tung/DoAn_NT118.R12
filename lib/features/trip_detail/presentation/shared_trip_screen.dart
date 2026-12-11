@@ -161,7 +161,10 @@ class _SharedTripDetailScreenState
   @override
   Widget build(BuildContext context) {
     final tripAsync = ref.watch(publicTripProvider(widget.tripId));
+    // skipLoadingOnReload: khi tổng chi được làm mới (thêm chi tiêu,
+    // clone) màn giữ nguyên nội dung + vị trí cuộn, không nháy spinner.
     return tripAsync.when(
+      skipLoadingOnReload: true,
       loading: () => Scaffold(
         backgroundColor: AppColors.screenBg(context),
         body: const Center(child: CircularProgressIndicator()),

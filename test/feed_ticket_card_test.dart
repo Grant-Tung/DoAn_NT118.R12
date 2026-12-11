@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:travelplanner/core/theme/app_theme.dart';
 import 'package:travelplanner/features/feed/data/feed_models.dart';
 import 'package:travelplanner/features/feed/presentation/post_card.dart';
+import 'package:travelplanner/features/trip_detail/data/trip_repository.dart';
 import 'package:travelplanner/shared/widgets/app_image.dart';
 import 'package:travelplanner/shared/widgets/app_images.dart';
 
@@ -75,16 +78,26 @@ Future<void> _pumpPost(
   FeedPost post, {
   VoidCallback? onTripTap,
 }) async {
+  // Thẻ chuyến đọc tổng chi qua publicTripProvider nên cần ProviderScope
+  // với repository mock; SharedPreferences rỗng cho kho dữ liệu local.
+  SharedPreferences.setMockInitialValues({});
   await tester.pumpWidget(
-    MaterialApp(
-      theme: AppTheme.lightTheme,
-      home: Scaffold(
-        body: SingleChildScrollView(
-          child: PostCard(post: post, onTripTap: onTripTap),
+    ProviderScope(
+      overrides: [
+        tripRepositoryProvider.overrideWithValue(MockTripRepository()),
+      ],
+      child: MaterialApp(
+        theme: AppTheme.lightTheme,
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: PostCard(post: post, onTripTap: onTripTap),
+          ),
         ),
       ),
     ),
   );
+  // Chờ FutureProvider lấy chuyến xong rồi mới assert stat TỔNG CHI.
+  await tester.pump(const Duration(milliseconds: 300));
   await tester.pump();
 }
 
@@ -191,7 +204,7 @@ void main() {
   );
 
   testWidgets(
-    'trip khác dùng chung tripId không hiện tổng chi Huế',
+    'Quảng Trị hiện tổng chi của chính nó, không phải của Huế',
     (tester) async {
       await _pumpPost(
         tester,
@@ -199,6 +212,7 @@ void main() {
           images: const [AppImages.daNangBeach],
           placeName: 'Quảng Trị',
           title: 'Quảng Trị',
+          tripId: 'trip_quangtri_2026',
           tripDays: 4,
           tripStops: 29,
           tripMembers: 1,
@@ -206,8 +220,8 @@ void main() {
         ),
       );
 
+      expect(find.text('TỔNG CHI'), findsOneWidget);
       expect(find.text('9,87 triệu'), findsNothing);
-      expect(find.text('TỔNG CHI'), findsNothing);
       expect(find.text('4'), findsOneWidget);
       expect(find.text('29'), findsOneWidget);
       expect(find.text('Xem lịch trình'), findsOneWidget);
