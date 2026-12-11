@@ -80,6 +80,7 @@ class TripNotifier extends Notifier<List<Trip>> {
           endDate: endDate,
         );
     state = [trip, ...state];
+    ref.invalidate(publicTripProvider(trip.id));
     return trip;
   }
 
@@ -113,6 +114,10 @@ class TripNotifier extends Notifier<List<Trip>> {
       if (t.id != tripId) return t;
       return t.copyWith(activities: [...t.activities, saved]);
     }).toList();
+    // Không invalidate publicTripProvider ở đây: thêm điểm từ màn
+    // chuyến chia sẻ mà tải lại chính màn đó sẽ mất vị trí cuộn và
+    // điểm vừa thêm lại hiện thêm 1 hàng. Chỉ addExpense mới cần làm
+    // mới để thẻ Feed/màn chia sẻ cập nhật tổng chi động.
   }
 
   Future<void> addExpense(String tripId, TripExpense expense) async {
@@ -124,6 +129,7 @@ class TripNotifier extends Notifier<List<Trip>> {
       return t.copyWith(expenses: [saved, ...t.expenses]);
     }).toList();
     ref.invalidate(walletProvider);
+    ref.invalidate(publicTripProvider(tripId));
   }
 
   Future<void> toggleNote(String tripId, String noteId) async {
@@ -220,6 +226,7 @@ class TripNotifier extends Notifier<List<Trip>> {
         .read(tripRepositoryProvider)
         .cloneTrip(tripId, title: title);
     state = [trip, ...state];
+    ref.invalidate(publicTripProvider(tripId));
     return trip;
   }
 
@@ -239,6 +246,7 @@ class TripNotifier extends Notifier<List<Trip>> {
     try {
       await ref.read(tripRepositoryProvider).deleteTrip(tripId);
       state = state.where((t) => t.id != tripId).toList();
+      ref.invalidate(publicTripProvider(tripId));
       return true;
     } catch (_) {
       return false;

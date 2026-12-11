@@ -31,6 +31,17 @@ class TripActivity {
     distanceKm: (json['distanceKm'] as num?)?.toDouble() ?? 1.2,
     note: json['note'] as String?,
   );
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'dayIndex': dayIndex,
+    'time': time,
+    'title': title,
+    'category': category,
+    'costVnd': costVnd,
+    'distanceKm': distanceKm,
+    'note': note,
+  };
 }
 
 class TripExpense {
@@ -63,6 +74,16 @@ class TripExpense {
         .map((e) => e.toString())
         .toList(),
   );
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'title': title,
+    'category': category,
+    'amountVnd': amountVnd,
+    'paidBy': paidBy,
+    'dateLabel': dateLabel,
+    'splitWith': splitWith,
+  };
 }
 
 class TripMember {
@@ -86,6 +107,13 @@ class TripMember {
     role: json['role'] as String? ?? 'editor',
     avatar: json['avatar'] as String? ?? '',
   );
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'name': name,
+    'role': role,
+    'avatar': avatar,
+  };
 }
 
 class TripNote {
@@ -107,6 +135,13 @@ class TripNote {
     isTodo: json['isTodo'] as bool? ?? false,
     done: json['done'] as bool? ?? false,
   );
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'text': text,
+    'isTodo': isTodo,
+    'done': done,
+  };
 
   TripNote copyWith({bool? done}) =>
       TripNote(id: id, text: text, isTodo: isTodo, done: done ?? this.done);
@@ -245,29 +280,57 @@ class Trip {
       ? totalExpenseVnd
       : (totalExpenseVnd / members.length).round();
 
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'title': title,
+    'dateRangeLabel': dateRangeLabel,
+    'destinations': destinations,
+    'dayCount': dayCount,
+    'budgetLimitVnd': budgetLimitVnd,
+    'inviteCode': inviteCode,
+    'activities': activities.map((a) => a.toJson()).toList(),
+    'expenses': expenses.map((e) => e.toJson()).toList(),
+    'members': members.map((m) => m.toJson()).toList(),
+    'notes': notes.map((n) => n.toJson()).toList(),
+    'memoryLabels': memoryLabels,
+    'coverImage': coverImage,
+    'galleryImages': galleryImages,
+    'startDate': startDate?.toIso8601String(),
+    'endDate': endDate?.toIso8601String(),
+  };
+
   Trip copyWith({
+    String? id,
+    String? title,
+    String? dateRangeLabel,
+    List<String>? destinations,
+    int? dayCount,
+    int? budgetLimitVnd,
+    String? inviteCode,
     List<TripActivity>? activities,
     List<TripExpense>? expenses,
     List<TripMember>? members,
     List<TripNote>? notes,
     List<String>? memoryLabels,
+    String? coverImage,
+    List<String>? galleryImages,
     DateTime? startDate,
     DateTime? endDate,
   }) => Trip(
-    id: id,
-    title: title,
-    dateRangeLabel: dateRangeLabel,
-    destinations: destinations,
-    dayCount: dayCount,
-    budgetLimitVnd: budgetLimitVnd,
-    inviteCode: inviteCode,
+    id: id ?? this.id,
+    title: title ?? this.title,
+    dateRangeLabel: dateRangeLabel ?? this.dateRangeLabel,
+    destinations: destinations ?? this.destinations,
+    dayCount: dayCount ?? this.dayCount,
+    budgetLimitVnd: budgetLimitVnd ?? this.budgetLimitVnd,
+    inviteCode: inviteCode ?? this.inviteCode,
     activities: activities ?? this.activities,
     expenses: expenses ?? this.expenses,
     members: members ?? this.members,
     notes: notes ?? this.notes,
     memoryLabels: memoryLabels ?? this.memoryLabels,
-    coverImage: coverImage,
-    galleryImages: galleryImages,
+    coverImage: coverImage ?? this.coverImage,
+    galleryImages: galleryImages ?? this.galleryImages,
     startDate: startDate ?? this.startDate,
     endDate: endDate ?? this.endDate,
   );
@@ -340,6 +403,20 @@ String formatVndShort(int vnd) {
     return '${(vnd / 1000).round()} N đ';
   }
   return '$vnd đ';
+}
+
+/// Tổng tiền dạng "triệu" cho thẻ chuyến đi: từ 1 triệu trở lên hiện
+/// 2 số thập phân, bỏ số 0 thừa ở cuối (9868104 → '9,87 triệu',
+/// 5000000 → '5 triệu', 4200000 → '4,2 triệu'); dưới 1 triệu dùng
+/// [formatVndShort] như cũ.
+String formatVndTrieu(int vnd) {
+  if (vnd < 1000000) return formatVndShort(vnd);
+  var text = (vnd / 1000000).toStringAsFixed(2);
+  if (text.contains('.')) {
+    text = text.replaceFirst(RegExp(r'0+$'), '');
+    text = text.replaceFirst(RegExp(r'\.$'), '');
+  }
+  return '${text.replaceAll('.', ',')} triệu';
 }
 
 /// Giá item chính xác, không làm tròn: nhóm 3 chữ số bằng dấu chấm +

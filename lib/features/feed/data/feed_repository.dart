@@ -302,7 +302,7 @@ class MockFeedRepository implements FeedRepository {
         images: [AppImages.daNangBeach],
         authorAvatar: AppImages.man2,
         isTripShare: true,
-        tripId: 'trip_hue_2026',
+        tripId: 'trip_quangtri_2026',
         tripDays: 4,
         tripStops: 29,
         tripMembers: 1,
@@ -352,7 +352,7 @@ class MockFeedRepository implements FeedRepository {
         authorAvatar: AppImages.man3,
       ),
       // Bài mock bổ sung: demo chạy bằng mock phải
-      // đủ bài để lướt (tổng 11 bài, đủ 4 chip lọc). Tác giả/avatar tái
+      // đủ bài để lướt (tổng 12 bài, đủ 4 chip lọc). Tác giả/avatar tái
       // dùng người đã có trong mock để không mâu thuẫn ảnh đại diện;
       // ảnh chọn đúng ngữ nghĩa theo AppImages, không bịa ảnh mới.
       FeedPost(
@@ -463,6 +463,43 @@ class MockFeedRepository implements FeedRepository {
         accentColor: Color(0xFF10A3FE),
         images: [AppImages.hueTemple, AppImages.hueCitadel],
         authorAvatar: AppImages.woman2,
+      ),
+      // Thẻ chuyến Hà Nội đặt cuối danh sách để xen kẽ với bài thường,
+      // không dồn liền các thẻ chuyến Đà Lạt/Quảng Trị/Huế ở trên.
+      FeedPost(
+        id: 'post_12',
+        authorName: 'Maya',
+        authorHandle: '@maya.food',
+        title: 'Hà Nội Foodtour 2N1Đ',
+        placeName: 'Hà Nội',
+        address: 'Phố cổ, Hoàn Kiếm, Hà Nội',
+        category: 'Chuyến đi',
+        createdAtLabel: 'đã chia sẻ chuyến đi • 06/12/2026',
+        caption: '2 ngày ăn sập phố cổ: sáng phở, trưa bún chả, chiều cà phê trứng, tối lượn chợ đêm ăn vặt. No căng mà vẫn muốn quay lại!',
+        rating: 0,
+        reviewCount: 0,
+        foodScore: 0,
+        priceScore: 0,
+        spaceScore: 0,
+        serviceScore: 0,
+        likeCount: 41,
+        comments: [
+          FeedComment(
+            id: 'c_hanoi_foodtour_1',
+            authorName: 'Linsie',
+            content: 'Lịch trình ăn uống này phải lưu lại mới được!',
+            createdAtLabel: '1 giờ trước',
+            avatar: AppImages.woman4,
+          ),
+        ],
+        accentColor: Color(0xFFE5484D),
+        images: [AppImages.hanoiOld, AppImages.bunCha],
+        authorAvatar: AppImages.woman1,
+        isTripShare: true,
+        tripId: 'trip_hanoi_foodtour_2026',
+        tripDays: 2,
+        tripStops: 12,
+        tripMembers: 3,
       ),
     ];
   }

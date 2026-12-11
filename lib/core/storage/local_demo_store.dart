@@ -35,8 +35,19 @@ class LocalDemoStore {
   SharedPreferences? _prefs;
   Directory? _documentsDir;
 
-  Future<SharedPreferences> _getPrefs() async =>
-      _prefs ??= await SharedPreferences.getInstance();
+  /// Lấy SharedPreferences, trả null nếu nền tảng không có sẵn (vd test
+  /// không mock plugin, MissingPluginException). Khi đó các hàm đọc trả
+  /// rỗng, hàm ghi thành no-op: app vẫn chạy bằng dữ liệu mẫu trong
+  /// code, chỉ là thay đổi không được lưu lại. Không ghi nhớ lần lỗi để
+  /// lần gọi sau vẫn thử lại được.
+  Future<SharedPreferences?> _tryPrefs() async {
+    if (_prefs != null) return _prefs;
+    try {
+      return _prefs = await SharedPreferences.getInstance();
+    } catch (_) {
+      return null;
+    }
+  }
 
   Future<Directory> _getDocumentsDir() async =>
       _documentsDir ??= await getApplicationDocumentsDirectory();
@@ -44,10 +55,11 @@ class LocalDemoStore {
   /// Đọc danh sách đã lưu ở [key]. Chưa có dữ liệu hoặc JSON hỏng thì
   /// trả danh sách rỗng chứ không ném lỗi, app vẫn mở bình thường.
   Future<List<Map<String, dynamic>>> readList(String key) async {
-    final prefs = await _getPrefs();
-    final raw = prefs.getString(key);
-    if (raw == null || raw.isEmpty) return [];
+    final prefs = await _tryPrefs();
+    if (prefs == null) return [];
     try {
+      final raw = prefs.getString(key);
+      if (raw == null || raw.isEmpty) return [];
       final decoded = jsonDecode(raw);
       if (decoded is! List) return [];
       return [
@@ -61,8 +73,13 @@ class LocalDemoStore {
 
   /// Ghi đè toàn bộ danh sách ở [key] dạng chuỗi JSON.
   Future<void> writeList(String key, List<Map<String, dynamic>> items) async {
-    final prefs = await _getPrefs();
-    await prefs.setString(key, jsonEncode(items));
+    final prefs = await _tryPrefs();
+    if (prefs == null) return; // Không có prefs thì bỏ qua, không throw.
+    try {
+      await prefs.setString(key, jsonEncode(items));
+    } catch (_) {
+      // Ghi lỗi (plugin thiếu/hỏng) cũng bỏ qua như trên.
+    }
   }
 
   /// Thêm mới hoặc cập nhật một mục theo `item['id']`: trùng id thì thay
@@ -95,10 +112,11 @@ class LocalDemoStore {
 
   /// Các id mẫu đã bị ẩn ở [key].
   Future<Set<String>> hiddenSeedIds(String key) async {
-    final prefs = await _getPrefs();
-    final raw = prefs.getString('${key}_hidden');
-    if (raw == null || raw.isEmpty) return {};
+    final prefs = await _tryPrefs();
+    if (prefs == null) return {};
     try {
+      final raw = prefs.getString('${key}_hidden');
+      if (raw == null || raw.isEmpty) return {};
       final decoded = jsonDecode(raw);
       if (decoded is! List) return {};
       return {
@@ -114,8 +132,13 @@ class LocalDemoStore {
   Future<void> hideSeed(String key, String seedId) async {
     final hidden = await hiddenSeedIds(key);
     if (!hidden.add(seedId)) return;
-    final prefs = await _getPrefs();
-    await prefs.setString('${key}_hidden', jsonEncode(hidden.toList()));
+    final prefs = await _tryPrefs();
+    if (prefs == null) return; // Không có prefs thì bỏ qua, không throw.
+    try {
+      await prefs.setString('${key}_hidden', jsonEncode(hidden.toList()));
+    } catch (_) {
+      // Ghi lỗi cũng bỏ qua, mục mẫu vẫn hiện như chưa ẩn.
+    }
   }
 
   /// Gộp dữ liệu mẫu với dữ liệu đã lưu để hiển thị: mẫu đứng trước
@@ -189,19 +212,31 @@ class LocalDemoStore {
   /// danh sách ẩn) và thư mục `user_media/`. Các cài đặt khác của app
   /// như giao diện, ngôn ngữ thì giữ nguyên.
   Future<void> resetAllDemoData() async {
-    final prefs = await _getPrefs();
-    final demoKeys = prefs
-        .getKeys()
-        .where((k) => k.startsWith(keyPrefix))
-        .toList();
-    for (final key in demoKeys) {
-      await prefs.remove(key);
+    // Hai phần xóa độc lập nhau: prefs không khả dụng thì vẫn xóa được
+    // thư mục ảnh và ngược lại, không phần nào làm cả hàm throw.
+    final prefs = await _tryPrefs();
+    if (prefs != null) {
+      try {
+        final demoKeys = prefs
+            .getKeys()
+            .where((k) => k.startsWith(keyPrefix))
+            .toList();
+        for (final key in demoKeys) {
+          await prefs.remove(key);
+        }
+      } catch (_) {
+        // Bỏ qua, vẫn tiếp tục xóa thư mục ảnh bên dưới.
+      }
     }
 
-    final docs = await _getDocumentsDir();
-    final mediaDir = Directory('${docs.path}/$_mediaDirName');
-    if (await mediaDir.exists()) {
-      await mediaDir.delete(recursive: true);
+    try {
+      final docs = await _getDocumentsDir();
+      final mediaDir = Directory('${docs.path}/$_mediaDirName');
+      if (await mediaDir.exists()) {
+        await mediaDir.delete(recursive: true);
+      }
+    } catch (_) {
+      // Không lấy được thư mục tài liệu (vd test thiếu plugin) thì thôi.
     }
   }
 }

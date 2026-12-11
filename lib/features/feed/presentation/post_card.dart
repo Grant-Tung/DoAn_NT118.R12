@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../shared/widgets/app_image.dart';
 import '../../../shared/widgets/app_images.dart';
 import '../../../shared/widgets/app_ui_widgets.dart';
 import '../../../shared/widgets/photo_viewer.dart';
+import '../../trip_detail/application/trip_provider.dart';
+import '../../trip_detail/data/trip_models.dart';
 import '../data/feed_models.dart';
 
 class PostCard extends StatelessWidget {
@@ -373,29 +376,29 @@ class _PostImages extends StatelessWidget {
   }
 }
 
-class SharedTripCard extends StatelessWidget {
+class SharedTripCard extends ConsumerWidget {
   const SharedTripCard({super.key, required this.post, this.onTap});
 
   final FeedPost post;
   final VoidCallback? onTap;
 
-  /// Tổng chi đã biết của trip Huế: [FeedPost] chưa có field ngân sách
-  /// nên không đọc từ model/feed data được. Số liệu lấy từ dữ liệu mẫu
-  /// và text bài đăng "Huế 3N2D — 12 người, 27 điểm đến, tổng 9,87
-  /// triệu". Chỉ hiện cho đúng trip Huế: khớp cả tripId và tên Huế
-  /// (mock bài Quảng Trị dùng chung tripId `trip_hue_2026` nên chỉ khớp
-  /// tripId sẽ gán nhầm tổng chi Huế cho Quảng Trị). Trip khác không có
-  /// số liệu thì ẩn stat TỔNG CHI. Cần backend trả budget trong trip ref
-  /// để bỏ hardcode này.
-  static const _knownTripTotalById = {'trip_hue_2026': '9,87 triệu'};
-
-  String? get _tripTotalLabel {
-    if (post.placeName != 'Huế') return null;
-    return _knownTripTotalById[post.tripId];
-  }
-
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    // Tổng chi lấy động từ chuyến công khai theo tripId của bài, không
+    // hardcode theo từng chuyến. Đang tải/lỗi/không có chuyến/tổng chi
+    // bằng 0 thì ẩn stat TỔNG CHI thay vì hiện số sai.
+    final tripId = post.tripId;
+    final totalLabel = (tripId == null || tripId.isEmpty)
+        ? null
+        : ref
+              .watch(publicTripProvider(tripId))
+              .when(
+                data: (trip) => (trip != null && trip.totalExpenseVnd > 0)
+                    ? formatVndTrieu(trip.totalExpenseVnd)
+                    : null,
+                loading: () => null,
+                error: (_, _) => null,
+              );
     // Ảnh hero = ảnh cover thật của trip (ảnh đầu của bài). Chưa có ảnh
     // thì dùng ảnh Thiên Mụ (điểm dừng ngày 1 của trip Huế, đã là
     // fallback cũ của card): nhận ra Huế ngay, không dùng ảnh
@@ -403,7 +406,6 @@ class SharedTripCard extends StatelessWidget {
     final thumb = post.images.isNotEmpty
         ? post.images.first
         : AppImages.hueTemple;
-    final totalLabel = _tripTotalLabel;
     return GestureDetector(
       onTap: onTap,
       child: Container(

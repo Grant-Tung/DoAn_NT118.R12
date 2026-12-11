@@ -5,7 +5,9 @@ import '../../../core/config/api_config.dart';
 import '../../../core/config/env_config.dart';
 import '../../../core/network/dio_client.dart';
 import '../../../core/offline/offline_cache.dart';
+import '../../../core/storage/local_demo_store.dart';
 import '../../../shared/widgets/app_images.dart';
+import 'trip_itinerary_seed.dart';
 import 'trip_models.dart';
 
 abstract interface class TripRepository {
@@ -91,9 +93,89 @@ Map<String, dynamic> buildCloneRequestBody(
 }
 
 class MockTripRepository implements TripRepository {
+  MockTripRepository({LocalDemoStore? store})
+    : _store = store ?? LocalDemoStore();
+
+  final LocalDemoStore _store;
+
+  /// Chủ trip mặc định cho chuyến người dùng tự tạo/nhân bản.
+  static const _me = TripMember(
+    id: 'm_congtung',
+    name: 'Công Tùng',
+    role: 'owner',
+    avatar: AppImages.profileCongTung,
+  );
+
+  /// Mã mời dạng TP + 6 ký tự suy từ id chuyến (ổn định theo id).
+  static String _inviteCodeFor(String tripId) {
+    final digits = tripId.replaceAll(RegExp(r'\D'), '');
+    final value = int.tryParse(digits) ?? tripId.hashCode.abs();
+    final tail = value.toRadixString(36).toUpperCase();
+    return 'TP${tail.padLeft(6, '0').substring(tail.length > 6 ? tail.length - 6 : 0)}';
+  }
+
+  /// "Chuyến của tôi" đã gộp dữ liệu mẫu với bản đã lưu trên máy:
+  /// chuyến người dùng mới tạo (id usr_) lên trước, mới nhất trước;
+  /// chuyến mẫu giữ thứ tự cũ (bản đã sửa thắng bản gốc). Bản đã lưu
+  /// của chuyến công khai không lọt vào danh sách này.
+  Future<List<Trip>> _mergedMyTrips() async {
+    final merged = await _store.merged(
+      LocalDemoStore.tripsKey,
+      _seedMyTrips().map((t) => t.toJson()).toList(),
+    );
+    final trips = merged
+        .map(Trip.fromJson)
+        .where((t) => !publicSeedTripIds.contains(t.id))
+        .toList();
+    final userTrips = <(int, Trip)>[];
+    final seedTrips = <Trip>[];
+    for (var i = 0; i < trips.length; i++) {
+      if (trips[i].id.startsWith('usr_')) {
+        userTrips.add((i, trips[i]));
+      } else {
+        seedTrips.add(trips[i]);
+      }
+    }
+    // id usr_<epochMs>[_số đếm]: epoch lớn hơn = mới hơn; cùng epoch
+    // thì vị trí lưu sau là mới hơn.
+    int epochOf(Trip t) =>
+        int.tryParse(t.id.substring(4).split('_').first) ?? 0;
+    userTrips.sort((a, b) {
+      final byEpoch = epochOf(b.$2).compareTo(epochOf(a.$2));
+      return byEpoch != 0 ? byEpoch : b.$1.compareTo(a.$1);
+    });
+    return [for (final e in userTrips) e.$2, ...seedTrips];
+  }
+
+  /// Tìm 1 chuyến theo id trong chuyến của tôi (đã gộp), bản đã lưu
+  /// của chuyến công khai, rồi tới chuyến công khai mẫu. Chuyến đã bị
+  /// xóa (ẩn) thì coi như không tồn tại.
+  Future<Trip?> _findTrip(String tripId) async {
+    final hidden = await _store.hiddenSeedIds(LocalDemoStore.tripsKey);
+    if (hidden.contains(tripId)) return null;
+    for (final t in await _mergedMyTrips()) {
+      if (t.id == tripId) return t;
+    }
+    for (final json in await _store.readList(LocalDemoStore.tripsKey)) {
+      if (json['id'] == tripId) return Trip.fromJson(json);
+    }
+    for (final t in publicSeedTrips()) {
+      if (t.id == tripId) return t;
+    }
+    return null;
+  }
+
+  Future<void> _saveTrip(Trip trip) =>
+      _store.upsert(LocalDemoStore.tripsKey, trip.toJson());
+
   @override
   Future<List<Trip>> getTrips() async {
     await Future<void>.delayed(const Duration(milliseconds: 160));
+    return _mergedMyTrips();
+  }
+
+  /// Chuyến mẫu thuộc "chuyến của tôi".
+  List<Trip> _seedMyTrips() {
     return [
       Trip(
         id: 'trip_hue_2026',
@@ -196,7 +278,20 @@ class MockTripRepository implements TripRepository {
             amountVnd: 2680000,
             paidBy: 'Kim',
             dateLabel: '13/11/2026',
-            splitWith: ['Kim', 'Minh Anh', 'Linh'],
+            splitWith: [
+              'Kim',
+              'Minh Anh',
+              'Linh',
+              'Tuấn Anh',
+              'Thu Hằng',
+              'Đức Huy',
+              'Phương Thảo',
+              'Quốc Bảo',
+              'Ngọc Mai',
+              'Văn Nam',
+              'Khánh Vy',
+              'Hoàng Long',
+            ],
           ),
           TripExpense(
             id: 'e2',
@@ -205,7 +300,20 @@ class MockTripRepository implements TripRepository {
             amountVnd: 158000,
             paidBy: 'Minh Anh',
             dateLabel: '13/11/2026',
-            splitWith: ['Kim', 'Minh Anh', 'Linh'],
+            splitWith: [
+              'Kim',
+              'Minh Anh',
+              'Linh',
+              'Tuấn Anh',
+              'Thu Hằng',
+              'Đức Huy',
+              'Phương Thảo',
+              'Quốc Bảo',
+              'Ngọc Mai',
+              'Văn Nam',
+              'Khánh Vy',
+              'Hoàng Long',
+            ],
           ),
           TripExpense(
             id: 'e3',
@@ -214,7 +322,20 @@ class MockTripRepository implements TripRepository {
             amountVnd: 2900000,
             paidBy: 'Kim',
             dateLabel: '14/11/2026',
-            splitWith: ['Kim', 'Minh Anh', 'Linh'],
+            splitWith: [
+              'Kim',
+              'Minh Anh',
+              'Linh',
+              'Tuấn Anh',
+              'Thu Hằng',
+              'Đức Huy',
+              'Phương Thảo',
+              'Quốc Bảo',
+              'Ngọc Mai',
+              'Văn Nam',
+              'Khánh Vy',
+              'Hoàng Long',
+            ],
           ),
           TripExpense(
             id: 'e4',
@@ -223,7 +344,20 @@ class MockTripRepository implements TripRepository {
             amountVnd: 4130104,
             paidBy: 'Linh',
             dateLabel: '15/11/2026',
-            splitWith: ['Kim', 'Minh Anh', 'Linh'],
+            splitWith: [
+              'Kim',
+              'Minh Anh',
+              'Linh',
+              'Tuấn Anh',
+              'Thu Hằng',
+              'Đức Huy',
+              'Phương Thảo',
+              'Quốc Bảo',
+              'Ngọc Mai',
+              'Văn Nam',
+              'Khánh Vy',
+              'Hoàng Long',
+            ],
           ),
         ],
         members: [
@@ -239,7 +373,66 @@ class MockTripRepository implements TripRepository {
             role: 'editor',
             avatar: AppImages.woman1,
           ),
-          TripMember(id: 'm3', name: 'Linh', role: 'viewer'),
+          TripMember(
+            id: 'm3',
+            name: 'Linh',
+            role: 'viewer',
+            avatar: AppImages.woman3,
+          ),
+          TripMember(
+            id: 'm4',
+            name: 'Tuấn Anh',
+            role: 'editor',
+            avatar: AppImages.man1,
+          ),
+          TripMember(
+            id: 'm5',
+            name: 'Thu Hằng',
+            role: 'editor',
+            avatar: AppImages.woman4,
+          ),
+          TripMember(
+            id: 'm6',
+            name: 'Đức Huy',
+            role: 'editor',
+            avatar: AppImages.man2,
+          ),
+          TripMember(
+            id: 'm7',
+            name: 'Phương Thảo',
+            role: 'viewer',
+            avatar: AppImages.woman1,
+          ),
+          TripMember(
+            id: 'm8',
+            name: 'Quốc Bảo',
+            role: 'editor',
+            avatar: AppImages.man3,
+          ),
+          TripMember(
+            id: 'm9',
+            name: 'Ngọc Mai',
+            role: 'viewer',
+            avatar: AppImages.woman2,
+          ),
+          TripMember(
+            id: 'm10',
+            name: 'Văn Nam',
+            role: 'editor',
+            avatar: AppImages.man1,
+          ),
+          TripMember(
+            id: 'm11',
+            name: 'Khánh Vy',
+            role: 'viewer',
+            avatar: AppImages.woman3,
+          ),
+          TripMember(
+            id: 'm12',
+            name: 'Hoàng Long',
+            role: 'editor',
+            avatar: AppImages.man2,
+          ),
         ],
         notes: [
           TripNote(
@@ -428,33 +621,40 @@ class MockTripRepository implements TripRepository {
 
   @override
   Future<Trip?> getPublicTrip(String tripId) async {
-    final trips = await getTrips();
-    for (final t in trips) {
-      if (t.id == tripId) return t;
-    }
-    return null;
+    await Future<void>.delayed(const Duration(milliseconds: 160));
+    return _findTrip(tripId);
   }
 
   @override
   Future<Trip> cloneTrip(String tripId, {String? title}) async {
-    final trips = await getTrips();
-    final orig = trips.firstWhere(
-      (t) => t.id == tripId,
-      orElse: () => trips.first,
-    );
-    final created = await createTrip(
+    final orig = await _findTrip(tripId);
+    if (orig == null) {
+      throw StateError('Không tìm thấy chuyến đi để nhân bản: $tripId');
+    }
+    final id = LocalDemoStore.newUserId();
+    final clone = orig.copyWith(
+      id: id,
       title: (title?.trim().isNotEmpty == true)
           ? title!.trim()
           : 'Bản sao của ${orig.title}',
-      destinations: orig.destinations,
-      dayCount: orig.dayCount,
-      budgetLimitVnd: orig.budgetLimitVnd,
-      startDate: orig.startDate,
-      endDate: orig.endDate,
+      inviteCode: _inviteCodeFor(id),
+      // Chi phí sao chép thành của mình: tự trả và tự chia.
+      expenses: [
+        for (final e in orig.expenses)
+          TripExpense(
+            id: e.id,
+            title: e.title,
+            category: e.category,
+            amountVnd: e.amountVnd,
+            paidBy: 'Công Tùng',
+            dateLabel: e.dateLabel,
+            splitWith: const ['Công Tùng'],
+          ),
+      ],
+      members: const [_me],
     );
-    // Mock: giữ lại lịch trình gốc (createTrip chỉ sinh hoạt động chung
-    // chung từ tên điểm đến).
-    return created.copyWith(activities: orig.activities);
+    await _saveTrip(clone);
+    return clone;
   }
 
   @override
@@ -466,42 +666,30 @@ class MockTripRepository implements TripRepository {
     DateTime? startDate,
     DateTime? endDate,
   }) async {
+    final id = LocalDemoStore.newUserId();
     final firstDest = destinations.isNotEmpty ? destinations.first : '';
-    final cover = firstDest.contains('Hội An')
-        ? AppImages.hoiAnLanterns
-        : firstDest.contains('Sa Pa')
-        ? AppImages.saPaTerraces
-        : firstDest.contains('Đà Nẵng')
-        ? AppImages.daNangBeach
-        : firstDest.contains('Huế')
-        ? AppImages.hueTemple
-        : firstDest.contains('Hà Nội')
-        ? AppImages.hanoiLake
-        : firstDest.contains('Hạ Long')
-        ? AppImages.halong
-        : AppImages.travelPlan;
-    return Trip(
-      id: 'trip_${DateTime.now().millisecondsSinceEpoch}',
+    final cover = coverImageForDestination(firstDest);
+    final effectiveEnd =
+        endDate ??
+        startDate?.add(Duration(days: dayCount > 0 ? dayCount - 1 : 0));
+    final trip = Trip(
+      id: id,
       title: title,
-      dateRangeLabel: formatTripDateRange(startDate, endDate, dayCount),
+      dateRangeLabel: formatTripDateRange(startDate, effectiveEnd, dayCount),
       startDate: startDate,
-      endDate: endDate ?? startDate,
+      endDate: effectiveEnd,
       destinations: destinations,
       dayCount: dayCount,
       budgetLimitVnd: budgetLimitVnd,
-      inviteCode: 'OD${DateTime.now().millisecond.toString().padLeft(4, '0')}',
-      activities: destinations.asMap().entries.map((e) {
-        return TripActivity(
-          id: 'act_${e.key}',
-          dayIndex: (e.key % dayCount) + 1,
-          time: '09:00',
-          title: 'Khám phá ${e.value}',
-          category: 'Tham quan',
-          costVnd: 0,
-        );
-      }).toList(),
+      inviteCode: _inviteCodeFor(id),
+      // Lịch trình từng ngày sinh từ điểm đến thật theo thành phố.
+      activities: generateTripItinerary(
+        idPrefix: id,
+        destinations: destinations,
+        dayCount: dayCount,
+      ),
       expenses: const [],
-      members: const [TripMember(id: 'm_me', name: 'Bạn', role: 'owner')],
+      members: const [_me],
       notes: const [
         TripNote(id: 'n_init', text: 'Kiểm tra giấy tờ tùy thân', isTodo: true),
       ],
@@ -509,12 +697,15 @@ class MockTripRepository implements TripRepository {
       coverImage: cover,
       galleryImages: [cover],
     );
+    await _saveTrip(trip);
+    return trip;
   }
 
   @override
   Future<Trip?> joinByCode(String code, String userName) async {
     final normalized = code.trim().toUpperCase();
     if (normalized.length < 4) return null;
+    // Đi qua createTrip nên chuyến tham gia cũng được lưu trên máy.
     return createTrip(
       title: 'Chuyến đi $normalized',
       destinations: ['Đà Nẵng', 'Hội An'],
@@ -523,33 +714,68 @@ class MockTripRepository implements TripRepository {
     );
   }
 
-  @override
-  Future<TripActivity> addActivity(
-    String tripId,
-    TripActivity activity,
-  ) async => activity;
+  // Thêm/sửa trên chuyến mẫu hay chuyến tự tạo đều lưu toàn bộ bản đã
+  // sửa; nhờ gộp dữ liệu, bản đã sửa thắng bản mẫu gốc khi mở lại app.
+  // Không tìm thấy chuyến thì vẫn trả object như cũ, không throw.
 
   @override
-  Future<TripExpense> addExpense(String tripId, TripExpense expense) async =>
-      expense;
+  Future<TripActivity> addActivity(String tripId, TripActivity activity) async {
+    final trip = await _findTrip(tripId);
+    if (trip != null) {
+      await _saveTrip(
+        trip.copyWith(activities: [...trip.activities, activity]),
+      );
+    }
+    return activity;
+  }
+
+  @override
+  Future<TripExpense> addExpense(String tripId, TripExpense expense) async {
+    final trip = await _findTrip(tripId);
+    if (trip != null) {
+      // Khoản mới nhất đứng đầu, khớp cách provider cập nhật state.
+      await _saveTrip(trip.copyWith(expenses: [expense, ...trip.expenses]));
+    }
+    return expense;
+  }
 
   @override
   Future<TripNote> addNote(
     String tripId,
     String text, {
     bool isTodo = false,
-  }) async => TripNote(
-    id: 'n_${DateTime.now().millisecondsSinceEpoch}',
-    text: text.trim(),
-    isTodo: isTodo,
-  );
+  }) async {
+    final note = TripNote(
+      id: 'n_${DateTime.now().millisecondsSinceEpoch}',
+      text: text.trim(),
+      isTodo: isTodo,
+    );
+    final trip = await _findTrip(tripId);
+    if (trip != null) {
+      await _saveTrip(trip.copyWith(notes: [...trip.notes, note]));
+    }
+    return note;
+  }
 
   @override
   Future<bool> toggleNote(
     String tripId,
     String noteId,
     bool currentDone,
-  ) async => !currentDone;
+  ) async {
+    final trip = await _findTrip(tripId);
+    if (trip != null && trip.notes.any((n) => n.id == noteId)) {
+      await _saveTrip(
+        trip.copyWith(
+          notes: [
+            for (final n in trip.notes)
+              n.id == noteId ? n.copyWith(done: !currentDone) : n,
+          ],
+        ),
+      );
+    }
+    return !currentDone;
+  }
 
   @override
   Future<WalletSummary> getWallet() async => const WalletSummary(
@@ -637,6 +863,14 @@ class MockTripRepository implements TripRepository {
   @override
   Future<void> deleteTrip(String tripId) async {
     await Future<void>.delayed(const Duration(milliseconds: 120));
+    if (tripId.startsWith('usr_')) {
+      await _store.removeById(LocalDemoStore.tripsKey, tripId);
+    } else {
+      // Chuyến mẫu/công khai: gỡ bản đã lưu (nếu có) rồi ẩn id mẫu để
+      // mở lại app không hiện lại.
+      await _store.removeById(LocalDemoStore.tripsKey, tripId);
+      await _store.hideSeed(LocalDemoStore.tripsKey, tripId);
+    }
   }
 }
 
