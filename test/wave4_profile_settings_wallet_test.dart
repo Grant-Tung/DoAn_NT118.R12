@@ -450,7 +450,10 @@ void main() {
     expect(find.text('Tổng chi'), findsWidgets);
     // Quyết toán Splitwise với số seed Huế: 11 khoản 822.342đ, trong đó
     // Kim nợ tung — mock loadUserNames map 'tung' -> 'Công Tùng' nên
-    // hàng hiển thị là "Kim → Công Tùng".
+    // hàng hiển thị là "Kim → Công Tùng". Mục quyết toán nằm dưới
+    // biểu đồ + lịch sử giao dịch (Task 11) nên cuộn tới trước khi kiểm.
+    await tester.scrollUntilVisible(find.text('Quyết toán nhóm'), 400);
+    await tester.pump(const Duration(milliseconds: 300));
     expect(find.textContaining('Kim → Công Tùng'), findsWidgets);
 
     await _scrollThrough(tester);

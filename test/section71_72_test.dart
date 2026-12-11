@@ -97,12 +97,14 @@ void main() {
       expect(const PassportMapPoint(lat: 21.0).hasCoords, isFalse);
     });
 
-    test('MockPassportRepository trả rỗng (không bịa tỉnh/tem)', () async {
+    test('MockPassportRepository trả dữ liệu demo Công Tùng (Task 11)',
+        () async {
       final repo = MockPassportRepository();
-      expect((await repo.getMyPassport()).stamps, 0);
-      expect(await repo.getTimeline(), isEmpty);
-      expect(await repo.getMapPoints(), isEmpty);
-      expect(await repo.getLocationsMap(), isEmpty);
+      // 14 tỉnh (5 Bắc + 6 Trung + 3 Nam), 12 tem — khớp Profile.
+      expect((await repo.getMyPassport()).stamps, 12);
+      expect(await repo.getTimeline(), isNotEmpty);
+      expect((await repo.getMapPoints()).length, 14);
+      expect(await repo.getLocationsMap(), isNotEmpty);
     });
   });
 

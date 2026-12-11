@@ -12,6 +12,7 @@ import '../../../shared/widgets/app_ui_widgets.dart';
 import '../../../shared/widgets/grunt_mascot.dart';
 import '../../../shared/widgets/photo_viewer.dart';
 import '../../chat/application/chat_provider.dart';
+import '../../memories/presentation/memories_screen.dart';
 import '../application/trip_provider.dart';
 import '../data/trip_models.dart';
 import 'stop_photo.dart';
@@ -685,10 +686,39 @@ class _TripDetailScreenState extends ConsumerState<TripDetailScreen> {
     final head = SliverToBoxAdapter(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-        child: OutlinedButton.icon(
-          onPressed: () => context.push('/travel-book?tripId=${trip.id}'),
-          icon: const Icon(Icons.auto_stories_outlined, size: 18),
-          label: Text(AppStrings.of(context, 'createPhotoBook')),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // Kỷ niệm của mình: thêm ảnh (thư viện/ảnh mẫu) + ghi chú
+            // checklist, lưu local theo chuyến này.
+            FilledButton.icon(
+              key: const ValueKey('memories_entry_button'),
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) =>
+                      MemoriesScreen(tripId: trip.id, tripTitle: trip.title),
+                ),
+              ),
+              style: FilledButton.styleFrom(
+                backgroundColor: AppColors.primaryFilled,
+                padding: const EdgeInsets.symmetric(vertical: 13),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(24),
+                ),
+              ),
+              icon: const Icon(Icons.photo_library_outlined, size: 18),
+              label: const Text(
+                'Ảnh & ghi chú của tôi',
+                style: TextStyle(fontWeight: FontWeight.w700),
+              ),
+            ),
+            const SizedBox(height: 10),
+            OutlinedButton.icon(
+              onPressed: () => context.push('/travel-book?tripId=${trip.id}'),
+              icon: const Icon(Icons.auto_stories_outlined, size: 18),
+              label: Text(AppStrings.of(context, 'createPhotoBook')),
+            ),
+          ],
         ),
       ),
     );
