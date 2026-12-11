@@ -182,7 +182,7 @@ void main() {
 
     // Profile hiển thị danh sách chuyến đi ở tab "Chuyến đi"
     // (mock hiện có 3 chuyến: Huế, Đà Nẵng–Hội An, Sa Pa).
-    // trips nằm sau tab "Chuyến đi" (mặc định là tab "Bài đăng").
+    // trips nằm sau tab "Chuyến đi" (mặc định là tab "Bài viết").
     await tester.pumpWidget(_wrap(const ProfileScreen(), prefs));
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pumpAndSettle();

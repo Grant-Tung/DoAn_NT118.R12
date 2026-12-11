@@ -116,3 +116,46 @@ final savedPlacesProvider = FutureProvider<List<PlaceSummary>>((ref) async {
   final places = await ref.read(exploreRepositoryProvider).getPlaces();
   return places.where((p) => p.isSaved).toList();
 });
+
+/// Địa điểm cho tab "Đã lưu" trên Profile: địa điểm đã lưu thật lên
+/// trước; mock mặc định chưa lưu gì nên bổ sung vài địa điểm mẫu nổi
+/// bật để tab không trống khi demo (vẫn mở chi tiết thật).
+final profileSavedPlacesProvider = FutureProvider<List<PlaceSummary>>((
+  ref,
+) async {
+  final places = await ref.read(exploreRepositoryProvider).getPlaces();
+  final result = places.where((p) => p.isSaved).toList();
+  const pickIds = [
+    'p_hue_1',
+    'p_hanoi_1',
+    'p_hoian_1',
+    'p_sapa_1',
+    'p_halong_1',
+    'p_dalat_1',
+  ];
+  for (final id in pickIds) {
+    if (result.length >= 6) break;
+    for (final place in places) {
+      if (place.id == id && !result.any((p) => p.id == id)) {
+        result.add(place);
+      }
+    }
+  }
+  if (result.isEmpty) return places.take(6).toList();
+  return result;
+});
+
+/// Quán ăn cho tab "Đã lưu": chọn các món mẫu nổi bật từ cùng nguồn
+/// dữ liệu Explore, bấm mở chi tiết món thật (`/food/<id>`).
+final profileSavedFoodsProvider = FutureProvider<List<FoodItem>>((ref) async {
+  final foods = await ref.read(exploreRepositoryProvider).getFoods();
+  const pickIds = ['f_hn_2', 'f_hn_5', 'f_dl_3', 'f_hn_3', 'f_hue_2'];
+  final result = <FoodItem>[];
+  for (final id in pickIds) {
+    for (final food in foods) {
+      if (food.id == id && !result.any((f) => f.id == id)) result.add(food);
+    }
+  }
+  if (result.isEmpty) return foods.take(5).toList();
+  return result;
+});

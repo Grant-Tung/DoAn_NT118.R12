@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+
 import '../../../core/config/app_config_provider.dart';
 import '../../../core/localization/app_strings.dart';
 import '../../../core/localization/locale_provider.dart';
@@ -110,8 +112,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       builder: (ctx) => const _ReferralSheet(),
     );
     if (code == null || code.isEmpty || !mounted) return;
-    final err =
-        await ref.read(profileProvider.notifier).applyReferralCode(code);
+    final err = await ref
+        .read(profileProvider.notifier)
+        .applyReferralCode(code);
     if (!mounted) return;
     showTopAppToast(
       context,
@@ -133,6 +136,15 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     // phiên bản app đang chạy (để hiển thị ở mục cập nhật).
     final currentVersion =
         ref.watch(appUpdateProvider).check?.currentVersion ?? '';
+    // Mã mời của tôi: ưu tiên trạng thái giới thiệu, rồi hồ sơ, cuối
+    // cùng là mã demo để mục Giới thiệu bạn bè luôn dùng được offline.
+    final profileState = ref.watch(profileProvider);
+    final referralStatus = profileState.referralStatus;
+    final myReferralCode = (referralStatus?.myCode.trim().isNotEmpty ?? false)
+        ? referralStatus!.myCode.trim()
+        : (profileState.profile?.referralCode.trim().isNotEmpty ?? false)
+        ? profileState.profile!.referralCode.trim()
+        : 'TP-CONGTUNG';
 
     return Scaffold(
       backgroundColor: AppColors.settingsScreenBg(context),
@@ -240,6 +252,22 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               ),
             ),
             const SizedBox(height: 22),
+            const _SectionLabel('Giới thiệu bạn bè'),
+            const SizedBox(height: 8),
+            _ReferralInviteCard(
+              code: myReferralCode,
+              invitedCount: referralStatus?.invitedCount,
+              onCopy: () async {
+                await Clipboard.setData(ClipboardData(text: myReferralCode));
+                if (!context.mounted) return;
+                ScaffoldMessenger.of(context)
+                  ..hideCurrentSnackBar()
+                  ..showSnackBar(
+                    SnackBar(content: Text('Đã sao chép mã $myReferralCode')),
+                  );
+              },
+            ),
+            const SizedBox(height: 22),
             const _SectionLabel('Tùy chọn'),
             const SizedBox(height: 8),
             _WhiteCard(
@@ -251,9 +279,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   // 12 locale (hoặc theo hệ thống).
                   trailingText:
                       AppStrings.localeNames[ref
-                          .watch(localeProvider)
-                          ?.languageCode ??
-                      Localizations.localeOf(context).languageCode] ??
+                              .watch(localeProvider)
+                              ?.languageCode ??
+                          Localizations.localeOf(context).languageCode] ??
                       'Tiếng Việt',
                   onTap: () => _showLanguagePicker(context),
                 ),
@@ -273,7 +301,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   icon: Icons.currency_exchange_outlined,
                   label: 'Tiền tệ',
                   trailingText: 'VND',
-                  onTap: () => showTopAppToast(context, 'Tiền tệ mặc định: VND'),
+                  onTap: () =>
+                      showTopAppToast(context, 'Tiền tệ mặc định: VND'),
                 ),
                 _OptionRow(
                   icon: Icons.public,
@@ -502,9 +531,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
-            style: FilledButton.styleFrom(
-              backgroundColor: AppColors.dangerRed,
-            ),
+            style: FilledButton.styleFrom(backgroundColor: AppColors.dangerRed),
             child: const Text('Đặt lại'),
           ),
         ],
@@ -529,9 +556,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       ref.invalidate(travelBookProvider);
       ref.invalidate(placeReviewsProvider);
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Đã đặt lại dữ liệu demo')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Đã đặt lại dữ liệu demo')));
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -563,9 +590,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
-            style: FilledButton.styleFrom(
-              backgroundColor: AppColors.dangerRed,
-            ),
+            style: FilledButton.styleFrom(backgroundColor: AppColors.dangerRed),
             child: const Text('Tiếp tục'),
           ),
         ],
@@ -588,9 +613,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
-            style: FilledButton.styleFrom(
-              backgroundColor: AppColors.dangerRed,
-            ),
+            style: FilledButton.styleFrom(backgroundColor: AppColors.dangerRed),
             child: const Text('Xóa trên thiết bị này'),
           ),
         ],
@@ -602,6 +625,131 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       showTopAppToast(context, 'Đã xóa phiên đăng nhập trên thiết bị này.');
       context.go('/auth');
     }
+  }
+}
+
+/// Thẻ giới thiệu bạn bè: mã mời của tôi + nút sao chép.
+///
+/// Bố cục dọc (tiêu đề trên, hàng mã + nút dưới) để không tràn ở
+/// chiều rộng 320px; mã dài được cắt ellipsis trong ô của nó.
+class _ReferralInviteCard extends StatelessWidget {
+  const _ReferralInviteCard({
+    required this.code,
+    required this.invitedCount,
+    required this.onCopy,
+  });
+
+  final String code;
+
+  /// Số người đã nhập mã của tôi; `null` khi chưa tải được trạng thái.
+  final int? invitedCount;
+  final VoidCallback onCopy;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.cardBg(context),
+        borderRadius: BorderRadius.circular(AppColors.cardRadius),
+        boxShadow: AppColors.isDark(context) ? null : AppColors.cardShadow,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: AppColors.primarySoftBg(context),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: const Icon(
+                  Icons.group_add_outlined,
+                  size: 24,
+                  color: AppColors.primaryFilled,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Mời bạn bè cùng đi',
+                      style: TextStyle(
+                        fontSize: 15.5,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.textPrimary(context),
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      invitedCount == null
+                          ? 'Chia sẻ mã mời của bạn với bạn bè'
+                          : '$invitedCount người đã nhập mã của bạn',
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        color: AppColors.textSecondary(context),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              Expanded(
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 12,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.primarySoftBg(context),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: AppColors.border(context)),
+                  ),
+                  child: Text(
+                    code,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 0.4,
+                      color: AppColors.textPrimary(context),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              FilledButton.icon(
+                onPressed: onCopy,
+                style: FilledButton.styleFrom(
+                  backgroundColor: AppColors.primaryFilled,
+                  foregroundColor: Colors.white,
+                  minimumSize: const Size(0, 48),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+                icon: const Icon(Icons.content_copy_outlined, size: 18),
+                label: const Text(
+                  'Sao chép',
+                  style: TextStyle(fontWeight: FontWeight.w700),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
   }
 }
 
@@ -634,7 +782,9 @@ class _QuickTile extends StatelessWidget {
               decoration: BoxDecoration(
                 color: isStar
                     ? const Color(0xFFFEF3C7)
-                    : (isDark ? AppColors.darkSurface : const Color(0xFFF5F5F9)),
+                    : (isDark
+                          ? AppColors.darkSurface
+                          : const Color(0xFFF5F5F9)),
                 borderRadius: BorderRadius.circular(14),
               ),
               child: Icon(
@@ -814,10 +964,18 @@ class _ThemePill extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          _pill(context, 'Sáng', themeMode == ThemeMode.light,
-              () => onChanged(ThemeMode.light)),
-          _pill(context, 'Tối', themeMode == ThemeMode.dark,
-              () => onChanged(ThemeMode.dark)),
+          _pill(
+            context,
+            'Sáng',
+            themeMode == ThemeMode.light,
+            () => onChanged(ThemeMode.light),
+          ),
+          _pill(
+            context,
+            'Tối',
+            themeMode == ThemeMode.dark,
+            () => onChanged(ThemeMode.dark),
+          ),
         ],
       ),
     );
