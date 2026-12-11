@@ -94,7 +94,7 @@ class TripDetailScreen extends ConsumerStatefulWidget {
 class _TripDetailScreenState extends ConsumerState<TripDetailScreen> {
   /// Nhãn 4 tab theo locale: 'Lịch trình / Chi tiêu / Kỷ niệm /
   /// Ghi chú' ở vi, dài hơn ở en/de — pill tab đã dùng Expanded + text
-  /// co theo pill nên không tràn (kiểm chứng ở test c11_detail_i18n).
+  /// co theo pill nên không tràn (kiểm chứng ở test detail_screens_i18n).
   List<String> _tabsFor(BuildContext context) => [
         AppStrings.of(context, 'tabItinerary'),
         AppStrings.of(context, 'tabExpenses'),

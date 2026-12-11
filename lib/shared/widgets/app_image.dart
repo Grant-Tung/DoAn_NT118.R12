@@ -29,7 +29,7 @@ import 'app_images.dart';
 ///
 /// [cacheManager] là điểm chích để test (mặc định là cache đĩa thật của
 /// app): test truyền một `CacheManager` riêng với `HttpFileService` dùng
-/// HTTP client giả đếm số request — xem `test/c10_image_cache_test.dart`.
+/// HTTP client giả đếm số request — xem `test/image_disk_cache_test.dart`.
 /// Không truyền gì thì mọi màn dùng chung một cache đĩa.
 class AppImage extends StatelessWidget {
   const AppImage({
@@ -177,7 +177,7 @@ class AppImage extends StatelessWidget {
   /// flaky + không kiểm chứng được cache đĩa trên VM). Nay đổi đúng cách:
   /// [cacheManager] là điểm chích để test truyền `CacheManager` riêng với
   /// `HttpFileService` dùng HTTP client giả đếm request — test
-  /// `test/c10_image_cache_test.dart` assert lần tải thứ 2 không gọi mạng
+  /// `test/image_disk_cache_test.dart` assert lần tải thứ 2 không gọi mạng
   /// nữa (cache hit trên đĩa, đã xóa cả image cache bộ nhớ giữa 2 lần),
   /// ảnh lỗi vẫn hiện placeholder thật, và chạy ổn định 3 lần liên tiếp.
   /// Ảnh trong feed / place detail / avatar đều đi qua [AppImage] nên

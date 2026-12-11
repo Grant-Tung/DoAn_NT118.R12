@@ -15,8 +15,9 @@ import '../data/saved_items_models.dart';
 /// Bộ sưu tập đã lưu.
 /// Danh mục qua `/saved-categories` (tạo + liệt kê), địa điểm qua
 /// `/saved-places/overview` + `/recent` + `POST /saved-places` +
-/// `/saved-places/remove`. Server không có endpoint đổi tên/xóa danh
-/// mục — UI không có 2 thao tác đó (ghi rõ ở cuối màn hình).
+/// `/saved-places/remove`. Đổi tên/xóa danh mục lưu ngay trên máy
+/// (`tp_v1_saved_categories`), xóa thì địa điểm trong danh mục
+/// chuyển về "Chưa phân loại".
 class SavedCollectionsScreen extends ConsumerWidget {
   const SavedCollectionsScreen({super.key});
 
@@ -55,6 +56,7 @@ class SavedCollectionsScreen extends ConsumerWidget {
               ...state.categories.map(
                 (c) => _CategorySection(
                   title: c.name,
+                  category: c,
                   entries: state.entries
                       .where((e) => e.categoryId == c.id)
                       .toList(),
@@ -78,15 +80,6 @@ class SavedCollectionsScreen extends ConsumerWidget {
                     ),
                   ),
                 ),
-              const SizedBox(height: 16),
-              Text(
-                'Chưa hỗ trợ đổi tên/xóa danh mục — server chưa có '
-                'endpoint cho 2 thao tác này.',
-                style: TextStyle(
-                  fontSize: 12,
-                  color: AppColors.textSecondary(context),
-                ),
-              ),
             ],
           ],
         ),
@@ -137,20 +130,159 @@ class _CategorySection extends ConsumerWidget {
     required this.title,
     required this.entries,
     required this.placesById,
+    this.category,
   });
 
   final String title;
+
+  /// Danh mục thật của mục này; null với mục "Chưa phân loại"
+  /// (không đổi tên/xóa được).
+  final SavedCategory? category;
   final List<SavedPlaceEntry> entries;
   final Map<String, PlaceSummary> placesById;
+
+  void _showSnackBar(BuildContext context, String message) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  void _openRenameDialog(
+    BuildContext context,
+    WidgetRef ref,
+    SavedCategory category,
+  ) {
+    final ctrl = TextEditingController(text: category.name);
+    ctrl.selection = TextSelection(
+      baseOffset: 0,
+      extentOffset: ctrl.text.length,
+    );
+    showDialog<void>(
+      context: context,
+      builder: (dCtx) => AlertDialog(
+        title: const Text('Đổi tên danh mục'),
+        content: TextField(
+          controller: ctrl,
+          autofocus: true,
+          decoration: const InputDecoration(
+            hintText: 'Tên danh mục mới',
+            border: OutlineInputBorder(),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dCtx).pop(),
+            child: const Text('Hủy'),
+          ),
+          FilledButton(
+            onPressed: () async {
+              final name = ctrl.text.trim();
+              if (name.isEmpty) return;
+              Navigator.of(dCtx).pop();
+              if (name == category.name) return;
+              final err = await ref
+                  .read(savedItemsProvider.notifier)
+                  .renameCategory(category.id, name);
+              if (!context.mounted) return;
+              _showSnackBar(
+                context,
+                err ?? 'Đã đổi tên danh mục thành "$name".',
+              );
+            },
+            child: const Text('Lưu'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _openDeleteDialog(
+    BuildContext context,
+    WidgetRef ref,
+    SavedCategory category,
+  ) {
+    showDialog<void>(
+      context: context,
+      builder: (dCtx) => AlertDialog(
+        title: const Text('Xóa danh mục?'),
+        content: Text(
+          'Danh mục "${category.name}" sẽ bị xóa. Địa điểm trong '
+          'danh mục sẽ chuyển sang "Chưa phân loại", không bị bỏ lưu.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dCtx).pop(),
+            child: const Text('Hủy'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(dCtx).colorScheme.error,
+            ),
+            onPressed: () async {
+              Navigator.of(dCtx).pop();
+              final err = await ref
+                  .read(savedItemsProvider.notifier)
+                  .deleteCategory(category.id);
+              if (!context.mounted) return;
+              _showSnackBar(
+                context,
+                err ?? 'Đã xóa danh mục "${category.name}".',
+              );
+            },
+            child: const Text('Xóa'),
+          ),
+        ],
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final categories = ref.watch(savedItemsProvider).categories;
+    final category = this.category;
     return ExpansionTile(
       title: Text(
         '$title (${entries.length})',
         style: const TextStyle(fontWeight: FontWeight.w700),
       ),
+      trailing: category == null
+          ? null
+          : Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                PopupMenuButton<String>(
+                  key: ValueKey('category-menu-${category.id}'),
+                  tooltip: 'Tùy chọn danh mục "${category.name}"',
+                  icon: const Icon(Icons.more_vert),
+                  onSelected: (v) {
+                    if (v == 'rename') {
+                      _openRenameDialog(context, ref, category);
+                    } else if (v == 'delete') {
+                      _openDeleteDialog(context, ref, category);
+                    }
+                  },
+                  itemBuilder: (_) => const [
+                    PopupMenuItem(
+                      value: 'rename',
+                      child: ListTile(
+                        leading: Icon(Icons.edit_outlined),
+                        title: Text('Đổi tên danh mục'),
+                        contentPadding: EdgeInsets.zero,
+                      ),
+                    ),
+                    PopupMenuItem(
+                      value: 'delete',
+                      child: ListTile(
+                        leading: Icon(Icons.delete_outline),
+                        title: Text('Xóa danh mục'),
+                        contentPadding: EdgeInsets.zero,
+                      ),
+                    ),
+                  ],
+                ),
+                const Icon(Icons.expand_more),
+              ],
+            ),
       children: [
         if (entries.isEmpty)
           AppEmptyState(

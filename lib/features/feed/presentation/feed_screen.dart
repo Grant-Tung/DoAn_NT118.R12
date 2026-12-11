@@ -149,7 +149,7 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
             onTap: () => context.push('/search'),
           ),
           const SizedBox(width: 10),
-          // Chuông kèm badge số thông báo chưa đọc (Task 10).
+          // Chuông kèm badge số thông báo chưa đọc.
           const NotificationBellButton(),
         ],
       ),

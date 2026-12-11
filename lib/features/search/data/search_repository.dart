@@ -34,7 +34,7 @@ List<SearchUser> _parseUsers(dynamic data) {
       .toList();
 }
 
-/// Tìm kiếm demo offline (Task 10): chạy thật trên [MockCatalog]
+/// Tìm kiếm demo offline: chạy thật trên [MockCatalog]
 /// (địa điểm + món ăn) cộng chuyến/bài người dùng tạo lưu local
 /// (`tp_v1_trips` / `tp_v1_posts`) và chuyến công khai mẫu. Khớp không
 /// dấu tiếng Việt: gõ "da lat" ra Đà Lạt, gõ "Đà Lạt" cũng vậy.

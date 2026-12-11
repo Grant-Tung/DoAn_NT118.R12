@@ -8,6 +8,7 @@ import 'package:geolocator/geolocator.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:path_provider/path_provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../shared/widgets/app_toast.dart';
 import '../../../shared/widgets/app_ui_widgets.dart';
@@ -34,6 +35,28 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen> {
   String? _selectedPlace;
   String? _photoPath;
   bool _fromCamera = false;
+
+  /// Lưu bản sao ảnh check-in vào thư mục ứng dụng trên máy.
+  Future<void> _downloadPhoto() async {
+    final path = _photoPath;
+    if (path == null) {
+      showTopAppToast(context, 'Chưa có ảnh để lưu');
+      return;
+    }
+    try {
+      final docs = await getApplicationDocumentsDirectory();
+      final dir = Directory('${docs.path}/checkin_photos');
+      await dir.create(recursive: true);
+      final name =
+          'checkin_${DateTime.now().millisecondsSinceEpoch}.jpg';
+      await File(path).copy('${dir.path}/$name');
+      if (!mounted) return;
+      showTopAppToast(context, 'Đã lưu ảnh vào thư mục ứng dụng');
+    } catch (_) {
+      if (!mounted) return;
+      showTopAppToast(context, 'Không lưu được ảnh, thử lại sau');
+    }
+  }
   int _rating = 5;
   bool _isPublic = true;
   // Xác thực vị trí bằng GPS cho địa điểm đang chọn: null = chưa kiểm
@@ -982,15 +1005,9 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen> {
                     right: 12,
                     child: Row(
                       children: [
-                        // Tải ảnh về máy chưa có trong bản demo — báo rõ
-                        // thay vì nút chết (trước đây onTap: () {}).
-                        _darkCircleButton(
-                          Icons.download,
-                          () => showTopAppToast(
-                            context,
-                            'Tải ảnh về máy — Sắp có trong bản demo',
-                          ),
-                        ),
+                        // Lưu bản sao ảnh check-in vào thư mục ứng dụng
+                        // trên máy để xem lại sau.
+                        _darkCircleButton(Icons.download, _downloadPhoto),
                         const SizedBox(width: 8),
                         _darkCircleButton(
                           Icons.close,

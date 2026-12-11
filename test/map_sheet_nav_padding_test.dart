@@ -17,8 +17,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 /// TripNotifier cố định cho test: trả danh sách cho trước, không gọi
 /// repository (tránh load async đè state).
-class _FixedTripNotifier extends TripNotifier {
-  _FixedTripNotifier(this._trips);
+class _StubTripNotifier extends TripNotifier {
+  _StubTripNotifier(this._trips);
 
   final List<Trip> _trips;
 
@@ -49,7 +49,7 @@ Future<void> _pumpMap(WidgetTester tester) async {
       overrides: [
         sharedPreferencesProvider.overrideWithValue(prefs),
         tripListProvider.overrideWith(
-          () => _FixedTripNotifier([_testTrip]),
+          () => _StubTripNotifier([_testTrip]),
         ),
       ],
       child: MaterialApp(theme: AppTheme.lightTheme, home: const MapScreen()),

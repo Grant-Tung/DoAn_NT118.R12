@@ -7,6 +7,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:latlong2/latlong.dart' hide Path;
 
 import '../../../core/config/env_config.dart';
+import '../../../core/storage/local_demo_store.dart';
 import '../../../core/localization/app_strings.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../shared/widgets/app_image.dart';
@@ -43,6 +44,52 @@ class _PlaceDetailScreenState extends ConsumerState<PlaceDetailScreen> {
   bool _showPosts = false;
   bool _mapTileError = false;
   int _mapTileKey = 0;
+
+  /// Tên các tour đã lưu (đọc từ `tp_v1_saved`, entry kind 'tour').
+  final Set<String> _savedTourNames = {};
+
+  Future<void> _loadSavedTours() async {
+    final entries = await LocalDemoStore().readList(
+      LocalDemoStore.savedKey,
+    );
+    if (!mounted) return;
+    setState(() {
+      _savedTourNames
+        ..clear()
+        ..addAll([
+          for (final e in entries)
+            if (e['kind'] == 'tour' && e['name'] is String)
+              e['name'] as String,
+        ]);
+    });
+  }
+
+  Future<void> _toggleSavedTour(String name, String image) async {
+    final store = LocalDemoStore();
+    final id = 'tour:$name';
+    final bool nowSaved;
+    if (_savedTourNames.contains(name)) {
+      await store.removeById(LocalDemoStore.savedKey, id);
+      nowSaved = false;
+    } else {
+      await store.upsert(LocalDemoStore.savedKey, {
+        'id': id,
+        'kind': 'tour',
+        'name': name,
+        'image': image,
+      });
+      nowSaved = true;
+    }
+    if (!mounted) return;
+    setState(() {
+      if (nowSaved) {
+        _savedTourNames.add(name);
+      } else {
+        _savedTourNames.remove(name);
+      }
+    });
+    showTopAppToast(context, nowSaved ? 'Đã lưu tour' : 'Đã bỏ lưu tour');
+  }
 
   // Mô tả kiểu Wikipedia cho Hồ Hoàn Kiếm: server chỉ trả
   // một dòng thống kê ("Có trong 154 lịch trình ·...") chứ không có đoạn
@@ -98,6 +145,7 @@ class _PlaceDetailScreenState extends ConsumerState<PlaceDetailScreen> {
     Future.microtask(
       () => ref.read(placeReviewsProvider.notifier).load(widget.placeId),
     );
+    _loadSavedTours();
   }
 
   @override
@@ -777,14 +825,10 @@ class _PlaceDetailScreenState extends ConsumerState<PlaceDetailScreen> {
                                           top: 8,
                                           right: 8,
                                           child: GestureDetector(
-                                            // Tour chưa có wishlist/lưu trong
-                                            // app (không bịa state): báo rõ
-                                            // trạng thái thay vì toast "Đã thêm"
-                                            // giả như trước.
-                                            onTap: () => showTopAppToast(
-                                              context,
-                                              'Lưu tour — Sắp có',
-                                            ),
+                                            // Lưu tour vào tp_v1_saved, tắt/mở
+                                            // lại app vẫn còn trạng thái.
+                                            onTap: () =>
+                                                _toggleSavedTour(t.$1, t.$5),
                                             child: Container(
                                               width: 32,
                                               height: 32,
@@ -794,11 +838,18 @@ class _PlaceDetailScreenState extends ConsumerState<PlaceDetailScreen> {
                                                 shape: BoxShape.circle,
                                               ),
                                               child: Icon(
-                                                Icons.bookmark_border,
+                                                _savedTourNames.contains(t.$1)
+                                                    ? Icons.bookmark
+                                                    : Icons.bookmark_border,
                                                 size: 18,
-                                                color: AppColors.textPrimary(
-                                                  context,
-                                                ),
+                                                color:
+                                                    _savedTourNames.contains(
+                                                      t.$1,
+                                                    )
+                                                    ? AppColors.accentPink
+                                                    : AppColors.textPrimary(
+                                                        context,
+                                                      ),
                                               ),
                                             ),
                                           ),

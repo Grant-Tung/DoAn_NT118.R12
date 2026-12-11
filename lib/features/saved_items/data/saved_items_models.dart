@@ -3,9 +3,10 @@
 /// `GET /v1/api/saved-places/overview`, `GET /saved-places/recent`,
 /// `POST /v1/api/saved-places` {placeId, categoryId, note},
 /// `POST /v1/api/saved-places/remove` {placeId}
-/// LƯU Ý: backend KHÔNG có endpoint đổi tên/xóa danh mục, cũng KHÔNG có
-/// endpoint chuyển danh mục của 1 địa điểm đã lưu — chuyển danh mục được
-/// thực hiện bằng remove + save lại (xem `SavedItemsRepository.movePlace`).
+/// Đổi tên/xóa danh mục lưu ngay trên máy qua `LocalDemoStore`
+/// (key `tp_v1_saved_categories`); chuyển danh mục của 1 địa điểm đã
+/// lưu được thực hiện bằng remove + save lại
+/// (xem `SavedItemsRepository.movePlace`).
 /// `SavedPlaceOut` chỉ có placeId — tên/ảnh địa điểm được tra từ danh
 /// sách địa điểm của Explore khi hiển thị.
 /// Parse chịu được field thiếu/null.
@@ -26,6 +27,18 @@ class SavedCategory {
     createdAt: json['createdAt'] is String
         ? DateTime.tryParse(json['createdAt'] as String)
         : null,
+  );
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'name': name,
+    if (createdAt != null) 'createdAt': createdAt!.toIso8601String(),
+  };
+
+  SavedCategory copyWith({String? name}) => SavedCategory(
+    id: id,
+    name: name ?? this.name,
+    createdAt: createdAt,
   );
 }
 
@@ -53,6 +66,16 @@ class SavedPlaceEntry {
         createdAt: json['createdAt'] is String
             ? DateTime.tryParse(json['createdAt'] as String)
             : null,
+      );
+
+  /// Bản sao với danh mục khác; [clearCategory] đưa về chưa phân loại.
+  SavedPlaceEntry copyWith({String? categoryId, bool clearCategory = false}) =>
+      SavedPlaceEntry(
+        id: id,
+        placeId: placeId,
+        categoryId: clearCategory ? null : (categoryId ?? this.categoryId),
+        note: note,
+        createdAt: createdAt,
       );
 }
 

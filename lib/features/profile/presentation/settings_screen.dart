@@ -23,6 +23,7 @@ import '../../notifications/application/notifications_provider.dart';
 import '../../passport/application/passport_provider.dart';
 import '../../profile/application/profile_provider.dart';
 import '../../saved_items/application/saved_items_provider.dart';
+import '../../saved_items/data/saved_items_repository.dart';
 import '../../subscription/application/subscription_provider.dart';
 import '../../travel_book/application/travel_book_provider.dart';
 import '../../trip_detail/application/trip_provider.dart';
@@ -553,6 +554,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       ref.invalidate(walletProvider);
       ref.invalidate(feedProvider);
       ref.invalidate(momentsProvider);
+      // Repository giữ danh mục/entry trong bộ nhớ nên cũng phải tạo
+      // lại, nếu không danh mục đã đổi tên/xóa vẫn hiện sau khi reset.
+      ref.invalidate(savedItemsRepositoryProvider);
       ref.invalidate(savedItemsProvider);
       ref.invalidate(savedPlacesProvider);
       ref.invalidate(profileProvider);

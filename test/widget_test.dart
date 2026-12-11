@@ -51,7 +51,7 @@ void main() {
     expect(find.byType(MaterialApp), findsOneWidget);
   });
 
-  testWidgets('Core UI/UX audit fixes render accurately', (tester) async {
+  testWidgets('Core screens render trip, profile, settings and feed correctly', (tester) async {
     SharedPreferences.setMockInitialValues({});
     final prefs = await SharedPreferences.getInstance();
 

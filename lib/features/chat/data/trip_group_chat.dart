@@ -2,7 +2,7 @@ import '../../../core/storage/local_demo_store.dart';
 import '../../trip_detail/data/trip_models.dart';
 import 'chat_models.dart';
 
-/// Nhóm chat gắn với một chuyến đi (Task 9 — phần 2).
+/// Nhóm chat gắn với một chuyến đi.
 ///
 /// Mỗi chuyến có một phòng riêng, id hội thoại suy ra từ `tripId` nên mở
 /// từ danh sách Chat hay từ nút Chat ở chi tiết chuyến đều vào đúng một

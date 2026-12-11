@@ -6,7 +6,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../shared/widgets/app_ui_widgets.dart';
 import '../application/notifications_provider.dart';
 
-/// Nút chuông thông báo kèm badge số chưa đọc (Task 10).
+/// Nút chuông thông báo kèm badge số chưa đọc.
 ///
 /// Badge đọc thẳng từ [notificationsProvider] nên sau khi mở màn
 /// Thông báo và đọc một mục, quay lại badge giảm ngay; trạng thái đã
