@@ -8,6 +8,7 @@ import '../../../shared/widgets/app_toast.dart';
 import '../../../shared/widgets/app_ui_widgets.dart';
 import '../../explore/application/explore_provider.dart';
 import '../../explore/data/explore_models.dart';
+import '../../explore/data/mock_catalog.dart';
 import '../application/saved_items_provider.dart';
 import '../data/saved_items_models.dart';
 
@@ -23,9 +24,7 @@ class SavedCollectionsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(savedItemsProvider);
     final explore = ref.watch(exploreProvider);
-    final placesById = {
-      for (final p in explore.places) p.id: p,
-    };
+    final placesById = {for (final p in explore.places) p.id: p};
 
     return Scaffold(
       appBar: AppBar(title: const Text('Bộ sưu tập đã lưu')),
@@ -35,8 +34,7 @@ class SavedCollectionsScreen extends ConsumerWidget {
         label: const Text('Danh mục mới'),
       ),
       body: RefreshIndicator(
-        onRefresh: () =>
-            ref.read(savedItemsProvider.notifier).loadAll(),
+        onRefresh: () => ref.read(savedItemsProvider.notifier).loadAll(),
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
@@ -164,19 +162,26 @@ class _CategorySection extends ConsumerWidget {
           ),
         ...entries.map((e) {
           final place = placesById[e.placeId];
+          // Quán ăn đã lưu (tp_v1_saved) có placeId là foodId: tra
+          // MockCatalog để hiện tên/ảnh quán và mở chi tiết quán.
+          final food = place == null ? MockCatalog.foodById(e.placeId) : null;
           return ListTile(
             leading: AppImage(
-              path: place?.image ?? '',
+              path: place?.image ?? food?.image ?? '',
               width: 48,
               height: 48,
               borderRadius: 8,
             ),
-            title: Text(place?.name ?? e.placeId),
-            subtitle: e.note != null && e.note!.isNotEmpty
-                ? Text(e.note!)
-                : (place == null
-                      ? null
-                      : Text(place.city)),
+            title: Text(place?.name ?? food?.name ?? e.placeId),
+            subtitle: () {
+              final text = [
+                if (food != null) 'Quán ăn · ${food.city}',
+                if (place != null) place.city,
+                if (e.note != null && e.note!.isNotEmpty && food == null)
+                  e.note!,
+              ].join(' · ');
+              return text.isEmpty ? null : Text(text);
+            }(),
             trailing: PopupMenuButton<String>(
               onSelected: (v) async {
                 final notifier = ref.read(savedItemsProvider.notifier);
@@ -207,13 +212,12 @@ class _CategorySection extends ConsumerWidget {
                   value: 'move:',
                   child: Text('Chuyển sang "Chưa phân loại"'),
                 ),
-                const PopupMenuItem(
-                  value: 'remove',
-                  child: Text('Bỏ lưu'),
-                ),
+                const PopupMenuItem(value: 'remove', child: Text('Bỏ lưu')),
               ],
             ),
-            onTap: () => context.push('/place/${e.placeId}'),
+            onTap: () => context.push(
+              food != null ? '/food/${e.placeId}' : '/place/${e.placeId}',
+            ),
           );
         }),
       ],

@@ -24,12 +24,28 @@ import '../../trip_detail/data/trip_models.dart';
 /// tìm địa điểm, chuông, chip Đề xuất/Bạn bè/Sự kiện, bottom sheet
 /// "Khuya rồi, ăn gì đây?" & "Điểm đến quanh {city}".
 class MapScreen extends ConsumerStatefulWidget {
-  const MapScreen({super.key, this.tileProvider});
+  const MapScreen({
+    super.key,
+    this.tileProvider,
+    this.focusLat,
+    this.focusLng,
+    this.focusLabel,
+  });
 
   /// Tile provider của bản đồ — điểm chích để test (mặc định
   /// [CachedTileProvider] có cache đĩa + retry, xem
   /// `lib/features/map/data/cached_tile_provider.dart`).
   final TileProvider? tileProvider;
+
+  /// Tọa độ focus khi chỉ đường tới một quán
+  /// (`/map?lat=..&lng=..&label=..`): bản đồ mở ngay tại đó, zoom
+  /// gần, marker nổi bật + thẻ tóm tắt tên quán. Null = hành vi cũ
+  /// theo thành phố đang chọn.
+  final double? focusLat;
+  final double? focusLng;
+  final String? focusLabel;
+
+  bool get hasFocus => focusLat != null && focusLng != null;
 
   @override
   ConsumerState<MapScreen> createState() => _MapScreenState();
@@ -73,6 +89,25 @@ class _MapScreenState extends ConsumerState<MapScreen> {
     _searchCtrl.dispose();
     _sheetController.dispose();
     super.dispose();
+  }
+
+  @override
+  void didUpdateWidget(MapScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // Chỉ đường khi MapScreen đã nằm trong shell: widget được cập nhật
+    // tại chỗ nên initialCenter không chạy lại — dời camera thủ công.
+    if (widget.hasFocus &&
+        (widget.focusLat != oldWidget.focusLat ||
+            widget.focusLng != oldWidget.focusLng)) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          _mapController.move(
+            LatLng(widget.focusLat!, widget.focusLng!),
+            15.5,
+          );
+        }
+      });
+    }
   }
 
   LatLng _cityCenter(String city) => switch (city) {
@@ -186,12 +221,17 @@ class _MapScreenState extends ConsumerState<MapScreen> {
         // sheet như trước): sheet cao bao nhiêu thì hiện bấy nhiêu,
         // phần còn lại nằm dưới nếp gấp, kéo sheet lên là thấy.
         ...[
-          Text(
-            'Khuya rồi, ăn gì đây?',
-            style: TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.w800,
-              color: AppColors.textPrimary(context),
+          GestureDetector(
+            onTap: () => context.push(
+              '/foods?tag=${Uri.encodeComponent('Ăn đêm')}',
+            ),
+            child: Text(
+              'Khuya rồi, ăn gì đây?',
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.w800,
+                color: AppColors.textPrimary(context),
+              ),
             ),
           ),
           const SizedBox(height: 10),
@@ -202,7 +242,9 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                 AppFilterChip(
                   icon: LucideIcons.moon,
                   label: 'Ăn đêm',
-                  onTap: () => context.push('/map/explore'),
+                  onTap: () => context.push(
+                    '/foods?tag=${Uri.encodeComponent('Ăn đêm')}',
+                  ),
                 ),
                 const SizedBox(width: 8),
                 AppFilterChip(
@@ -343,8 +385,10 @@ class _MapScreenState extends ConsumerState<MapScreen> {
             key: ValueKey('map_$_tileKey'),
             mapController: _mapController,
             options: MapOptions(
-              initialCenter: _cityCenter(explore.selectedCity),
-              initialZoom: 12.2,
+              initialCenter: widget.hasFocus
+                  ? LatLng(widget.focusLat!, widget.focusLng!)
+                  : _cityCenter(explore.selectedCity),
+              initialZoom: widget.hasFocus ? 15.5 : 12.2,
               onTap: (_, _) => setState(() {
                 _selectedPlace = null;
                 _selectedFriend = null;
@@ -389,6 +433,28 @@ class _MapScreenState extends ConsumerState<MapScreen> {
               ),
               MarkerLayer(
                 markers: [
+                  // Marker quán đang chỉ đường: to + màu nổi bật hơn
+                  // marker địa điểm thường.
+                  if (widget.hasFocus)
+                    Marker(
+                      point: LatLng(widget.focusLat!, widget.focusLng!),
+                      width: 52,
+                      height: 52,
+                      child: Container(
+                        key: const ValueKey('map_focus_marker'),
+                        decoration: BoxDecoration(
+                          color: AppColors.accentPink,
+                          shape: BoxShape.circle,
+                          border: Border.all(color: Colors.white, width: 3),
+                          boxShadow: AppColors.cardShadow,
+                        ),
+                        child: const Icon(
+                          Icons.restaurant,
+                          color: Colors.white,
+                          size: 24,
+                        ),
+                      ),
+                    ),
                   if (_selectedChip != 1)
                     ...places.map(
                       (p) => Marker(
@@ -623,6 +689,35 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                       ),
                     ],
                   ),
+                ),
+              ),
+            ),
+
+          // Thẻ tóm tắt quán đang chỉ đường (focus từ chi tiết quán).
+          if (widget.hasFocus &&
+              (widget.focusLabel?.isNotEmpty ?? false) &&
+              _selectedPlace == null &&
+              _selectedFriend == null &&
+              !_tileError)
+            Positioned(
+              left: 16,
+              right: 16,
+              top: MediaQuery.of(context).padding.top + 66,
+              child: Card(
+                key: const ValueKey('map_focus_card'),
+                elevation: 6,
+                child: ListTile(
+                  leading: const CircleAvatar(
+                    backgroundColor: AppColors.accentPink,
+                    child: Icon(Icons.restaurant, color: Colors.white),
+                  ),
+                  title: Text(
+                    widget.focusLabel!,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontWeight: FontWeight.w800),
+                  ),
+                  subtitle: const Text('Đang xem vị trí quán trên bản đồ'),
                 ),
               ),
             ),

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/config/api_config.dart';
 import '../../../core/config/env_config.dart';
 import '../../../core/network/dio_client.dart';
+import '../../explore/data/mock_catalog.dart';
 import 'events_models.dart';
 
 abstract interface class EventsRepository {
@@ -38,8 +39,10 @@ abstract interface class EventsRepository {
   });
 
   /// Meetup gần vị trí + giờ gợi ý.
-  Future<({List<MeetupItem> nearby, DateTime? suggestedTime})>
-  meetupContext(double lat, double lng);
+  Future<({List<MeetupItem> nearby, DateTime? suggestedTime})> meetupContext(
+    double lat,
+    double lng,
+  );
 }
 
 List<EventItem> _parseEvents(dynamic data) {
@@ -59,26 +62,9 @@ List<MeetupItem> _parseMeetups(dynamic data) {
 }
 
 class MockEventsRepository implements EventsRepository {
-  final List<EventItem> _events = [
-    EventItem(
-      id: 'ev_mock_1',
-      creatorId: 'u_mock',
-      title: 'Chạy bộ quanh Hồ Gươm sáng thứ 7',
-      description: 'Chạy nhẹ 5km, xong ghé ăn phở cùng nhau.',
-      city: 'Hà Nội',
-      startTime: DateTime.now().add(const Duration(days: 2, hours: 6)),
-      endTime: DateTime.now().add(const Duration(days: 2, hours: 8)),
-    ),
-    EventItem(
-      id: 'ev_mock_2',
-      creatorId: 'u_mock',
-      title: 'Chợ đêm Đà Lạt — săn đồ len',
-      description: 'Dạo chợ đêm, thử bánh tráng nướng.',
-      city: 'Đà Lạt',
-      startTime: DateTime.now().add(const Duration(days: 5, hours: 19)),
-      endTime: DateTime.now().add(const Duration(days: 5, hours: 22)),
-    ),
-  ];
+  /// Seed từ [MockCatalog.events] (bản copy mutable để [createEvent]
+  /// chèn sự kiện mới lên đầu mà không sửa catalog dùng chung).
+  final List<EventItem> _events = List.of(MockCatalog.events);
 
   final List<MeetupItem> _meetups = [
     MeetupItem(
@@ -105,7 +91,14 @@ class MockEventsRepository implements EventsRepository {
   @override
   Future<List<EventItem>> myEvents() async {
     await Future<void>.delayed(const Duration(milliseconds: 150));
-    return List.of(_events);
+    // Demo: tài khoản mẫu đã tham gia 2 sự kiện gốc (ev_mock_1/2) và mọi
+    // sự kiện tự tạo; các sự kiện còn lại trong catalog chưa tham gia.
+    return _events
+        .where(
+          (e) =>
+              e.creatorId == 'me' || e.id == 'ev_mock_1' || e.id == 'ev_mock_2',
+        )
+        .toList();
   }
 
   @override
@@ -191,8 +184,10 @@ class MockEventsRepository implements EventsRepository {
   }
 
   @override
-  Future<({List<MeetupItem> nearby, DateTime? suggestedTime})>
-  meetupContext(double lat, double lng) async {
+  Future<({List<MeetupItem> nearby, DateTime? suggestedTime})> meetupContext(
+    double lat,
+    double lng,
+  ) async {
     await Future<void>.delayed(const Duration(milliseconds: 150));
     return (
       nearby: List.of(_meetups),
@@ -211,8 +206,7 @@ class RemoteEventsRepository implements EventsRepository {
     final res = await _dioClient.dio.get<List<dynamic>>(
       ApiConfig.events,
       queryParameters: {
-        if (city != null && city.isNotEmpty && city != 'Tất cả')
-          'city': city,
+        if (city != null && city.isNotEmpty && city != 'Tất cả') 'city': city,
         'limit': 50,
       },
     );
@@ -323,8 +317,10 @@ class RemoteEventsRepository implements EventsRepository {
   }
 
   @override
-  Future<({List<MeetupItem> nearby, DateTime? suggestedTime})>
-  meetupContext(double lat, double lng) async {
+  Future<({List<MeetupItem> nearby, DateTime? suggestedTime})> meetupContext(
+    double lat,
+    double lng,
+  ) async {
     final res = await _dioClient.dio.get<Map<String, dynamic>>(
       ApiConfig.meetupsContext,
       queryParameters: {'lat': lat, 'lon': lng},
@@ -333,9 +329,7 @@ class RemoteEventsRepository implements EventsRepository {
     final suggested = data['suggestedTime'];
     return (
       nearby: _parseMeetups(data['nearby']),
-      suggestedTime: suggested is String
-          ? DateTime.tryParse(suggested)
-          : null,
+      suggestedTime: suggested is String ? DateTime.tryParse(suggested) : null,
     );
   }
 }

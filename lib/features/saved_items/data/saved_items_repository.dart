@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/config/api_config.dart';
 import '../../../core/config/env_config.dart';
 import '../../../core/network/dio_client.dart';
+import '../../../core/storage/local_demo_store.dart';
 import 'saved_items_models.dart';
 
 abstract interface class SavedItemsRepository {
@@ -42,6 +43,14 @@ List<SavedPlaceEntry> _parseEntries(dynamic data) {
 }
 
 class MockSavedItemsRepository implements SavedItemsRepository {
+  MockSavedItemsRepository({LocalDemoStore? store})
+    : _store = store ?? LocalDemoStore();
+
+  /// Kho demo trên máy: quán ăn đã lưu ở màn Ăn uống/chi tiết quán nằm
+  /// trong `tp_v1_saved` (entry `{id: foodId, kind: 'food', ...}`) và
+  /// được gộp vào [recent]/[overview] để màn Đã lưu thấy cả quán.
+  final LocalDemoStore _store;
+
   final List<SavedCategory> _categories = [
     SavedCategory(id: 'cat_mock_1', name: 'Muốn đi'),
     SavedCategory(id: 'cat_mock_2', name: 'Đã đi'),
@@ -78,25 +87,47 @@ class MockSavedItemsRepository implements SavedItemsRepository {
     return item;
   }
 
+  /// Entry trong bộ nhớ gộp với quán đã lưu ở `tp_v1_saved`
+  /// (placeId = foodId, chưa phân loại). Khử trùng theo placeId để
+  /// địa điểm mẫu `sp_mock_1..3` vẫn hiện đúng một lần như cũ.
+  Future<List<SavedPlaceEntry>> _mergedEntries() async {
+    final local = await _store.readList(LocalDemoStore.savedKey);
+    final seen = <String>{};
+    final result = <SavedPlaceEntry>[];
+    for (final item in local) {
+      final id = item['id'];
+      if (id is! String || id.isEmpty || !seen.add(id)) continue;
+      result.add(
+        SavedPlaceEntry(
+          id: 'saved_$id',
+          placeId: id,
+          note: item['kind'] == 'food' ? 'Quán ăn đã lưu' : null,
+        ),
+      );
+    }
+    for (final e in _entries) {
+      if (seen.add(e.placeId)) result.add(e);
+    }
+    return result;
+  }
+
   @override
   Future<SavedOverview> overview() async {
     await Future<void>.delayed(const Duration(milliseconds: 150));
+    final entries = await _mergedEntries();
     final counts = <String?, int>{};
-    for (final e in _entries) {
+    for (final e in entries) {
       counts[e.categoryId] = (counts[e.categoryId] ?? 0) + 1;
     }
     return SavedOverview(
-      total: _entries.length,
+      total: entries.length,
       byCategory: counts.entries
           .map(
             (e) => SavedCategoryCount(
               categoryId: e.key,
               categoryName: e.key == null
                   ? null
-                  : _categories
-                        .where((c) => c.id == e.key)
-                        .firstOrNull
-                        ?.name,
+                  : _categories.where((c) => c.id == e.key).firstOrNull?.name,
               count: e.value,
             ),
           )
@@ -107,7 +138,7 @@ class MockSavedItemsRepository implements SavedItemsRepository {
   @override
   Future<List<SavedPlaceEntry>> recent() async {
     await Future<void>.delayed(const Duration(milliseconds: 150));
-    return List.of(_entries);
+    return _mergedEntries();
   }
 
   @override
@@ -131,6 +162,9 @@ class MockSavedItemsRepository implements SavedItemsRepository {
   Future<void> removePlace(String placeId) async {
     await Future<void>.delayed(const Duration(milliseconds: 150));
     _entries.removeWhere((e) => e.placeId == placeId);
+    // Quán đã lưu nằm trong tp_v1_saved — bỏ lưu ở màn Bộ sưu tập
+    // cũng phải xóa khỏi đó để tim ở màn Ăn uống tắt theo.
+    await _store.removeById(LocalDemoStore.savedKey, placeId);
   }
 
   @override

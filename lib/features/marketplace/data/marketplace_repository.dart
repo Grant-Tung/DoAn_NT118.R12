@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/config/api_config.dart';
 import '../../../core/config/env_config.dart';
 import '../../../core/network/dio_client.dart';
-import '../../../shared/widgets/app_images.dart';
+import '../../explore/data/mock_catalog.dart';
 import '../../feed/data/feed_models.dart' show rotatingPhotoFor;
 import 'marketplace_models.dart';
 
@@ -34,73 +34,9 @@ abstract interface class MarketplaceRepository {
 }
 
 class MockMarketplaceRepository implements MarketplaceRepository {
-  static const _catalog = [
-    MarketplaceItem(
-      id: 'mk_1',
-      title: 'Meliá Vinpearl Hue — Phòng Deluxe',
-      city: 'Huế',
-      type: 'Khách sạn',
-      priceVnd: 1850000,
-      rating: 4.8,
-      partnerName: 'Meliá Partner',
-      image: AppImages.resortPool,
-    ),
-    MarketplaceItem(
-      id: 'mk_2',
-      title: 'Du thuyền Sông Hương & Ca Huế tối',
-      city: 'Huế',
-      type: 'Hoạt động',
-      priceVnd: 250000,
-      rating: 4.7,
-      partnerName: 'Klook Experience',
-      isKlook: true,
-      image: AppImages.halongKayak,
-    ),
-    MarketplaceItem(
-      id: 'mk_3',
-      title: 'Tour Săn mây Cầu Đất + Đồi chè',
-      city: 'Đà Lạt',
-      type: 'Hoạt động',
-      priceVnd: 390000,
-      rating: 4.9,
-      partnerName: 'Dalat Local',
-      image: AppImages.mountainClouds,
-    ),
-    MarketplaceItem(
-      id: 'mk_4',
-      title: 'Homestay Nhà Thông Xanh',
-      city: 'Đà Lạt',
-      type: 'Khách sạn',
-      priceVnd: 920000,
-      rating: 4.6,
-      partnerName: 'Thong Xanh Host',
-      image: AppImages.camping,
-    ),
-    MarketplaceItem(
-      id: 'mk_5',
-      title: 'Tour thuyền kayak Vịnh Hạ Long 1 ngày',
-      city: 'Quảng Ninh',
-      type: 'Hoạt động',
-      priceVnd: 650000,
-      rating: 4.9,
-      partnerName: 'Klook Experience',
-      isKlook: true,
-      image: AppImages.halong,
-    ),
-    MarketplaceItem(
-      id: 'mk_6',
-      title: 'Tour ẩm thực phố cổ Hội An buổi tối',
-      city: 'Hội An',
-      type: 'Hoạt động',
-      priceVnd: 320000,
-      rating: 4.8,
-      partnerName: 'Hoi An Local',
-      image: AppImages.hoiAnTown,
-    ),
-  ];
-
   @override
-  Future<List<MarketplaceItem>> getCatalog() async => _catalog;
+  Future<List<MarketplaceItem>> getCatalog() async =>
+      MockCatalog.marketplaceItems;
 
   @override
   Future<List<CartEntry>> getCart() async => const [];
@@ -167,12 +103,13 @@ class MockMarketplaceRepository implements MarketplaceRepository {
     int guests = 2,
   }) async {
     await Future<void>.delayed(const Duration(milliseconds: 150));
-    final item = _catalog.firstWhere(
+    final item = MockCatalog.marketplaceItems.firstWhere(
       (i) => i.id == hotelId,
-      orElse: () => _catalog.first,
+      orElse: () => MockCatalog.marketplaceItems.first,
     );
-    final nights =
-        DateTime.parse(checkOut).difference(DateTime.parse(checkIn)).inDays;
+    final nights = DateTime.parse(checkOut)
+        .difference(DateTime.parse(checkIn))
+        .inDays;
     final booking = HotelBooking(
       id: 'HB-${DateTime.now().millisecondsSinceEpoch}',
       hotelId: hotelId,
@@ -201,9 +138,9 @@ class MockMarketplaceRepository implements MarketplaceRepository {
     int quantity = 1,
   }) async {
     await Future<void>.delayed(const Duration(milliseconds: 150));
-    final item = _catalog.firstWhere(
+    final item = MockCatalog.marketplaceItems.firstWhere(
       (i) => i.id == activityId,
-      orElse: () => _catalog.first,
+      orElse: () => MockCatalog.marketplaceItems.first,
     );
     final booking = ActivityBooking(
       id: 'AB-${DateTime.now().millisecondsSinceEpoch}',

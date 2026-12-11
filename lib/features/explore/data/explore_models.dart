@@ -33,6 +33,7 @@ String foodImageFor(String foodName) {
   if (name.contains('lẩu')) return AppImages.hotpot;
   return AppImages.pho;
 }
+
 Color parseHexColor(String? raw, {Color fallback = const Color(0xFF10A3FE)}) {
   if (raw == null || raw.isEmpty) return fallback;
   final clean = raw.replaceFirst('#', '');
@@ -167,6 +168,22 @@ class PlaceSummary {
   );
 }
 
+/// Một món trong thực đơn của quán (tên + giá VND).
+class FoodMenuItem {
+  const FoodMenuItem({required this.name, required this.priceVnd});
+
+  final String name;
+  final int priceVnd;
+
+  factory FoodMenuItem.fromJson(Map<String, dynamic> json) => FoodMenuItem(
+    name: json['name'] as String? ?? '',
+    priceVnd:
+        (json['priceVnd'] as num?)?.toInt() ??
+        (json['price'] as num?)?.toInt() ??
+        0,
+  );
+}
+
 class FoodItem {
   const FoodItem({
     required this.id,
@@ -180,6 +197,17 @@ class FoodItem {
     required this.regionalVariant,
     required this.accentColor,
     this.image = 'assets/images/food/pho.jpg',
+    this.tags = const [],
+    this.address = '',
+    this.openHours = '',
+    this.openLabel = '',
+    this.distanceKm = 0,
+    this.priceMinVnd = 0,
+    this.priceMaxVnd = 0,
+    this.lat = 0,
+    this.lng = 0,
+    this.menuItems = const [],
+    this.isSaved = false,
   });
 
   final String id;
@@ -193,6 +221,73 @@ class FoodItem {
   final String regionalVariant;
   final Color accentColor;
   final String image;
+
+  /// Nhãn lọc quán, vd `['Ăn đêm', 'Đặc sản']`, `['Cà phê']`,
+  /// `['Nhà hàng']`. Rỗng khi server không trả.
+  final List<String> tags;
+
+  /// Địa chỉ ngắn của quán. Rỗng -> UI fallback [placeName].
+  final String address;
+
+  /// Giờ mở cửa, vd `'17:00 - 02:00'`. Rỗng khi chưa có dữ liệu.
+  final String openHours;
+
+  /// Nhãn trạng thái mở cửa, vd `'Đang mở'` / `'Mở đến 02:00'`.
+  final String openLabel;
+
+  /// Khoảng cách mẫu từ trung tâm thành phố (km). 0 = chưa có dữ liệu.
+  final double distanceKm;
+
+  /// Khoảng giá một người (VND). 0 = chưa có dữ liệu.
+  final int priceMinVnd;
+  final int priceMaxVnd;
+
+  /// Tọa độ gần đúng của quán. 0 = chưa có dữ liệu.
+  final double lat;
+  final double lng;
+
+  /// Thực đơn mẫu 3-4 món kèm giá. Rỗng khi server không trả.
+  final List<FoodMenuItem> menuItems;
+
+  final bool isSaved;
+
+  FoodItem copyWith({
+    bool? isSaved,
+    List<String>? tags,
+    String? address,
+    String? openHours,
+    String? openLabel,
+    double? distanceKm,
+    int? priceMinVnd,
+    int? priceMaxVnd,
+    double? lat,
+    double? lng,
+    List<FoodMenuItem>? menuItems,
+    String? image,
+  }) => FoodItem(
+    id: id,
+    name: name,
+    city: city,
+    placeName: placeName,
+    rating: rating,
+    reviewCount: reviewCount,
+    ingredients: ingredients,
+    howToEat: howToEat,
+    regionalVariant: regionalVariant,
+    accentColor: accentColor,
+    image: image ?? this.image,
+    tags: tags ?? this.tags,
+    address: address ?? this.address,
+    openHours: openHours ?? this.openHours,
+    openLabel: openLabel ?? this.openLabel,
+    distanceKm: distanceKm ?? this.distanceKm,
+    priceMinVnd: priceMinVnd ?? this.priceMinVnd,
+    priceMaxVnd: priceMaxVnd ?? this.priceMaxVnd,
+    lat: lat ?? this.lat,
+    lng: lng ?? this.lng,
+    menuItems: menuItems ?? this.menuItems,
+    isSaved: isSaved ?? this.isSaved,
+  );
 
   factory FoodItem.fromJson(Map<String, dynamic> json) {
     final city = json['city'] as String? ?? '';
@@ -216,6 +311,22 @@ class FoodItem {
       // Server không trả ảnh (FoodOut không có field image) -> map theo
       // tên món để 2 món không chung 1 ảnh phở (xem foodImageFor).
       image: json['image'] as String? ?? foodImageFor(name),
+      tags: (json['tags'] as List<dynamic>? ?? const [])
+          .map((e) => e.toString())
+          .toList(),
+      address: json['address'] as String? ?? '',
+      openHours: json['openHours'] as String? ?? '',
+      openLabel: json['openLabel'] as String? ?? '',
+      distanceKm: (json['distanceKm'] as num?)?.toDouble() ?? 0,
+      priceMinVnd: (json['priceMinVnd'] as num?)?.toInt() ?? 0,
+      priceMaxVnd: (json['priceMaxVnd'] as num?)?.toInt() ?? 0,
+      lat: (json['lat'] as num?)?.toDouble() ?? 0,
+      lng: (json['lng'] as num?)?.toDouble() ?? 0,
+      menuItems: (json['menuItems'] as List<dynamic>? ?? const [])
+          .whereType<Map<String, dynamic>>()
+          .map(FoodMenuItem.fromJson)
+          .toList(),
+      isSaved: json['isSaved'] as bool? ?? false,
     );
   }
 }

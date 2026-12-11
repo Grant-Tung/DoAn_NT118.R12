@@ -4,6 +4,7 @@ import '../../../core/config/api_config.dart';
 import '../../../core/config/env_config.dart';
 import '../../../core/network/dio_client.dart';
 import '../../events/data/events_models.dart';
+import '../../explore/data/mock_catalog.dart';
 
 /// Khách sạn công khai (`GET /v1/api/public/hotels`).
 ///
@@ -31,10 +32,7 @@ class PublicHotel {
 
   factory PublicHotel.fromJson(Map<String, dynamic> json) => PublicHotel(
     id: (json['id'] as Object?)?.toString() ?? '',
-    name:
-        (json['name'] as String?) ??
-        (json['title'] as String?) ??
-        '',
+    name: (json['name'] as String?) ?? (json['title'] as String?) ?? '',
     city: (json['city'] as String?) ?? '',
     address: (json['address'] as String?) ?? '',
     priceMinor:
@@ -56,10 +54,7 @@ abstract interface class PublicCatalogRepository {
   Future<List<EventItem>> getPublicEvents({int limit = 50});
 }
 
-List<T> _parseList<T>(
-  dynamic data,
-  T Function(Map<String, dynamic>) fromJson,
-) {
+List<T> _parseList<T>(dynamic data, T Function(Map<String, dynamic>) fromJson) {
   final list = data is List ? data : const [];
   return list.whereType<Map<String, dynamic>>().map(fromJson).toList();
 }
@@ -67,11 +62,22 @@ List<T> _parseList<T>(
 class MockPublicCatalogRepository implements PublicCatalogRepository {
   @override
   Future<List<PublicHotel>> getPublicHotels({int limit = 50}) async =>
-      const [];
+      MockCatalog.hotels
+          .take(limit)
+          .map(
+            (h) => PublicHotel(
+              id: h.id,
+              name: h.title,
+              city: h.city,
+              priceMinor: h.priceVnd,
+              imageUrl: h.image,
+            ),
+          )
+          .toList();
 
   @override
   Future<List<EventItem>> getPublicEvents({int limit = 50}) async =>
-      const [];
+      MockCatalog.events.take(limit).toList();
 }
 
 class RemotePublicCatalogRepository implements PublicCatalogRepository {
