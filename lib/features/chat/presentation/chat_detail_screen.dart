@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
 import '../../../core/theme/app_colors.dart';
+import '../../../shared/profile_slug.dart';
 import '../../../shared/widgets/app_toast.dart';
 import '../../../shared/widgets/grunt_mascot.dart';
 import '../application/chat_provider.dart';
@@ -23,6 +26,33 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
   void dispose() {
     _ctrl.dispose();
     super.dispose();
+  }
+
+  /// Tên người gửi trong bong bóng tin nhắn của người khác.
+  ///
+  /// Bấm để mở hồ sơ khi tên suy ra được slug người dùng (Kim ->
+  /// kimdidau, Matchaa -> matchaa). Trợ lý Grunt và đối tác đặt chỗ
+  /// (Meliá Vinpearl Hue) không có hồ sơ nên chỉ hiện chữ thường.
+  Widget _senderName(BuildContext context, String senderName) {
+    const style = TextStyle(
+      fontWeight: FontWeight.w700,
+      fontSize: 11,
+      color: AppColors.primary,
+    );
+    final slug = profileSlugFromName(senderName);
+    if (slug == null) return Text(senderName, style: style);
+    return Semantics(
+      button: true,
+      label: 'Xem hồ sơ của $senderName',
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () => context.push('/users/$slug'),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 2),
+          child: Text(senderName, style: style),
+        ),
+      ),
+    );
   }
 
   void _send() {
@@ -51,23 +81,51 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
       );
     }
 
+    // Chỉ hội thoại Tin nhắn 1-1 mới bấm title/avatar để xem hồ sơ;
+    // nhóm, đặt chỗ và trợ lý AI không có hồ sơ người dùng.
+    final titleSlug = (!conv.isAi && conv.category == 'Tin nhắn')
+        ? profileSlugFromName(conv.title)
+        : null;
+    final titleRow = Row(
+      children: [
+        if (conv.isAi) ...[
+          const GruntMascot(size: 30),
+          const SizedBox(width: 8),
+        ] else if (titleSlug != null) ...[
+          CircleAvatar(
+            radius: 15,
+            backgroundColor: AppColors.primary.withValues(alpha: 0.14),
+            child: const Icon(
+              LucideIcons.user,
+              color: AppColors.primary,
+              size: 16,
+            ),
+          ),
+          const SizedBox(width: 8),
+        ],
+        Expanded(
+          child: Text(
+            conv.title,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontWeight: FontWeight.w700),
+          ),
+        ),
+      ],
+    );
+
     return Scaffold(
       appBar: AppBar(
-        title: Row(
-          children: [
-            if (conv.isAi) ...[
-              const GruntMascot(size: 30),
-              const SizedBox(width: 8),
-            ],
-            Expanded(
-              child: Text(
-                conv.title,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontWeight: FontWeight.w700),
+        title: titleSlug == null
+            ? titleRow
+            : Semantics(
+                button: true,
+                label: 'Xem hồ sơ của ${conv.title}',
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => context.push('/users/$titleSlug'),
+                  child: titleRow,
+                ),
               ),
-            ),
-          ],
-        ),
       ),
       body: Column(
         children: [
@@ -103,8 +161,9 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
               itemBuilder: (context, i) {
                 final m = conv.messages[i];
                 return Align(
-                  alignment:
-                      m.isMe ? Alignment.centerRight : Alignment.centerLeft,
+                  alignment: m.isMe
+                      ? Alignment.centerRight
+                      : Alignment.centerLeft,
                   child: Container(
                     constraints: const BoxConstraints(maxWidth: 290),
                     margin: const EdgeInsets.only(bottom: 10),
@@ -121,15 +180,7 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        if (!m.isMe)
-                          Text(
-                            m.senderName,
-                            style: const TextStyle(
-                              fontWeight: FontWeight.w700,
-                              fontSize: 11,
-                              color: AppColors.primary,
-                            ),
-                          ),
+                        if (!m.isMe) _senderName(context, m.senderName),
                         Text(
                           m.text,
                           style: TextStyle(

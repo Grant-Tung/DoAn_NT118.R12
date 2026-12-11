@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+
 import '../../../core/theme/app_colors.dart';
+import '../../../shared/profile_slug.dart';
 import '../../../shared/widgets/grunt_mascot.dart';
 import '../application/chat_provider.dart';
 
@@ -28,7 +30,9 @@ class _ChatInboxScreenState extends ConsumerState<ChatInboxScreen> {
     setState(() => _startingGrunt = false);
     if (id == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Không mở được chat với Grunt, thử lại sau')),
+        const SnackBar(
+          content: Text('Không mở được chat với Grunt, thử lại sau'),
+        ),
       );
       return;
     }
@@ -123,26 +127,45 @@ class _ChatInboxScreenState extends ConsumerState<ChatInboxScreen> {
                     return _buildEmptyState(context, conversations.isEmpty);
                   }
                   final conv = filtered[i];
+                  final avatar = conv.isAi
+                      ? const GruntMascot(size: 44)
+                      : CircleAvatar(
+                          radius: 22,
+                          backgroundColor: AppColors.primary.withValues(
+                            alpha: 0.14,
+                          ),
+                          child: Icon(
+                            conv.category == 'Nhóm'
+                                ? LucideIcons.users
+                                : conv.category == 'Đặt chỗ'
+                                ? Icons.hotel_outlined
+                                : LucideIcons.user,
+                            color: AppColors.primary,
+                            size: 20,
+                          ),
+                        );
+                  // Chỉ hội thoại Tin nhắn 1-1 mới có hồ sơ người dùng:
+                  // bấm avatar mở hồ sơ, bấm phần còn lại vẫn mở hội
+                  // thoại. Nhóm/Đặt chỗ/AI giữ nguyên hành vi cũ.
+                  final profileSlugValue =
+                      (!conv.isAi && conv.category == 'Tin nhắn')
+                      ? profileSlugFromName(conv.title)
+                      : null;
                   return ListTile(
                     onTap: () {
                       ref.read(chatProvider.notifier).markRead(conv.id);
                       context.push('/chat/${conv.id}');
                     },
-                    leading: conv.isAi
-                        ? const GruntMascot(size: 44)
-                        : CircleAvatar(
-                            radius: 22,
-                            backgroundColor: AppColors.primary.withValues(
-                              alpha: 0.14,
-                            ),
-                            child: Icon(
-                              conv.category == 'Nhóm'
-                                  ? LucideIcons.users
-                                  : conv.category == 'Đặt chỗ'
-                                      ? Icons.hotel_outlined
-                                      : LucideIcons.user,
-                              color: AppColors.primary,
-                              size: 20,
+                    leading: profileSlugValue == null
+                        ? avatar
+                        : Semantics(
+                            button: true,
+                            label: 'Xem hồ sơ của ${conv.title}',
+                            child: GestureDetector(
+                              behavior: HitTestBehavior.opaque,
+                              onTap: () =>
+                                  context.push('/users/$profileSlugValue'),
+                              child: avatar,
                             ),
                           ),
                     title: Row(

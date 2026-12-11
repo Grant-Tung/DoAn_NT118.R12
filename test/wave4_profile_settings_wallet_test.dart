@@ -4,22 +4,24 @@ import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:travelplanner/core/localization/app_strings.dart';
 import 'package:travelplanner/core/storage/prefs_service.dart';
 import 'package:travelplanner/core/theme/app_theme.dart';
 import 'package:travelplanner/features/auth/application/auth_provider.dart';
 import 'package:travelplanner/features/auth/data/user_model.dart';
 import 'package:travelplanner/features/budget/presentation/wallet_screen.dart';
+import 'package:travelplanner/features/feed/data/feed_models.dart';
+import 'package:travelplanner/features/feed/presentation/post_card.dart';
 import 'package:travelplanner/features/profile/presentation/profile_screen.dart';
+import 'package:travelplanner/features/profile/presentation/public_profile_screen.dart';
 import 'package:travelplanner/features/profile/presentation/settings_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Đợt 4 — E2: test cho Profile / Settings / Wallet.
-/// Trước vòng này 3 màn này chỉ xuất hiện trong overflow sweep (render
-/// + cuộn) và vài assert rời rạc trong widget_test — chưa có file test
-/// hành vi riêng. Mỗi test: màn render được + không overflow ở 360x800
-/// (font BeVietnamPro thật, như overflow_sweep_test.dart) + 1-2 hành vi
-/// chính (đổi tab Profile, phân quyền admin ở Settings, số liệu Ví).
+/// Test Profile blogger / Settings / Wallet (Task 4 TravelPlanner).
+/// Profile dùng font BeVietnamPro thật, kiểm tra 4 tab, thống kê,
+/// giới thiệu bạn bè đã dời sang Settings, profile người khác, bấm tác
+/// giả trên Feed và sweep tràn 3 viewport x sáng/tối.
 
 Future<SharedPreferences> _mockPrefs() async {
   SharedPreferences.setMockInitialValues({});
@@ -49,20 +51,70 @@ const _admin = User(
   role: 'admin',
 );
 
-Widget _wrap(Widget child, SharedPreferences prefs, {User user = _user}) {
+Widget _wrap(
+  Widget child,
+  SharedPreferences prefs, {
+  User user = _user,
+  Brightness brightness = Brightness.light,
+}) {
   return ProviderScope(
     overrides: [
       sharedPreferencesProvider.overrideWithValue(prefs),
-      authProvider.overrideWith(
-        () => _FakeAuthNotifier(AuthState(user: user)),
-      ),
+      authProvider.overrideWith(() => _FakeAuthNotifier(AuthState(user: user))),
     ],
     child: MaterialApp(
-      theme: AppTheme.lightTheme,
+      theme: brightness == Brightness.dark
+          ? AppTheme.darkTheme
+          : AppTheme.lightTheme,
       locale: const Locale('vi'),
       supportedLocales: AppStrings.supportedLocales,
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       home: child,
+    ),
+  );
+}
+
+/// Bọc GoRouter tối thiểu cho các thao tác bấm tác giả / mở profile khác.
+Widget _wrapRouter(Widget child, SharedPreferences prefs) {
+  final router = GoRouter(
+    routes: [
+      GoRoute(
+        path: '/',
+        builder: (_, _) => Scaffold(body: child),
+      ),
+      GoRoute(
+        path: '/users/:id',
+        builder: (_, state) =>
+            PublicProfileScreen(userId: state.pathParameters['id'] ?? ''),
+      ),
+      GoRoute(
+        path: '/passport',
+        builder: (_, _) => const Scaffold(body: Text('Passport route')),
+      ),
+      GoRoute(
+        path: '/chat',
+        builder: (_, _) => const Scaffold(body: Text('Chat route')),
+      ),
+      GoRoute(
+        path: '/chat/:id',
+        builder: (_, state) =>
+            Scaffold(body: Text('Chat ${state.pathParameters['id']}')),
+      ),
+    ],
+  );
+  return ProviderScope(
+    overrides: [
+      sharedPreferencesProvider.overrideWithValue(prefs),
+      authProvider.overrideWith(
+        () => _FakeAuthNotifier(const AuthState(user: _user)),
+      ),
+    ],
+    child: MaterialApp.router(
+      theme: AppTheme.lightTheme,
+      locale: const Locale('vi'),
+      supportedLocales: AppStrings.supportedLocales,
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      routerConfig: router,
     ),
   );
 }
@@ -119,16 +171,27 @@ Future<void> _pumpSettled(WidgetTester tester) async {
 }
 
 Future<void> _scrollThrough(WidgetTester tester) async {
-  final scrollables = find.byType(Scrollable);
-  if (scrollables.evaluate().isEmpty) return;
+  final nested = find.byType(NestedScrollView);
+  final target = nested.evaluate().isNotEmpty
+      ? nested.first
+      : find.byType(Scrollable).first;
+  if (find.byType(Scrollable).evaluate().isEmpty) return;
   for (var i = 0; i < 6; i++) {
     try {
-      await tester.drag(scrollables.first, const Offset(0, -500));
+      await tester.drag(target, const Offset(0, -500));
     } catch (_) {
       break;
     }
     await tester.pump(const Duration(milliseconds: 200));
   }
+}
+
+Future<void> _tapTab(WidgetTester tester, String label) async {
+  final chip = find.widgetWithText(ChoiceChip, label);
+  await tester.ensureVisible(chip);
+  await tester.pump(const Duration(milliseconds: 200));
+  await tester.tap(chip);
+  await tester.pump(const Duration(milliseconds: 300));
 }
 
 Future<void> _loadAppFonts() async {
@@ -145,8 +208,9 @@ Future<void> _loadAppFonts() async {
 void main() {
   setUpAll(_loadAppFonts);
 
-  testWidgets('Profile: render + 5 tab + khong overflow 360x800',
-      (tester) async {
+  testWidgets('Profile blogger: 4 tab + thong ke + khong gioi thieu', (
+    tester,
+  ) async {
     tester.view.physicalSize = const Size(360, 800);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
@@ -157,35 +221,147 @@ void main() {
     await tester.pumpWidget(_wrap(const ProfileScreen(), prefs));
     await _pumpSettled(tester);
 
-    // : tên + handle + nút "Viết bài" (chỗ đăng bài).
+    expect(find.text('Công Tùng'), findsOneWidget);
+    expect(find.textContaining('@congtung.di'), findsOneWidget);
+    expect(find.textContaining('14 tỉnh đã đi'), findsOneWidget);
     expect(find.text('Viết bài'), findsOneWidget);
-    expect(find.textContaining('@'), findsWidgets);
-    for (final tab in ['Bài đăng', 'Chuyến đi', 'Check-in', 'Đã lưu']) {
-      expect(find.text(tab), findsWidgets);
+    expect(find.text('Chỉnh sửa'), findsOneWidget);
+    expect(find.text('Giới thiệu bạn bè'), findsNothing);
+    expect(find.textContaining('TP-CONGTUNG'), findsNothing);
+    for (final value in ['24', '6', '14', '1,8N']) {
+      expect(find.text(value), findsWidgets);
     }
+    for (final tab in ['Bài viết', 'Chuyến đi', 'Đã lưu', 'Đánh giá']) {
+      expect(find.widgetWithText(ChoiceChip, tab), findsOneWidget);
+    }
+    expect(find.text('2+'), findsWidgets);
 
-    // Tab "Chuyến đi": danh sách trip của mình, có chuyến mẫu Huế.
-    // (Dùng widgetWithText vì "Chuyến đi" còn xuất hiện ở ô thống kê.)
-    await tester.tap(find.widgetWithText(ChoiceChip, 'Chuyến đi'));
-    await tester.pump(const Duration(milliseconds: 300));
+    await _tapTab(tester, 'Chuyến đi');
     await _pumpSettled(tester);
     expect(find.textContaining('Huế 3N2D'), findsWidgets);
+    expect(find.textContaining('Tổng chi'), findsWidgets);
 
-    // Đổi qua các tab còn lại: chỉ đổi state nội bộ, không crash.
-    await tester.tap(find.widgetWithText(ChoiceChip, 'Check-in'));
+    await _tapTab(tester, 'Đã lưu');
+    await _pumpSettled(tester);
+    expect(find.text('Địa điểm'), findsWidgets);
+    expect(find.text('Quán ăn'), findsOneWidget);
+    await tester.tap(find.text('Quán ăn'));
     await tester.pump(const Duration(milliseconds: 300));
-    await tester.tap(find.widgetWithText(ChoiceChip, 'Đã lưu'));
-    await tester.pump(const Duration(milliseconds: 300));
+    await _pumpSettled(tester);
+    expect(find.textContaining('Bún chả'), findsWidgets);
+
+    await _tapTab(tester, 'Đánh giá');
+    await _pumpSettled(tester);
+    expect(find.textContaining('Chùa Thiên Mụ'), findsWidgets);
+
     await _scrollThrough(tester);
     await _pumpSettled(tester);
-
     guard.drain(tester);
     guard.stop();
     guard.check();
   });
 
-  testWidgets('Settings user thuong: du hang + khong thay muc Quan tri',
-      (tester) async {
+  testWidgets('Profile sweep 3 viewport x sang/toi khong tran', (tester) async {
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final prefs = await _mockPrefs();
+
+    for (final size in const [Size(320, 700), Size(360, 800), Size(412, 915)]) {
+      for (final brightness in Brightness.values) {
+        tester.view.physicalSize = size;
+        tester.view.devicePixelRatio = 1.0;
+        final guard = _OverflowGuard()..start();
+        await tester.pumpWidget(
+          _wrap(const ProfileScreen(), prefs, brightness: brightness),
+        );
+        await _pumpSettled(tester);
+        await _scrollThrough(tester);
+        await _pumpSettled(tester);
+        guard.drain(tester);
+        guard.stop();
+        guard.check();
+      }
+    }
+  });
+
+  testWidgets('Profile nguoi khac: theo doi doi trang thai + nhan tin', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 700);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final prefs = await _mockPrefs();
+    final guard = _OverflowGuard()..start();
+    await tester.pumpWidget(
+      _wrapRouter(const PublicProfileScreen(userId: 'matchaa'), prefs),
+    );
+    await _pumpSettled(tester);
+
+    expect(find.text('Matchaa'), findsOneWidget);
+    expect(find.textContaining('@matchaa'), findsOneWidget);
+    expect(find.text('Theo dõi'), findsWidgets);
+    await tester.tap(find.text('Theo dõi').first);
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('Đang theo dõi'), findsOneWidget);
+
+    await _scrollThrough(tester);
+    await _pumpSettled(tester);
+    guard.drain(tester);
+    guard.stop();
+    guard.check();
+  });
+
+  testWidgets('Feed: bam ten tac gia mo profile nguoi khac', (tester) async {
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final prefs = await _mockPrefs();
+    var postTaps = 0;
+    const post = FeedPost(
+      id: 'post_test_author',
+      authorName: 'kimdidau',
+      authorHandle: '@kimdidau',
+      title: 'Huế cuối tuần',
+      placeName: 'Chùa Thiên Mụ',
+      address: 'Huế',
+      category: 'Tham quan',
+      createdAtLabel: '2 giờ trước',
+      caption: 'Hoàng hôn rất đẹp.',
+      rating: 4.8,
+      reviewCount: 12,
+      foodScore: 5,
+      priceScore: 4,
+      spaceScore: 5,
+      serviceScore: 5,
+      likeCount: 3,
+      comments: [],
+      accentColor: Color(0xFF10A3FE),
+      images: ['assets/images/places/hue_temple.jpg'],
+    );
+    await tester.pumpWidget(
+      _wrapRouter(
+        SingleChildScrollView(
+          child: PostCard(post: post, onTap: () => postTaps++),
+        ),
+        prefs,
+      ),
+    );
+    await _pumpSettled(tester);
+    await tester.tap(find.text('kimdidau'));
+    await _pumpSettled(tester);
+
+    expect(postTaps, 0);
+    expect(find.text('Kim Đi Đâu'), findsOneWidget);
+    expect(find.textContaining('@kimdidau'), findsOneWidget);
+  });
+
+  testWidgets('Settings user thuong: du hang + khong thay muc Quan tri', (
+    tester,
+  ) async {
     tester.view.physicalSize = const Size(360, 800);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
@@ -199,6 +375,28 @@ void main() {
     for (final row in ['Ví', 'Thông báo', 'Ngôn ngữ', 'Gói PRO']) {
       expect(find.text(row), findsWidgets);
     }
+    expect(find.text('Giới thiệu bạn bè'), findsOneWidget);
+    expect(find.textContaining('TP-CONGTUNG'), findsWidgets);
+    String? copiedText;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'Clipboard.setData') {
+          copiedText = (call.arguments as Map)['text'] as String?;
+        }
+        return null;
+      },
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        null,
+      ),
+    );
+    await tester.tap(find.text('Sao chép'));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(copiedText, 'TP-CONGTUNG');
+    expect(find.text('Đã sao chép mã TP-CONGTUNG'), findsOneWidget);
     // Mục quản trị chỉ dành cho admin — user thường không thấy.
     expect(find.text('Quản trị địa điểm'), findsNothing);
 
@@ -217,9 +415,7 @@ void main() {
 
     final prefs = await _mockPrefs();
     final guard = _OverflowGuard()..start();
-    await tester.pumpWidget(
-      _wrap(const SettingsScreen(), prefs, user: _admin),
-    );
+    await tester.pumpWidget(_wrap(const SettingsScreen(), prefs, user: _admin));
     await _pumpSettled(tester);
     await _scrollThrough(tester);
     await _pumpSettled(tester);
@@ -231,8 +427,9 @@ void main() {
     guard.check();
   });
 
-  testWidgets('Wallet: render + AI Credits + quyet toan Splitwise',
-      (tester) async {
+  testWidgets('Wallet: render + AI Credits + quyet toan Splitwise', (
+    tester,
+  ) async {
     tester.view.physicalSize = const Size(360, 800);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);

@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/app_colors.dart';
+import '../../../shared/profile_slug.dart';
 import '../../../shared/widgets/app_image.dart';
 import '../../../shared/widgets/app_images.dart';
 import '../../../shared/widgets/app_ui_widgets.dart';
@@ -32,6 +34,10 @@ class PostCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final authorSlug = profileSlug(
+      handle: post.authorHandle,
+      name: post.authorName,
+    );
     final subRatings = <(String, int)>[
       if (post.foodScore > 0) ('Đồ ăn', post.foodScore),
       if (post.priceScore > 0) ('Giá cả', post.priceScore),
@@ -47,32 +53,57 @@ class PostCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              AppAvatar(
-                imagePath: post.authorAvatar,
-                name: post.authorName,
-                color: post.accentColor,
-              ),
-              const SizedBox(width: 10),
+              // Bấm avatar/tên tác giả mở hồ sơ công khai. Detector
+              // trong cùng này thắng gesture arena nên chạm vào đây
+              // không kích hoạt onTap mở bài của thẻ ngoài (cùng cơ
+              // chế với nút tim/bình luận/ảnh lồng bên trong thẻ).
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      post.authorName,
-                      style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.textPrimary(context),
-                      ),
+                child: Semantics(
+                  button: true,
+                  label: 'Xem hồ sơ của ${post.authorName}',
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    // Không suy ra được slug thì để null: chạm vào
+                    // header rơi xuống onTap mở bài của thẻ ngoài.
+                    onTap: authorSlug == null
+                        ? null
+                        : () {
+                            if (GoRouter.maybeOf(context) == null) return;
+                            context.push('/users/$authorSlug');
+                          },
+                    child: Row(
+                      children: [
+                        AppAvatar(
+                          imagePath: post.authorAvatar,
+                          name: post.authorName,
+                          color: post.accentColor,
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                post.authorName,
+                                style: TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColors.textPrimary(context),
+                                ),
+                              ),
+                              Text(
+                                post.createdAtLabel,
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: AppColors.textSecondary(context),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
                     ),
-                    Text(
-                      post.createdAtLabel,
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: AppColors.textSecondary(context),
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
               ),
               IconButton(
@@ -290,11 +321,7 @@ class _PostImages extends StatelessWidget {
         ),
         child: Row(
           children: [
-            const Icon(
-              Icons.image_outlined,
-              size: 20,
-              color: AppColors.muted,
-            ),
+            const Icon(Icons.image_outlined, size: 20, color: AppColors.muted),
             const SizedBox(width: 8),
             Expanded(
               child: Text(
@@ -344,8 +371,8 @@ class _PostImages extends StatelessWidget {
               // được chiều rộng hiển thị — truyền tường minh nửa màn
               // hình (trừ padding 16×2 + khoảng giữa 6) × DPR.
               memCacheWidth: _halfFeedImageWidth(context),
-              memCacheHeight:
-                  (210 * MediaQuery.devicePixelRatioOf(context)).round(),
+              memCacheHeight: (210 * MediaQuery.devicePixelRatioOf(context))
+                  .round(),
             ),
           ),
         ),
@@ -358,8 +385,8 @@ class _PostImages extends StatelessWidget {
               height: 210,
               borderRadius: 12,
               memCacheWidth: _halfFeedImageWidth(context),
-              memCacheHeight:
-                  (210 * MediaQuery.devicePixelRatioOf(context)).round(),
+              memCacheHeight: (210 * MediaQuery.devicePixelRatioOf(context))
+                  .round(),
             ),
           ),
         ),
@@ -424,11 +451,7 @@ class SharedTripCard extends ConsumerWidget {
               borderRadius: const BorderRadius.vertical(
                 top: Radius.circular(AppColors.cardRadius),
               ),
-              child: AppImage(
-                path: thumb,
-                width: double.infinity,
-                height: 190,
-              ),
+              child: AppImage(path: thumb, width: double.infinity, height: 190),
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),

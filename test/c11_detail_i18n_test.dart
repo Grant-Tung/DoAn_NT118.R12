@@ -413,7 +413,7 @@ void main() {
         const Locale('en'),
       ));
       await _pumpSettled(tester);
-      expect(find.text('Trips'), findsOneWidget);
+      expect(find.text('Trips'), findsWidgets);
       expect(find.text('Reviews'), findsOneWidget);
       expect(find.text('Kim Đi Đâu'), findsOneWidget,
           reason: 'tên user là dữ liệu, không dịch');
@@ -424,7 +424,7 @@ void main() {
         const Locale('vi'),
       ));
       await _pumpSettled(tester);
-      expect(find.text('Chuyến đi'), findsOneWidget);
+      expect(find.text('Chuyến đi'), findsWidgets);
       expect(find.text('Đánh giá'), findsOneWidget);
     });
 

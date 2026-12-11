@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/app_colors.dart';
+import '../../../shared/profile_slug.dart';
 import '../../../shared/widgets/app_toast.dart';
 import '../../../shared/widgets/app_image.dart';
 import '../../../shared/widgets/app_images.dart';
@@ -31,6 +32,14 @@ class _PostDetailScreenState extends ConsumerState<PostDetailScreen> {
     super.dispose();
   }
 
+  /// Mở hồ sơ công khai của người bình luận theo tên hiển thị.
+  /// Tác giả bài đăng đã bấm được qua header của [PostCard] ở trên.
+  void _openCommenterProfile(String authorName) {
+    final slug = profileSlugFromName(authorName);
+    if (slug == null || GoRouter.maybeOf(context) == null) return;
+    context.push('/users/$slug');
+  }
+
   @override
   Widget build(BuildContext context) {
     final posts = ref.watch(feedProvider).posts;
@@ -38,8 +47,7 @@ class _PostDetailScreenState extends ConsumerState<PostDetailScreen> {
       (p) => p?.id == widget.postId,
       orElse: () => posts.isNotEmpty ? posts.first : null,
     );
-    final userName =
-        ref.watch(authProvider).user?.displayName ?? 'Công Tùng';
+    final userName = ref.watch(authProvider).user?.displayName ?? 'Công Tùng';
 
     if (post == null) {
       return Scaffold(
@@ -114,11 +122,20 @@ class _PostDetailScreenState extends ConsumerState<PostDetailScreen> {
                         child: Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            AppAvatar(
-                              imagePath: c.avatar,
-                              name: c.authorName,
-                              color: AppColors.primary,
-                              radius: 16,
+                            Semantics(
+                              button: true,
+                              label: 'Xem hồ sơ của ${c.authorName}',
+                              child: GestureDetector(
+                                behavior: HitTestBehavior.opaque,
+                                onTap: () =>
+                                    _openCommenterProfile(c.authorName),
+                                child: AppAvatar(
+                                  imagePath: c.avatar,
+                                  name: c.authorName,
+                                  color: AppColors.primary,
+                                  radius: 16,
+                                ),
+                              ),
                             ),
                             const SizedBox(width: 10),
                             Expanded(
@@ -133,13 +150,37 @@ class _PostDetailScreenState extends ConsumerState<PostDetailScreen> {
                                   children: [
                                     Row(
                                       children: [
-                                        Text(
-                                          c.authorName,
-                                          style: TextStyle(
-                                            fontWeight: FontWeight.w700,
-                                            fontSize: 13,
-                                            color: AppColors.textPrimary(
-                                              context,
+                                        Flexible(
+                                          child: Semantics(
+                                            button: true,
+                                            label:
+                                                'Xem hồ sơ của ${c.authorName}',
+                                            child: GestureDetector(
+                                              behavior: HitTestBehavior.opaque,
+                                              onTap: () =>
+                                                  _openCommenterProfile(
+                                                    c.authorName,
+                                                  ),
+                                              child: Padding(
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                      vertical: 2,
+                                                    ),
+                                                child: Text(
+                                                  c.authorName,
+                                                  maxLines: 1,
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
+                                                  style: TextStyle(
+                                                    fontWeight: FontWeight.w700,
+                                                    fontSize: 13,
+                                                    color:
+                                                        AppColors.textPrimary(
+                                                          context,
+                                                        ),
+                                                  ),
+                                                ),
+                                              ),
                                             ),
                                           ),
                                         ),
