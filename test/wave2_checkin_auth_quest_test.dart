@@ -662,16 +662,40 @@ void _authTests() {
     expect(find.text('Home'), findsOneWidget);
   });
 
-  testWidgets('auth nut Apple bao ro chua ho tro', (tester) async {
+  testWidgets('auth nut Apple mo sheet Apple ID roi vao tai khoan demo',
+      (tester) async {
     await _setViewport(tester, const Size(360, 800));
     final prefs = await _mockPrefs();
-    await tester.pumpWidget(_wrap('/auth', prefs));
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          sharedPreferencesProvider.overrideWithValue(prefs),
+          secureStorageProvider.overrideWithValue(_InMemorySecureStorage()),
+          authRepositoryProvider.overrideWithValue(
+            MockAuthRepository(_InMemorySecureStorage()),
+          ),
+        ],
+        child: MaterialApp.router(
+          theme: AppTheme.lightTheme,
+          routerConfig: _router('/auth'),
+        ),
+      ),
+    );
     await _pumpSettled(tester);
     await tester.tap(find.text('Tiếp tục với Apple'));
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump(const Duration(milliseconds: 400));
+    // Sheet Apple ID: tên + email che một phần của tài khoản demo.
+    expect(find.text('Đăng nhập bằng Apple ID'), findsOneWidget);
+    expect(find.text('Công Tùng'), findsOneWidget);
+    expect(find.text('c•••g@icloud.com'), findsOneWidget);
+    await tester.ensureVisible(find.text('Tiếp tục'));
+    await tester.pump();
+    await tester.tap(find.text('Tiếp tục'));
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump(const Duration(milliseconds: 600));
     await tester.pump(const Duration(milliseconds: 300));
-    expect(find.textContaining('chưa hỗ trợ'), findsOneWidget);
-    // Xả timer SnackBar (4s) để test kết thúc sạch.
-    await tester.pump(const Duration(seconds: 5));
+    expect(find.text('Home'), findsOneWidget);
   });
 }
 

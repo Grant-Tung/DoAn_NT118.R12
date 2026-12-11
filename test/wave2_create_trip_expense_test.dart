@@ -300,7 +300,7 @@ void main() {
         find.text('Nhập ngân sách hoặc chọn một mức nhanh bên dưới'),
         findsOneWidget,
       );
-      // Tiền tệ VND bấm được: sheet hiện VND + "Sắp có".
+      // Tiền tệ VND bấm được: chọn USD mở sheet Quy đổi nhanh.
       await _scrollTo(tester, find.text('₫ VND - Việt Nam Đồng'));
       await tester.tap(find.text('₫ VND - Việt Nam Đồng'));
       await tester.pumpAndSettle();
@@ -308,8 +308,11 @@ void main() {
       expect(find.text('USD · Đô la Mỹ'), findsOneWidget);
       await tester.tap(find.text('USD · Đô la Mỹ'));
       await tester.pumpAndSettle();
-      expect(find.textContaining('USD sắp có'), findsOneWidget);
-      await tester.pump(const Duration(seconds: 3));
+      expect(find.text('Quy đổi nhanh'), findsOneWidget);
+      // Đóng sheet quy đổi, quay lại form ngân sách VND.
+      await tester.tapAt(const Offset(10, 10));
+      await tester.pumpAndSettle();
+      expect(find.text('Quy đổi nhanh'), findsNothing);
       await _scrollTo(tester, find.text('5.000.000 VND'));
       await tester.tap(find.text('5.000.000 VND'));
       await tester.pump();
@@ -480,7 +483,7 @@ void main() {
       expect(find.byType(DropdownButtonFormField<String>), findsNothing);
     });
 
-    testWidgets('tiền tệ khác VND chỉ ghi "Sắp có", không đổi tiền',
+    testWidgets('quy đổi nhanh USD sang VND rồi điền vào ô số tiền',
         (tester) async {
       final prefs = await _mockPrefs();
       await tester.pumpWidget(_wrap(const AddExpenseScreen(), prefs));
@@ -489,13 +492,21 @@ void main() {
       expect(find.text('₫ VND'), findsOneWidget);
       await tester.tap(find.text('₫ VND'));
       await tester.pumpAndSettle();
-      expect(find.text('Chọn tiền tệ'), findsOneWidget);
-      expect(find.text('USD · Đô la Mỹ'), findsOneWidget);
-      await tester.tap(find.text('USD · Đô la Mỹ'));
+      expect(find.text('Quy đổi nhanh'), findsOneWidget);
+      expect(find.textContaining('tỷ giá tham khảo'), findsWidgets);
+      await tester.enterText(
+        find.byKey(const ValueKey('fx_foreign_field')),
+        '10',
+      );
+      await tester.pump();
+      await tester.tap(find.text('Dùng số tiền này'));
       await tester.pumpAndSettle();
+      // Form chính vẫn VND, ô số tiền đã điền 10 USD quy đổi.
       expect(find.text('₫ VND'), findsOneWidget);
-      expect(find.textContaining('USD sắp có'), findsOneWidget);
-      await _flushToast(tester);
+      expect(
+        tester.widget<TextField>(find.byType(TextField).first).controller?.text,
+        '250000',
+      );
     });
 
     testWidgets('ngày chi bấm được, date picker locale vi', (tester) async {
@@ -576,26 +587,41 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Chọn ảnh từ thư viện'));
       await tester.pump(const Duration(milliseconds: 600));
+      // Chờ sheet kiểm tra trượt lên xong hẳn.
+      await tester.pump(const Duration(milliseconds: 400));
       await tester.pump();
-      // Toast hiện cùng câu với banner trong form nên xả toast trước
-      // để expect findsOneWidget chỉ còn banner.
-      await _flushToast(tester);
-      // OCR mock không đọc được số: chỉ báo đã lưu ảnh, nhập tay số tiền.
+      // Quét xong mở sheet kiểm tra: kết quả mẫu sửa được trước khi lưu.
+      expect(find.text('Kiểm tra hóa đơn'), findsOneWidget);
+      expect(
+        tester
+            .widget<TextField>(
+              find.byKey(const ValueKey('receipt_amount_field')),
+            )
+            .controller
+            ?.text,
+        '185000',
+      );
+      await tester.ensureVisible(find.text('Hủy'));
+      await tester.pump();
+      await tester.tap(find.text('Hủy'));
+      await tester.pumpAndSettle();
       await _scrollTo(
         tester,
-        find.text('Đã lưu ảnh hóa đơn, nhập tay số tiền.'),
+        find.text('Đã quét hóa đơn — kiểm tra thông tin rồi lưu nhé.'),
       );
       expect(
-        find.text('Đã lưu ảnh hóa đơn, nhập tay số tiền.'),
+        find.text('Đã quét hóa đơn — kiểm tra thông tin rồi lưu nhé.'),
         findsOneWidget,
       );
       await _scrollTo(tester, find.byType(Image));
       expect(find.byType(Image), findsOneWidget);
+      await tester.ensureVisible(find.byIcon(Icons.close));
+      await tester.pump();
       await tester.tap(find.byIcon(Icons.close));
       await tester.pump();
       expect(find.byType(Image), findsNothing);
       expect(
-        find.text('Đã lưu ảnh hóa đơn, nhập tay số tiền.'),
+        find.text('Đã quét hóa đơn — kiểm tra thông tin rồi lưu nhé.'),
         findsNothing,
       );
       await _flushToast(tester);

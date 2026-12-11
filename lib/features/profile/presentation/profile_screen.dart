@@ -11,6 +11,7 @@ import '../../../shared/widgets/app_toast.dart';
 import '../../../shared/widgets/grunt_mascot.dart';
 import '../../auth/application/auth_provider.dart';
 import '../../feed/application/feed_provider.dart';
+import '../../explore/application/review_provider.dart';
 import '../../feed/data/feed_models.dart';
 import '../../feed/presentation/post_composer_sheet.dart';
 import '../../trip_detail/application/trip_provider.dart';
@@ -560,12 +561,49 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     );
   }
 
-  /// Tab Đánh giá: review đã viết (dữ liệu mẫu của Công Tùng).
+  /// Tab Đánh giá: đánh giá mình vừa viết (lưu local `tp_v1_reviews`,
+  /// mới nhất trước, xóa được) rồi tới dữ liệu mẫu của Công Tùng.
   Widget _buildReviewsTab() {
+    final myReviews = ref.watch(myReviewsProvider).value ?? const [];
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
       child: Column(
         children: [
+          for (final review in myReviews)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  ProfileReviewCard(
+                    review: ProfileReviewEntry(
+                      placeName: review.placeName.isEmpty
+                          ? 'Địa điểm'
+                          : review.placeName,
+                      stars: review.overallScore,
+                      content: review.text,
+                      timeLabel: review.timeLabel,
+                      route: '/place/${review.placeId}',
+                      image: review.photoUrls.isEmpty
+                          ? ''
+                          : review.photoUrls.first,
+                    ),
+                  ),
+                  TextButton.icon(
+                    key: ValueKey('delete_my_review_${review.id}'),
+                    onPressed: () async {
+                      final error = await ref
+                          .read(placeReviewsProvider.notifier)
+                          .deleteReview(review.id);
+                      if (!mounted) return;
+                      showTopAppToast(context, error ?? 'Đã xóa đánh giá');
+                    },
+                    icon: const Icon(Icons.delete_outline, size: 16),
+                    label: const Text('Xóa đánh giá'),
+                  ),
+                ],
+              ),
+            ),
           for (final review in sampleReviews())
             Padding(
               padding: const EdgeInsets.only(bottom: 12),

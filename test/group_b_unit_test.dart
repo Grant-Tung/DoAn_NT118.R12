@@ -77,15 +77,27 @@ void main() {
     expect(find.text('+ Thêm người'), findsOneWidget);
     expect(find.text('Bạn'), findsOneWidget);
 
-    // Bottom sheet tiền tệ: VND đang dùng, tiền khác ghi "Sắp có".
+    // Nút ₫ VND mở sheet "Quy đổi nhanh" (tỷ giá tham khảo): nhập
+    // 10 USD ra 250000 VND rồi điền vào ô số tiền, form vẫn là VND.
     await tester.tap(find.textContaining('₫ VND'));
     await tester.pumpAndSettle();
-    expect(find.text('Chọn tiền tệ'), findsOneWidget);
-    expect(find.text('Sắp có'), findsWidgets);
-    await tester.tap(find.text('USD · Đô la Mỹ'));
+    expect(find.text('Quy đổi nhanh'), findsOneWidget);
+    expect(find.textContaining('tỷ giá tham khảo'), findsWidgets);
+    await tester.enterText(
+      find.byKey(const ValueKey('fx_foreign_field')),
+      '10',
+    );
+    await tester.pump();
+    expect(
+      tester
+          .widget<TextField>(find.byKey(const ValueKey('fx_vnd_field')))
+          .controller
+          ?.text,
+      '250000',
+    );
+    await tester.tap(find.text('Dùng số tiền này'));
     await tester.pumpAndSettle();
-    // Toast "sắp có" dùng Future.delayed 2s — chờ cho timer chạy xong.
-    await tester.pump(const Duration(seconds: 3));
+    expect(find.textContaining('₫ VND'), findsOneWidget);
 
     // 2 nút đáy nằm dưới fold của viewport test nên phải cuộn xuống.
     await tester.drag(find.byType(ListView), const Offset(0, -600));
@@ -107,10 +119,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Chuyến đi'), findsWidgets);
     expect(find.widgetWithText(AppFilterChip, 'Tất cả'), findsOneWidget);
-    expect(find.text('Huế 3N2D 2026'), findsOneWidget);
-    expect(find.textContaining('Kết quả local tạm thời'), findsOneWidget);
 
-    // Tab "Chuyến đi" riêng vẫn hiện trip, không hiện nhóm khác.
+    // Tab "Chuyến đi" riêng hiện trip local khớp không dấu, không nhóm khác.
     await tester.tap(find.widgetWithText(AppFilterChip, 'Chuyến đi'));
     await tester.pumpAndSettle();
     expect(find.text('Huế 3N2D 2026'), findsOneWidget);

@@ -13,6 +13,7 @@ import '../../../shared/widgets/animated_widgets.dart';
 import '../../../shared/widgets/app_toast.dart';
 import '../../app_update/application/app_update_provider.dart';
 import '../../auth/application/auth_provider.dart';
+import '../../budget/presentation/currency_converter_sheet.dart';
 import '../../chat/application/chat_provider.dart';
 import '../../checkins/application/my_checkins_provider.dart';
 import '../../explore/application/review_provider.dart';
@@ -300,9 +301,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 _OptionRow(
                   icon: Icons.currency_exchange_outlined,
                   label: 'Tiền tệ',
+                  subtitle: 'Quy đổi nhanh theo tỷ giá tham khảo',
                   trailingText: 'VND',
-                  onTap: () =>
-                      showTopAppToast(context, 'Tiền tệ mặc định: VND'),
+                  chevron: true,
+                  onTap: () => showCurrencyConverterSheet(context),
                 ),
                 _OptionRow(
                   icon: Icons.public,

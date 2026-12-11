@@ -161,6 +161,9 @@ class _ThrowingAuthRepository implements AuthRepository {
   Future<User> loginWithGoogle() async => throw _error;
 
   @override
+  Future<User> loginWithApple() async => throw _error;
+
+  @override
   Future<User?> restoreSession() async => null;
 
   @override

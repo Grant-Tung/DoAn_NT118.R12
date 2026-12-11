@@ -14,8 +14,8 @@ import '../data/itinerary_pdf.dart';
 /// Xuất lịch trình chuyến đi.
 /// PDF client-side (package `pdf`, font BeVietnamPro). File lưu vào thư
 /// mục tạm rồi chia sẻ qua `share_plus`.
-/// DOCX chưa hỗ trợ — chưa có package Dart miễn phí đáng tin để tạo file .docx
-/// đầy đủ định dạng.
+/// Định dạng xuất hiện tại là PDF: gọn, giữ đúng bố cục lịch trình và
+/// mở được trên mọi thiết bị khi chia sẻ.
 class ItineraryExportScreen extends ConsumerStatefulWidget {
   const ItineraryExportScreen({super.key, required this.tripId});
 
@@ -26,8 +26,7 @@ class ItineraryExportScreen extends ConsumerStatefulWidget {
       _ItineraryExportScreenState();
 }
 
-class _ItineraryExportScreenState
-    extends ConsumerState<ItineraryExportScreen> {
+class _ItineraryExportScreenState extends ConsumerState<ItineraryExportScreen> {
   bool _isExporting = false;
   String? _lastFilePath;
 
@@ -56,10 +55,9 @@ class _ItineraryExportScreenState
       );
       await file.writeAsBytes(bytes);
       setState(() => _lastFilePath = file.path);
-      await Share.shareXFiles(
-        [XFile(file.path)],
-        subject: 'Lịch trình ${trip.title}',
-      );
+      await Share.shareXFiles([
+        XFile(file.path),
+      ], subject: 'Lịch trình ${trip.title}');
     } catch (e) {
       if (!mounted) return;
       showTopAppToast(context, 'Xuất PDF thất bại: $e');
@@ -79,8 +77,8 @@ class _ItineraryExportScreenState
       body: tripsLoading && trip == null
           ? const Center(child: CircularProgressIndicator())
           : trip == null
-              ? const Center(child: Text('Không tìm thấy chuyến đi.'))
-              : ListView(
+          ? const Center(child: Text('Không tìm thấy chuyến đi.'))
+          : ListView(
               padding: const EdgeInsets.all(16),
               children: [
                 Text(
@@ -118,9 +116,7 @@ class _ItineraryExportScreenState
                             child: CircularProgressIndicator(strokeWidth: 2),
                           )
                         : const Icon(Icons.picture_as_pdf_outlined),
-                    label: Text(
-                      _isExporting ? 'Đang xuất…' : 'Xuất file PDF',
-                    ),
+                    label: Text(_isExporting ? 'Đang xuất…' : 'Xuất file PDF'),
                   ),
                 ),
                 if (_lastFilePath != null) ...[
@@ -142,7 +138,6 @@ class _ItineraryExportScreenState
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: const Text(
-                    'Định dạng DOCX chưa được hỗ trợ — hiện chỉ xuất PDF. '
                     'File PDF gồm lịch trình theo ngày, chi tiêu theo danh '
                     'mục và ghi chú của chuyến đi.',
                     style: TextStyle(fontSize: 13),

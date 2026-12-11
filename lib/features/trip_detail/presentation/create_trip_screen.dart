@@ -7,6 +7,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../shared/widgets/app_image.dart';
 import '../../../shared/widgets/app_images.dart';
 import '../../../shared/widgets/app_toast.dart';
+import '../../budget/presentation/currency_converter_sheet.dart';
 import '../../goong/application/goong_provider.dart';
 import '../../goong/data/goong_models.dart';
 import '../application/trip_provider.dart';
@@ -941,19 +942,24 @@ class _CreateTripScreenState extends ConsumerState<CreateTripScreen> {
                           color: AppColors.greenPin,
                         )
                       : Text(
-                          'Sắp có',
+                          'Quy đổi',
                           style: TextStyle(
                             fontSize: 13,
                             color: AppColors.textSecondary(context),
                           ),
                         ),
-                  onTap: () {
+                  onTap: () async {
                     Navigator.pop(ctx);
                     if (!isActive) {
-                      showTopAppToast(
+                      // Ngân sách chuyến tính bằng VND; tiền khác quy đổi
+                      // nhanh rồi điền số VND vào ô ngân sách.
+                      final vnd = await showCurrencyConverterSheet(
                         context,
-                        '${c.$1} sắp có — hiện chỉ hỗ trợ VND, số tiền không đổi.',
+                        initialVnd: _budgetValue > 0 ? _budgetValue : null,
                       );
+                      if (vnd != null && vnd > 0 && mounted) {
+                        setState(() => _budgetCtrl.text = '$vnd');
+                      }
                     }
                   },
                 );

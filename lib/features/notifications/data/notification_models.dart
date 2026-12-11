@@ -13,6 +13,8 @@ class AppNotification {
     this.refId,
     this.isRead = false,
     this.createdAt,
+    this.avatarUrl,
+    this.route,
   });
 
   factory AppNotification.fromJson(Map<String, dynamic> json) {
@@ -25,6 +27,8 @@ class AppNotification {
       refId: (json['refId'] as Object?)?.toString(),
       isRead: json['isRead'] as bool? ?? false,
       createdAt: json['createdAt'] as String?,
+      avatarUrl: json['avatarUrl'] as String? ?? json['imageUrl'] as String?,
+      route: json['route'] as String?,
     );
   }
 
@@ -37,12 +41,53 @@ class AppNotification {
   final bool isRead;
   final String? createdAt;
 
+  /// Avatar người gửi / ảnh minh họa (asset local hoặc URL).
+  final String? avatarUrl;
+
+  /// Route mở khi chạm thông báo (chuyến/bài/hồ sơ/đơn đặt...).
+  /// Null thì màn tự suy từ [refType]/[refId].
+  final String? route;
+
+  /// Đích điều hướng hiệu lực của thông báo.
+  String? get targetRoute {
+    if (route != null && route!.isNotEmpty) return route;
+    final id = refId;
+    if (id == null || id.isEmpty) return null;
+    return switch (refType) {
+      'trip' => '/trips/$id',
+      'sharedTrip' => '/shared-trip/$id',
+      'post' => '/home/post/$id',
+      'user' => '/users/$id',
+      'place' => '/place/$id',
+      'food' => '/food/$id',
+      'booking' => '/bookings',
+      _ => null,
+    };
+  }
+
   /// Nhãn ngày ngắn gọn. Không parse DateTime để
   /// tránh crash khi backend trả format khác.
   String get dateLabel {
     final raw = createdAt;
     if (raw == null || raw.isEmpty) return '';
     return raw.split('T').first;
+  }
+
+  /// Thời gian tương đối: "Vừa xong", "25 phút trước", "2 giờ trước",
+  /// "Hôm qua", "3 ngày trước"... Format lạ thì rơi về [dateLabel].
+  String relativeTimeLabel([DateTime? now]) {
+    final raw = createdAt;
+    if (raw == null || raw.isEmpty) return '';
+    final parsed = DateTime.tryParse(raw);
+    if (parsed == null) return dateLabel;
+    final diff = (now ?? DateTime.now()).difference(parsed);
+    if (diff.isNegative || diff.inMinutes < 1) return 'Vừa xong';
+    if (diff.inMinutes < 60) return '${diff.inMinutes} phút trước';
+    if (diff.inHours < 24) return '${diff.inHours} giờ trước';
+    if (diff.inDays == 1) return 'Hôm qua';
+    if (diff.inDays < 7) return '${diff.inDays} ngày trước';
+    if (diff.inDays < 30) return '${diff.inDays ~/ 7} tuần trước';
+    return '${parsed.day}/${parsed.month}/${parsed.year}';
   }
 
   AppNotification copyWith({bool? isRead}) => AppNotification(
@@ -54,6 +99,8 @@ class AppNotification {
     refId: refId,
     isRead: isRead ?? this.isRead,
     createdAt: createdAt,
+    avatarUrl: avatarUrl,
+    route: route,
   );
 }
 

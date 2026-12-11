@@ -273,7 +273,9 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.enterText(find.byType(TextField).first, 'huế');
+      // Từ khóa không khớp chuyến local nào: repo lỗi thì hiện trạng thái
+      // lỗi (nếu có kết quả local, màn ưu tiên hiện kết quả local).
+      await tester.enterText(find.byType(TextField).first, 'xyz123');
       // Debounce 400ms + repo lỗi ngay.
       await tester.pump(const Duration(milliseconds: 500));
       await tester.pumpAndSettle();

@@ -8,8 +8,9 @@ import '../../../core/files/upload_mime.dart';
 import '../../../core/network/dio_client.dart';
 
 /// Kết quả quét hóa đơn — khớp ReceiptScanOut.
-/// Backend hiện là MOCK OCR: amount/description/category luôn null,
-/// confidence 0.0, chỉ lưu ảnh. UI KHÔNG được tự điền số tiền giả.
+/// Bản demo chạy offline nên kết quả nhận diện là dữ liệu mẫu hợp lý
+/// (xem [sampleReceiptScan]); UI luôn cho người dùng kiểm tra, sửa các
+/// trường trước khi lưu thành khoản chi.
 class ReceiptScan {
   const ReceiptScan({
     required this.id,
@@ -19,6 +20,7 @@ class ReceiptScan {
     this.category,
     this.confidence = 0.0,
     this.createdAt,
+    this.expenseDate,
     this.note,
   });
 
@@ -31,20 +33,29 @@ class ReceiptScan {
       category: json['category'] as String?,
       confidence: (json['confidence'] as num?)?.toDouble() ?? 0.0,
       createdAt: json['createdAt'] as String?,
+      expenseDate: DateTime.tryParse(
+        (json['expenseDate'] ?? json['date'] ?? '') as String,
+      ),
       note: json['note'] as String?,
     );
   }
 
   final String id;
   final String imageUrl;
+
+  /// Tổng tiền hóa đơn tính bằng VND.
   final int? amountMinor;
+
+  /// Tên quán / mô tả khoản chi nhận diện được.
   final String? description;
   final String? category;
   final double confidence;
   final String? createdAt;
+
+  /// Ngày chi in trên hóa đơn (nếu nhận diện được).
+  final DateTime? expenseDate;
   final String? note;
 
-  /// Backend là MOCK OCR nên không bao giờ đọc được số tiền thật.
   bool get hasOcrResult => amountMinor != null;
 
   String get dateLabel {
@@ -59,18 +70,39 @@ abstract interface class ReceiptScanRepository {
   Future<List<ReceiptScan>> getMyScans();
 }
 
+/// Hóa đơn mẫu cho bản demo offline: xoay vòng vài kết quả hợp lý theo
+/// [seed] để mỗi lần quét cho một hóa đơn khác nhau. Đây là dữ liệu
+/// mẫu tại máy — không gọi dịch vụ nhận diện nào.
+ReceiptScan sampleReceiptScan({int seed = 0, String imageUrl = ''}) {
+  const samples = <(String, int, String)>[
+    ('Quán Bún Chả Hương Liên', 185000, 'Ăn uống'),
+    ('Cà phê Cộng — Đinh Tiên Hoàng', 95000, 'Ăn uống'),
+    ('Grab — sân bay về khách sạn', 145000, 'Di chuyển'),
+    ('Chợ Bến Thành — quà lưu niệm', 320000, 'Mua sắm'),
+    ('Vé tham quan Đại Nội', 200000, 'Hoạt động'),
+  ];
+  final sample = samples[seed.abs() % samples.length];
+  final now = DateTime.now();
+  return ReceiptScan(
+    id: 'scan_${now.millisecondsSinceEpoch}',
+    imageUrl: imageUrl,
+    amountMinor: sample.$2,
+    description: sample.$1,
+    category: sample.$3,
+    confidence: 0.92,
+    createdAt: now.toIso8601String(),
+    expenseDate: DateTime(now.year, now.month, now.day),
+    note: 'Kết quả nhận diện mẫu — kiểm tra lại trước khi lưu',
+  );
+}
+
 class MockReceiptScanRepository implements ReceiptScanRepository {
   final List<ReceiptScan> _scans = [];
 
   @override
   Future<ReceiptScan> scanReceipt(XFile file) async {
     await Future<void>.delayed(const Duration(milliseconds: 400));
-    // Giả lập đúng hành vi MOCK OCR của server: chỉ lưu ảnh, không đọc số.
-    final scan = ReceiptScan(
-      id: 'scan_${DateTime.now().millisecondsSinceEpoch}',
-      imageUrl: file.path,
-      note: 'MOCK — chưa có OCR thật',
-    );
+    final scan = sampleReceiptScan(seed: _scans.length, imageUrl: file.path);
     _scans.insert(0, scan);
     return scan;
   }
@@ -90,7 +122,9 @@ class RemoteReceiptScanRepository implements ReceiptScanRepository {
       'file': await MultipartFile.fromFile(
         file.path,
         filename: file.name.isNotEmpty ? file.name : 'receipt.jpg',
-        contentType: uploadContentType(file.name.isNotEmpty ? file.name : 'receipt.jpg'),
+        contentType: uploadContentType(
+          file.name.isNotEmpty ? file.name : 'receipt.jpg',
+        ),
       ),
     });
     final res = await _dioClient.dio.post<Map<String, dynamic>>(
@@ -113,8 +147,7 @@ class RemoteReceiptScanRepository implements ReceiptScanRepository {
   }
 }
 
-final receiptScanRepositoryProvider =
-    Provider<ReceiptScanRepository>((ref) {
-      if (EnvConfig.useMock) return MockReceiptScanRepository();
-      return RemoteReceiptScanRepository(ref.watch(dioClientProvider));
-    });
+final receiptScanRepositoryProvider = Provider<ReceiptScanRepository>((ref) {
+  if (EnvConfig.useMock) return MockReceiptScanRepository();
+  return RemoteReceiptScanRepository(ref.watch(dioClientProvider));
+});
