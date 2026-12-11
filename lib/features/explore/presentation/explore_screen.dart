@@ -12,7 +12,7 @@ import '../../../shared/widgets/photo_viewer.dart';
 import '../application/explore_provider.dart';
 import '../data/explore_models.dart';
 
-/// Màn hình Khám phá: chip Ăn đêm / Đi uống / Hỏi Grunt,
+/// Màn hình Khám phá: chip Ăn gì tối nay? / Đi uống / Hỏi Grunt,
 /// Điểm đến quanh {city}, Đặc sản {city} có gì ngon?, Hoạt động quanh {city},
 /// và nút "Bản đồ" nổi ở dưới để quay lại Bản đồ.
 class ExploreScreen extends ConsumerStatefulWidget {
@@ -139,7 +139,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                     ),
                   ),
                   const SizedBox(height: 12),
-                  // Chip Ăn đêm / Đi uống / Hỏi Grunt
+                  // Chip Ăn gì tối nay? / Đi uống / Hỏi Grunt
                   SingleChildScrollView(
                     scrollDirection: Axis.horizontal,
                     padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -147,10 +147,10 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                       children: [
                         AppFilterChip(
                           icon: LucideIcons.moon,
-                          label: 'Ăn đêm',
-                          onTap: () => ref
-                              .read(exploreProvider.notifier)
-                              .setSearchQuery('Lẩu'),
+                          label: 'Ăn gì tối nay?',
+                          onTap: () => context.push(
+                            '/foods?tag=${Uri.encodeComponent('Ăn đêm')}',
+                          ),
                         ),
                         const SizedBox(width: 8),
                         AppFilterChip(
@@ -394,7 +394,8 @@ class _ExploreCard extends StatelessWidget {
                       placeThumb: image,
                     ),
                   ),
-                  child: AppImage(path: image,
+                  child: AppImage(
+                    path: image,
                     width: 168,
                     height: 118,
                     borderRadius: 16,

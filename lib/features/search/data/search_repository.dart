@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/config/api_config.dart';
 import '../../../core/config/env_config.dart';
 import '../../../core/network/dio_client.dart';
+import '../../explore/data/mock_catalog.dart';
 import 'search_models.dart';
 
 abstract interface class SearchRepository {
@@ -55,8 +56,28 @@ class MockSearchRepository implements SearchRepository {
   @override
   Future<SearchResults> searchAll(String query) async {
     await Future<void>.delayed(const Duration(milliseconds: 200));
-    final q = query.toLowerCase();
+    final q = query.trim().toLowerCase();
     return SearchResults(
+      places: MockCatalog.places
+          .where(
+            (p) =>
+                p.name.toLowerCase().contains(q) ||
+                (p.originalName?.toLowerCase().contains(q) ?? false) ||
+                p.city.toLowerCase().contains(q) ||
+                p.category.toLowerCase().contains(q),
+          )
+          .map((p) => SearchResultItem(id: p.id, name: p.name))
+          .toList(),
+      foods: MockCatalog.foods
+          .where(
+            (f) =>
+                f.name.toLowerCase().contains(q) ||
+                f.city.toLowerCase().contains(q) ||
+                f.placeName.toLowerCase().contains(q) ||
+                f.tags.any((t) => t.toLowerCase().contains(q)),
+          )
+          .map((f) => SearchResultItem(id: f.id, name: f.name))
+          .toList(),
       users: _users
           .where(
             (u) =>

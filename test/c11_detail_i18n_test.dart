@@ -377,7 +377,7 @@ void main() {
       expect(find.text('Gericht nicht gefunden'), findsOneWidget);
     });
 
-    testWidgets('food detail: 4 section đổi en/vi', (tester) async {
+    testWidgets('food detail: section + thanh đáy đổi en/vi', (tester) async {
       final prefs = await _mockPrefs();
       await tester.pumpWidget(_wrap(
         const FoodDetailScreen(foodId: 'f_hn_1'),
@@ -385,11 +385,17 @@ void main() {
         const Locale('en'),
       ));
       await _pumpSettled(tester);
+      // Thanh đáy luôn hiện; các section nằm dưới hero/menu nên cuộn tới.
+      expect(find.text('Save'), findsOneWidget);
+      expect(find.text('Add to trip'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('Main ingredients'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
       expect(find.text('Main ingredients'), findsOneWidget);
       expect(find.text('How to enjoy'), findsOneWidget);
       expect(find.text('Regional variations'), findsOneWidget);
-      expect(find.text('Suggested places'), findsOneWidget);
-      expect(find.text('Save'), findsOneWidget);
       expect(find.text('Nguyên liệu chính'), findsNothing);
 
       await tester.pumpWidget(_wrap(
@@ -398,11 +404,16 @@ void main() {
         const Locale('vi'),
       ));
       await _pumpSettled(tester);
+      expect(find.text('Lưu'), findsOneWidget);
+      expect(find.text('Thêm vào chuyến đi'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('Nguyên liệu chính'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
       expect(find.text('Nguyên liệu chính'), findsOneWidget);
       expect(find.text('Cách thưởng thức'), findsOneWidget);
       expect(find.text('Biến thể vùng miền'), findsOneWidget);
-      expect(find.text('Địa điểm gợi ý'), findsOneWidget);
-      expect(find.text('Lưu'), findsOneWidget);
     });
 
     testWidgets('profile detail: 3 stat đổi en/vi', (tester) async {

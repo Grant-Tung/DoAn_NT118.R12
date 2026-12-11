@@ -11,6 +11,7 @@ import 'package:travelplanner/features/events/data/events_repository.dart';
 import 'package:travelplanner/features/events/presentation/events_screen.dart';
 import 'package:travelplanner/features/marketplace/data/marketplace_models.dart';
 import 'package:travelplanner/features/marketplace/data/marketplace_repository.dart';
+import 'package:travelplanner/features/marketplace/data/public_catalog_repository.dart';
 import 'package:travelplanner/features/marketplace/presentation/marketplace_screen.dart';
 import 'package:travelplanner/features/search/presentation/search_screen.dart';
 import 'package:travelplanner/shared/widgets/animated_widgets.dart';
@@ -54,6 +55,18 @@ class _SlowCatalogRepository extends MockMarketplaceRepository {
   Future<List<MarketplaceItem>> getCatalog() =>
       Completer<List<MarketplaceItem>>().future;
 }
+/// Catalog công khai trống: từ Task 5 MockPublicCatalogRepository trả
+/// sự kiện thật từ MockCatalog nên test empty state phải override cả
+/// nguồn này, không chỉ eventsRepository.
+class _EmptyPublicCatalogRepository implements PublicCatalogRepository {
+  @override
+  Future<List<PublicHotel>> getPublicHotels({int limit = 50}) async =>
+      const [];
+  @override
+  Future<List<EventItem>> getPublicEvents({int limit = 50}) async =>
+      const [];
+}
+
 class _EmptyEventsRepository implements EventsRepository {
   @override
   Future<List<EventItem>> listEvents({String? city}) async => const [];
@@ -235,6 +248,9 @@ void main() {
           extraOverrides: [
             eventsRepositoryProvider.overrideWithValue(
               _EmptyEventsRepository(),
+            ),
+            publicCatalogRepositoryProvider.overrideWithValue(
+              _EmptyPublicCatalogRepository(),
             ),
           ],
         ),

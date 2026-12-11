@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+
 import '../../features/chat/presentation/chat_inbox_screen.dart';
 import '../../features/explore/presentation/explore_screen.dart';
 import '../../features/feed/presentation/feed_screen.dart';
@@ -110,7 +111,18 @@ final appRouterProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: '/map',
                 name: 'map',
-                builder: (context, state) => const MapScreen(),
+                // Chỉ đường từ chi tiết quán: /map?lat=..&lng=..&label=..
+                // focus bản đồ vào tọa độ quán; không có query thì
+                // MapScreen chạy như cũ theo thành phố đang chọn.
+                builder: (context, state) => MapScreen(
+                  focusLat: double.tryParse(
+                    state.uri.queryParameters['lat'] ?? '',
+                  ),
+                  focusLng: double.tryParse(
+                    state.uri.queryParameters['lng'] ?? '',
+                  ),
+                  focusLabel: state.uri.queryParameters['label'],
+                ),
                 routes: [
                   GoRoute(
                     path: 'explore',
