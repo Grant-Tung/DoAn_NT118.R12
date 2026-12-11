@@ -32,6 +32,17 @@ abstract interface class TripRepository {
     DateTime? startDate,
     DateTime? endDate,
   });
+  /// Lưu một lộ trình gợi ý (màn Gợi ý lộ trình) thành chuyến đi thật
+  /// với đúng các hoạt động đã chọn. Mock lưu local `tp_v1_trips`;
+  /// Remote dùng `POST /trips` sẵn có rồi thêm từng hoạt động, không
+  /// bịa endpoint riêng cho gợi ý.
+  Future<Trip> createSuggestedTrip({
+    required String title,
+    required String city,
+    required int dayCount,
+    required int budgetLimitVnd,
+    required List<TripActivity> activities,
+  });
   Future<Trip?> joinByCode(String code, String userName);
   Future<TripActivity> addActivity(String tripId, TripActivity activity);
   Future<TripExpense> addExpense(String tripId, TripExpense expense);
@@ -702,6 +713,52 @@ class MockTripRepository implements TripRepository {
   }
 
   @override
+  Future<Trip> createSuggestedTrip({
+    required String title,
+    required String city,
+    required int dayCount,
+    required int budgetLimitVnd,
+    required List<TripActivity> activities,
+  }) async {
+    final id = LocalDemoStore.newUserId();
+    final cover = coverImageForDestination(city);
+    final trip = Trip(
+      id: id,
+      title: title,
+      dateRangeLabel: formatTripDateRange(null, null, dayCount),
+      destinations: [city],
+      dayCount: dayCount,
+      budgetLimitVnd: budgetLimitVnd,
+      inviteCode: _inviteCodeFor(id),
+      // Giữ đúng gợi ý đã chọn; gắn tiền tố id chuyến vào id hoạt động
+      // để hai chuyến lưu từ cùng một gợi ý không trùng id hoạt động.
+      activities: [
+        for (final a in activities)
+          TripActivity(
+            id: '${id}_${a.id}',
+            dayIndex: a.dayIndex,
+            time: a.time,
+            title: a.title,
+            category: a.category,
+            costVnd: a.costVnd,
+            distanceKm: a.distanceKm,
+            note: a.note,
+          ),
+      ],
+      expenses: const [],
+      members: const [_me],
+      notes: const [
+        TripNote(id: 'n_init', text: 'Kiểm tra giấy tờ tùy thân', isTodo: true),
+      ],
+      memoryLabels: const [],
+      coverImage: cover,
+      galleryImages: [cover],
+    );
+    await _saveTrip(trip);
+    return trip;
+  }
+
+  @override
   Future<Trip?> joinByCode(String code, String userName) async {
     final normalized = code.trim().toUpperCase();
     if (normalized.length < 4) return null;
@@ -1114,6 +1171,29 @@ class RemoteTripRepository implements TripRepository {
     );
     final names = await _loadUserNames();
     return _mapApiTrip(res.data ?? const {}, const [], names);
+  }
+
+  @override
+  Future<Trip> createSuggestedTrip({
+    required String title,
+    required String city,
+    required int dayCount,
+    required int budgetLimitVnd,
+    required List<TripActivity> activities,
+  }) async {
+    // Không có endpoint riêng cho lộ trình gợi ý: tạo chuyến bằng
+    // `POST /trips` sẵn có rồi thêm từng hoạt động của gợi ý.
+    final trip = await createTrip(
+      title: title,
+      destinations: [city],
+      dayCount: dayCount,
+      budgetLimitVnd: budgetLimitVnd,
+    );
+    final saved = <TripActivity>[];
+    for (final activity in activities) {
+      saved.add(await addActivity(trip.id, activity));
+    }
+    return trip.copyWith(activities: saved);
   }
 
   @override

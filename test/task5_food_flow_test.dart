@@ -207,7 +207,14 @@ void main() {
 
     await tester.tap(find.byKey(const ValueKey('food_detail_add_to_trip')));
     await _pumpSettled(tester);
-    expect(find.text('Thêm vào chuyến đi'), findsOneWidget);
+    // Sheet mở: tiêu đề sheet trùng chữ với nút thanh đáy nên tìm trong sheet.
+    expect(
+      find.descendant(
+        of: find.byType(BottomSheet),
+        matching: find.text('Thêm vào chuyến đi'),
+      ),
+      findsOneWidget,
+    );
 
     await tester.tap(
       find.descendant(
@@ -219,7 +226,7 @@ void main() {
     await tester.tap(find.text('Ngày 1'));
     await _pumpSettled(tester);
 
-    expect(find.text('Thêm vào chuyến đi'), findsNothing);
+    expect(find.byType(BottomSheet), findsNothing);
     final tripAfter = container
         .read(tripListProvider)
         .firstWhere((t) => t.id == tripBefore.id);
@@ -262,7 +269,7 @@ void main() {
     );
     await _pumpSettled(tester);
     expect(tester.takeException(), isNull);
-    expect(find.text('Thêm vào chuyến'), findsOneWidget);
+    expect(find.text('Thêm vào chuyến đi'), findsOneWidget);
     expect(find.text('Chỉ đường'), findsOneWidget);
   });
 }
