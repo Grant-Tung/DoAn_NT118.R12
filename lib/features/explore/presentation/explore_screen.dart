@@ -9,6 +9,7 @@ import '../../../shared/widgets/app_images.dart';
 import '../../../shared/widgets/app_toast.dart';
 import '../../../shared/widgets/app_ui_widgets.dart';
 import '../../../shared/widgets/photo_viewer.dart';
+import '../../notifications/presentation/notification_bell_button.dart';
 import '../application/explore_provider.dart';
 import '../data/explore_models.dart';
 
@@ -130,11 +131,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                           ),
                         ),
                         const SizedBox(width: 8),
-                        CircleIconButton(
-                          icon: Icons.notifications_outlined,
-                          size: 44,
-                          onTap: () => context.push('/notifications'),
-                        ),
+                        const NotificationBellButton(size: 44),
                       ],
                     ),
                   ),

@@ -8,7 +8,10 @@ import '../../feed/data/moments_repository.dart';
 import '../data/search_models.dart';
 import '../data/search_repository.dart';
 
-const _historyKey = 'search_history_v1';
+/// Lịch sử tìm kiếm lưu local (Task 10). Key cũ `search_history_v1`
+/// vẫn được đọc một lần để không mất lịch sử của bản trước.
+const searchHistoryKey = 'tp_v1_search_history';
+const _legacyHistoryKey = 'search_history_v1';
 const _blockedKey = 'blocked_users_v1';
 const _maxHistory = 10;
 
@@ -23,7 +26,7 @@ class SearchState {
     this.followingIds = const {},
     this.isLoading = false,
     this.error,
-    this.filter = 0, // 0 Tất cả · 1 Địa điểm · 2 Bài đăng · 3 Người dùng · 4 Món ăn
+    this.filter = 0, // 0 Tất cả · 1 Địa điểm · 2 Bài đăng · 3 Người dùng · 4 Món ăn · 5 Chuyến đi
   });
 
   final String query;
@@ -51,9 +54,10 @@ class SearchState {
     bool? isLoading,
     String? error,
     int? filter,
+    bool clearResults = false,
   }) => SearchState(
     query: query ?? this.query,
-    results: results ?? this.results,
+    results: clearResults ? null : (results ?? this.results),
     users: users ?? this.users,
     discover: discover ?? this.discover,
     history: history ?? this.history,
@@ -68,6 +72,10 @@ class SearchState {
 class SearchNotifier extends Notifier<SearchState> {
   Timer? _debounce;
 
+  /// Chỉ lần tìm mới nhất được ghi kết quả (gõ nhanh không bị kết quả
+  /// của từ khóa cũ ghi đè).
+  int _searchSeq = 0;
+
   @override
   SearchState build() {
     Future.microtask(_loadLocal);
@@ -77,7 +85,13 @@ class SearchNotifier extends Notifier<SearchState> {
 
   Future<void> _loadLocal() async {
     final prefs = await SharedPreferences.getInstance();
-    final history = prefs.getStringList(_historyKey) ?? const [];
+    var history = prefs.getStringList(searchHistoryKey) ?? const <String>[];
+    if (history.isEmpty) {
+      history = prefs.getStringList(_legacyHistoryKey) ?? const <String>[];
+      if (history.isNotEmpty) {
+        await prefs.setStringList(searchHistoryKey, history);
+      }
+    }
     final blockedRaw = prefs.getString(_blockedKey);
     final blocked = <String, String>{};
     if (blockedRaw != null && blockedRaw.isNotEmpty) {
@@ -110,24 +124,27 @@ class SearchNotifier extends Notifier<SearchState> {
     state = state.copyWith(query: query, error: null);
     _debounce?.cancel();
     if (query.trim().isEmpty) {
-      state = state.copyWith(results: null, users: const []);
+      state = state.copyWith(
+        clearResults: true,
+        users: const [],
+        isLoading: false,
+      );
       return;
     }
     _debounce = Timer(const Duration(milliseconds: 400), () => _search(query));
   }
 
   Future<void> _search(String query) async {
+    final seq = ++_searchSeq;
     state = state.copyWith(isLoading: true, error: null);
     final repo = ref.read(searchRepositoryProvider);
     try {
       final results = await repo.searchAll(query);
       final users = await repo.searchUsers(query);
-      state = state.copyWith(
-        results: results,
-        users: users,
-        isLoading: false,
-      );
+      if (seq != _searchSeq) return;
+      state = state.copyWith(results: results, users: users, isLoading: false);
     } catch (e) {
+      if (seq != _searchSeq) return;
       state = state.copyWith(
         isLoading: false,
         // Chỉ ghi câu ngắn thân thiện — không đổ raw exception lên UI
@@ -137,22 +154,40 @@ class SearchNotifier extends Notifier<SearchState> {
     }
   }
 
+  /// Ghi một từ khóa vào lịch sử local `tp_v1_search_history`
+  /// (mới nhất trước, không trùng, tối đa 10 mục).
+  Future<void> recordHistory(String query) async {
+    final q = query.trim();
+    if (q.isEmpty) return;
+    final history = [
+      q,
+      ...state.history.where((h) => h != q),
+    ].take(_maxHistory).toList();
+    state = state.copyWith(history: history);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setStringList(searchHistoryKey, history);
+  }
+
   Future<void> submitQuery(String query) async {
     final q = query.trim();
     if (q.isEmpty) return;
-    final history = [q, ...state.history.where((h) => h != q)]
-        .take(_maxHistory)
-        .toList();
-    state = state.copyWith(history: history);
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setStringList(_historyKey, history);
+    await recordHistory(q);
     await _search(q);
   }
 
   Future<void> clearHistory() async {
     state = state.copyWith(history: const []);
     final prefs = await SharedPreferences.getInstance();
-    await prefs.remove(_historyKey);
+    await prefs.remove(searchHistoryKey);
+    await prefs.remove(_legacyHistoryKey);
+  }
+
+  /// Xóa một mục lịch sử tìm kiếm (nút x trên chip).
+  Future<void> removeHistoryItem(String item) async {
+    final history = state.history.where((h) => h != item).toList();
+    state = state.copyWith(history: history);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setStringList(searchHistoryKey, history);
   }
 
   void setFilter(int filter) => state = state.copyWith(filter: filter);
@@ -170,9 +205,7 @@ class SearchNotifier extends Notifier<SearchState> {
         return 'Đã bỏ theo dõi @${user.username}.';
       } else {
         await momentsRepo.followUser(user.id);
-        state = state.copyWith(
-          followingIds: {...state.followingIds, user.id},
-        );
+        state = state.copyWith(followingIds: {...state.followingIds, user.id});
         return 'Đã theo dõi @${user.username}.';
       }
     } catch (e) {

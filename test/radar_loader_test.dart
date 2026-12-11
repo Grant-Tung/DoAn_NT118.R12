@@ -194,6 +194,9 @@ class _FakeAuthRepo implements AuthRepository {
   Future<User> loginWithGoogle() => throw UnimplementedError();
 
   @override
+  Future<User> loginWithApple() => throw UnimplementedError();
+
+  @override
   Future<void> logout() async {}
 }
 

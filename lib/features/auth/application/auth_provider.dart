@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../../../core/storage/prefs_service.dart';
 import '../../notifications/application/device_provider.dart';
 import '../data/auth_repository.dart';
@@ -91,8 +92,7 @@ class AuthNotifier extends Notifier<AuthState> {
     // không kẹt ở splash; feed sẽ tự hiện cache/lỗi của nó. Không có
     // token thì giữ nguyên state (splash đưa về /auth).
     try {
-      final hasToken =
-          await ref.read(authRepositoryProvider).hasStoredToken();
+      final hasToken = await ref.read(authRepositoryProvider).hasStoredToken();
       if (hasToken) {
         state = const AuthState(isGuest: true);
       }
@@ -119,9 +119,7 @@ class AuthNotifier extends Notifier<AuthState> {
       // /devices: thử đăng ký push sau khi đăng nhập. App chưa có
       // FCM token nên hiện tại bỏ qua êm (trạng thái "thông báo đẩy chưa
       // thiết lập") — xem DeviceRegistrationNotifier.registerAfterLogin.
-      await ref
-          .read(deviceRegistrationProvider.notifier)
-          .registerAfterLogin();
+      await ref.read(deviceRegistrationProvider.notifier).registerAfterLogin();
       return true;
     } catch (e) {
       state = state.copyWith(
@@ -165,14 +163,29 @@ class AuthNotifier extends Notifier<AuthState> {
       await ref.read(prefsServiceProvider).setSkippedLogin(false);
       state = AuthState(user: user);
       // /devices: như login email (chưa có FCM token -> bỏ qua êm).
-      await ref
-          .read(deviceRegistrationProvider.notifier)
-          .registerAfterLogin();
+      await ref.read(deviceRegistrationProvider.notifier).registerAfterLogin();
       return true;
     } catch (e) {
       state = state.copyWith(
         isLoading: false,
         errorMessage: _friendlyAuthError(e, 'Đăng nhập Google'),
+      );
+      return false;
+    }
+  }
+
+  Future<bool> loginWithApple() async {
+    state = state.copyWith(isLoading: true, clearError: true);
+    try {
+      final user = await ref.read(authRepositoryProvider).loginWithApple();
+      await ref.read(prefsServiceProvider).setSkippedLogin(false);
+      state = AuthState(user: user);
+      await ref.read(deviceRegistrationProvider.notifier).registerAfterLogin();
+      return true;
+    } catch (e) {
+      state = state.copyWith(
+        isLoading: false,
+        errorMessage: _friendlyAuthError(e, 'Đăng nhập Apple'),
       );
       return false;
     }

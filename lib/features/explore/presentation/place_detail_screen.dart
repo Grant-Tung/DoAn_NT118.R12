@@ -145,7 +145,13 @@ class _PlaceDetailScreenState extends ConsumerState<PlaceDetailScreen> {
           20,
           MediaQuery.of(ctx).viewInsets.bottom + 24,
         ),
-        child: _ReviewFormSheet(placeId: widget.placeId),
+        child: _ReviewFormSheet(
+          placeId: widget.placeId,
+          placeName: place.originalName ?? place.name,
+          sampleImages: place.gallery.isNotEmpty
+              ? place.gallery
+              : [place.image],
+        ),
       ),
     );
   }
@@ -882,7 +888,7 @@ class _PlaceDetailScreenState extends ConsumerState<PlaceDetailScreen> {
                         ),
                       ),
                       const SizedBox(height: 18),
-                      // Đánh giá: nối API thật.
+                      // Đánh giá: mẫu + của mình (lưu local tp_v1_reviews).
                       Row(
                         children: [
                           Expanded(
@@ -896,6 +902,7 @@ class _PlaceDetailScreenState extends ConsumerState<PlaceDetailScreen> {
                             ),
                           ),
                           OutlinedButton.icon(
+                            key: const ValueKey('write_review_button'),
                             onPressed: () => _openReviewForm(context, place),
                             icon: const Icon(
                               Icons.rate_review_outlined,
@@ -905,9 +912,36 @@ class _PlaceDetailScreenState extends ConsumerState<PlaceDetailScreen> {
                           ),
                         ],
                       ),
+                      if (reviewState.reviews.isNotEmpty) ...[
+                        const SizedBox(height: 6),
+                        Row(
+                          children: [
+                            const Icon(
+                              Icons.star,
+                              size: 18,
+                              color: AppColors.starAmber,
+                            ),
+                            const SizedBox(width: 4),
+                            Flexible(
+                              child: Text(
+                                'Điểm trung bình '
+                                '${reviewState.averageScore.toStringAsFixed(1).replaceAll('.', ',')}'
+                                ' · ${reviewState.reviewCount} đánh giá',
+                                key: const ValueKey('review_summary'),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColors.textPrimary(context),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
                       const SizedBox(height: 12),
-                      if (reviewState.isLoading &&
-                          reviewState.reviews.isEmpty)
+                      if (reviewState.isLoading && reviewState.reviews.isEmpty)
                         const Center(child: CircularProgressIndicator())
                       else if (reviewState.error != null &&
                           reviewState.reviews.isEmpty)
@@ -949,20 +983,35 @@ class _PlaceDetailScreenState extends ConsumerState<PlaceDetailScreen> {
                             padding: const EdgeInsets.only(bottom: 20),
                             child: _ReviewBlock(
                               author: r.authorName,
-                              avatarColor: avatarColors[r.authorName.hashCode
-                                      .abs() %
-                                  avatarColors.length],
+                              authorHandle: r.authorHandle,
+                              avatarPath: r.avatarPath,
+                              avatarColor:
+                                  avatarColors[r.authorName.hashCode.abs() %
+                                      avatarColors.length],
                               time: r.timeLabel,
                               place: place,
                               text: r.text,
+                              stars: r.overallScore,
                               subLabel: r.scores.containsKey('space')
                                   ? AppStrings.of(context, 'aspectSpace')
                                   : null,
                               subScore: r.scores['space'],
                               likes: r.helpfulCount,
-                              images: r.photoUrls.isNotEmpty
-                                  ? r.photoUrls.map(_resolvePhotoUrl).toList()
-                                  : gallery.take(1).toList(),
+                              images: r.photoUrls
+                                  .map(_resolvePhotoUrl)
+                                  .toList(),
+                              onDelete: r.isMine
+                                  ? () async {
+                                      final error = await ref
+                                          .read(placeReviewsProvider.notifier)
+                                          .deleteReview(r.id);
+                                      if (!context.mounted) return;
+                                      showTopAppToast(
+                                        context,
+                                        error ?? 'Đã xóa đánh giá',
+                                      );
+                                    }
+                                  : null,
                             ),
                           );
                         }),
@@ -978,38 +1027,55 @@ class _PlaceDetailScreenState extends ConsumerState<PlaceDetailScreen> {
   }
 }
 
-/// Form viết đánh giá: 5 khía cạnh chấm sao + nhận xét + tối đa 3 ảnh.
-/// Gửi qua POST /reviews (target_type="place"). Ảnh upload qua /files/upload.
+/// Form viết đánh giá: chấm sao 1–5 (bắt buộc) + nhận xét + tối đa 3 ảnh
+/// (ảnh mẫu trong app hoặc chọn từ thư viện). Lưu local ở
+/// `tp_v1_reviews` gắn placeId, hiện ngay trong chi tiết địa điểm và tab
+/// Đánh giá ở Profile.
 class _ReviewFormSheet extends ConsumerStatefulWidget {
-  const _ReviewFormSheet({required this.placeId});
+  const _ReviewFormSheet({
+    required this.placeId,
+    required this.placeName,
+    required this.sampleImages,
+  });
 
   final String placeId;
+  final String placeName;
+
+  /// Ảnh của địa điểm, đưa lên đầu lưới ảnh mẫu cho khớp nội dung.
+  final List<String> sampleImages;
 
   @override
   ConsumerState<_ReviewFormSheet> createState() => _ReviewFormSheetState();
 }
 
 class _ReviewFormSheetState extends ConsumerState<_ReviewFormSheet> {
-  /// Nhãn 5 khía cạnh chấm sao theo locale. Key dữ liệu
-  /// ('food'/'price'/'space'/'service'/'overall') giữ nguyên vì là key
-  /// scores gửi lên server — chỉ dịch nhãn hiển thị.
-  List<(String, String)> _aspectsFor(BuildContext context) => [
-        ('food', AppStrings.of(context, 'aspectFood')),
-        ('price', AppStrings.of(context, 'aspectPrice')),
-        ('space', AppStrings.of(context, 'aspectSpace')),
-        ('service', AppStrings.of(context, 'aspectService')),
-        ('overall', AppStrings.of(context, 'aspectOverall')),
-      ];
+  static const _starLabels = [
+    'Chạm để chấm sao',
+    'Chưa tốt',
+    'Tạm được',
+    'Ổn',
+    'Tốt',
+    'Tuyệt vời!',
+  ];
 
-  final _scores = <String, int>{
-    'food': 5,
-    'price': 5,
-    'space': 5,
-    'service': 5,
-    'overall': 5,
-  };
+  /// Ảnh mẫu bổ sung ngoài ảnh địa điểm.
+  static const _extraSamples = [
+    AppImages.hanoiLake,
+    AppImages.hanoiOld,
+    AppImages.hoiAnLanterns,
+    AppImages.hueTemple,
+    AppImages.daNangBeach,
+    AppImages.saPaTerraces,
+    AppImages.halong,
+    AppImages.coffee,
+  ];
+
+  int _stars = 0;
   final _textCtrl = TextEditingController();
   final List<XFile> _photos = [];
+  final List<String> _samplePhotos = [];
+
+  int get _photoCount => _photos.length + _samplePhotos.length;
 
   @override
   void dispose() {
@@ -1017,12 +1083,157 @@ class _ReviewFormSheetState extends ConsumerState<_ReviewFormSheet> {
     super.dispose();
   }
 
-  Future<void> _pickPhotos() async {
-    final picked = await ImagePicker().pickMultiImage(maxWidth: 1600);
-    if (picked.isEmpty || !mounted) return;
+  Future<void> _pickFromGallery() async {
+    try {
+      final picked = await ImagePicker().pickMultiImage(maxWidth: 1600);
+      if (picked.isEmpty || !mounted) return;
+      setState(() {
+        _photos.addAll(picked.take(3 - _photoCount));
+      });
+    } catch (_) {
+      if (!mounted) return;
+      showTopAppToast(
+        context,
+        'Không mở được thư viện ảnh, bạn thử ảnh mẫu nhé',
+      );
+    }
+  }
+
+  Future<void> _pickSamplePhotos() async {
+    final pool = <String>{...widget.sampleImages, ..._extraSamples}.toList();
+    final selected = <String>{..._samplePhotos};
+    final picked = await showModalBottomSheet<List<String>>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: AppColors.cardBg(context),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheetState) => Padding(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                'Ảnh mẫu trong app',
+                style: TextStyle(
+                  fontSize: 17,
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.textPrimary(ctx),
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                'Chạm để chọn tối đa ${3 - _photos.length} ảnh',
+                style: TextStyle(
+                  fontSize: 13,
+                  color: AppColors.textSecondary(ctx),
+                ),
+              ),
+              const SizedBox(height: 12),
+              Flexible(
+                child: GridView.builder(
+                  shrinkWrap: true,
+                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: 3,
+                    mainAxisSpacing: 8,
+                    crossAxisSpacing: 8,
+                  ),
+                  itemCount: pool.length,
+                  itemBuilder: (ctx, i) {
+                    final path = pool[i];
+                    final isSelected = selected.contains(path);
+                    return GestureDetector(
+                      key: ValueKey('review_sample_photo_$i'),
+                      onTap: () => setSheetState(() {
+                        if (isSelected) {
+                          selected.remove(path);
+                        } else if (selected.length < 3 - _photos.length) {
+                          selected.add(path);
+                        }
+                      }),
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          AppImage(path: path, borderRadius: 12),
+                          if (isSelected)
+                            Positioned(
+                              top: 6,
+                              right: 6,
+                              child: Container(
+                                padding: const EdgeInsets.all(3),
+                                decoration: const BoxDecoration(
+                                  color: AppColors.primaryFilled,
+                                  shape: BoxShape.circle,
+                                ),
+                                child: const Icon(
+                                  Icons.check,
+                                  size: 14,
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    );
+                  },
+                ),
+              ),
+              const SizedBox(height: 12),
+              FilledButton(
+                key: const ValueKey('review_sample_confirm'),
+                onPressed: () => Navigator.pop(ctx, selected.toList()),
+                style: FilledButton.styleFrom(
+                  backgroundColor: AppColors.primaryFilled,
+                  minimumSize: const Size.fromHeight(48),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+                child: Text(
+                  selected.isEmpty ? 'Xong' : 'Thêm ${selected.length} ảnh',
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (picked == null || !mounted) return;
     setState(() {
-      _photos.addAll(picked.take(3 - _photos.length));
+      _samplePhotos
+        ..clear()
+        ..addAll(picked);
     });
+  }
+
+  Widget _photoThumb(String path, VoidCallback onRemove) {
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        AppImage(path: path, width: 72, height: 72, borderRadius: 12),
+        Positioned(
+          top: -6,
+          right: -6,
+          child: GestureDetector(
+            onTap: onRemove,
+            child: Container(
+              padding: const EdgeInsets.all(2),
+              decoration: BoxDecoration(
+                color: AppColors.cardBg(context),
+                shape: BoxShape.circle,
+                border: Border.all(color: AppColors.border(context)),
+              ),
+              child: const Icon(Icons.close, size: 14),
+            ),
+          ),
+        ),
+      ],
+    );
   }
 
   @override
@@ -1063,39 +1274,62 @@ class _ReviewFormSheetState extends ConsumerState<_ReviewFormSheet> {
               ),
             ],
           ),
-          const SizedBox(height: 14),
-          ..._aspectsFor(context).map(
-            (a) => Padding(
-              padding: const EdgeInsets.only(bottom: 6),
-              child: Row(
-                children: [
-                  SizedBox(
-                    width: 84,
-                    child: Text(
-                      a.$2,
-                      maxLines: 1,
-                      softWrap: false,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontWeight: FontWeight.w700),
-                    ),
-                  ),
-                  ...List.generate(5, (i) {
-                    final filled = i < (_scores[a.$1] ?? 5);
-                    return InkWell(
-                      onTap: () => setState(() => _scores[a.$1] = i + 1),
-                      child: Icon(
-                        filled ? Icons.star : Icons.star_border,
-                        size: 26,
-                        color: AppColors.starAmber,
-                      ),
-                    );
-                  }),
-                ],
-              ),
+          const SizedBox(height: 4),
+          Text(
+            widget.placeName,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+              color: AppColors.textSecondary(context),
             ),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              for (var i = 1; i <= 5; i++)
+                InkWell(
+                  key: ValueKey('review_star_$i'),
+                  borderRadius: BorderRadius.circular(20),
+                  onTap: () => setState(() => _stars = i),
+                  child: Padding(
+                    padding: const EdgeInsets.all(2),
+                    child: Icon(
+                      i <= _stars ? Icons.star : Icons.star_border,
+                      size: 38,
+                      color: AppColors.starAmber,
+                    ),
+                  ),
+                ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  _starLabels[_stars],
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.textPrimary(context),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          if (_stars == 0) ...[
+            const SizedBox(height: 4),
+            Text(
+              'Hãy chấm sao trước khi gửi đánh giá',
+              style: TextStyle(
+                fontSize: 12.5,
+                color: AppColors.textSecondary(context),
+              ),
+            ),
+          ],
+          const SizedBox(height: 12),
           TextField(
+            key: const ValueKey('review_text_field'),
             controller: _textCtrl,
             maxLines: 3,
             decoration: InputDecoration(
@@ -1103,36 +1337,61 @@ class _ReviewFormSheetState extends ConsumerState<_ReviewFormSheet> {
               hintText: AppStrings.of(context, 'reviewCommentHint'),
             ),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 12),
+          if (_photoCount > 0) ...[
+            Wrap(
+              spacing: 10,
+              runSpacing: 10,
+              children: [
+                for (final path in _samplePhotos)
+                  _photoThumb(
+                    path,
+                    () => setState(() => _samplePhotos.remove(path)),
+                  ),
+                for (final photo in _photos)
+                  _photoThumb(
+                    photo.path,
+                    () => setState(() => _photos.remove(photo)),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 12),
+          ],
           Wrap(
             spacing: 8,
+            runSpacing: 8,
             children: [
               OutlinedButton.icon(
-                onPressed: _photos.length >= 3 ? null : _pickPhotos,
-                icon: const Icon(Icons.add_a_photo_outlined, size: 18),
-                label: Text('${AppStrings.of(context, 'addPhoto')} (${_photos.length}/3)'),
+                key: const ValueKey('review_pick_sample'),
+                onPressed: _photoCount >= 3 ? null : _pickSamplePhotos,
+                icon: const Icon(Icons.collections_outlined, size: 18),
+                label: Text('Ảnh mẫu ($_photoCount/3)'),
               ),
-              if (_photos.isNotEmpty)
-                TextButton(
-                  onPressed: () => setState(_photos.clear),
-                  child: Text(AppStrings.of(context, 'deletePhoto')),
-                ),
+              OutlinedButton.icon(
+                key: const ValueKey('review_pick_gallery'),
+                onPressed: _photoCount >= 3 ? null : _pickFromGallery,
+                icon: const Icon(Icons.add_a_photo_outlined, size: 18),
+                label: const Text('Thư viện'),
+              ),
             ],
           ),
           const SizedBox(height: 16),
           SizedBox(
             width: double.infinity,
             child: FilledButton(
-              onPressed: submitting
+              key: const ValueKey('review_submit'),
+              onPressed: submitting || _stars == 0
                   ? null
                   : () async {
                       final error = await ref
                           .read(placeReviewsProvider.notifier)
                           .submit(
                             placeId: widget.placeId,
-                            scores: Map.of(_scores),
+                            placeName: widget.placeName,
+                            scores: {'overall': _stars},
                             text: _textCtrl.text.trim(),
                             photos: List.of(_photos),
+                            samplePhotoPaths: List.of(_samplePhotos),
                           );
                       if (!context.mounted) return;
                       if (error != null) {
@@ -1214,25 +1473,35 @@ class _CollapsibleTile extends StatelessWidget {
 class _ReviewBlock extends StatelessWidget {
   const _ReviewBlock({
     required this.author,
+    this.authorHandle = '',
+    this.avatarPath = '',
     required this.avatarColor,
     required this.time,
     required this.place,
     required this.text,
+    required this.stars,
     required this.likes,
     required this.images,
     this.subLabel,
     this.subScore,
+    this.onDelete,
   });
 
   final String author;
+  final String authorHandle;
+  final String avatarPath;
   final Color avatarColor;
   final String time;
   final PlaceSummary place;
   final String text;
+  final int stars;
   final int likes;
   final List<String> images;
   final String? subLabel;
   final int? subScore;
+
+  /// Chỉ có ở đánh giá của mình: nút xóa đánh giá.
+  final VoidCallback? onDelete;
 
   @override
   Widget build(BuildContext context) {
@@ -1243,6 +1512,7 @@ class _ReviewBlock extends StatelessWidget {
           children: [
             AppAvatar(
               name: author,
+              imagePath: avatarPath.isEmpty ? null : avatarPath,
               color: avatarColor,
               radius: 21,
             ),
@@ -1260,7 +1530,9 @@ class _ReviewBlock extends StatelessWidget {
                     ),
                   ),
                   Text(
-                    time,
+                    authorHandle.isEmpty ? time : '$authorHandle · $time',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontSize: 12,
                       color: AppColors.textSecondary(context),
@@ -1269,9 +1541,22 @@ class _ReviewBlock extends StatelessWidget {
                 ],
               ),
             ),
-            const Icon(Icons.info_outline, size: 20, color: AppColors.muted),
-            const SizedBox(width: 10),
-            const Icon(Icons.more_horiz, size: 20, color: AppColors.muted),
+            if (onDelete != null)
+              IconButton(
+                key: const ValueKey('delete_my_review'),
+                tooltip: 'Xóa đánh giá',
+                onPressed: onDelete,
+                icon: Icon(
+                  Icons.delete_outline,
+                  size: 20,
+                  color: AppColors.textSecondary(context),
+                ),
+              )
+            else ...[
+              const Icon(Icons.info_outline, size: 20, color: AppColors.muted),
+              const SizedBox(width: 10),
+              const Icon(Icons.more_horiz, size: 20, color: AppColors.muted),
+            ],
           ],
         ),
         const SizedBox(height: 8),
@@ -1283,11 +1568,15 @@ class _ReviewBlock extends StatelessWidget {
               color: AppColors.accentPink,
             ),
             const SizedBox(width: 4),
-            Text(
-              '${place.name}  ',
-              style: TextStyle(
-                fontWeight: FontWeight.w700,
-                color: AppColors.textPrimary(context),
+            Flexible(
+              child: Text(
+                '${place.name}  ',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.textPrimary(context),
+                ),
               ),
             ),
             RatingText(
@@ -1315,12 +1604,15 @@ class _ReviewBlock extends StatelessWidget {
           children: [
             ...List.generate(
               5,
-              (_) =>
-                  const Icon(Icons.star, size: 18, color: AppColors.starAmber),
+              (i) => Icon(
+                i < stars ? Icons.star : Icons.star_border,
+                size: 18,
+                color: AppColors.starAmber,
+              ),
             ),
             const SizedBox(width: 8),
             Text(
-              'Đánh giá hiện tại',
+              '$stars/5',
               style: TextStyle(
                 fontSize: 12.5,
                 color: AppColors.textSecondary(context),
@@ -1332,21 +1624,23 @@ class _ReviewBlock extends StatelessWidget {
           const SizedBox(height: 4),
           SubRatingRow(ratings: [(subLabel!, subScore!)]),
         ],
-        const SizedBox(height: 10),
-        SizedBox(
-          height: 144,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            itemCount: images.length,
-            separatorBuilder: (_, _) => const SizedBox(width: 8),
-            itemBuilder: (_, i) => AppImage(
-              path: images[i],
-              width: 130,
-              height: 144,
-              borderRadius: 12,
+        if (images.isNotEmpty) ...[
+          const SizedBox(height: 10),
+          SizedBox(
+            height: 144,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              itemCount: images.length,
+              separatorBuilder: (_, _) => const SizedBox(width: 8),
+              itemBuilder: (_, i) => AppImage(
+                path: images[i],
+                width: 130,
+                height: 144,
+                borderRadius: 12,
+              ),
             ),
           ),
-        ),
+        ],
         const SizedBox(height: 10),
         Row(
           children: [

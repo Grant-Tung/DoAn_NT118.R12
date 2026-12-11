@@ -90,12 +90,18 @@ class NotificationsNotifier extends Notifier<NotificationsState> {
   }
 
   Future<void> markRead(String id) async {
+    // Chỉ trừ badge khi mục đó đang chưa đọc — chạm lại thông báo đã
+    // đọc không làm số chưa đọc tụt sai. Trạng thái đã đọc được
+    // repository lưu local (tp_v1_notifications_read ở bản mock).
+    final wasUnread = state.notifications.any((n) => n.id == id && !n.isRead);
     state = state.copyWith(
       notifications: [
         for (final n in state.notifications)
           n.id == id ? n.copyWith(isRead: true) : n,
       ],
-      unreadCount: state.unreadCount > 0 ? state.unreadCount - 1 : 0,
+      unreadCount: wasUnread && state.unreadCount > 0
+          ? state.unreadCount - 1
+          : state.unreadCount,
     );
     try {
       await ref.read(notificationsRepositoryProvider).markRead(id);

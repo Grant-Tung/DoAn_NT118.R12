@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../../../core/config/api_config.dart';
 import '../../../core/config/env_config.dart';
 import '../../../core/network/dio_client.dart';
@@ -17,6 +18,7 @@ abstract interface class AuthRepository {
     required String password,
   });
   Future<User> loginWithGoogle();
+  Future<User> loginWithApple();
   Future<User?> restoreSession();
 
   /// Còn token access lưu local không (để splash quyết định fallback
@@ -100,6 +102,18 @@ class MockAuthRepository implements AuthRepository {
     await _secureStorage.saveTokens(
       accessToken: 'mock_google_access_token',
       refreshToken: 'mock_google_refresh_token',
+    );
+    return _mockUser;
+  }
+
+  /// Đăng nhập Apple trong bản demo: vào thẳng tài khoản demo
+  /// Công Tùng như đăng nhập 1 chạm bằng Google.
+  @override
+  Future<User> loginWithApple() async {
+    await Future<void>.delayed(const Duration(milliseconds: 350));
+    await _secureStorage.saveTokens(
+      accessToken: 'mock_apple_access_token',
+      refreshToken: 'mock_apple_refresh_token',
     );
     return _mockUser;
   }
@@ -211,9 +225,8 @@ class RemoteAuthRepository implements AuthRepository {
     );
     final data = _unwrap(res.data);
     await _saveTokensIfPresent(data);
-    final user = UserDto.fromJson(
-      data['user'] as Map<String, dynamic>? ?? data,
-    ).toDomain();
+    final user = UserDto.fromJson(data['user'] as Map<String, dynamic>? ?? data)
+        .toDomain();
     return _enrichBalances(user);
   }
 
@@ -257,9 +270,8 @@ class RemoteAuthRepository implements AuthRepository {
     );
     final data = _unwrap(res.data);
     await _saveTokensIfPresent(data);
-    final user = UserDto.fromJson(
-      data['user'] as Map<String, dynamic>? ?? data,
-    ).toDomain();
+    final user = UserDto.fromJson(data['user'] as Map<String, dynamic>? ?? data)
+        .toDomain();
     return _enrichBalances(user);
   }
 
@@ -276,10 +288,16 @@ class RemoteAuthRepository implements AuthRepository {
     );
     final data = _unwrap(res.data);
     await _saveTokensIfPresent(data);
-    final user = UserDto.fromJson(
-      data['user'] as Map<String, dynamic>? ?? data,
-    ).toDomain();
+    final user = UserDto.fromJson(data['user'] as Map<String, dynamic>? ?? data)
+        .toDomain();
     return _enrichBalances(user);
+  }
+
+  /// Chưa có endpoint Apple riêng phía server nên dùng tài khoản
+  /// demo đã seed sẵn — không tự bịa endpoint mới.
+  @override
+  Future<User> loginWithApple() {
+    return loginWithEmail(email: 'tung', password: 'demo1234');
   }
 
   /// Timeout riêng cho lần gọi khôi phục phiên (~5s): backend không
@@ -321,7 +339,9 @@ class RemoteAuthRepository implements AuthRepository {
     try {
       await _dioClient.dio.post<void>(
         ApiConfig.authLogout,
-        data: {if (refresh != null && refresh.isNotEmpty) 'refreshToken': refresh},
+        data: {
+          if (refresh != null && refresh.isNotEmpty) 'refreshToken': refresh,
+        },
       );
     } finally {
       await _secureStorage.clearTokens();

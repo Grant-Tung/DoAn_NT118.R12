@@ -8,6 +8,7 @@ import '../../../shared/widgets/app_image.dart';
 import '../../../shared/widgets/app_images.dart';
 import '../../../shared/widgets/app_toast.dart';
 import '../../../shared/widgets/app_ui_widgets.dart';
+import '../../notifications/presentation/notification_bell_button.dart';
 import '../application/feed_provider.dart';
 import '../data/feed_models.dart';
 import 'friends_tab.dart';
@@ -148,10 +149,8 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
             onTap: () => context.push('/search'),
           ),
           const SizedBox(width: 10),
-          CircleIconButton(
-            icon: Icons.notifications_outlined,
-            onTap: () => context.push('/notifications'),
-          ),
+          // Chuông kèm badge số thông báo chưa đọc (Task 10).
+          const NotificationBellButton(),
         ],
       ),
     );
