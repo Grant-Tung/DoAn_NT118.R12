@@ -10,7 +10,7 @@ import '../application/feed_provider.dart';
 import '../application/moments_provider.dart';
 import '../data/moments_models.dart';
 
-/// Dải "Khoảnh khắc bạn bè" ở đầu tab Bạn bè trong Feed (P1-12).
+/// Dải "Khoảnh khắc bạn bè" ở đầu tab Bạn bè trong Feed.
 /// Ảnh ngang + tên người đăng; chạm vào mở bài đăng (post) hoặc địa
 /// điểm (check-in). Ẩn hẳn khi chưa theo dõi ai / chưa có moments.
 class MomentsStrip extends ConsumerWidget {

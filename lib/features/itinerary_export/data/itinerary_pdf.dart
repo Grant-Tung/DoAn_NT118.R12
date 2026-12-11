@@ -8,8 +8,8 @@ import '../../trip_detail/data/trip_models.dart';
 /// Font BeVietnamPro (đã có trong assets/fonts) để hiển thị đúng dấu tiếng
 /// Việt — nếu load font thất bại (vd: môi trường test) thì fallback về
 /// Helvetica (mất dấu, chỉ để kiểm thử không crash).
-/// DOCX: không làm — không có package Dart miễn phí đáng tin để tạo .docx
-/// đầy đủ định dạng; chỉ hỗ trợ PDF (ghi rõ trong màn xuất + MEMORY.md).
+/// DOCX: chưa làm — chưa có package Dart miễn phí đáng tin để tạo file .docx
+/// đầy đủ định dạng; chỉ hỗ trợ PDF.
 Future<Uint8List> buildItineraryPdf(Trip trip) async {
   pw.Font regular;
   pw.Font bold;
@@ -59,7 +59,7 @@ Future<Uint8List> buildItineraryPdf(Trip trip) async {
           mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
           children: [
             pw.Text(
-              'ONDETOUR',
+              'VIETDETOUR',
               style: pw.TextStyle(
                 color: primary,
                 fontSize: 13,
@@ -76,7 +76,7 @@ Future<Uint8List> buildItineraryPdf(Trip trip) async {
       footer: (context) => pw.Container(
         margin: const pw.EdgeInsets.only(top: 12),
         child: pw.Text(
-          'Xuất từ OnDetour · Trang ${context.pageNumber}/${context.pagesCount}',
+          'Xuất từ VietDetour · Trang ${context.pageNumber}/${context.pagesCount}',
           style: pw.TextStyle(color: muted, fontSize: 10),
         ),
       ),

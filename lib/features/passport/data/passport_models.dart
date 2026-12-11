@@ -1,10 +1,10 @@
-/// Model Hộ chiếu (Passport) — khớp shape backend SUY LUẬN
+/// Model Hộ chiếu (Passport) — khớp shape backend
 /// (`GET /v1/api/passport`, `/timeline`, `/map`, `/locations-map`,
 /// `/users/{id}` — xem `backend/app/routers/money.py`).
 ///
 /// LƯU Ý: số liệu (số tỉnh, số tem) lấy HOÀN TOÀN từ server. TUYỆT ĐỐI
 /// KHÔNG dùng số 18/34 từ ảnh marketing cũ — bản mock đó đã bị xóa khỏi
-/// Profile theo audit (xem MEMORY.md §4.4).
+/// Số liệu lấy từ server, không hardcode.
 class Passport {
   const Passport({
     this.visitedWards = const [],

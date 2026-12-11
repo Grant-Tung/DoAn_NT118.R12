@@ -62,7 +62,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: const [
                 Text(
-                  'TravelPlanner',
+                  'VietDetour',
                   style: TextStyle(
                     color: Colors.white,
                     fontSize: 32,

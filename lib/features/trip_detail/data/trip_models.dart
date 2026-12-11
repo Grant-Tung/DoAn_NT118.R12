@@ -1,4 +1,5 @@
-/// Khớp nhóm model `Trip`, `TripDto`, `TripMember`, `Activity`, `Expense`, `Settlement`, `WalletData`, `TripMemory`, `PublicNote` (mục 6).
+/// Nhóm model `Trip`, `TripDto`, `TripMember`, `Activity`, `Expense`,
+/// `Settlement`, `WalletData`, `TripMemory`, `PublicNote`.
 class TripActivity {
   const TripActivity({
     required this.id,
@@ -344,7 +345,7 @@ String formatVndShort(int vnd) {
 /// Giá item chính xác, không làm tròn: nhóm 3 chữ số bằng dấu chấm +
 /// 'đ' (119802 → '119.802đ', 1000 → '1.000đ', 500 → '500đ', 0 → '0đ').
 ///
-/// Chỉ dùng cho GIÁ ITEM (marketplace, ...); tổng tiền / ngân sách /
+/// Chỉ dùng cho GIÁ ITEM (marketplace,...); tổng tiền / ngân sách /
 /// giỏ hàng vẫn dùng [formatVndShort] cho gọn.
 String formatVndExact(int vnd) {
   final digits = vnd.abs().toString();
@@ -356,7 +357,7 @@ String formatVndExact(int vnd) {
   return '${vnd < 0 ? '-' : ''}$bufđ';
 }
 
-/// Lời mời vào trip — khớp TripInvitationOut (schemas_trips_places.py).
+/// Lời mời vào trip — khớp TripInvitationOut.
 class TripInvitation {
   const TripInvitation({
     required this.id,

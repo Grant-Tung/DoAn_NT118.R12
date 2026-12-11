@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:goroute_fe/core/storage/prefs_service.dart';
-import 'package:goroute_fe/core/theme/app_theme.dart';
-import 'package:goroute_fe/features/map/presentation/map_screen.dart';
-import 'package:goroute_fe/shared/widgets/app_ui_widgets.dart';
+import 'package:vietdetour/core/storage/prefs_service.dart';
+import 'package:vietdetour/core/theme/app_theme.dart';
+import 'package:vietdetour/features/map/presentation/map_screen.dart';
+import 'package:vietdetour/shared/widgets/app_ui_widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Bottom sheet bản đồ kéo được (DraggableScrollableSheet):

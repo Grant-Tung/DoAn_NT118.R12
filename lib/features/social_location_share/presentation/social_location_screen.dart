@@ -8,15 +8,15 @@ import '../../../shared/widgets/app_toast.dart';
 import '../application/social_location_provider.dart';
 import '../data/social_location_models.dart';
 
-/// Chia sẻ vị trí xã hội (P1-11):
+/// Chia sẻ vị trí xã hội:
 /// - Vị trí của tôi (GPS thật) + ai được xem + vùng riêng tư.
 /// - Bạn bè quanh đây: backend CHƯA có endpoint vị trí trực tiếp nên chỉ
-///   hiển thị ghi chú, không bịa vị trí bạn bè.
+/// hiển thị ghi chú, không bịa vị trí bạn bè.
 /// - Dán link mạng xã hội (TikTok/Instagram/...) → nhận diện địa điểm
-///   (backend MOCK — gợi ý lấy từ dữ liệu địa điểm có sẵn).
-/// - Vị trí được chia sẻ (hướng 3): mở app bằng link
-///   `ondetour://location?lat=..&lng=..` thì hiện thẻ vị trí đó ở đầu màn
-///   hình, kèm nút sao chép tọa độ.
+/// (backend MOCK — gợi ý lấy từ dữ liệu địa điểm có sẵn).
+/// - Vị trí được chia sẻ: mở app bằng link
+/// `vietdetour://location?lat=..&lng=..` thì hiện thẻ vị trí đó ở đầu màn
+/// hình, kèm nút sao chép tọa độ.
 class SocialLocationScreen extends ConsumerStatefulWidget {
   const SocialLocationScreen({super.key, this.sharedLat, this.sharedLng});
 
@@ -41,7 +41,7 @@ class _SocialLocationScreenState extends ConsumerState<SocialLocationScreen> {
   String get _myLocationLink {
     final state = ref.read(socialLocationProvider);
     if (state.myLat == null || state.myLng == null) return '';
-    return 'ondetour://location?lat=${state.myLat}&lng=${state.myLng}';
+    return 'vietdetour://location?lat=${state.myLat}&lng=${state.myLng}';
   }
 
   Future<void> _submitLink() async {
@@ -149,8 +149,8 @@ class _SocialLocationScreenState extends ConsumerState<SocialLocationScreen> {
     );
   }
 
-  /// Thẻ vị trí được chia sẻ qua deep link `ondetour://location?lat&lng`
-  /// (hướng 3): chỉ hiện tọa độ + sao chép — chưa có màn bản đồ nhận tọa
+  /// Thẻ vị trí được chia sẻ qua deep link `vietdetour://location?lat&lng`
+  /// Chỉ hiện tọa độ + sao chép — chưa có màn bản đồ nhận tọa
   /// độ nên không giả vờ mở bản đồ tới điểm đó.
   Widget _buildSharedLocationCard(BuildContext context) {
     final lat = widget.sharedLat!;
@@ -172,7 +172,7 @@ class _SocialLocationScreenState extends ConsumerState<SocialLocationScreen> {
             ),
             const SizedBox(height: 4),
             const Text(
-              'Một người bạn đã chia sẻ vị trí này với bạn qua link OnDetour.',
+              'Một người bạn đã chia sẻ vị trí này với bạn qua link VietDetour.',
               style: TextStyle(fontSize: 13),
             ),
             const SizedBox(height: 12),

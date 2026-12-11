@@ -1,6 +1,4 @@
-/// Đường dẫn endpoint chuẩn `/v1/api/...` theo đặc tả OnDetour.
-/// Backend trong repo hiện là backend-full nên authLogin là
-/// `/v1/api/auth/login` (bản MVP cũ dùng `/v1/api/auth`).
+/// Đường dẫn endpoint chuẩn `/v1/api/...` của VietDetour.
 class ApiConfig {
   const ApiConfig._();
 
@@ -37,7 +35,7 @@ class ApiConfig {
   static const String posts = '/v1/api/posts';
   static const String contentComments = '/v1/api/content-comments';
 
-  // Notifications, invitations & access requests (P0-3)
+  // Notifications, invitations & access requests
   static const String notifications = '/v1/api/notifications';
   static const String notificationsUnreadCount =
       '/v1/api/notifications/unread-count';
@@ -48,24 +46,24 @@ class ApiConfig {
   static const String tripsAccessRequestsPending =
       '/v1/api/trips/access-requests/pending';
 
-  // Reviews & files (P0-6)
+  // Reviews & files
   static const String reviews = '/v1/api/reviews';
   static const String reviewsEligibility = '/v1/api/reviews/eligibility';
   static const String reviewsFeed = '/v1/api/reviews/feed';
   static const String filesUpload = '/v1/api/files/upload';
   static const String filesUploadMultiple = '/v1/api/files/upload-multiple';
 
-  // Travel book (P1-1)
+  // Travel book
   static const String travelBook = '/v1/api/book';
   static const String travelBookPages = '/v1/api/book/pages';
-  // DOCX export (Đợt 3 — C6): POST /book/export-docx, server render
+  // DOCX export: POST /book/export-docx, server render
   // bằng python-docx rồi trả file (Dart không có lib docx tin cậy).
   static const String travelBookExportDocx = '/v1/api/book/export-docx';
 
-  // Quest builder (P1-3)
+  // Quest builder
   static const String questBuilder = '/v1/api/quest-builder/quests';
 
-  // Referrals & profile (P1-5)
+  // Referrals & profile
   static const String referralsStatus = '/v1/api/referrals/status';
   static const String referralsApply = '/v1/api/referrals/apply-code';
   static const String usersMeAvatar = '/v1/api/users/me/avatar';
@@ -116,7 +114,7 @@ class ApiConfig {
   static const String savedCategories = '/v1/api/saved-categories';
   static const String savedPosts = '/v1/api/saved-posts';
 
-  // P2-A: Đối tác (partner) + đăng ký đối tác
+  // Đối tác (partner) + đăng ký đối tác
   static const String partner = '/v1/api/partner';
   static const String partnerActivities = '/v1/api/partner/activities';
   static const String partnerActivitiesRedeem =
@@ -133,12 +131,12 @@ class ApiConfig {
   static const String partnerOnboardingDrafts =
       '/v1/api/partner-onboarding/drafts';
 
-  // P2-A: Gói PRO + báo cáo vi phạm
+  // Gói PRO + báo cáo vi phạm
   static const String meSubscription = '/v1/api/me/subscription';
   static const String reports = '/v1/api/reports';
 
-  // P2-B: Goong proxy (MOCK trên backend — chưa có key Goong, không gọi
-  // api goong thật) + hồ sơ công khai cho deep link /goroute/u/{id}
+  // Goong proxy (chưa cấu hình key thì backend trả gợi ý mẫu) +
+  // hồ sơ công khai cho deep link /u/{id}
   static const String goongAutocomplete = '/v1/api/goong/autocomplete';
   static const String goongGeocode = '/v1/api/goong/geocode';
   static const String goongPlaceDetail = '/v1/api/goong/place-detail';
@@ -159,7 +157,7 @@ class ApiConfig {
   static const String quests = '/v1/api/quests';
   static const String questRuns = '/v1/api/quest-runs/';
 
-  // Phase 4: Marketplace, Wallet, Stars, AI Credits, AI Trip, Chat & Assistant
+  // Marketplace, Wallet, Stars, AI Credits, AI Trip, Chat & Assistant
   static const String activityBookings = '/v1/api/activity-bookings/';
   static const String activityOrders = '/v1/api/activity-orders';
   static const String hotelBookings = '/v1/api/hotel-bookings';
@@ -179,10 +177,8 @@ class ApiConfig {
   static const String publicTrips = '/v1/api/public/trips';
   static const String publicTripsSearch = '/v1/api/public/trips/search';
 
-  // §7.1: devices (đăng ký push), location-images, passport, routes/day,
-  // WebSocket realtime. Ghi chú: các hằng này MỚI ở vòng §7.1 — trước đây
-  // chưa từng được định nghĩa trong ApiConfig (không trùng với 13 hằng
-  // chưa dùng mà audit cũ liệt kê).
+  // Devices (đăng ký push), location-images, passport, routes/day,
+  // WebSocket realtime.
   static const String devices = '/v1/api/devices';
   static const String locationImages = '/v1/api/location-images';
   static const String passport = '/v1/api/passport';

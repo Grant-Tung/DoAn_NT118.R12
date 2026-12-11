@@ -303,7 +303,7 @@ class MockExploreRepository implements ExploreRepository {
       ],
       itineraryCount: 96,
     ),
-    // --- Chunk 7: thêm điểm Hà Nội (4 -> 10) ---
+    // --- thêm điểm Hà Nội (4 -> 10) ---
     PlaceSummary(
       id: 'p_hanoi_5',
       name: 'Văn Miếu – Quốc Tử Giám',
@@ -436,7 +436,7 @@ class MockExploreRepository implements ExploreRepository {
       ],
       itineraryCount: 69,
     ),
-    // --- Chunk 7: thêm điểm Huế (2 -> 9) ---
+    // --- thêm điểm Huế (2 -> 9) ---
     PlaceSummary(
       id: 'p_hue_3',
       name: 'Lăng Khải Định',
@@ -591,7 +591,7 @@ class MockExploreRepository implements ExploreRepository {
       ],
       itineraryCount: 38,
     ),
-    // --- Chunk 7: thêm điểm Đà Lạt (2 -> 9) ---
+    // --- thêm điểm Đà Lạt (2 -> 9) ---
     PlaceSummary(
       id: 'p_dalat_3',
       name: 'Hồ Xuân Hương',
@@ -869,7 +869,7 @@ class MockExploreRepository implements ExploreRepository {
       accentColor: Color(0xFF22A06B),
       image: AppImages.market,
     ),
-    // --- Chunk 7: thêm món Hà Nội (5 -> 7) ---
+    // --- thêm món Hà Nội (5 -> 7) ---
     FoodItem(
       id: 'f_hn_6',
       name: 'Bún thang',
@@ -909,7 +909,7 @@ class MockExploreRepository implements ExploreRepository {
       accentColor: Color(0xFF0EA5E9),
       image: AppImages.seafood,
     ),
-    // --- Chunk 7: thêm món Huế (1 -> 6) ---
+    // --- thêm món Huế (1 -> 6) ---
     FoodItem(
       id: 'f_hue_2',
       name: 'Bún bò Huế',
@@ -982,7 +982,7 @@ class MockExploreRepository implements ExploreRepository {
       accentColor: Color(0xFFFF3B6B),
       image: AppImages.market,
     ),
-    // --- Chunk 7: thêm món Đà Lạt (1 -> 6) ---
+    // --- thêm món Đà Lạt (1 -> 6) ---
     FoodItem(
       id: 'f_dl_2',
       name: 'Bánh tráng nướng',
@@ -1186,7 +1186,7 @@ class RemoteExploreRepository implements ExploreRepository {
   Future<List<PlaceSummary>> getPlaces({String? city, String? query}) async {
     final hasQuery = query != null && query.trim().isNotEmpty;
     final hasCity = city != null && city.isNotEmpty && city != 'Tất cả';
-    // P1-10: lưu response để hiển thị lại khi mất mạng.
+    // lưu response để hiển thị lại khi mất mạng.
     final cacheKey = 'explore_places:${city ?? ''}:${query ?? ''}';
     List<dynamic> rawPlaces;
     try {

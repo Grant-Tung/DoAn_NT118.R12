@@ -6,7 +6,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:goroute_fe/shared/widgets/app_image.dart';
+import 'package:vietdetour/shared/widgets/app_image.dart';
 import 'package:http/http.dart' as http;
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 
@@ -24,7 +24,7 @@ import 'package:path_provider_platform_interface/path_provider_platform_interfac
 /// thể đến từ file đĩa (đồng thời assert file cache tồn tại trên đĩa).
 /// Nếu file này flaky (fail không ổn định) thì C10 phải dừng theo task.
 ///
-/// Cơ chế chờ trong widget test (rút ra bằng thực nghiệm 2026-12-06):
+/// Cơ chế chờ trong widget test (rút ra bằng thực nghiệm:
 /// body `testWidgets` chạy trong fake-async zone — các bước async chứa
 /// IO thật (đọc/ghi file đĩa của `flutter_cache_manager`) KHÔNG tiến
 /// triển khi chỉ `pump()`; chúng chỉ chạy trong `tester.runAsync()`.
@@ -331,7 +331,7 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(fakeHttp.requestCount, 1);
     // Không hiện ô báo lỗi cuối cùng (chỉ hiện khi asset fallback cũng
-    // thiếu): ảnh lỗi phải fallback về ảnh thật.
+    // thiếu): ảnh lỗi phải fallback về ảnh có sẵn.
     expect(find.byIcon(Icons.image_outlined), findsNothing);
     expect(find.byType(CachedNetworkImage), findsOneWidget);
     // Ảnh lỗi không được cache thành công rồi hiện sai ở lần sau.

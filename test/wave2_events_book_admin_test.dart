@@ -7,24 +7,24 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
-import 'package:goroute_fe/core/localization/app_strings.dart';
-import 'package:goroute_fe/core/storage/prefs_service.dart';
-import 'package:goroute_fe/core/theme/app_theme.dart';
-import 'package:goroute_fe/features/admin_places/application/admin_places_provider.dart';
-import 'package:goroute_fe/features/admin_places/data/admin_places_repository.dart';
-import 'package:goroute_fe/features/admin_places/presentation/admin_place_edit_screen.dart';
-import 'package:goroute_fe/features/admin_places/presentation/admin_places_screen.dart';
-import 'package:goroute_fe/features/auth/application/auth_provider.dart';
-import 'package:goroute_fe/features/auth/data/user_model.dart';
-import 'package:goroute_fe/features/events/data/events_models.dart';
-import 'package:goroute_fe/features/events/data/events_repository.dart';
-import 'package:goroute_fe/features/events/presentation/events_screen.dart';
-import 'package:goroute_fe/features/explore/data/explore_models.dart';
-import 'package:goroute_fe/features/travel_book/application/travel_book_provider.dart';
-import 'package:goroute_fe/features/travel_book/data/travel_book_models.dart';
-import 'package:goroute_fe/features/travel_book/data/travel_book_pdf.dart';
-import 'package:goroute_fe/features/travel_book/presentation/travel_book_screen.dart';
-import 'package:goroute_fe/features/trip_detail/data/trip_repository.dart';
+import 'package:vietdetour/core/localization/app_strings.dart';
+import 'package:vietdetour/core/storage/prefs_service.dart';
+import 'package:vietdetour/core/theme/app_theme.dart';
+import 'package:vietdetour/features/admin_places/application/admin_places_provider.dart';
+import 'package:vietdetour/features/admin_places/data/admin_places_repository.dart';
+import 'package:vietdetour/features/admin_places/presentation/admin_place_edit_screen.dart';
+import 'package:vietdetour/features/admin_places/presentation/admin_places_screen.dart';
+import 'package:vietdetour/features/auth/application/auth_provider.dart';
+import 'package:vietdetour/features/auth/data/user_model.dart';
+import 'package:vietdetour/features/events/data/events_models.dart';
+import 'package:vietdetour/features/events/data/events_repository.dart';
+import 'package:vietdetour/features/events/presentation/events_screen.dart';
+import 'package:vietdetour/features/explore/data/explore_models.dart';
+import 'package:vietdetour/features/travel_book/application/travel_book_provider.dart';
+import 'package:vietdetour/features/travel_book/data/travel_book_models.dart';
+import 'package:vietdetour/features/travel_book/data/travel_book_pdf.dart';
+import 'package:vietdetour/features/travel_book/presentation/travel_book_screen.dart';
+import 'package:vietdetour/features/trip_detail/data/trip_repository.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -78,7 +78,7 @@ Future<SharedPreferences> _mockPrefs() async {
   return SharedPreferences.getInstance();
 }
 
-/// Repo sự kiện giả: chi tiết ev_mock_1 đã có user u1 tham gia (going) —
+/// Repo sự kiện giả: chi tiết ev_mock_1 đã có user u1 tham gia (going)
 /// để kiểm tra trạng thái "Đã tham gia" ở màn chi tiết.
 class _JoinedEventsRepo extends MockEventsRepository {
   @override
@@ -274,7 +274,7 @@ void main() {
       await tester.tap(find.text('Cà phê sáng phố cổ'));
       await tester.pumpAndSettle();
       expect(find.text('Sao chép tọa độ'), findsOneWidget);
-      // Clipboard thật không có trong `flutter test` (Future treo mãi) —
+      // Clipboard thật không có trong `flutter test` (Future treo mãi)
       // mock kênh platform để nút sao chép chạy hết luồng.
       tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
         SystemChannels.platform,

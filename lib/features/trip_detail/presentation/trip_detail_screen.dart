@@ -9,7 +9,7 @@ import '../../../shared/widgets/app_image.dart';
 import '../../../shared/widgets/app_images.dart';
 import '../../../shared/widgets/app_toast.dart';
 import '../../../shared/widgets/app_ui_widgets.dart';
-import '../../../shared/widgets/pengoo_mascot.dart';
+import '../../../shared/widgets/mit_mascot.dart';
 import '../../../shared/widgets/photo_viewer.dart';
 import '../application/trip_provider.dart';
 import '../data/trip_models.dart';
@@ -70,15 +70,15 @@ String _coverImageForTrip(Trip trip) {
   return pool[_stableHash(trip.id) % pool.length];
 }
 
-/// Ảnh thật cho một hoạt động trong chế độ Câu chuyện: dùng chung
-/// [photoForStop] với màn trip được chia sẻ (xem `stop_photo.dart`) —
+/// Ảnh có sẵn cho một hoạt động trong chế độ Câu chuyện: dùng chung
+/// [photoForStop] với màn trip được chia sẻ (xem `stop_photo.dart`)
 /// khớp từ khóa theo tên hoạt động + category thay vì xoay mù theo
 /// hash như trước (dữ liệu server đặt category 'Tham quan' cho mọi
 /// hoạt động nên sân bay/Meliá đều nhận ảnh sai).
 String _storyPhotoFor(TripActivity activity, int index) =>
     photoForStop(activity.title, index, category: activity.category);
 
-/// Chi tiết trip của chính mình (Hình 14.19 & 14.5–14.7) — ĐÚNG 4 tab:
+/// Chi tiết trip của chính mình — ĐÚNG 4 tab:
 /// Lịch trình / Chi tiêu / Kỷ niệm / Ghi chú.
 class TripDetailScreen extends ConsumerStatefulWidget {
   const TripDetailScreen({super.key, required this.tripId});
@@ -90,7 +90,7 @@ class TripDetailScreen extends ConsumerStatefulWidget {
 }
 
 class _TripDetailScreenState extends ConsumerState<TripDetailScreen> {
-  /// Nhãn 4 tab theo locale (C11): 'Lịch trình / Chi tiêu / Kỷ niệm /
+  /// Nhãn 4 tab theo locale: 'Lịch trình / Chi tiêu / Kỷ niệm /
   /// Ghi chú' ở vi, dài hơn ở en/de — pill tab đã dùng Expanded + text
   /// co theo pill nên không tràn (kiểm chứng ở test c11_detail_i18n).
   List<String> _tabsFor(BuildContext context) => [
@@ -121,13 +121,13 @@ class _TripDetailScreenState extends ConsumerState<TripDetailScreen> {
   ];
 
   int _tab = 0;
-  int _mode = 0; // 0 = Câu chuyện, 1 = Lịch trình gọn (Hình 14.5–14.7)
+  int _mode = 0; // 0 = Câu chuyện, 1 = Lịch trình gọn
   int _selectedDay = 1;
   final _noteCtrl = TextEditingController();
 
   /// Chỉ số các địa điểm "Mọi người hay đến" đã thêm vào chuyến này
-  /// (nút ⊕ của địa điểm đó biến mất sau khi thêm — như ảnh thật
-  /// Hình 14.6 ở Shared trip).
+  /// (nút ⊕ của địa điểm đó biến mất sau khi thêm — như ảnh có sẵn
+  /// ở Shared trip).
   final _addedPopular = <int>{};
 
   @override
@@ -139,7 +139,7 @@ class _TripDetailScreenState extends ConsumerState<TripDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final trips = ref.watch(tripListProvider);
-    // Hướng 3: danh sách trip tải async — đang tải thì hiện spinner chứ
+    // danh sách trip tải async — đang tải thì hiện spinner chứ
     // không báo "không tìm thấy" giả; tải lỗi thì báo lỗi + thử lại.
     final tripsLoading = ref.watch(tripListLoadingProvider);
     final tripsError = ref.watch(tripListErrorProvider);
@@ -278,7 +278,7 @@ class _TripDetailScreenState extends ConsumerState<TripDetailScreen> {
           ),
         ),
         const SizedBox(height: 16),
-        // Bảng phân bổ ngân sách nằm ở ĐẦU tab Lịch trình, chế độ Câu chuyện (Hình 14.5)
+        // Bảng phân bổ ngân sách nằm ở ĐẦU tab Lịch trình, chế độ Câu chuyện
         if (_mode == 0) ...[
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -363,7 +363,7 @@ class _TripDetailScreenState extends ConsumerState<TripDetailScreen> {
             child: Center(
               child: Column(
                 children: [
-                  const PengooMascot(size: 88),
+                  const MitMascot(size: 88),
                   const SizedBox(height: 10),
                   Text(
                     AppStrings.of(context, 'addActivityToDay').replaceFirst('{n}', '$_selectedDay'),
@@ -458,7 +458,7 @@ class _TripDetailScreenState extends ConsumerState<TripDetailScreen> {
                             borderRadius: 16,
                           ),
                           // Điểm đã thêm vào chuyến này thì không còn
-                          // nút ⊕ (như ảnh thật Hình 14.6 ở Shared trip).
+                          // nút ⊕.
                           if (!_addedPopular.contains(i))
                             Positioned(
                               top: 8,
@@ -611,7 +611,7 @@ class _TripDetailScreenState extends ConsumerState<TripDetailScreen> {
             ),
           ),
           const SizedBox(height: 10),
-          // Quyết toán đầy đủ (P1-8): sổ cái theo danh mục, cảnh báo vượt
+          // Quyết toán đầy đủ: sổ cái theo danh mục, cảnh báo vượt
           // ngân sách, nợ đã tối giản, nhắc nợ, xác nhận đã trả.
           OutlinedButton.icon(
             onPressed: () =>
@@ -657,7 +657,7 @@ class _TripDetailScreenState extends ConsumerState<TripDetailScreen> {
     );
   }
 
-  /// Tab Kỷ niệm — trả về sliver để lưới ảnh lazy thật (D1 — Đợt 4).
+  /// Tab Kỷ niệm — trả về sliver để lưới ảnh lazy thật.
   ///
   /// Trước đây dùng `GridView.builder(shrinkWrap: true,
   /// NeverScrollableScrollPhysics)` bọc trong `SliverToBoxAdapter`: lưới
@@ -835,7 +835,7 @@ class _HeroHeader extends StatelessWidget {
   final List<String> tabs;
   final ValueChanged<int> onTabSelected;
 
-  /// Mở sheet quản lý thành viên (P1-6).
+  /// Mở sheet quản lý thành viên.
   final VoidCallback onMembersTap;
 
   @override
@@ -1149,7 +1149,7 @@ class _SplitRow extends StatelessWidget {
   }
 }
 
-/// Thẻ ảnh kiểu Polaroid nghiêng (Hình 14.6, phone_05): ảnh thật, viền
+/// Thẻ ảnh kiểu Polaroid nghiêng: ảnh có sẵn, viền
 /// trắng dày, caption + chip giá, huy hiệu giờ tròn chồng lên góc phải,
 /// xoay nhẹ xen kẽ trái/phải.
 class _StoryActivityCard extends StatelessWidget {
@@ -1248,7 +1248,7 @@ class _StoryActivityCard extends StatelessWidget {
                 ],
               ],
             ),
-            // Huy hiệu giờ tròn chồng lên góc phải (như 05:30 ở Hình 14.6).
+            // Huy hiệu giờ tròn chồng lên góc phải.
             Positioned(
               top: -16,
               right: 2,
@@ -1492,7 +1492,7 @@ class _TabEmptyState extends StatelessWidget {
       child: Center(
         child: Column(
           children: [
-            const PengooMascot(size: 88),
+            const MitMascot(size: 88),
             const SizedBox(height: 12),
             Text(
               message,

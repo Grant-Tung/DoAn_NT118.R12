@@ -5,7 +5,7 @@ import '../../../core/theme/app_colors.dart';
 import '../application/app_update_provider.dart';
 import '../data/app_update_models.dart';
 
-/// Màn hình kiểm tra cập nhật (P2-6).
+/// Màn hình kiểm tra cập nhật.
 /// So sánh version app đang chạy với `minVersion` từ server
 /// (`GET /v1/api/public/configs`). Backend không trả link kho ứng dụng
 /// hay "latest version", nên chỉ phân biệt được 2 trạng thái: đã mới

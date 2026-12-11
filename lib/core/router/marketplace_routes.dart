@@ -2,7 +2,7 @@ import 'package:go_router/go_router.dart';
 import '../../features/marketplace/presentation/marketplace_chat_screen.dart';
 import '../../features/marketplace/presentation/marketplace_screen.dart';
 
-/// Nhóm route `marketplace_routes` theo mục 3.3 đặc tả.
+/// Nhóm route `marketplace_routes`.
 List<RouteBase> buildMarketplaceRoutes() => [
   GoRoute(
     path: '/marketplace',

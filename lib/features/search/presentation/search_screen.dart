@@ -11,7 +11,7 @@ import '../../trips/application/public_trips_provider.dart';
 import '../application/search_provider.dart';
 import '../data/search_models.dart';
 
-/// Tìm kiếm tổng (P1-15): địa điểm / bài đăng / người dùng / món ăn trong
+/// Tìm kiếm tổng: địa điểm / bài đăng / người dùng / món ăn trong
 /// một ô tìm kiếm, qua `GET /v1/api/search?q=` + `GET /users/search`.
 /// Lịch sử tìm kiếm lưu local (SharedPreferences). Tìm user có nút
 /// Theo dõi (endpoint `/following/{userId}`) và Chặn (`/users/blocks`).
@@ -159,7 +159,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
             if (state.isLoading)
               const Center(child: CircularProgressIndicator())
             else if (state.error != null)
-              // Hướng 3: lỗi tìm kiếm có nút thử lại (mẫu Feed) thay vì
+              // lỗi tìm kiếm có nút thử lại (mẫu Feed) thay vì
               // chỉ 1 dòng chữ như trước đây.
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 32),
@@ -277,7 +277,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                   title: 'Món ăn',
                   items: results?.foods ?? const <SearchResultItem>[],
                   icon: Icons.restaurant_outlined,
-                  // Hướng 3: trước đây bấm vào món ăn không làm gì
+                  // trước đây bấm vào món ăn không làm gì
                   // (`onTap: (_) {}`) dù đã có route `/food/:id`.
                   onTap: (id) => context.push('/food/$id'),
                 ),
@@ -405,7 +405,7 @@ class _UserRow extends ConsumerWidget {
 
     return ListTile(
       contentPadding: EdgeInsets.zero,
-      // Hướng 3: bấm vào người dùng thì mở hồ sơ công khai `/users/:id`
+      // bấm vào người dùng thì mở hồ sơ công khai `/users/:id`
       // — route này trước đây chỉ tới được bằng deep link.
       onTap: () => context.push('/users/${user.id}'),
       leading: CircleAvatar(

@@ -3,26 +3,26 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:goroute_fe/core/storage/prefs_service.dart';
-import 'package:goroute_fe/core/theme/app_theme.dart';
-import 'package:goroute_fe/features/budget/presentation/settlement_screen.dart';
-import 'package:goroute_fe/features/events/data/events_models.dart';
-import 'package:goroute_fe/features/events/data/events_repository.dart';
-import 'package:goroute_fe/features/events/presentation/events_screen.dart';
-import 'package:goroute_fe/features/marketplace/data/marketplace_models.dart';
-import 'package:goroute_fe/features/marketplace/data/marketplace_repository.dart';
-import 'package:goroute_fe/features/marketplace/presentation/marketplace_screen.dart';
-import 'package:goroute_fe/features/search/presentation/search_screen.dart';
-import 'package:goroute_fe/shared/widgets/animated_widgets.dart';
-import 'package:goroute_fe/shared/widgets/app_ui_widgets.dart';
+import 'package:vietdetour/core/storage/prefs_service.dart';
+import 'package:vietdetour/core/theme/app_theme.dart';
+import 'package:vietdetour/features/budget/presentation/settlement_screen.dart';
+import 'package:vietdetour/features/events/data/events_models.dart';
+import 'package:vietdetour/features/events/data/events_repository.dart';
+import 'package:vietdetour/features/events/presentation/events_screen.dart';
+import 'package:vietdetour/features/marketplace/data/marketplace_models.dart';
+import 'package:vietdetour/features/marketplace/data/marketplace_repository.dart';
+import 'package:vietdetour/features/marketplace/presentation/marketplace_screen.dart';
+import 'package:vietdetour/features/search/presentation/search_screen.dart';
+import 'package:vietdetour/shared/widgets/animated_widgets.dart';
+import 'package:vietdetour/shared/widgets/app_ui_widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Hướng 5 — So sánh UI/UX với app du lịch khác + cải thiện màn hiển thị:
+/// So sánh UI/UX với app du lịch khác + cải thiện màn hiển thị:
 /// - AppEmptyState dùng chung (minh họa + tiêu đề + phụ đề + 1 CTA).
 /// - Settlement: "Cân đối từng người" kiểu Splitwise (xanh = được nhận,
-///   đỏ = cần trả) suy ra từ danh sách nợ đã tối giản.
+/// đỏ = cần trả) suy ra từ danh sách nợ đã tối giản.
 /// - Marketplace: skeleton đúng hình dạng card thật; rating nổi bật bằng
-///   RatingText (mẫu Airbnb/Booking); card hiện dần so le (FadeSlideIn).
+/// RatingText (mẫu Airbnb/Booking); card hiện dần so le (FadeSlideIn).
 /// - Empty state mới ở Tìm kiếm (kèm nút Xóa tìm kiếm) và Sự kiện/Gặp gỡ.
 
 Future<SharedPreferences> _mockPrefs() async {

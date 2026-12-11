@@ -1,9 +1,9 @@
-/// Gợi ý địa điểm từ Goong proxy (P2-8).
+/// Gợi ý địa điểm từ Goong proxy.
 ///
-/// Backend `/v1/api/goong/*` hiện là MOCK (chưa có key Goong — xem
-/// `backend/app/routers/system.py`): autocomplete trả gợi ý từ bảng places
-/// nếu có, không thì 3 gợi ý mẫu Hà Nội; geocode trả tọa độ mặc định Hà Nội.
-/// DTO chịu được field thiếu/null vì mọi shape đều là SUY LUẬN.
+/// Khi chưa cấu hình key Goong, backend `/v1/api/goong/*` trả gợi ý
+/// mẫu: autocomplete lấy từ bảng places nếu có, không thì 3 gợi ý mẫu
+/// Hà Nội; geocode trả tọa độ mặc định Hà Nội.
+/// DTO chịu được field thiếu/null.
 class GoongSuggestion {
   const GoongSuggestion({
     required this.placeId,

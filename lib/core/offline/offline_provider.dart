@@ -7,7 +7,7 @@ import '../network/dio_client.dart';
 import 'connectivity_service.dart';
 import 'offline_queue.dart';
 
-/// Trạng thái offline toàn app (P1-10): có mạng hay không + số thao tác
+/// Trạng thái offline toàn app: có mạng hay không + số thao tác
 /// đang chờ đồng bộ. Khi mạng vừa trở lại, tự phát lại hàng đợi.
 class OfflineState {
   const OfflineState({

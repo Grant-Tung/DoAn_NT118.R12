@@ -2,7 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../data/trip_models.dart';
 import '../data/trip_repository.dart';
 
-/// Trạng thái tải của danh sách trip (hướng 3): `tripListProvider` là
+/// Trạng thái tải của danh sách trip: `tripListProvider` là
 /// `List<Trip>` thuần nên không tự mang được loading/error — các màn dùng
 /// nó (TripList, TripDetail, SharedTrip, Export, TravelBook, Profile) đã
 /// hiểu "danh sách rỗng" = "không có trip" ngay cả khi đang tải hoặc tải
@@ -160,7 +160,7 @@ class TripNotifier extends Notifier<List<Trip>> {
     }).toList();
   }
 
-  // --- P1-6: quản lý thành viên trip ---
+  // --- quản lý thành viên trip ---
 
   /// Mời 1 người (theo userId) vào trip. Trả về true nếu gửi thành công.
   Future<bool> inviteMember(String tripId, String userId) async {

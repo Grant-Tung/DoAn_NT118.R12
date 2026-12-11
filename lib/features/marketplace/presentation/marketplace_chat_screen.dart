@@ -8,12 +8,12 @@ import '../application/marketplace_chat_provider.dart';
 import '../application/marketplace_provider.dart';
 import '../data/marketplace_models.dart';
 
-/// Chat với đối tác (P1-4).
+/// Chat với đối tác.
 ///
 /// Backend có GET /marketplace-chat/conversations và POST
 /// /conversations/{id}/messages, nhưng KHÔNG có endpoint lấy lịch sử
 /// tin nhắn của một hội thoại — màn chi tiết vì vậy chỉ hiển thị các
-/// tin nhắn gửi trong phiên này, kèm ghi chú rõ ràng. (Đã tự quyết)
+/// tin nhắn gửi trong phiên này, kèm ghi chú rõ ràng.
 class MarketplaceChatListScreen extends ConsumerWidget {
   const MarketplaceChatListScreen({super.key});
 

@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../theme/app_colors.dart';
 import 'offline_provider.dart';
 
-/// Banner mất mạng + hàng đợi đồng bộ (P1-10), đặt ở đầu mọi màn trong
+/// Banner mất mạng + hàng đợi đồng bộ, đặt ở đầu mọi màn trong
 /// shell chính. Ẩn hoàn toàn khi có mạng và không có thao tác chờ.
 class OfflineBanner extends ConsumerWidget {
   const OfflineBanner({super.key});

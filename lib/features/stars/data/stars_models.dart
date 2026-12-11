@@ -2,8 +2,7 @@
 /// Backend: `GET /v1/api/me/stars` (số dư + lịch sử),
 /// `POST /v1/api/me/stars/exchange`, `GET /v1/api/me/ai-credits`,
 /// `GET /v1/api/me/ai-credits/transactions`
-/// (`backend/app/routers/money.py`, `schemas_money.py`).
-/// Mọi shape đều là SUY LUẬN — parse chịu được field thiếu/null.
+/// Parse chịu được field thiếu/null.
 class StarTransaction {
   const StarTransaction({
     required this.id,

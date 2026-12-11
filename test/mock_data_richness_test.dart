@@ -1,8 +1,8 @@
-// Chunk 7 — làm giàu mock data explore:
+// làm giàu mock data explore:
 // - Số lượng tối thiểu places/foods theo từng thành phố (Hà Nội / Huế /
-//   Đà Lạt), dữ liệu mock cũ giữ nguyên (13 places, 8 foods).
+// Đà Lạt), dữ liệu mock cũ giữ nguyên (13 places, 8 foods).
 // - Tọa độ mọi place phải nằm trong bounding box đúng thành phố + rating
-//   trong khoảng hợp lệ.
+// trong khoảng hợp lệ.
 // - Màn Explore với list dài hơn không tràn ở 360x800 và 320x700.
 import 'dart:io';
 
@@ -12,10 +12,10 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
-import 'package:goroute_fe/core/localization/app_strings.dart';
-import 'package:goroute_fe/core/theme/app_theme.dart';
-import 'package:goroute_fe/features/explore/data/explore_repository.dart';
-import 'package:goroute_fe/features/explore/presentation/explore_screen.dart';
+import 'package:vietdetour/core/localization/app_strings.dart';
+import 'package:vietdetour/core/theme/app_theme.dart';
+import 'package:vietdetour/features/explore/data/explore_repository.dart';
+import 'package:vietdetour/features/explore/presentation/explore_screen.dart';
 
 final _repo = MockExploreRepository();
 

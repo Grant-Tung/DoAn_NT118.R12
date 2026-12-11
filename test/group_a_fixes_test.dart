@@ -2,67 +2,67 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
-import 'package:goroute_fe/core/deeplink/deep_link_parser.dart';
-import 'package:goroute_fe/core/router/app_router.dart';
-import 'package:goroute_fe/core/storage/prefs_service.dart';
-import 'package:goroute_fe/features/budget/data/settlement_models.dart';
-import 'package:goroute_fe/features/budget/presentation/wallet_screen.dart';
-import 'package:goroute_fe/features/chat/data/chat_repository.dart';
-import 'package:goroute_fe/features/feed/data/feed_models.dart';
-import 'package:goroute_fe/features/feed/data/feed_repository.dart';
-import 'package:goroute_fe/features/marketplace/data/marketplace_models.dart';
-import 'package:goroute_fe/features/quest/data/quest_models.dart';
-import 'package:goroute_fe/features/quest/data/quest_repository.dart';
+import 'package:vietdetour/core/deeplink/deep_link_parser.dart';
+import 'package:vietdetour/core/router/app_router.dart';
+import 'package:vietdetour/core/storage/prefs_service.dart';
+import 'package:vietdetour/features/budget/data/settlement_models.dart';
+import 'package:vietdetour/features/budget/presentation/wallet_screen.dart';
+import 'package:vietdetour/features/chat/data/chat_repository.dart';
+import 'package:vietdetour/features/feed/data/feed_models.dart';
+import 'package:vietdetour/features/feed/data/feed_repository.dart';
+import 'package:vietdetour/features/marketplace/data/marketplace_models.dart';
+import 'package:vietdetour/features/quest/data/quest_models.dart';
+import 'package:vietdetour/features/quest/data/quest_repository.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
-  group('§6.2-1 deep link parser — ondetour:// → path nội bộ', () {
+  group('§6.2-1 deep link parser — vietdetour:// → path nội bộ', () {
     test('trip|place|quest|event|user', () {
       expect(
-        parseDeepLinkToRoute(Uri.parse('ondetour://trip/abc123')),
+        parseDeepLinkToRoute(Uri.parse('vietdetour://trip/abc123')),
         '/trips/abc123',
       );
       expect(
-        parseDeepLinkToRoute(Uri.parse('ondetour://place/hoan-kiem')),
+        parseDeepLinkToRoute(Uri.parse('vietdetour://place/hoan-kiem')),
         '/place/hoan-kiem',
       );
-      expect(parseDeepLinkToRoute(Uri.parse('ondetour://quest/q1')), '/quests');
+      expect(parseDeepLinkToRoute(Uri.parse('vietdetour://quest/q1')), '/quests');
       expect(
-        parseDeepLinkToRoute(Uri.parse('ondetour://event/e1')),
+        parseDeepLinkToRoute(Uri.parse('vietdetour://event/e1')),
         '/events/e1',
       );
       expect(
-        parseDeepLinkToRoute(Uri.parse('ondetour://user/u1')),
+        parseDeepLinkToRoute(Uri.parse('vietdetour://user/u1')),
         '/users/u1',
       );
     });
 
-    test('dạng số nhiều + link https onestudy', () {
+    test('dạng số nhiều + link https vietdetour.app', () {
       expect(
-        parseDeepLinkToRoute(Uri.parse('ondetour://trips/abc')),
+        parseDeepLinkToRoute(Uri.parse('vietdetour://trips/abc')),
         '/trips/abc',
       );
       expect(
-        parseDeepLinkToRoute(Uri.parse('https://onestudy.id.vn/goroute/u/u1')),
+        parseDeepLinkToRoute(Uri.parse('https://vietdetour.app/u/u1')),
         '/users/u1',
       );
       expect(
         parseDeepLinkToRoute(
-          Uri.parse('https://onestudy.id.vn/goroute/trip/abc'),
+          Uri.parse('https://vietdetour.app/trip/abc'),
         ),
         '/trips/abc',
       );
     });
 
     test('link lạ / thiếu id → null, không crash', () {
-      expect(parseDeepLinkToRoute(Uri.parse('ondetour://trip/')), isNull);
-      expect(parseDeepLinkToRoute(Uri.parse('ondetour://unknown/x')), isNull);
+      expect(parseDeepLinkToRoute(Uri.parse('vietdetour://trip/')), isNull);
+      expect(parseDeepLinkToRoute(Uri.parse('vietdetour://unknown/x')), isNull);
       expect(parseDeepLinkToRoute(Uri.parse('https://example.com/x')), isNull);
     });
   });
 
   group('§6.2-8 TopActiveUser.fromJson — shape lồng thật', () {
-    // Sample đúng response thật GET /v1/api/users/top-active (2026-12-05).
+    // Sample đúng response thật GET /v1/api/users/top-active.
     const liveJson = {
       'user': {
         'id': '74d91a0f9540497abfee2ee1c73eb216',
@@ -121,7 +121,7 @@ void main() {
       expect(item.title, 'Thang Long Water Puppet Show Ticket');
       expect(item.city, 'Hà Nội');
       expect(item.rating, 4.5);
-      // Server trả images "[]" → chưa có ảnh, repository sẽ xoay ảnh thật.
+      // Server trả images "[]" → chưa có ảnh, repository sẽ xoay ảnh có sẵn.
       expect(item.image, isEmpty);
     });
 
@@ -143,7 +143,7 @@ void main() {
     });
   });
 
-  group('§6.2-7a/9 xoay vòng ảnh thật theo id', () {
+  group('xoay vòng ảnh có sẵn theo id', () {
     test('deterministic: cùng id luôn ra cùng ảnh', () {
       const id = 'a3eb8a03d1484d9497c0b19b63f69b7c';
       expect(rotatingPhotoFor(id), rotatingPhotoFor(id));
@@ -367,12 +367,12 @@ void main() {
     });
   });
 
-  group('§6.2-11 chat Pengoo mock', () {
-    test('getOrCreatePengooThread trả thread Pengoo', () async {
-      final thread = await MockChatRepository().getOrCreatePengooThread();
+  group('chat Mít (dữ liệu mẫu)', () {
+    test('getOrCreateMitThread trả thread Mít', () async {
+      final thread = await MockChatRepository().getOrCreateMitThread();
       expect(thread.isAi, isTrue);
-      expect(thread.id, 'conv_pengoo');
-      expect(thread.title, 'Pengoo');
+      expect(thread.id, 'conv_mit');
+      expect(thread.title, 'Mít');
     });
   });
 
@@ -400,7 +400,7 @@ void main() {
       expect(find.text('Dành cho bạn'), findsOneWidget);
     });
 
-    testWidgets('router thật: deep link ondetour://quest → /quests, '
+    testWidgets('router thật: deep link vietdetour://quest → /quests, '
         'location lạ → trang lỗi rồi về /home', (tester) async {
       SharedPreferences.setMockInitialValues({});
       final prefs = await SharedPreferences.getInstance();
@@ -418,7 +418,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      router.go('ondetour://quest/abc');
+      router.go('vietdetour://quest/abc');
       await tester.pumpAndSettle();
       expect(find.text('Quest Truy Tìm'), findsOneWidget);
       expect(find.text('Không tìm thấy trang'), findsNothing);

@@ -7,10 +7,9 @@ import '../../../core/config/env_config.dart';
 import '../../../core/files/upload_mime.dart';
 import '../../../core/network/dio_client.dart';
 
-/// Hồ sơ của tôi — khớp UserProfileOut (schemas_auth_users.py):
+/// Hồ sơ của tôi — khớp UserProfileOut:
 /// UserOut + tripCount/checkinCount/reviewCount. Server KHÔNG trả
 /// followers và KHÔNG trả hạng (rank) — hai số này không hiển thị
-/// (xem MEMORY.md P1-5).
 class UserProfile {
   const UserProfile({
     required this.id,
@@ -67,7 +66,7 @@ class UserProfile {
   );
 }
 
-/// Trạng thái giới thiệu — khớp ReferralStatusOut (money.py).
+/// Trạng thái giới thiệu — khớp ReferralStatusOut.
 /// Lưu ý: backend KHÔNG cộng sao thưởng khi nhập mã (số sao chưa biết).
 class ReferralStatus {
   const ReferralStatus({
@@ -125,8 +124,8 @@ abstract interface class ProfileRepository {
   Future<void> applyReferralCode(String code);
   Future<List<SearchedUser>> searchUsers(String query);
 
-  /// Hồ sơ công khai của người khác (cho deep link /goroute/u/{id}).
-  /// Shape server là SUY LUẬN — UserProfile.fromJson chịu được field thiếu.
+  /// Hồ sơ công khai của người khác (cho deep link /u/{id}).
+  /// UserProfile.fromJson chịu được field thiếu.
   Future<UserProfile> getPublicUser(String userId);
 }
 

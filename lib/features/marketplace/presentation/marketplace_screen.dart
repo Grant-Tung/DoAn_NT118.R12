@@ -69,7 +69,7 @@ class MarketplaceScreen extends ConsumerWidget {
             }).toList(),
           ),
           const SizedBox(height: 12),
-          // Hướng 5: skeleton đúng hình dạng card thật (ảnh 150 + 3 dòng)
+          // skeleton đúng hình dạng card thật (ảnh 150 + 3 dòng)
           // thay cho spinner tròn — mẫu Apple HIG / Material: skeleton
           // giữ đúng bố cục để tránh nhảy layout khi tải xong.
           if (state.isLoading && state.catalog.isEmpty)
@@ -117,8 +117,8 @@ class MarketplaceScreen extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   AppImage(
-                    // §6.2-9: không còn fallback chung 1 ảnh Nikon —
-                    // xoay vòng ảnh thật theo id item.
+                    // không còn fallback chung 1 ảnh Nikon
+                    // xoay vòng ảnh có sẵn theo id item.
                     path: item.image.isNotEmpty
                         ? item.image
                         : rotatingPhotoFor(item.id),
@@ -140,7 +140,7 @@ class MarketplaceScreen extends ConsumerWidget {
                               visualDensity: VisualDensity.compact,
                             ),
                             const SizedBox(width: 6),
-                            // Hướng 5 — mẫu Airbnb/Booking: sao + điểm
+                            // mẫu Airbnb/Booking: sao + điểm
                             // nổi bật bằng RatingText (sao vàng + số đậm)
                             // thay vì chìm trong chuỗi xám "thành phố · 4.5 ★".
                             Expanded(

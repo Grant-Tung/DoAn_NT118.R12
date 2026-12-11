@@ -1,4 +1,4 @@
-/// Khớp nhóm model `ChatConversation`, `ChatMessage`, `AssistantProposal` (mục 6).
+/// Nhóm model `ChatConversation`, `ChatMessage`, `AssistantProposal`.
 class ChatMessage {
   const ChatMessage({
     required this.id,

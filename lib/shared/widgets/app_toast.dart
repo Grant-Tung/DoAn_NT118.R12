@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../core/theme/app_colors.dart';
 
-/// Toast nổi ở đầu màn hình (tham khảo mục 14.6: toast "Đã thêm").
+/// Toast nổi ở đầu màn hình (tham khảo: toast "Đã thêm").
 void showTopAppToast(BuildContext context, String message) {
   final overlay = Overlay.of(context);
   late final OverlayEntry entry;

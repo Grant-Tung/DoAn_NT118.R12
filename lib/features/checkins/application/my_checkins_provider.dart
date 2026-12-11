@@ -5,10 +5,10 @@ import '../data/my_checkins_repository.dart';
 /// State lịch sử check-in của tôi (`GET /v1/api/checkins/mine`).
 ///
 /// WIRING (chưa áp dụng): tab "Check-in" trên Profile hiện chỉ có empty
-/// state (xem MEMORY.md P1-5). File `lib/features/profile/**` thuộc
+/// state. File `lib/features/profile/**` thuộc
 /// agent khác nên chưa nối vào đó — khi được phép, trong Profile thay
 /// empty state bằng danh sách từ `myCheckinsProvider`:
-///   `final checkins = ref.watch(myCheckinsProvider);`
+/// `final checkins = ref.watch(myCheckinsProvider);`
 class MyCheckinsState {
   const MyCheckinsState({
     this.checkins = const [],

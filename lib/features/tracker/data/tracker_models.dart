@@ -1,9 +1,9 @@
 import 'dart:math' as math;
 
-/// Model track GPS — khớp schema backend-full (schemas_money.py:
-/// TrackDayOut / TrackDayCreate). `segments[]` mỗi segment có `distanceM`
-/// hoặc `points` [[lat, lng], ...]; server tự tính distance_m nếu thiếu.
-/// Mọi shape backend đều là SUY LUẬN nên fromJson chịu được field thiếu/null.
+/// Model track GPS — khớp schema backend (`TrackDayOut` /
+/// `TrackDayCreate`). `segments[]` mỗi segment có `distanceM`
+/// hoặc `points` [[lat, lng],...]; server tự tính distance_m nếu thiếu.
+/// fromJson chịu được field thiếu/null.
 class TrackPoint {
   const TrackPoint({
     required this.lat,

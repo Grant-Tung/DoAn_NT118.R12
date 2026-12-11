@@ -3,13 +3,12 @@
 /// `GET /v1/api/saved-places/overview`, `GET /saved-places/recent`,
 /// `POST /v1/api/saved-places` {placeId, categoryId, note},
 /// `POST /v1/api/saved-places/remove` {placeId}
-/// (`backend/app/routers/system.py`, `schemas_system.py`).
 /// LƯU Ý: backend KHÔNG có endpoint đổi tên/xóa danh mục, cũng KHÔNG có
 /// endpoint chuyển danh mục của 1 địa điểm đã lưu — chuyển danh mục được
 /// thực hiện bằng remove + save lại (xem `SavedItemsRepository.movePlace`).
 /// `SavedPlaceOut` chỉ có placeId — tên/ảnh địa điểm được tra từ danh
 /// sách địa điểm của Explore khi hiển thị.
-/// Mọi shape đều là SUY LUẬN — parse chịu được field thiếu/null.
+/// Parse chịu được field thiếu/null.
 class SavedCategory {
   const SavedCategory({
     required this.id,

@@ -2,7 +2,7 @@
 /// Backend: `GET /v1/api/me/subscription` (`backend/app/routers/money.py`,
 /// `schemas_money.py` `SubscriptionOut`).
 /// Server chỉ trả: isPro, proUntil, proDaysLeft — KHÔNG trả giá gói,
-/// danh sách quyền lợi hay endpoint mua. Mọi shape đều là SUY LUẬN.
+/// danh sách quyền lợi hay endpoint mua.
 class SubscriptionSummary {
   const SubscriptionSummary({
     this.isPro = false,

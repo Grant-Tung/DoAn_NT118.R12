@@ -4,14 +4,14 @@ import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:goroute_fe/core/localization/app_strings.dart';
-import 'package:goroute_fe/core/storage/prefs_service.dart';
-import 'package:goroute_fe/core/theme/app_theme.dart';
-import 'package:goroute_fe/features/auth/application/auth_provider.dart';
-import 'package:goroute_fe/features/auth/data/user_model.dart';
-import 'package:goroute_fe/features/budget/presentation/wallet_screen.dart';
-import 'package:goroute_fe/features/profile/presentation/profile_screen.dart';
-import 'package:goroute_fe/features/profile/presentation/settings_screen.dart';
+import 'package:vietdetour/core/localization/app_strings.dart';
+import 'package:vietdetour/core/storage/prefs_service.dart';
+import 'package:vietdetour/core/theme/app_theme.dart';
+import 'package:vietdetour/features/auth/application/auth_provider.dart';
+import 'package:vietdetour/features/auth/data/user_model.dart';
+import 'package:vietdetour/features/budget/presentation/wallet_screen.dart';
+import 'package:vietdetour/features/profile/presentation/profile_screen.dart';
+import 'package:vietdetour/features/profile/presentation/settings_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Đợt 4 — E2: test cho Profile / Settings / Wallet.
@@ -157,7 +157,7 @@ void main() {
     await tester.pumpWidget(_wrap(const ProfileScreen(), prefs));
     await _pumpSettled(tester);
 
-    // Hình 14.16: tên + handle + nút "Viết bài" (chỗ đăng bài).
+    // : tên + handle + nút "Viết bài" (chỗ đăng bài).
     expect(find.text('Viết bài'), findsOneWidget);
     expect(find.textContaining('@'), findsWidgets);
     for (final tab in ['Bài đăng', 'Chuyến đi', 'Check-in', 'Đã lưu']) {

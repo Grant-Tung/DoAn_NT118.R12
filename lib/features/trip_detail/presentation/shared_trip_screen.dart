@@ -19,8 +19,8 @@ import '../data/trip_models.dart';
 import 'add_to_trip_sheet.dart';
 import 'stop_photo.dart';
 
-/// Trip ĐƯỢC CHIA SẺ (Hình 14.4–14.7) — KHÔNG có tab nào, trang cuộn dọc.
-/// Tách riêng khỏi TripDetailScreen của chính mình (Hình 14.19, 4 tab).
+/// Trip ĐƯỢC CHIA SẺ — KHÔNG có tab nào, trang cuộn dọc.
+/// Tách riêng khỏi TripDetailScreen của chính mình.
 ///
 /// DỮ LIỆU THẬT: màn hình tải trip công khai theo id qua
 /// `GET /v1/api/public/trips/{id}` (backend trả chi tiết đầy đủ gồm
@@ -94,7 +94,7 @@ class _SharedTripDetailScreenState
   bool _cloning = false;
   // Các điểm đã thêm vào trip của mình ở chế độ Lịch trình gọn
   // ('ngày:id') — nút ⊕ của điểm đó biến mất sau khi thêm, khớp ảnh
-  // thật Hình 14.6 (điểm đầu tiên trong ảnh cũng không còn ⊕).
+  // thật (điểm đầu tiên trong ảnh cũng không còn ⊕).
   final _addedStops = <String>{};
 
   @override
@@ -336,7 +336,7 @@ class _SharedTripDetailScreenState
                   ),
                 ),
                 // Bảng phân bổ ngân sách chỉ hiện ở chế độ Câu chuyện
-                // (Hình 14.5) và chỉ khi có số liệu tiền.
+                // và chỉ khi có số liệu tiền.
                 if (_mode == 0 &&
                     (trip.totalExpenseVnd > 0 ||
                         trip.budgetLimitVnd > 0))
@@ -379,7 +379,7 @@ class _SharedTripDetailScreenState
               const SliverToBoxAdapter(child: SizedBox(height: 130)),
             ],
           ),
-          // Ô bình luận ghim ở dưới (Hình 14.4).
+          // Ô bình luận ghim ở dưới.
           Positioned(
             left: 16,
             right: 16,
@@ -626,12 +626,12 @@ class _SharedTripDetailScreenState
   }
 
   /// Link chia sẻ trip công khai (deep link của app, đã chuẩn hoá ở
-  /// deep_link_parser: ondetour:// và https://onestudy.id.vn/goroute/
+  /// deep_link_parser: vietdetour:// và https://vietdetour.app/
   /// đều về đường dẫn nội bộ).
   String get _shareLink =>
-      'https://onestudy.id.vn/goroute/trip/${widget.tripId}';
+      'https://vietdetour.app/trip/${widget.tripId}';
 
-  /// Toàn bộ lịch trình dạng text cho nút "Copy" (Hình 14.4):
+  /// Toàn bộ lịch trình dạng text cho nút "Copy":
   /// tiêu đề + từng ngày (giờ + tên điểm).
   String _itineraryText(Trip trip) {
     final days = _groupByDay(trip);
@@ -694,7 +694,7 @@ class _SharedTripDetailScreenState
   }
 
   /// Thêm 1 điểm dừng của trip chia sẻ vào trip của mình (nút ⊕ ở danh
-  /// sách gọn, Hình 14.6). Backend chưa có endpoint thêm activity vào
+  /// sách gọn,). Backend chưa có endpoint thêm activity vào
   /// trip nên chỉ thêm cục bộ qua tripListProvider (như ⊕ ở "Mọi người
   /// hay đến"); không bịa sync server.
   Future<void> _addStopToMyTrip(
@@ -735,9 +735,9 @@ class _SharedTripDetailScreenState
           label: 'Map',
           onTap: () => context.go('/map'),
         ),
-        // "Copy" có trong ảnh thật Hình 14.4 (Video / Map / Copy):
+        // Nút "Copy" cạnh Video / Map:
         // sao chép toàn bộ lịch trình thành text. Giữ nguyên pill
-        // "Dùng lịch trình này" (nhân bản trip, có endpoint riêng) —
+        // "Dùng lịch trình này" (nhân bản trip, có endpoint riêng)
         // hai nút làm hai việc khác nhau.
         _ActionPill(
           icon: Icons.copy,
@@ -1407,7 +1407,7 @@ class _SharedTripDetailScreenState
                       ],
                     ),
                   ),
-                  // ⊕ thêm điểm này vào trip của mình (Hình 14.6); sau
+                  // ⊕ thêm điểm này vào trip của mình; sau
                   // khi thêm thì nút biến mất (điểm đầu tiên trong ảnh
                   // thật cũng không còn ⊕).
                   if (!added)

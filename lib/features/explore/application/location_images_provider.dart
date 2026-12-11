@@ -7,10 +7,10 @@ import '../data/location_images_repository.dart';
 ///
 /// WIRING (chưa áp dụng — file màn hình thuộc agent khác):
 /// `lib/features/explore/presentation/place_detail_screen.dart` đang dùng
-/// `place.gallery` cục bộ (dòng ~267: `place.gallery.isNotEmpty ? ...`).
+/// `place.gallery` cục bộ (dòng ~267: `place.gallery.isNotEmpty?...`).
 /// Để dùng ảnh server thay gallery cục bộ, trong `PlaceDetailScreen`
 /// (sau khi agent kia xong) thêm:
-///   `final images = ref.watch(locationImagesProvider(place.id));`
+/// `final images = ref.watch(locationImagesProvider(place.id));`
 /// rồi thay `gallery` bằng `images.images.map((i) => i.url)` — URL dạng
 /// `/uploads/places/...` cần nối API base URL trước khi đưa vào
 /// `AppImage` (xem `resolveServerImageUrl` trong explore_repository nếu

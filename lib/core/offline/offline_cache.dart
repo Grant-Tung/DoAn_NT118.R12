@@ -4,7 +4,7 @@ import 'dart:io';
 import 'package:dio/dio.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Cache JSON đã xem để dùng khi mất mạng (P1-10).
+/// Cache JSON đã xem để dùng khi mất mạng.
 ///
 /// Lưu bằng `shared_preferences` (đã có sẵn trong app) thay vì thêm
 /// `sqflite`: dữ liệu cache ở đây chỉ là JSON response của 3 màn chính

@@ -3,7 +3,7 @@ import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../shared/widgets/app_toast.dart';
-import '../../../shared/widgets/pengoo_mascot.dart';
+import '../../../shared/widgets/mit_mascot.dart';
 import '../application/chat_provider.dart';
 import '../data/chat_models.dart';
 
@@ -36,8 +36,7 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final convs = ref.watch(chatProvider);
-    // Hướng 3: id lạ KHÔNG được fallback sang hội thoại đầu tiên (cùng
-    // lỗi đã sửa ở TripDetailScreen, BAO-CAO-TEST-2 §6) — màn "Không tìm
+    // Id lạ KHÔNG được fallback sang hội thoại đầu tiên — màn "Không tìm
     // thấy hội thoại" dưới đây trước đây là code chết khi danh sách
     // không rỗng.
     final conv = convs.cast<ChatConversation?>().firstWhere(
@@ -57,7 +56,7 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
         title: Row(
           children: [
             if (conv.isAi) ...[
-              const PengooMascot(size: 30),
+              const MitMascot(size: 30),
               const SizedBox(width: 8),
             ],
             Expanded(

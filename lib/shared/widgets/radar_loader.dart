@@ -202,7 +202,7 @@ class _RadarBlip {
     required this.phase,
   });
 
-  /// Góc vị trí trên vòng (độ, 0° = hướng 3 giờ).
+  /// Góc vị trí trên vòng (độ, 0° ở hướng 3 giờ).
   final double angleDeg;
 
   /// Bán kính vị trí / bán kính ngoài của loader.

@@ -45,37 +45,37 @@ abstract interface class FeedRepository {
     bool locationVerified = false,
   });
 
-  /// §7.2: sự kiện trong feed (`GET /feed/events`) — backend trả các sự
+  /// sự kiện trong feed (`GET /feed/events`) — backend trả các sự
   /// kiện sắp tới từ bảng events (tối đa 10, xếp theo giờ bắt đầu).
   Future<List<FeedEvent>> getFeedEvents();
 
-  /// §7.2: phản hồi về 1 nội dung feed (`POST /feed/feedback`).
+  /// phản hồi về 1 nội dung feed (`POST /feed/feedback`).
   /// action: 'hide' | 'hide_author' | 'not_interested'.
   Future<void> sendFeedback({
     required String contentId,
     required String action,
   });
 
-  /// §7.2: ghi nhận đã xem các nội dung (`POST /feed/impressions`).
+  /// ghi nhận đã xem các nội dung (`POST /feed/impressions`).
   /// Server chỉ log số lượng, không lưu chi tiết từng contentId.
   Future<void> recordImpressions(List<String> contentIds);
 }
 
 /// Map 1 item `/feed/for-your` (shape thật `FeedItemOut`, đã kiểm chứng
-/// bằng response thật 2026-12-05) thành [FeedPost] để hiển thị.
+/// bằng response thật thành [FeedPost] để hiển thị.
 ///
 /// Shape thật chỉ có: `kind`, `id`, `userId`, `text`/`caption`,
 /// `photoUrls`, `placeId`, `createdAt` — KHÔNG có `placeName`, `rating`,
 /// `tripId`. Vì vậy:
 /// - Tên địa điểm: tra `placeNames[placeId]`; nếu không có place (post
-///   #1 "Airdream Forest Station" có `placeId: null`) thì dùng chính
-///   `text` của bài làm tên — KHÔNG fallback `'Việt Nam'`.
+/// #1 "Airdream Forest Station" có `placeId: null`) thì dùng chính
+/// `text` của bài làm tên — KHÔNG fallback `'Việt Nam'`.
 /// - Rating: server không trả thì để 0 (UI ẩn sao) thay vì bịa 4.7.
 /// - Trip share: đọc `tripId`/`trip_id`/object `trip` khi backend trả
-///   thêm (field additive, chưa có ở response hiện tại thì giữ hành vi
-///   cũ, không crash).
-/// - Ảnh: `photoUrls: []` thì xoay vòng 1 ảnh thật theo id bài
-///   ([rotatingPhotoFor]) thay vì mọi bài chung 1 ảnh `travelPlan`.
+/// thêm (field additive, chưa có ở response hiện tại thì giữ hành vi
+/// cũ, không crash).
+/// - Ảnh: `photoUrls: []` thì xoay vòng 1 ảnh có sẵn theo id bài
+/// ([rotatingPhotoFor]) thay vì mọi bài chung 1 ảnh `travelPlan`.
 FeedPost remoteFeedItemToPost(
   Map<String, dynamic> m,
   Map<String, String> userNames,
@@ -89,7 +89,7 @@ FeedPost remoteFeedItemToPost(
   final caption = (m['caption'] as String?) ?? text;
   final firstLine = text.split('\n').first.trim();
   // Không có địa điểm thật: dùng text làm tên hiển thị, lấy phần trước
-  // ' — ' (vd: 'Huế 3N2D — 12 người, ...' → 'Huế 3N2D') cho gọn.
+  // ' — ' (vd: 'Huế 3N2D — 12 người,...' → 'Huế 3N2D') cho gọn.
   final textTitle = firstLine.split(' — ').first.trim();
   final placeTitle =
       (m['placeName'] as String?) ??
@@ -351,7 +351,7 @@ class MockFeedRepository implements FeedRepository {
         images: [AppImages.mountainClouds, AppImages.saPaTerraces],
         authorAvatar: AppImages.man3,
       ),
-      // Bài mock bổ sung 2026-12-06 (Chunk 4): demo chạy bằng mock phải
+      // Bài mock bổ sung: demo chạy bằng mock phải
       // đủ bài để lướt (tổng 11 bài, đủ 4 chip lọc). Tác giả/avatar tái
       // dùng người đã có trong mock để không mâu thuẫn ảnh đại diện;
       // ảnh chọn đúng ngữ nghĩa theo AppImages, không bịa ảnh mới.
@@ -575,7 +575,7 @@ class MockFeedRepository implements FeedRepository {
 
   @override
   Future<List<FeedEvent>> getFeedEvents() async => [
-    // Mẫu demo (khớp sự kiện seed của backend): khi chạy mock thì section
+    // Mẫu demo: khi chạy bằng dữ liệu mẫu thì section
     // "Sự kiện sắp tới" vẫn hiện để xem/thử UI; backend thật trả danh
     // sách từ bảng events.
     FeedEvent(
@@ -611,7 +611,7 @@ class RemoteFeedRepository implements FeedRepository {
 
   @override
   Future<List<FeedPost>> getForYouPosts() async {
-    // P1-10: lưu response để hiển thị lại khi mất mạng.
+    // lưu response để hiển thị lại khi mất mạng.
     List<dynamic> rawFeed;
     try {
       final res = await _dioClient.dio.get<List<dynamic>>(
@@ -678,7 +678,7 @@ class RemoteFeedRepository implements FeedRepository {
     return [
       for (var i = 0; i < raw.length; i++)
         // Không chèn tên placeholder ở đây: TopActiveUser.fromJson tự
-        // đọc tên lồng trong `user.displayName` (§6.2-8).
+        // đọc tên lồng trong `user.displayName`.
         TopActiveUser.fromJson({
           ...(raw[i] as Map<String, dynamic>),
           'rank': (raw[i] as Map<String, dynamic>)['rank'] ?? (i + 1),
@@ -744,7 +744,7 @@ class RemoteFeedRepository implements FeedRepository {
 
   @override
   Future<bool> toggleSave(String postId, bool currentSaved) async {
-    // LỆCH ĐÃ SỬA (hướng 2, 2026-12-06): backend KHÔNG có
+    // Lưu ý: backend KHÔNG có
     // POST /posts/{id}/save (trả 404) — lưu bài dùng contract có sẵn
     // POST /saved-posts {postId} + DELETE /saved-posts/{savedId}.
     if (!currentSaved) {

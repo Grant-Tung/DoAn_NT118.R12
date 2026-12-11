@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-/// Bảng màu OnDetour theo mục 7.1, mục 13–14 đặc tả và bản mẫu UI.
+/// Bảng màu VietDetour.
 class AppColors {
   const AppColors._();
 
@@ -35,7 +35,7 @@ class AppColors {
   static const Color mapboxBlue = Color(0xFF1E8CAB);
   static const Color starAmber = Color(0xFFF59E0B);
 
-  // Expense category dots (Hình 14.5 & 14.14)
+  // Expense category dots
   static const Color catFood = Color(0xFFEA7C28);
   static const Color catTransport = Color(0xFF22A06B);
   static const Color catActivity = Color(0xFF8B5CF6);

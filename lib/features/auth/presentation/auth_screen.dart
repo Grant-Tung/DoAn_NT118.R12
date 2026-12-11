@@ -3,17 +3,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/app_colors.dart';
-import '../../../shared/widgets/pengoo_mascot.dart';
+import '../../../shared/widgets/mit_mascot.dart';
 import '../../../shared/widgets/sky_background.dart';
 import '../application/auth_provider.dart';
 
-/// Màn hình đăng nhập (mục 13): chỉ giữ Google, Apple và "Bỏ qua đăng nhập".
-/// KHÔNG có form đăng nhập/đăng ký email công khai — chờ capture traffic xác
-/// nhận app thật có đăng nhập email hay không. 2 TextField duy nhất trong file
-/// ("Tài khoản hoặc email" + "Mật khẩu") nằm trong sheet đăng nhập tài khoản
-/// demo tung/demo1234 (_openDemoLoginSheet), dùng để test backend-full trên
-/// máy thật — GIỮ NGUYÊN, không xóa. Sheet này gọi AuthNotifier.login() ->
-/// AuthRepository.loginWithEmail(), backend /auth vẫn giữ để chờ traffic.
+/// Màn hình đăng nhập: Google, Apple và "Bỏ qua đăng nhập".
+/// 2 TextField duy nhất trong file ("Tài khoản hoặc email" + "Mật khẩu")
+/// nằm trong sheet đăng nhập tài khoản demo (_openDemoLoginSheet) —
+/// GIỮ NGUYÊN, không xóa. Sheet này gọi AuthNotifier.login() ->
+/// AuthRepository.loginWithEmail().
 class AuthScreen extends ConsumerWidget {
   const AuthScreen({super.key});
 
@@ -23,8 +21,8 @@ class AuthScreen extends ConsumerWidget {
   }
 
   /// Nút Apple KHÔNG được gọi _googleLogin (lỗi cũ: bấm Apple lại đăng
-  /// nhập Google). Backend chưa có endpoint /auth/apple (đặc tả cũng
-  /// không có) nên báo rõ là chưa hỗ trợ trong bản demo.
+  /// nhập Google). Backend chưa có endpoint /auth/apple nên báo rõ
+  /// là chưa hỗ trợ trong bản demo.
   void _appleLogin(BuildContext context) {
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
@@ -114,7 +112,7 @@ class AuthScreen extends ConsumerWidget {
     final auth = ref.watch(authProvider);
 
     return Scaffold(
-      // P1 (BAO-CAO-TEST-3): bọc scroll để màn Auth không tràn khi báo lỗi
+      // Bọc scroll để màn Auth không tràn khi báo lỗi
       // dài hoặc ở màn hình nhỏ. IntrinsicHeight + minHeight giữ nguyên
       // bố cục cũ (2 Spacer đẩy mascot/btn về giữa và đáy) khi nội dung
       // vừa màn hình, và cho cuộn khi nội dung vượt màn hình.
@@ -145,10 +143,10 @@ class AuthScreen extends ConsumerWidget {
                   ),
                 ),
                 const Spacer(),
-                const Center(child: PengooMascot(size: 112)),
+                const Center(child: MitMascot(size: 112)),
                 const SizedBox(height: 18),
                 Text(
-                  'OnDetour',
+                  'VietDetour',
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontSize: 30,

@@ -12,11 +12,11 @@ import '../application/settlement_provider.dart';
 import '../data/settlement_models.dart';
 import '../data/settlement_repository.dart';
 
-/// Quyết toán của tôi gộp qua MỌI trip (§6.2-10b).
+/// Quyết toán của tôi gộp qua MỌI trip.
 ///
 /// `GET /v1/api/wallet` chỉ trả nợ đã lưu thành `SettlementRecord`
 /// (chỉ có sau khi ai đó bấm "Quyết toán" trong 1 trip) nên ví tổng
-/// báo "không có khoản nợ" dù thành viên vẫn đang nợ trong trip —
+/// báo "không có khoản nợ" dù thành viên vẫn đang nợ trong trip
 /// đã kiểm chứng bằng response thật: `/wallet` trả `debts: []` trong
 /// khi `GET /settlements?tripId=<Huế>` trả 11 khoản, gồm tung nợ
 /// kimdidau 664.348đ. Vì vậy ví tự tổng hợp: với mỗi trip của tôi,
@@ -72,7 +72,7 @@ final _walletAllSettlementsProvider = FutureProvider<List<SettlementItem>>((
   return mergeSettlementItems(perTrip, names);
 });
 
-/// Ví, Sao, AI Credits & Quyết toán Splitwise (mục 4.5 & 4.11 đặc tả).
+/// Ví, Sao, AI Credits & Quyết toán Splitwise.
 class WalletScreen extends ConsumerWidget {
   const WalletScreen({super.key});
 
@@ -81,7 +81,7 @@ class WalletScreen extends ConsumerWidget {
     final user = ref.watch(authProvider).user;
     final trips = ref.watch(tripListProvider);
     final walletAsync = ref.watch(walletProvider);
-    // Quyết toán gộp qua mọi trip (§6.2-10b) — xem provider ở đầu file.
+    // Quyết toán gộp qua mọi trip — xem provider ở đầu file.
     final allSettlementsAsync = ref.watch(_walletAllSettlementsProvider);
     final fallbackTotal = trips.fold<int>(0, (s, t) => s + t.totalExpenseVnd);
 
@@ -103,7 +103,7 @@ class WalletScreen extends ConsumerWidget {
                     mainAxisAlignment: MainAxisAlignment.spaceAround,
                     children: [
                       _WalletStat('Sao', '${user?.stars ?? w.stars} ★'),
-                      // §6.2-10a: ô giữa là số dư AI credits — đọc từ
+                      // Ô giữa là số dư AI credits — đọc từ
                       // GET /me/ai-credits (xem RemoteTripRepository
                       // .getWallet) nên đặt tên đúng là 'AI Credits'
                       // thay vì chuỗi thô '(chưa rõ tên)'.
@@ -137,7 +137,7 @@ class WalletScreen extends ConsumerWidget {
               ),
             ),
             const SizedBox(height: 16),
-            // Tổng chi quy đổi sang ngoại tệ (GET /wallet/converted) —
+            // Tổng chi quy đổi sang ngoại tệ (GET /wallet/converted)
             // tỷ giá là bảng mock cố định phía server, UI ghi rõ minh họa.
             const _ConvertedTotalCard(),
             const SizedBox(height: 16),
@@ -182,7 +182,7 @@ class WalletScreen extends ConsumerWidget {
                             trailing: TextButton(
                               // Backend chưa có endpoint gửi nhắc nợ tới
                               // người khác: nút "Nhắc" sao chép tin nhắn
-                              // để người dùng tự gửi qua chat (P1-8).
+                              // để người dùng tự gửi qua chat.
                               onPressed: () {
                                 Clipboard.setData(
                                   ClipboardData(
@@ -206,7 +206,7 @@ class WalletScreen extends ConsumerWidget {
                 );
               },
               loading: () => const Center(child: CircularProgressIndicator()),
-              // Hướng 3: lỗi tải quyết toán có nút thử lại (mẫu Feed).
+              // lỗi tải quyết toán có nút thử lại (mẫu Feed).
               error: (e, _) => Card(
                 child: ListTile(
                   title: const Text('Không tải được quyết toán.'),
@@ -226,7 +226,7 @@ class WalletScreen extends ConsumerWidget {
               style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
             ),
             const SizedBox(height: 8),
-            // Nhắc nợ thật từ GET /wallet/reminders (P1-8).
+            // Nhắc nợ thật từ GET /wallet/reminders.
             ref
                 .watch(walletRemindersProvider)
                 .when(
@@ -318,7 +318,7 @@ class WalletScreen extends ConsumerWidget {
                   color: Color(0xFFF59E0B),
                 ),
                 title: const Text(
-                  'Nâng cấp OnDetour PRO',
+                  'Nâng cấp VietDetour PRO',
                   style: TextStyle(
                     fontWeight: FontWeight.w800,
                     color: AppColors.darkBackground,

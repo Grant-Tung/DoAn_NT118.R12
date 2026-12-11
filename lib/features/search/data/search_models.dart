@@ -2,10 +2,9 @@
 /// Backend: `GET /v1/api/search?q=` (gom places/posts/users/foods),
 /// `GET /v1/api/users/search?q=`, `GET /v1/api/users/discover`,
 /// `POST /v1/api/users/blocks` {userId}, `DELETE /v1/api/users/blocks/{id}`
-/// (`backend/app/routers/system.py`, `routers/auth_users.py`).
 /// LƯU Ý: backend KHÔNG có endpoint liệt kê người đã chặn — danh sách
 /// blockId để bỏ chặn được lưu local (SharedPreferences, xem provider).
-/// Mọi shape đều là SUY LUẬN — parse chịu được field thiếu/null.
+/// Parse chịu được field thiếu/null.
 class SearchResultItem {
   const SearchResultItem({required this.id, required this.name, this.username});
 

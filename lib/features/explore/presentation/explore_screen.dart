@@ -12,7 +12,7 @@ import '../../../shared/widgets/photo_viewer.dart';
 import '../application/explore_provider.dart';
 import '../data/explore_models.dart';
 
-/// Màn hình Khám phá (Hình 14.10): chip Ăn đêm / Đi uống / Hỏi Pengoo,
+/// Màn hình Khám phá: chip Ăn đêm / Đi uống / Hỏi Mít,
 /// Điểm đến quanh {city}, Đặc sản {city} có gì ngon?, Hoạt động quanh {city},
 /// và nút "Bản đồ" nổi ở dưới để quay lại Bản đồ.
 class ExploreScreen extends ConsumerStatefulWidget {
@@ -139,7 +139,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                     ),
                   ),
                   const SizedBox(height: 12),
-                  // Chip Ăn đêm / Đi uống / Hỏi Pengoo
+                  // Chip Ăn đêm / Đi uống / Hỏi Mít
                   SingleChildScrollView(
                     scrollDirection: Axis.horizontal,
                     padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -163,7 +163,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                         const SizedBox(width: 8),
                         AppFilterChip(
                           icon: LucideIcons.sparkles,
-                          label: 'Hỏi Pengoo',
+                          label: 'Hỏi Mít',
                           onTap: () => context.go('/chat'),
                         ),
                       ],
@@ -270,7 +270,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
               ),
             ),
 
-            // Nút "Bản đồ" nổi (Hình 14.10)
+            // Nút "Bản đồ" nổi
             Positioned(
               left: 0,
               right: 0,

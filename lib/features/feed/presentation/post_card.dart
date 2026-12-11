@@ -268,7 +268,7 @@ class _PostImages extends StatelessWidget {
         ? post.images.skip(1).toList()
         : post.images;
     if (images.isEmpty) {
-      // Bài chia sẻ trip: ảnh cover đã là hero lớn trong SharedTripCard —
+      // Bài chia sẻ trip: ảnh cover đã là hero lớn trong SharedTripCard
       // không hiện thêm gì ở đây. Trước đây là hộp gradient xanh cao
       // 200px trống với 1 icon, nhìn như lỗi (đặc biệt khi bài chỉ có
       // đúng 1 ảnh là cover thì skip(1) cũng rỗng).
@@ -337,7 +337,7 @@ class _PostImages extends StatelessWidget {
               path: images[0],
               height: 210,
               borderRadius: 12,
-              // D1: ảnh nằm trong Expanded nên AppImage không tự suy ra
+              // Ảnh nằm trong Expanded nên AppImage không tự suy ra
               // được chiều rộng hiển thị — truyền tường minh nửa màn
               // hình (trừ padding 16×2 + khoảng giữa 6) × DPR.
               memCacheWidth: _halfFeedImageWidth(context),
@@ -379,10 +379,9 @@ class SharedTripCard extends StatelessWidget {
   final FeedPost post;
   final VoidCallback? onTap;
 
-  /// Tổng chi đã biết của trip Huế — ĐÃ TỰ QUYẾT: [FeedPost] chưa có
-  /// field ngân sách nên không đọc từ model/feed data được. Số liệu từ
-  /// backend seed (`budget_minor=9.868.104`, `seed.py::_make_trip_hue`)
-  /// + text bài đăng gốc "Huế 3N2D — 12 người, 27 điểm đến, tổng 9,87
+  /// Tổng chi đã biết của trip Huế: [FeedPost] chưa có field ngân sách
+  /// nên không đọc từ model/feed data được. Số liệu lấy từ dữ liệu mẫu
+  /// và text bài đăng "Huế 3N2D — 12 người, 27 điểm đến, tổng 9,87
   /// triệu". Chỉ hiện cho đúng trip Huế: khớp cả tripId và tên Huế
   /// (mock bài Quảng Trị dùng chung tripId `trip_hue_2026` nên chỉ khớp
   /// tripId sẽ gán nhầm tổng chi Huế cho Quảng Trị). Trip khác không có
@@ -417,8 +416,8 @@ class SharedTripCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             // Ảnh hero lớn (thay thumb 84×84 cũ bên phải): toàn bộ chiều
-            // rộng card, bo góc trên theo card. Giữ đúng nội dung spec
-            // (tiêu đề / địa điểm / 3 stat / caption) phía dưới ảnh.
+            // rộng card, bo góc trên theo card; nội dung (tiêu đề /
+            // địa điểm / 3 stat / caption) nằm phía dưới ảnh.
             ClipRRect(
               borderRadius: const BorderRadius.vertical(
                 top: Radius.circular(AppColors.cardRadius),

@@ -1,18 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:goroute_fe/core/storage/prefs_service.dart';
-import 'package:goroute_fe/core/theme/app_theme.dart';
-import 'package:goroute_fe/features/onboarding/presentation/onboarding_screen.dart';
-import 'package:goroute_fe/features/search/presentation/search_screen.dart';
-import 'package:goroute_fe/shared/widgets/app_ui_widgets.dart';
+import 'package:vietdetour/core/storage/prefs_service.dart';
+import 'package:vietdetour/core/theme/app_theme.dart';
+import 'package:vietdetour/features/onboarding/presentation/onboarding_screen.dart';
+import 'package:vietdetour/features/search/presentation/search_screen.dart';
+import 'package:vietdetour/shared/widgets/app_ui_widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Fix báo cáo test 2:
 /// - Mục 3: badge phải '18/34 provinces' (và 3 badge phải ở các slide còn
-///   lại) không còn đè lên chip trái trên màn hẹp.
+/// lại) không còn đè lên chip trái trên màn hẹp.
 /// - Mục 5: hàng chip tab Tìm kiếm hiện đủ 6 chip (Wrap), bấm được
-///   chip 'Chuyến đi'.
+/// chip 'Chuyến đi'.
 Future<SharedPreferences> _mockPrefs() async {
   SharedPreferences.setMockInitialValues({});
   return SharedPreferences.getInstance();

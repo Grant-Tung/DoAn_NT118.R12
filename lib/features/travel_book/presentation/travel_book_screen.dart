@@ -12,7 +12,7 @@ import '../application/travel_book_provider.dart';
 import '../data/travel_book_models.dart';
 import 'travel_book_reader_screen.dart';
 
-/// Sách ảnh du lịch (Travel book, đặc tả §4.12): dựng trang từ trip
+/// Sách ảnh du lịch: dựng trang từ trip
 /// (bìa + thống kê + từng ngày + kỷ niệm), xem trước, xuất PDF.
 /// Các trang đã lưu được tải từ server (`GET /book/pages`) nên đồng bộ
 /// đa thiết bị, không còn chỉ giữ local.
@@ -144,7 +144,7 @@ class TravelBookScreen extends ConsumerWidget {
                 ),
                 const SizedBox(height: 12),
               ],
-              // Hướng 3: mở bằng ?tripId=... mà trip không tồn tại thì báo
+              // mở bằng ?tripId=... mà trip không tồn tại thì báo
               // rõ thay vì im lặng hiện sách chung chung như trước đây.
               if (tripId != null &&
                   trip == null &&

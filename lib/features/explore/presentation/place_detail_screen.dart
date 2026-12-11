@@ -23,7 +23,7 @@ import '../../contribution/presentation/place_edit_sheet.dart';
 import '../../moderation/presentation/report_sheet.dart';
 import '../../trip_detail/presentation/add_to_trip_sheet.dart';
 
-/// Chi tiết địa điểm theo Hình 14.23–14.25 (Hồ Hoàn Kiếm).
+/// Chi tiết địa điểm (ví dụ Hồ Hoàn Kiếm).
 class PlaceDetailScreen extends ConsumerStatefulWidget {
   const PlaceDetailScreen({super.key, required this.placeId});
 
@@ -44,8 +44,8 @@ class _PlaceDetailScreenState extends ConsumerState<PlaceDetailScreen> {
   bool _mapTileError = false;
   int _mapTileKey = 0;
 
-  // Mô tả kiểu Wikipedia cho Hồ Hoàn Kiếm (Hình 14.23): server chỉ trả
-  // một dòng thống kê ("Có trong 154 lịch trình · ...") chứ không có đoạn
+  // Mô tả kiểu Wikipedia cho Hồ Hoàn Kiếm: server chỉ trả
+  // một dòng thống kê ("Có trong 154 lịch trình ·...") chứ không có đoạn
   // mô tả, còn mock trả bản tiếng Anh. Hiển thị bản tiếng Việt này cho
   // Hồ Hoàn Kiếm; các địa điểm khác vẫn dùng mô tả từ server.
   // Chỉ gồm sự thật phổ quát theo truyền thuyết Hoàn Kiếm (năm 1428,
@@ -83,7 +83,7 @@ class _PlaceDetailScreenState extends ConsumerState<PlaceDetailScreen> {
       4.3,
       2500,
       // Tour xe buýt 2 tầng: dùng ảnh phố đường tàu Hà Nội (trước đây dùng
-      // nhầm ảnh bà cụ bán hàng hanoiOld — báo cáo §6.2-6).
+      // nhầm ảnh bà cụ bán hàng hanoiOld — báo cáo).
       AppImages.hanoiTrainStreet,
     ),
   ];
@@ -116,7 +116,7 @@ class _PlaceDetailScreenState extends ConsumerState<PlaceDetailScreen> {
     return url;
   }
 
-  /// Mở form viết đánh giá (P0-6). Kiểm tra eligibility trước: server yêu
+  /// Mở form viết đánh giá. Kiểm tra eligibility trước: server yêu
   /// cầu đã check-in hoặc đặt hoạt động trước, nếu chưa đủ điều kiện thì
   /// báo rõ lý do và không mở form.
   Future<void> _openReviewForm(BuildContext context, PlaceSummary place) async {
@@ -352,7 +352,7 @@ class _PlaceDetailScreenState extends ConsumerState<PlaceDetailScreen> {
                           showTopAppToast(context, 'Đã sao chép liên kết'),
                     ),
                     const SizedBox(width: 6),
-                    // P2-5: báo cáo địa điểm vi phạm.
+                    // báo cáo địa điểm vi phạm.
                     CircleIconButton(
                       icon: Icons.flag_outlined,
                       onTap: () => showReportSheet(
@@ -539,7 +539,7 @@ class _PlaceDetailScreenState extends ConsumerState<PlaceDetailScreen> {
                         ),
                       ),
                       const SizedBox(height: 14),
-                      // Thư viện ảnh ngang (Hình 14.23)
+                      // Thư viện ảnh ngang
                       SizedBox(
                         height: 176,
                         child: ListView.separated(
@@ -629,7 +629,7 @@ class _PlaceDetailScreenState extends ConsumerState<PlaceDetailScreen> {
                               : AppStrings.of(context, 'showMore')),
                         ),
                       ),
-                      // Hai mục thu gọn: Bản đồ & Bài viết (Hình 14.23–14.24)
+                      // Hai mục thu gọn: Bản đồ & Bài viết
                       _CollapsibleTile(
                         icon: Icons.map_outlined,
                         title: AppStrings.of(context, 'navMap'),
@@ -653,7 +653,7 @@ class _PlaceDetailScreenState extends ConsumerState<PlaceDetailScreen> {
                                       urlTemplate:
                                           'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
                                       userAgentPackageName:
-                                          'app.ondetour.goroute_fe',
+                                          'com.vietdetour.app',
                                       errorTileCallback: (tile, error, _) {
                                         if (!_mapTileError && mounted) {
                                           setState(
@@ -734,7 +734,7 @@ class _PlaceDetailScreenState extends ConsumerState<PlaceDetailScreen> {
                         ),
                       ),
                       const SizedBox(height: 14),
-                      // Tour & Hoạt động (Hình 14.24)
+                      // Tour & Hoạt động
                       Text(
                         AppStrings.of(context, 'toursActivities'),
                         style: TextStyle(
@@ -844,7 +844,7 @@ class _PlaceDetailScreenState extends ConsumerState<PlaceDetailScreen> {
                         ),
                       ),
                       const SizedBox(height: 12),
-                      // Nút Check-in viền đứt (Hình 14.24)
+                      // Nút Check-in viền đứt
                       Align(
                         alignment: Alignment.centerRight,
                         child: GestureDetector(
@@ -882,7 +882,7 @@ class _PlaceDetailScreenState extends ConsumerState<PlaceDetailScreen> {
                         ),
                       ),
                       const SizedBox(height: 18),
-                      // Đánh giá (Hình 14.24–14.25) — P0-6: nối API thật.
+                      // Đánh giá: nối API thật.
                       Row(
                         children: [
                           Expanded(
@@ -990,7 +990,7 @@ class _ReviewFormSheet extends ConsumerStatefulWidget {
 }
 
 class _ReviewFormSheetState extends ConsumerState<_ReviewFormSheet> {
-  /// Nhãn 5 khía cạnh chấm sao theo locale (C11). Key dữ liệu
+  /// Nhãn 5 khía cạnh chấm sao theo locale. Key dữ liệu
   /// ('food'/'price'/'space'/'service'/'overall') giữ nguyên vì là key
   /// scores gửi lên server — chỉ dịch nhãn hiển thị.
   List<(String, String)> _aspectsFor(BuildContext context) => [

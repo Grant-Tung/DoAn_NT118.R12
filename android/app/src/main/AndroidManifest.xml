@@ -6,7 +6,7 @@
     <uses-feature android:name="android.hardware.camera" android:required="false" />
     <!-- shortcut: tắt usesCleartextTraffic khi chuyển sang HTTPS production -->
     <application
-        android:label="OnDetour"
+        android:label="VietDetour"
         android:usesCleartextTraffic="true"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
@@ -31,24 +31,33 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
-            <!-- P2-11: deep link — scheme riêng (chắc chắn) + App Link web
-                 theo đặc tả (onestudy.id.vn chưa chứng thực nên App Links
-                 verification có thể thất bại; xem MEMORY.md §16). -->
+            <!-- Deep link: scheme riêng + link web chia sẻ vietdetour.app. -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW"/>
                 <category android:name="android.intent.category.DEFAULT"/>
                 <category android:name="android.intent.category.BROWSABLE"/>
-                <data android:scheme="ondetour"/>
+                <data android:scheme="vietdetour"/>
             </intent-filter>
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW"/>
                 <category android:name="android.intent.category.DEFAULT"/>
                 <category android:name="android.intent.category.BROWSABLE"/>
                 <data android:scheme="https"/>
-                <data android:host="onestudy.id.vn"/>
-                <data android:pathPrefix="/goroute"/>
+                <data android:host="vietdetour.app"/>
+                <data android:pathPrefix="/trip"/>
+                <data android:pathPrefix="/trips"/>
+                <data android:pathPrefix="/place"/>
+                <data android:pathPrefix="/places"/>
+                <data android:pathPrefix="/event"/>
+                <data android:pathPrefix="/events"/>
+                <data android:pathPrefix="/quest"/>
+                <data android:pathPrefix="/quests"/>
+                <data android:pathPrefix="/u"/>
+                <data android:pathPrefix="/user"/>
+                <data android:pathPrefix="/users"/>
+                <data android:pathPrefix="/location"/>
             </intent-filter>
-            <!-- P2-11: nhận link/text được share từ app khác (ACTION_SEND). -->
+            <!-- Nhận link/text được share từ app khác (ACTION_SEND). -->
             <intent-filter>
                 <action android:name="android.intent.action.SEND"/>
                 <category android:name="android.intent.category.DEFAULT"/>
@@ -60,7 +69,7 @@
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />
-        <!-- P2-4: widget màn hình chính Android (chuyến sắp tới + sao). -->
+        <!-- Widget màn hình chính Android (chuyến sắp tới + sao). -->
         <receiver
             android:name=".HomeWidgetProvider"
             android:exported="true">

@@ -2,21 +2,21 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:goroute_fe/core/localization/app_strings.dart';
-import 'package:goroute_fe/core/storage/prefs_service.dart';
-import 'package:goroute_fe/core/theme/app_theme.dart';
-import 'package:goroute_fe/features/auth/presentation/auth_screen.dart';
-import 'package:goroute_fe/features/budget/presentation/add_expense_screen.dart';
-import 'package:goroute_fe/features/checkin/presentation/checkin_screen.dart';
-import 'package:goroute_fe/features/feed/presentation/feed_screen.dart';
-import 'package:goroute_fe/features/notifications/presentation/notifications_screen.dart';
-import 'package:goroute_fe/features/profile/presentation/profile_screen.dart';
-import 'package:goroute_fe/features/profile/presentation/settings_screen.dart';
-import 'package:goroute_fe/features/trip_detail/data/trip_models.dart';
-import 'package:goroute_fe/features/trip_detail/data/trip_repository.dart';
-import 'package:goroute_fe/features/trip_detail/presentation/shared_trip_screen.dart';
-import 'package:goroute_fe/features/trip_detail/presentation/trip_detail_screen.dart';
-import 'package:goroute_fe/main.dart';
+import 'package:vietdetour/core/localization/app_strings.dart';
+import 'package:vietdetour/core/storage/prefs_service.dart';
+import 'package:vietdetour/core/theme/app_theme.dart';
+import 'package:vietdetour/features/auth/presentation/auth_screen.dart';
+import 'package:vietdetour/features/budget/presentation/add_expense_screen.dart';
+import 'package:vietdetour/features/checkin/presentation/checkin_screen.dart';
+import 'package:vietdetour/features/feed/presentation/feed_screen.dart';
+import 'package:vietdetour/features/notifications/presentation/notifications_screen.dart';
+import 'package:vietdetour/features/profile/presentation/profile_screen.dart';
+import 'package:vietdetour/features/profile/presentation/settings_screen.dart';
+import 'package:vietdetour/features/trip_detail/data/trip_models.dart';
+import 'package:vietdetour/features/trip_detail/data/trip_repository.dart';
+import 'package:vietdetour/features/trip_detail/presentation/shared_trip_screen.dart';
+import 'package:vietdetour/features/trip_detail/presentation/trip_detail_screen.dart';
+import 'package:vietdetour/main.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 Widget _wrap(Widget child, SharedPreferences prefs) {
@@ -34,18 +34,18 @@ Widget _wrap(Widget child, SharedPreferences prefs) {
 }
 
 void main() {
-  testWidgets('OnDetourApp renders splash without crashing', (tester) async {
+  testWidgets('VietDetourApp renders splash without crashing', (tester) async {
     SharedPreferences.setMockInitialValues({});
     final prefs = await SharedPreferences.getInstance();
 
     await tester.pumpWidget(
       ProviderScope(
         overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
-        child: const OnDetourApp(),
+        child: const VietDetourApp(),
       ),
     );
 
-    expect(find.text('TravelPlanner'), findsOneWidget);
+    expect(find.text('VietDetour'), findsOneWidget);
     await tester.pump(const Duration(seconds: 1));
     await tester.pumpAndSettle();
     expect(find.byType(MaterialApp), findsOneWidget);
@@ -100,7 +100,7 @@ void main() {
     await tester.pumpWidget(_wrap(const NotificationsScreen(), prefs));
     await tester.pumpAndSettle();
     expect(find.text('Bật ngay'), findsOneWidget);
-    // P0-3: mock đã có dữ liệu thật nên màn hình hiện danh sách thay vì
+    // mock đã có dữ liệu thật nên màn hình hiện danh sách thay vì
     // empty state (empty state vẫn còn khi danh sách rỗng).
     expect(find.text('Kim mời bạn vào chuyến "Huế 3N2D"'), findsOneWidget);
 
@@ -182,7 +182,7 @@ void main() {
 
     // Profile hiển thị danh sách chuyến đi ở tab "Chuyến đi"
     // (mock hiện có 3 chuyến: Huế, Đà Nẵng–Hội An, Sa Pa).
-    // P1-5: trips nằm sau tab "Chuyến đi" (mặc định là tab "Bài đăng").
+    // trips nằm sau tab "Chuyến đi" (mặc định là tab "Bài đăng").
     await tester.pumpWidget(_wrap(const ProfileScreen(), prefs));
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pumpAndSettle();

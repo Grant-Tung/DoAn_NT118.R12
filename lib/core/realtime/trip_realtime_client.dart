@@ -30,7 +30,7 @@ enum TripRealtimeStatus {
 class TripRealtimeMessage {
   const TripRealtimeMessage({required this.type, this.data, this.raw});
 
-  /// "pong" | "echo" | ... (xem ghi chú giới hạn ở [TripRealtimeClient]).
+  /// "pong" | "echo" |... (xem ghi chú giới hạn ở [TripRealtimeClient]).
   final String type;
   final dynamic data;
 
@@ -55,12 +55,12 @@ class TripRealtimeMessage {
 /// Client WebSocket tối thiểu cho `/v1/api/ws` (dùng `dart:io`, KHÔNG
 /// thêm dependency `web_socket_channel` vì chưa có trong pubspec).
 ///
-/// GIỚI HẠN backend (ghi rõ — xem `backend/app/routers/system.py`):
+/// GIỚI HẠN backend:
 /// server CHỈ echo + ping/pong, KHÔNG có broadcast theo trip room hay
 /// `TripRealtimeEvent`. Client này vì vậy CHỈ xử lý 2 loại message:
 /// - `{"type": "pong"}` — trả lời ping (client tự ping mỗi 30s).
-/// - `{"type": "echo", "data": ...}` — server gửi lại đúng message client
-///   vừa gửi.
+/// - `{"type": "echo", "data":...}` — server gửi lại đúng message client
+/// vừa gửi.
 /// KHÔNG bịa thêm loại message nào (vd: không có `trip_update`,
 /// `member_joined`...). Khi backend bổ sung realtime thật thì mở rộng
 /// thêm tại [TripRealtimeMessage].

@@ -32,7 +32,7 @@ class MockAuthRepository implements AuthRepository {
 
   static const _mockUser = User(
     id: 'u_mock_01',
-    email: 'traveler@ondetour.app',
+    email: 'traveler@vietdetour.app',
     displayName: 'Minh Anh',
     username: 'minhanh.travel',
     bio: 'Thích khám phá ẩm thực và cung đường đẹp Việt Nam',
@@ -118,7 +118,7 @@ class RemoteAuthRepository implements AuthRepository {
   final DioClient _dioClient;
   final SecureStorageService _secureStorage;
 
-  /// Bóc envelope backend-full {"ok": true, "data": {...}} -> {...}.
+  /// Bóc envelope backend {"ok": true, "data": {...}} -> {...}.
   /// JSON phẳng (không có key "data") giữ nguyên. DioClient đã bóc
   /// sẵn ở onResponse, helper này là lớp phòng thủ cho trường hợp
   /// response đi đường khác.
@@ -169,7 +169,7 @@ class RemoteAuthRepository implements AuthRepository {
       avatarUrl: base.avatarUrl,
       bio: base.bio,
       isPro: base.isPro,
-      // P0 (BAO-CAO-TEST-3 §5.1): giữ nguyên role — trước đây thiếu dòng
+      // Giữ nguyên role — trước đây thiếu dòng
       // này nên admin_demo bị reset về 'user' và mất mục Quản trị.
       role: base.role,
       stars: stars,
@@ -187,8 +187,7 @@ class RemoteAuthRepository implements AuthRepository {
 
   /// Email đăng nhập: nhập đủ email thì chỉ thử đúng email đó; nhập
   /// username (không có @) thì thử `@demo.local` trước, 401 thì thử
-  /// `@admin.local` (admin_demo được backend tạo với email đó —
-  /// BAO-CAO-TEST-3 P1).
+  /// `@admin.local` (admin_demo được backend tạo với email đó).
   List<String> _loginEmailCandidates(String raw) {
     final trimmed = raw.trim().toLowerCase();
     if (trimmed.contains('@')) return [trimmed];

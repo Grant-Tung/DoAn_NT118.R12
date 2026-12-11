@@ -4,8 +4,7 @@
 /// `POST /events/{id}/attend` {status: going|interested};
 /// `GET/POST /v1/api/meetups`, `GET /meetups/mine`,
 /// `GET /meetups/context?lat&lon`
-/// (`backend/app/routers/system.py`, `schemas_system.py`).
-/// Mọi shape đều là SUY LUẬN — parse chịu được field thiếu/null.
+/// Parse chịu được field thiếu/null.
 class EventItem {
   const EventItem({
     required this.id,

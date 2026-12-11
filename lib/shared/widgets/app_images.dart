@@ -1,6 +1,6 @@
 /// Tên asset ảnh demo theo ngữ nghĩa — mock data và UI dùng các hằng này
 /// thay vì gõ path rời rạc, để không gắn nhầm ảnh (vd: ảnh Hội An chỉ
-/// dùng cho Hội An). Mọi ảnh đều là ảnh thật rực rỡ (không còn ảnh
+/// dùng cho Hội An). Mọi ảnh đều là ảnh có sẵn rực rỡ (không còn ảnh
 /// placeholder đơn sắc/chữ mô tả); xem `assets/images/ATTRIBUTION.md`
 /// để biết nguồn + giấy phép từng ảnh.
 class AppImages {
@@ -61,7 +61,7 @@ class AppImages {
   static const travelPlan = '$_feed/travel_plan.jpg';
   static const camping = '$_feed/camping.jpg';
 
-  // --- Ảnh fallback: ảnh thật rực rỡ, KHÔNG dùng ô xám/chữ placeholder ---
+  // --- Ảnh fallback: ảnh có sẵn rực rỡ, KHÔNG dùng ô xám/chữ placeholder ---
   // Dùng khi ảnh chính tải lỗi hoặc đang decode (xem app_image.dart).
   static const fallbackPhoto = hanoiLake;
 }

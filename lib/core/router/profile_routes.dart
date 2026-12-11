@@ -3,7 +3,7 @@ import '../../features/budget/presentation/wallet_screen.dart';
 import '../../features/notifications/presentation/notifications_screen.dart';
 import '../../features/profile/presentation/public_profile_screen.dart';
 
-/// Nhóm route `profile_routes` theo mục 3.3 đặc tả.
+/// Nhóm route `profile_routes`.
 List<RouteBase> buildProfileRoutes() => [
   GoRoute(
     path: '/wallet',
@@ -16,7 +16,7 @@ List<RouteBase> buildProfileRoutes() => [
     builder: (context, state) => const NotificationsScreen(),
   ),
   GoRoute(
-    // P2-11: đích của deep link /goroute/u/{id} + ondetour://user/{id}.
+    // đích của deep link /u/{id} + vietdetour://user/{id}.
     path: '/users/:id',
     name: 'publicProfile',
     builder: (context, state) =>

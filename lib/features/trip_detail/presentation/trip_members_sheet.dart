@@ -11,18 +11,18 @@ import '../../profile/data/profile_repository.dart';
 import '../application/trip_provider.dart';
 import '../data/trip_models.dart';
 
-/// Quản lý thành viên trip (P1-6) — mở từ Chi tiết trip, KHÔNG phải tab
-/// riêng (ảnh thật không có tab Thành viên).
+/// Quản lý thành viên trip — mở từ Chi tiết trip, KHÔNG phải tab
+/// riêng (ảnh có sẵn không có tab Thành viên).
 ///
 /// - Mời: tìm user theo username/tên (GET /users/search) rồi
-///   POST /trips/{id}/invitations.
+/// POST /trips/{id}/invitations.
 /// - Mã mời/QR: mã `inviteCode` của trip; tham gia bằng mã qua
-///   POST /trips/join-by-code (màn "Tham gia chuyến đi" đã có).
+/// POST /trips/join-by-code (màn "Tham gia chuyến đi" đã có).
 /// - Duyệt yêu cầu: GET /trips/access-requests/pending +
-///   POST .../approve|reject.
+/// POST.../approve|reject.
 /// - Lời mời đang chờ tôi trả lời: GET /trips/invitations/pending.
 /// - Phân quyền: server chỉ có owner/admin/member, KHÔNG có endpoint
-///   đổi quyền — vai trò chỉ hiển thị, không chỉnh sửa được.
+/// đổi quyền — vai trò chỉ hiển thị, không chỉnh sửa được.
 /// - Rời trip: KHÔNG có endpoint — chỉ ghi chú, không có nút giả.
 void showTripMembersSheet(
   BuildContext context,

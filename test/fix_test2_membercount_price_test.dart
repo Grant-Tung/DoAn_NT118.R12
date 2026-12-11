@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:goroute_fe/features/feed/data/feed_models.dart';
-import 'package:goroute_fe/features/trip_detail/data/trip_models.dart';
+import 'package:vietdetour/features/feed/data/feed_models.dart';
+import 'package:vietdetour/features/trip_detail/data/trip_models.dart';
 
 void main() {
   group('formatVndExact — giá item marketplace, không làm tròn', () {

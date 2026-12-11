@@ -1,4 +1,4 @@
-/// Cấu hình môi trường qua `--dart-define` (KHÔNG hardcode key/token của app gốc).
+/// Cấu hình môi trường qua `--dart-define` (không hardcode key/token trong code).
 class EnvConfig {
   const EnvConfig._();
 

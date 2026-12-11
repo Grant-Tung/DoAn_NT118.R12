@@ -3,14 +3,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../shared/widgets/app_toast.dart';
-import '../../../shared/widgets/pengoo_mascot.dart';
+import '../../../shared/widgets/mit_mascot.dart';
 import '../../../shared/widgets/sky_background.dart';
 import '../application/notifications_provider.dart';
 import '../data/notification_models.dart';
 
-/// Màn hình Thông báo (Hình 14.26): thẻ nhắc "Đừng bỏ lỡ cuộc vui nào! 🎉" +
-/// nút "Bật ngay" màu hồng, 3 tab Tất cả / Lời mời / Yêu cầu, empty state Pengoo.
-/// P0-3: nối backend thật — GET /notifications, /unread-count, /read-all,
+/// Màn hình Thông báo: thẻ nhắc "Đừng bỏ lỡ cuộc vui nào! 🎉" +
+/// nút "Bật ngay" màu hồng, 3 tab Tất cả / Lời mời / Yêu cầu, empty state Mít.
+/// nối backend thật — GET /notifications, /unread-count, /read-all,
 /// /{id}/read; tab Lời mời/Yêu cầu lấy từ /trips/invitations/pending và
 /// /trips/access-requests/pending. Chưa có FCM push thật nên nút "Bật ngay"
 /// chỉ bật thông báo trong app, không giả vờ đăng ký push.
@@ -209,7 +209,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
       padding: const EdgeInsets.only(top: 48, bottom: 48),
       child: Column(
         children: [
-          const Center(child: PengooMascot(size: 120)),
+          const Center(child: MitMascot(size: 120)),
           const SizedBox(height: 16),
           Text(
             'Chưa có thông báo nào cả',
@@ -442,7 +442,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                 ),
               ),
               ElevatedButton(
-                // §7.1 /devices: chưa có FCM push thật nên chỉ bật thông
+                // /devices: chưa có FCM push thật nên chỉ bật thông
                 // báo trong app — KHÔNG giả vờ đăng ký push. Trạng thái
                 // đăng ký thiết bị xem ở `deviceRegistrationProvider`
                 // (hiện là "Thông báo đẩy chưa thiết lập").

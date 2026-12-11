@@ -20,7 +20,7 @@ import '../../routes/presentation/day_route_overlay.dart';
 import '../../trip_detail/application/trip_provider.dart';
 import '../../trip_detail/data/trip_models.dart';
 
-/// Trang chủ / Bản đồ (Hình 14.9): bản đồ sáng OpenStreetMap, chọn thành phố,
+/// Trang chủ / Bản đồ: bản đồ sáng OpenStreetMap, chọn thành phố,
 /// tìm địa điểm, chuông, chip Đề xuất/Bạn bè/Sự kiện, bottom sheet
 /// "Khuya rồi, ăn gì đây?" & "Điểm đến quanh {city}".
 class MapScreen extends ConsumerStatefulWidget {
@@ -38,7 +38,7 @@ class MapScreen extends ConsumerStatefulWidget {
 class _MapScreenState extends ConsumerState<MapScreen> {
   final _mapController = MapController();
   final _searchCtrl = TextEditingController();
-  int _selectedChip = 0; // 0 = Đề xuất (mặc định hồng như Hình 14.9)
+  int _selectedChip = 0; // 0 = Đề xuất (mặc định)
   PlaceSummary? _selectedPlace;
   FriendMapPin? _selectedFriend;
   // Sheet bản đồ kéo được (DraggableScrollableSheet): mặc định chia đôi
@@ -51,7 +51,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
   // Lỗi tải tile OSM (mất mạng / tile server chặn): hiện banner thử lại.
   bool _tileError = false;
   int _tileKey = 0; // tăng để ép FlutterMap tải lại tile khi bấm Thử lại
-  // Lộ trình theo ngày (§7.1 /routes/day): user chọn trip + ngày ở mục
+  // Lộ trình theo ngày: user chọn trip + ngày ở mục
   // "Lộ trình theo ngày" trong sheet (kéo sheet lên để thấy mục chọn
   // trip + ngày) thì vẽ DayRouteOverlay lên bản đồ. Null = chưa chọn
   // trip nào (không vẽ gì).
@@ -86,7 +86,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
     final explore = ref.watch(exploreProvider);
     final home = ref.watch(homeProvider);
     final myTrips = ref.watch(tripListProvider);
-    // §6.2-6: khử trùng theo place id — server có thể trả trùng id
+    // khử trùng theo place id — server có thể trả trùng id
     // (hoặc cache gộp), và cùng 1 địa điểm không được hiện 2 lần
     // trong dải điểm đến lẫn mục Tour bên dưới.
     final places = <PlaceSummary>[];
@@ -169,7 +169,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
           onSelected: (i) => setState(() => _selectedChip = i),
         ),
         const SizedBox(height: 10),
-        // Home (§4.1): chuyến đi sắp tới + hoạt động tiếp theo.
+        // Home: chuyến đi sắp tới + hoạt động tiếp theo.
         if (home.upcomingTrip != null) ...[
           HomeUpcomingTripCard(trip: home.upcomingTrip!),
           const SizedBox(height: 10),
@@ -213,7 +213,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                 const SizedBox(width: 8),
                 AppFilterChip(
                   icon: LucideIcons.sparkles,
-                  label: 'Hỏi Pengoo',
+                  label: 'Hỏi Mít',
                   onTap: () => context.go('/chat'),
                 ),
               ],
@@ -269,7 +269,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
             ),
           ),
           const SizedBox(height: 16),
-          // §6.2-6: mục "Đặc sản {city} có gì ngon?" — dùng
+          // mục "Đặc sản {city} có gì ngon?" — dùng
           // dữ liệu món ăn sẵn có của explore provider
           // (cùng nguồn với màn Khám phá), chạm để mở
           // chi tiết món ăn.
@@ -315,10 +315,10 @@ class _MapScreenState extends ConsumerState<MapScreen> {
             ),
             const SizedBox(height: 16),
           ],
-          // Tour & hoạt động công khai gần bạn (§4.1).
+          // Tour & hoạt động công khai gần bạn.
           HomeNearbyToursSection(places: places),
           const SizedBox(height: 16),
-          // Lộ trình theo ngày (§7.1 /routes/day): chọn trip + ngày để
+          // Lộ trình theo ngày: chọn trip + ngày để
           // vẽ tuyến lên bản đồ (nối thẳng các điểm theo thứ tự vì
           // backend chưa có routing thật — xem DayRouteOverlay).
           _DayRouteSection(
@@ -355,14 +355,14 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                 // {s} = subdomain a/b/c của OSM (giảm tải + tải song song).
                 urlTemplate:
                     'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
-                userAgentPackageName: 'app.ondetour.goroute_fe',
-                // D3: tile qua CachedTileProvider — cache đĩa 30 ngày /
+                userAgentPackageName: 'com.vietdetour.app',
+                // Tile qua CachedTileProvider — cache đĩa 30 ngày /
                 // 500 file (mở lại vùng đã xem không gọi mạng) + retry
                 // tối đa 3 lần khi tile lỗi. Hết lượt retry thì tile báo
                 // lỗi xuống đây -> banner thử lại như trước.
                 tileProvider:
                     widget.tileProvider ?? CachedTileProvider(),
-                // D3: trục xuất tile lỗi khỏi ImageCache khi layer bị
+                // Trục xuất tile lỗi khỏi ImageCache khi layer bị
                 // dispose — mặc định của flutter_map là `none` (không bao
                 // giờ trục xuất tile lỗi), nên tile lỗi xong vẫn nằm trong
                 // `_pendingImages` của ImageCache: bấm "Thử lại" rebuild
@@ -373,7 +373,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                 evictErrorTileStrategy: EvictErrorTileStrategy.dispose,
                 // Tile lỗi (mất mạng/server chặn) -> banner thử lại thay
                 // vì để nền xám trơ trọi không báo gì cho user.
-                // D3: KHÔNG gọi setState trực tiếp trong callback này —
+                // KHÔNG gọi setState trực tiếp trong callback này
                 // tile có thể lỗi ngay trong lúc build frame đầu (vd:
                 // mất mạng), gọi setState lúc đó throw "setState()
                 // called during build" và banner không bao giờ hiện.
@@ -455,7 +455,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                     ),
                 ],
               ),
-              // Lộ trình theo ngày (§7.1): chỉ vẽ khi user đã chọn trip
+              // Lộ trình theo ngày: chỉ vẽ khi user đã chọn trip
               // ở mục "Lộ trình theo ngày" trong sheet mở rộng.
               if (_routeTripId != null)
                 _DayRouteOverlayLayer(
@@ -466,7 +466,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
             ],
           ),
 
-          // Thanh trên cùng: Chọn thành phố + Tìm địa điểm + Chuông (Hình 14.9)
+          // Thanh trên cùng: Chọn thành phố + Tìm địa điểm + Chuông
           SafeArea(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
@@ -590,7 +590,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                       const SizedBox(width: 8),
                       FilledButton(
                         onPressed: () {
-                          // D3: trục xuất tile lỗi khỏi ImageCache TRƯỚC
+                          // Trục xuất tile lỗi khỏi ImageCache TRƯỚC
                           // khi rebuild — completer lỗi vẫn nằm trong
                           // `_pendingImages`/`_liveImages` của ImageCache
                           // (flutter_map mặc định không trục xuất, xem
@@ -710,7 +710,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
           ),
 
           // Bottom sheet kéo được "Khuya rồi, ăn gì đây?" + "Điểm đến
-          // quanh Hà Nội" (Hình 14.9): mặc định chia đôi màn hình
+          // quanh Hà Nội": mặc định chia đôi màn hình
           // (0.5) — nửa trên bản đồ, nửa dưới danh sách. Kéo xuống để
           // xem nhiều bản đồ hơn (0.2), kéo lên để xem nhiều danh sách
           // hơn (0.9), có snap ở 3 nấc. Ở nấc cao nhất (0.9) đỉnh sheet
@@ -850,7 +850,7 @@ class _PlaceStripCard extends StatelessWidget {
   }
 }
 
-/// Thẻ món ăn ngang trong mục "Đặc sản {city} có gì ngon?" (§6.2-6) —
+/// Thẻ món ăn ngang trong mục "Đặc sản {city} có gì ngon?"
 /// cùng cỡ/kiểu với [_PlaceStripCard], chạm để mở chi tiết món ăn.
 class _FoodStripCard extends StatelessWidget {
   const _FoodStripCard({required this.food, required this.onTap});

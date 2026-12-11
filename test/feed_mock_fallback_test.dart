@@ -3,14 +3,14 @@ import 'dart:convert';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:goroute_fe/core/network/dio_client.dart';
-import 'package:goroute_fe/core/storage/secure_storage_service.dart';
-import 'package:goroute_fe/features/feed/application/feed_provider.dart';
-import 'package:goroute_fe/features/feed/data/feed_models.dart';
-import 'package:goroute_fe/features/feed/data/feed_repository.dart';
+import 'package:vietdetour/core/network/dio_client.dart';
+import 'package:vietdetour/core/storage/secure_storage_service.dart';
+import 'package:vietdetour/features/feed/application/feed_provider.dart';
+import 'package:vietdetour/features/feed/data/feed_models.dart';
+import 'package:vietdetour/features/feed/data/feed_repository.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Fallback feed sang mock + làm giàu mock feed (Chunk 4, 2026-12-06):
+/// Fallback feed sang mock + làm giàu mock feed:
 /// demo chạy ĐẦY ĐỦ bằng mock, không cần backend; remote lỗi/rỗng thì
 /// rơi về mock, remote-first vẫn giữ khi backend chạy được.
 
@@ -31,7 +31,7 @@ class _InMemorySecureStorage implements SecureStorageService {
   Future<void> clearTokens() async {}
 }
 
-/// Adapter giả: ném lỗi, hoặc trả envelope backend-full theo handler.
+/// Adapter giả: ném lỗi, hoặc trả envelope backend theo handler.
 class _FakeAdapter implements HttpClientAdapter {
   _FakeAdapter(this.handler);
 

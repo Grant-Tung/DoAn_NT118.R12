@@ -41,7 +41,8 @@ Color parseHexColor(String? raw, {Color fallback = const Color(0xFF10A3FE)}) {
   return value != null ? Color(value) : fallback;
 }
 
-/// Khớp nhóm model `CityWeather`, `CityStoryGroup`, `CityStoryItem` và địa điểm/món ăn trong mục 6 đặc tả.
+/// Nhóm model `CityWeather`, `CityStoryGroup`, `CityStoryItem`,
+/// địa điểm và món ăn.
 class PlaceSummary {
   const PlaceSummary({
     required this.id,
@@ -115,8 +116,8 @@ class PlaceSummary {
       serviceScore: (json['serviceScore'] as num?)?.toDouble() ?? 4.6,
       isSaved: json['isSaved'] as bool? ?? false,
       // Server trả `coverImage` + `images` (PlaceOut); mock dùng `image`
-      // + `gallery`. Đọc cả hai để gallery remote hiện ảnh thật của server
-      // thay vì rỗng (xem MEMORY.md §21).
+      // + `gallery`. Đọc cả hai để gallery remote hiện ảnh có sẵn của server
+      // thay vì rỗng.
       image:
           json['image'] as String? ??
           json['coverImage'] as String? ??

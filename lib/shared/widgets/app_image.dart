@@ -8,21 +8,21 @@ import 'app_images.dart';
 /// Widget ảnh dùng chung cho toàn app, thay cho `Image.asset` /
 /// `Image.network` trần.
 ///
-/// - Asset local: hiện ảnh thật [fallbackPhoto] trong lúc decode, lỗi thì
-///   fallback về ảnh thật đó (không bao giờ để lại ô trống/xám hay ô chữ
-///   "placeholder" — ảnh demo phải là ảnh thật rực rỡ).
+/// - Asset local: hiện ảnh có sẵn [fallbackPhoto] trong lúc decode, lỗi thì
+/// fallback về ảnh có sẵn đó (không bao giờ để lại ô trống/xám hay ô chữ
+/// "placeholder" — ảnh demo phải là ảnh có sẵn rực rỡ).
 /// - URL http(s) (vd: ảnh trả về từ API): dùng `CachedNetworkImage` với
-///   cache đĩa [AppImageCache.instance] — tải lại cùng URL không gọi mạng
-///   nữa; lỗi vẫn fallback về ảnh thật như trước.
+/// cache đĩa [AppImageCache.instance] — tải lại cùng URL không gọi mạng
+/// nữa; lỗi vẫn fallback về ảnh có sẵn như trước.
 /// - `fit` mặc định `BoxFit.cover`; truyền [borderRadius] để bo góc.
-/// - Ảnh chỉ decode đúng kích thước hiển thị (D1 — Đợt 4): [memCacheWidth]/
-///   [memCacheHeight] (pixel vật lý) giới hạn kích thước decode; không
-///   truyền thì tự suy ra từ [width]/[height] × mật độ điểm ảnh của màn
-///   hình (tối đa 1200px mỗi chiều). Nhờ đó ảnh gốc 2000px+ hiển thị ở
-///   ô 162dp không bị decode full-res gây giật + tốn RAM. Đây chính là
-///   bước "thumbnail" của D1: decode ở đúng cỡ hiển thị thay vì cỡ gốc;
-///   ảnh chờ tải vẫn là ảnh fallback thật như trước (không thêm request
-///   thumbnail riêng — server không có endpoint thumbnail).
+/// - Ảnh chỉ decode đúng kích thước hiển thị: [memCacheWidth]/
+/// [memCacheHeight] (pixel vật lý) giới hạn kích thước decode; không
+/// truyền thì tự suy ra từ [width]/[height] × mật độ điểm ảnh của màn
+/// hình (tối đa 1200px mỗi chiều). Nhờ đó ảnh gốc 2000px+ hiển thị ở
+/// ô 162dp không bị decode full-res gây giật + tốn RAM. Đây chính là
+/// bước "thumbnail": decode ở đúng cỡ hiển thị thay vì cỡ gốc;
+/// ảnh chờ tải vẫn là ảnh fallback thật như trước (không thêm request
+/// thumbnail riêng — server không có endpoint thumbnail).
 ///
 /// [cacheManager] là điểm chích để test (mặc định là cache đĩa thật của
 /// app): test truyền một `CacheManager` riêng với `HttpFileService` dùng
@@ -70,10 +70,10 @@ class AppImage extends StatelessWidget {
   /// Kích thước decode (pixel vật lý) cho ảnh này.
   ///
   /// - Truyền tường minh [memCacheWidth]/[memCacheHeight] thì dùng đúng
-  ///   số đó (kể cả khi chỉ truyền 1 chiều — chiều còn lại tự suy ra).
+  /// số đó (kể cả khi chỉ truyền 1 chiều — chiều còn lại tự suy ra).
   /// - Không truyền: lấy [width]/[height] × DPR; `double.infinity`
-  ///   thì lấy chiều rộng màn hình; không có kích thước thì để null
-  ///   (decode cỡ gốc — chỉ xảy ra với ảnh không giới hạn kích thước).
+  /// thì lấy chiều rộng màn hình; không có kích thước thì để null
+  /// (decode cỡ gốc — chỉ xảy ra với ảnh không giới hạn kích thước).
   ({int? width, int? height}) _resolveMemCache(BuildContext context) {
     final dpr = MediaQuery.devicePixelRatioOf(context);
     int? derive(double? logical, int? explicit) {
@@ -116,7 +116,7 @@ class AppImage extends StatelessWidget {
       width: width,
       height: height,
       alignment: alignment,
-      // D1: decode asset đúng cỡ hiển thị (vd: ảnh 2000px trong ô
+      // Decode asset đúng cỡ hiển thị (vd: ảnh 2000px trong ô
       // 162dp chỉ decode ~486px ở DPR 3), giống ảnh mạng bên dưới.
       cacheWidth: memCache.width,
       cacheHeight: memCache.height,
@@ -124,16 +124,16 @@ class AppImage extends StatelessWidget {
       frameBuilder: (context, child, frame, _) {
         // KHÔNG dùng SkeletonBox (animation lặp vô hạn) ở đây: trong
         // widget test frame ảnh có thể không bao giờ về khiến
-        // pumpAndSettle timeout; ảnh thật tĩnh vẫn đủ "đang tải".
+        // pumpAndSettle timeout; ảnh có sẵn tĩnh vẫn đủ "đang tải".
         if (frame == null) return _loadingPlaceholder();
         return child;
       },
     );
   }
 
-  /// Ảnh mạng: `CachedNetworkImage` với cache đĩa (C10 — Đợt 3).
+  /// Ảnh mạng: `CachedNetworkImage` với cache đĩa.
   ///
-  /// Đổi từ `Image.network` trực tiếp (vòng trước chưa đổi vì widget test
+  /// Đổi từ `Image.network` trực tiếp (widget test
   /// không mock HTTP nên `CachedNetworkImage` sẽ gọi mạng thật, dễ treo/
   /// flaky + không kiểm chứng được cache đĩa trên VM). Nay đổi đúng cách:
   /// [cacheManager] là điểm chích để test truyền `CacheManager` riêng với
@@ -151,7 +151,7 @@ class AppImage extends StatelessWidget {
       width: width,
       height: height,
       alignment: alignment,
-      // D1: decode ảnh mạng đúng cỡ hiển thị thay vì decode ảnh gốc
+      // Decode ảnh mạng đúng cỡ hiển thị thay vì decode ảnh gốc
       // (vd: ảnh 2000px trong ô 162×112 chỉ decode ~486×336 ở DPR 3).
       memCacheWidth: memCache.width,
       memCacheHeight: memCache.height,
@@ -164,7 +164,7 @@ class AppImage extends StatelessWidget {
     );
   }
 
-  /// Lúc ảnh đang tải/decode: hiện ảnh thật (fallback) thay cho ô xám.
+  /// Lúc ảnh đang tải/decode: hiện ảnh có sẵn (fallback) thay cho ô xám.
   Widget _loadingPlaceholder() {
     return Image.asset(
       fallback,
@@ -176,7 +176,7 @@ class AppImage extends StatelessWidget {
     );
   }
 
-  /// Ảnh lỗi: hiện ảnh thật fallback; chỉ khi chính file fallback cũng
+  /// Ảnh lỗi: hiện ảnh có sẵn fallback; chỉ khi chính file fallback cũng
   /// lỗi (lỗi đóng gói asset) mới hiện ô báo lỗi cuối cùng.
   Widget _fallbackImage() {
     final fb = fallback == path ? AppImages.hanoiLake : fallback;
@@ -206,7 +206,7 @@ class AppImage extends StatelessWidget {
   }
 }
 
-/// Avatar tròn dùng ảnh thật khi có [imagePath], fallback về chữ cái
+/// Avatar tròn dùng ảnh có sẵn khi có [imagePath], fallback về chữ cái
 /// đầu tên trên nền [color] như trước (để các chỗ chưa có ảnh vẫn ổn).
 class AppAvatar extends StatelessWidget {
   const AppAvatar({

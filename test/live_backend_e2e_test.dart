@@ -4,20 +4,20 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:goroute_fe/core/config/env_config.dart';
-import 'package:goroute_fe/core/network/dio_client.dart';
-import 'package:goroute_fe/core/localization/app_strings.dart';
-import 'package:goroute_fe/core/storage/prefs_service.dart';
-import 'package:goroute_fe/core/storage/secure_storage_service.dart';
-import 'package:goroute_fe/core/theme/app_theme.dart';
-import 'package:goroute_fe/features/auth/data/auth_repository.dart';
-import 'package:goroute_fe/features/chat/data/chat_repository.dart';
-import 'package:goroute_fe/features/explore/data/explore_repository.dart';
-import 'package:goroute_fe/features/feed/data/feed_repository.dart';
-import 'package:goroute_fe/features/marketplace/data/marketplace_repository.dart';
-import 'package:goroute_fe/features/trip_detail/application/trip_provider.dart';
-import 'package:goroute_fe/features/trip_detail/data/trip_repository.dart';
-import 'package:goroute_fe/features/trip_detail/presentation/trip_detail_screen.dart';
+import 'package:vietdetour/core/config/env_config.dart';
+import 'package:vietdetour/core/network/dio_client.dart';
+import 'package:vietdetour/core/localization/app_strings.dart';
+import 'package:vietdetour/core/storage/prefs_service.dart';
+import 'package:vietdetour/core/storage/secure_storage_service.dart';
+import 'package:vietdetour/core/theme/app_theme.dart';
+import 'package:vietdetour/features/auth/data/auth_repository.dart';
+import 'package:vietdetour/features/chat/data/chat_repository.dart';
+import 'package:vietdetour/features/explore/data/explore_repository.dart';
+import 'package:vietdetour/features/feed/data/feed_repository.dart';
+import 'package:vietdetour/features/marketplace/data/marketplace_repository.dart';
+import 'package:vietdetour/features/trip_detail/application/trip_provider.dart';
+import 'package:vietdetour/features/trip_detail/data/trip_repository.dart';
+import 'package:vietdetour/features/trip_detail/presentation/trip_detail_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _InMemorySecureStorage implements SecureStorageService {
@@ -48,7 +48,7 @@ class _InMemorySecureStorage implements SecureStorageService {
 
 void main() {
   testWidgets(
-    'Live backend-full E2E: tung/demo1234 & Hue 9.868.104d (822.342d/person)',
+    'Live backend E2E: tung/demo1234 & Hue 9.868.104d (822.342d/person)',
     (tester) async {
       if (EnvConfig.useMock || EnvConfig.apiBaseUrl.isEmpty) {
         return;

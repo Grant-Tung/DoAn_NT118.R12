@@ -1,10 +1,10 @@
 import '../../trip_detail/data/trip_models.dart';
 
-/// Model Travel book — khớp schema backend-full (schemas_commerce_ai.py:
-/// TravelBookOut, TravelBookPageOut, TravelBookPageCreate).
+/// Model Travel book — khớp schema backend (`TravelBookOut`,
+/// `TravelBookPageOut`, `TravelBookPageCreate`).
 /// Backend chỉ có GET /book (stats), GET /book/pages/{id}, POST /book/pages
 /// (không có endpoint liệt kê trang) nên danh sách trang do client giữ.
-/// Mọi shape backend đều là SUY LUẬN nên fromJson chịu được field thiếu/null.
+/// fromJson chịu được field thiếu/null.
 class TravelBookStats {
   const TravelBookStats({
     this.days = 0,

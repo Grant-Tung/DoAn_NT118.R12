@@ -8,12 +8,12 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
-import 'package:goroute_fe/core/storage/prefs_service.dart';
-import 'package:goroute_fe/core/theme/app_theme.dart';
-import 'package:goroute_fe/features/auth/application/auth_provider.dart';
-import 'package:goroute_fe/features/auth/data/user_model.dart';
-import 'package:goroute_fe/features/budget/presentation/add_expense_screen.dart';
-import 'package:goroute_fe/features/trip_detail/presentation/create_trip_screen.dart';
+import 'package:vietdetour/core/storage/prefs_service.dart';
+import 'package:vietdetour/core/theme/app_theme.dart';
+import 'package:vietdetour/features/auth/application/auth_provider.dart';
+import 'package:vietdetour/features/auth/data/user_model.dart';
+import 'package:vietdetour/features/budget/presentation/add_expense_screen.dart';
+import 'package:vietdetour/features/trip_detail/presentation/create_trip_screen.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:image_picker_platform_interface/image_picker_platform_interface.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -21,12 +21,12 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// Đợt 2 — nhóm A5 (Tạo lịch trình 4 bước) + A6 (Thêm chi tiêu).
 ///
 /// - Pump 2 màn ở 3 viewport 360x800 / 392x851 / 320x700, assert không
-///   overflow (font BeVietnamPro thật, như overflow_sweep_test.dart).
+/// overflow (font BeVietnamPro thật, như overflow_sweep_test.dart).
 /// - Assert validate: chưa chọn điểm đến thì không qua bước 1; ngày quá khứ
-///   không chọn được; chưa có ngân sách thì không qua bước 3; số tiền 0 /
-///   thiếu mô tả / chưa chọn nhóm thì không lưu được.
+/// không chọn được; chưa có ngân sách thì không qua bước 3; số tiền 0 /
+/// thiếu mô tả / chưa chọn nhóm thì không lưu được.
 /// - Assert luồng tạo trip thật qua mock repository + điều hướng tới chi
-///   tiết trip mới; thumbnail ảnh hóa đơn + xóa ảnh.
+/// tiết trip mới; thumbnail ảnh hóa đơn + xóa ảnh.
 
 Future<SharedPreferences> _mockPrefs() async {
   SharedPreferences.setMockInitialValues({});
@@ -150,7 +150,7 @@ Future<void> _scrollThrough(WidgetTester tester) async {
 
 /// Cuộn (ListView/SingleChildScrollView) tới khi [finder] hiện ra.
 /// Cần thiết vì ListView/GridView chỉ build widget trong tầm nhìn.
-/// scrollUntilVisible mặc định tìm Scrollable bằng .single nên lỗi
+/// scrollUntilVisible mặc định tìm Scrollable bằng.single nên lỗi
 /// "Too many elements" khi màn có nhiều Scrollable lồng nhau (lịch
 /// GridView trong SingleChildScrollView) — phải chỉ rõ scrollable ngoài.
 Future<void> _scrollTo(WidgetTester tester, Finder finder) async {
@@ -400,7 +400,7 @@ void main() {
       await _scrollTo(tester, find.text('Còn thiếu: Nhóm chi phí'));
       expect(find.text('Còn thiếu: Nhóm chi phí'), findsOneWidget);
       expect(_saveButton(tester).onPressed, isNull);
-      // Chưa chọn nhóm nào lúc mở form (đúng Hình 14.14).
+      // Chưa chọn nhóm nào lúc mở form.
       final foodChip = tester.widget<ChoiceChip>(
         find.widgetWithText(ChoiceChip, 'Ăn uống'),
       );

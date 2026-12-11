@@ -11,7 +11,7 @@ import '../../explore/data/explore_models.dart';
 import '../application/saved_items_provider.dart';
 import '../data/saved_items_models.dart';
 
-/// Bộ sưu tập đã lưu (P1-18).
+/// Bộ sưu tập đã lưu.
 /// Danh mục qua `/saved-categories` (tạo + liệt kê), địa điểm qua
 /// `/saved-places/overview` + `/recent` + `POST /saved-places` +
 /// `/saved-places/remove`. Server không có endpoint đổi tên/xóa danh

@@ -23,14 +23,14 @@ class MarketplaceState {
   final List<MarketplaceOrder> orders;
   final String filterType;
 
-  /// P1-4: đơn đặt thật (khách sạn / hoạt động) + hội thoại đối tác.
+  /// đơn đặt thật (khách sạn / hoạt động) + hội thoại đối tác.
   final List<HotelBooking> hotelBookings;
   final List<ActivityBooking> activityBookings;
   final List<PartnerConversation> conversations;
   final bool isBooking;
   final String? bookingError;
 
-  /// Hướng 3: trạng thái tải danh mục — trước đây `load()` nuốt mọi lỗi
+  /// trạng thái tải danh mục — trước đây `load()` nuốt mọi lỗi
   /// (`catch (_) {}`) nên backend lỗi thì màn hình chỉ còn hàng chip lọc,
   /// không spinner, không lỗi, không nút thử lại.
   final bool isLoading;
@@ -73,7 +73,7 @@ class MarketplaceNotifier extends Notifier<MarketplaceState> {
   @override
   MarketplaceState build() {
     Future.microtask(load);
-    // Hướng 5: bắt đầu ở trạng thái đang tải — nếu để isLoading=false
+    // bắt đầu ở trạng thái đang tải — nếu để isLoading=false
     // thì frame đầu tiên hiện nhầm empty state "Chưa có sản phẩm nào"
     // rồi mới nhấp nháy sang skeleton khi microtask load() chạy.
     return const MarketplaceState(isLoading: true);
@@ -167,7 +167,7 @@ class MarketplaceNotifier extends Notifier<MarketplaceState> {
     } catch (_) {}
   }
 
-  // --- P1-4: đặt thật + chat đối tác ---
+  // --- đặt thật + chat đối tác ---
 
   Future<void> loadBookings() async {
     try {

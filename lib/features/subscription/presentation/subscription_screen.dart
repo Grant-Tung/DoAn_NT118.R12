@@ -5,7 +5,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../shared/widgets/app_toast.dart';
 import '../application/subscription_provider.dart';
 
-/// Màn hình gói PRO (P2-3).
+/// Màn hình gói PRO.
 /// Server chỉ trả trạng thái hiện tại qua `GET /me/subscription`
 /// (isPro / proUntil / proDaysLeft) — KHÔNG trả giá gói, danh sách quyền
 /// lợi hay endpoint mua/nạp. Vì vậy màn này KHÔNG tự đặt giá hay quyền

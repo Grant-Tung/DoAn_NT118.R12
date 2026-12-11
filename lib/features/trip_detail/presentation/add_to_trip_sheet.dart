@@ -11,7 +11,7 @@ import '../data/trip_models.dart';
 /// [TripListNotifier.addActivity] (state local; backend chưa có endpoint
 /// thêm hoạt động vào lịch trình nên chưa đồng bộ lên server).
 ///
-/// Khớp ảnh thật Hình 14.4/14.6: nút ⊕ trên 1 điểm dừng / 1 địa điểm
+/// Nút ⊕ trên 1 điểm dừng / 1 địa điểm
 /// thêm điểm đó vào chuyến của mình và hiện toast "Đã thêm"; điểm đã
 /// thêm thì không còn nút ⊕ nữa. Vì vậy hàm trả về `true` khi đã thêm
 /// (màn gọi ẩn nút ⊕ của item đó), `false` khi user đóng sheet mà

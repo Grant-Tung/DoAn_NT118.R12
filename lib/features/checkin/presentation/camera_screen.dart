@@ -4,7 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../../shared/widgets/app_toast.dart';
 
-/// Camera trong app (Hình 14.20): dùng plugin `camera` + `image_picker` thật.
+/// Camera trong app: dùng plugin `camera` + `image_picker` thật.
 /// Khi chưa cấp quyền hoặc không mở được camera thì hiện đúng màn hình tắt quyền
 /// kèm nút chọn ảnh từ thư viện làm fallback.
 class CameraScreen extends StatefulWidget {

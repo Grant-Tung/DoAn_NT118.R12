@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:goroute_fe/features/trip_detail/application/trip_provider.dart';
-import 'package:goroute_fe/features/trip_detail/data/trip_models.dart';
-import 'package:goroute_fe/features/trip_lookback/data/lookback_models.dart';
-import 'package:goroute_fe/features/trip_lookback/presentation/lookback_detail_screen.dart';
-import 'package:goroute_fe/features/trip_lookback/presentation/lookback_screen.dart';
-import 'package:goroute_fe/features/travel_book/data/travel_book_repository.dart';
+import 'package:vietdetour/features/trip_detail/application/trip_provider.dart';
+import 'package:vietdetour/features/trip_detail/data/trip_models.dart';
+import 'package:vietdetour/features/trip_lookback/data/lookback_models.dart';
+import 'package:vietdetour/features/trip_lookback/presentation/lookback_detail_screen.dart';
+import 'package:vietdetour/features/trip_lookback/presentation/lookback_screen.dart';
+import 'package:vietdetour/features/travel_book/data/travel_book_repository.dart';
 
 /// Test Đợt 3: C9 trip_lookback (lọc trip đã qua + tóm tắt + màn
 /// chi tiết) và C6 (payload DOCX gửi lên server + Mock trả null).

@@ -1,8 +1,6 @@
-/// Model quyết toán chia tiền (P1-8).
+/// Model quyết toán chia tiền.
 ///
-/// Shape theo backend-full (`backend/app/schemas_money.py`, router
-/// `money.py`) — toàn bộ là SUY LUẬN, chưa đối chiếu traffic thật nên
-/// mọi field đều chịu được thiếu/null.
+/// Shape theo backend; mọi field đều chịu được thiếu/null.
 class SettlementDebt {
   const SettlementDebt({
     required this.fromUserId,

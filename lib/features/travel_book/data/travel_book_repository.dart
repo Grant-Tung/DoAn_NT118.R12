@@ -87,7 +87,7 @@ class MockTravelBookRepository implements TravelBookRepository {
 
   @override
   Future<List<int>?> exportDocx(Trip trip) async {
-    // Chế độ demo (Mock): không có server để render .docx — Dart cũng
+    // Chế độ demo: không có server để render file .docx — Dart cũng
     // không có lib docx miễn phí tin cậy nên không render local được.
     await Future<void>.delayed(const Duration(milliseconds: 80));
     return null;

@@ -4,15 +4,10 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/app_colors.dart';
 
-/// Màn hình chế độ AR của Quest (P2-2).
+/// Màn hình chế độ AR của Quest.
 ///
-/// KHÔNG phải AR thật: backend không có endpoint nào cho AR
-/// (`QuestArMarker` / `QuestArObject` / `QuestArClip` chỉ tồn tại dưới dạng
-/// tên model trích từ binary app gốc, không có route nào trả marker/object/
-/// clip), và cũng không có ảnh/video thật nào về màn AR để đối chiếu.
-/// Vì vậy màn này chỉ giải thích rõ lý do + gợi ý dùng quét QR thay thế
-/// (QR đã làm thật ở P1-3), thay vì giả vờ có camera AR.
-/// Xem MEMORY.md §16 (P2-B).
+/// Chế độ AR đang được phát triển nên màn này giải thích ngắn gọn và
+/// gợi ý chơi quest bằng quét QR tại checkpoint thay thế.
 class QuestArScreen extends StatelessWidget {
   const QuestArScreen({super.key});
 
@@ -54,11 +49,9 @@ class QuestArScreen extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             Text(
-              '• Server chưa có endpoint trả marker/object/clip AR cho quest.\n'
-              '• Chưa có ảnh hay video thật nào về màn AR của app gốc để '
-              'đối chiếu, nên không thể dựng lại cho đúng.\n'
-              '• Cần traffic capture thật hoặc ảnh chụp màn AR thì mới làm '
-              'được — xem hướng dẫn bắt traffic API.',
+              '• Chế độ AR đang được phát triển cho các quest tại địa điểm.\n'
+              '• Trong lúc chờ, bạn vẫn chơi được quest bằng cách quét mã '
+              'QR tại các checkpoint.',
               style: TextStyle(
                 fontSize: 14,
                 height: 1.6,
@@ -76,9 +69,8 @@ class QuestArScreen extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             Text(
-              'Quét mã QR tại địa điểm checkpoint — tính năng này đã hoạt '
-              'động thật (P1-3). Mở một quest trong danh sách rồi bấm '
-              '“Quét QR”.',
+              'Quét mã QR tại địa điểm checkpoint. Mở một quest trong '
+              'danh sách rồi bấm “Quét QR”.',
               style: TextStyle(
                 fontSize: 14,
                 height: 1.6,

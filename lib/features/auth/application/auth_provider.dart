@@ -39,7 +39,7 @@ class AuthState {
 
 /// Rút gọn lỗi auth thành câu ngắn thân thiện — KHÔNG hiện raw
 /// DioException (dài nhiều dòng, từng gây BOTTOM OVERFLOWED BY 105 PIXELS
-/// ở màn Auth — BAO-CAO-TEST-3 P1). Màn Auth còn được bọc scroll để
+/// ở màn Auth). Màn Auth còn được bọc scroll để
 /// không tràn ở mọi kích thước (xem auth_screen.dart).
 String _friendlyAuthError(Object e, String action) {
   if (e is DioException) {
@@ -116,7 +116,7 @@ class AuthNotifier extends Notifier<AuthState> {
           .loginWithEmail(email: email, password: password);
       await ref.read(prefsServiceProvider).setSkippedLogin(false);
       state = AuthState(user: user);
-      // §7.1 /devices: thử đăng ký push sau khi đăng nhập. App chưa có
+      // /devices: thử đăng ký push sau khi đăng nhập. App chưa có
       // FCM token nên hiện tại bỏ qua êm (trạng thái "thông báo đẩy chưa
       // thiết lập") — xem DeviceRegistrationNotifier.registerAfterLogin.
       await ref
@@ -164,7 +164,7 @@ class AuthNotifier extends Notifier<AuthState> {
       final user = await ref.read(authRepositoryProvider).loginWithGoogle();
       await ref.read(prefsServiceProvider).setSkippedLogin(false);
       state = AuthState(user: user);
-      // §7.1 /devices: như login email (chưa có FCM token -> bỏ qua êm).
+      // /devices: như login email (chưa có FCM token -> bỏ qua êm).
       await ref
           .read(deviceRegistrationProvider.notifier)
           .registerAfterLogin();

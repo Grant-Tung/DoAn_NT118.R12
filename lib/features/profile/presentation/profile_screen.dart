@@ -10,7 +10,7 @@ import '../../../shared/widgets/app_image.dart';
 import '../../../shared/widgets/app_images.dart';
 import '../../../shared/widgets/app_toast.dart';
 import '../../../shared/widgets/app_ui_widgets.dart';
-import '../../../shared/widgets/pengoo_mascot.dart';
+import '../../../shared/widgets/mit_mascot.dart';
 import '../../../shared/widgets/sky_background.dart';
 import '../../auth/application/auth_provider.dart';
 import '../../checkins/application/my_checkins_provider.dart';
@@ -21,7 +21,7 @@ import '../../trip_detail/application/trip_provider.dart';
 import '../../trip_detail/data/trip_models.dart';
 import '../application/profile_provider.dart';
 
-/// Tab Profile thật (Hình 14.16): đơn giản, có nút "Viết bài",
+/// Tab Profile thật: đơn giản, có nút "Viết bài",
 /// KHÔNG có Passport 18/34 tỉnh và KHÔNG gộp màn Cài đặt.
 class ProfileScreen extends ConsumerStatefulWidget {
   const ProfileScreen({super.key});
@@ -273,11 +273,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           children: [
             SingleChildScrollView(
               // Đệm dưới 200 để nội dung cuối (thẻ "Giới thiệu bạn bè")
-              // cuộn được lên hẳn trên nút chat Pengoo nổi — trước đây
+              // cuộn được lên hẳn trên nút chat Mít nổi — trước đây
               // nút này bị bỏ vì đè lên nút "Nhập mã" khi cuộn tới
-              // cuối; nay khôi phục theo ảnh thật Hình 14.16 (app gốc
-              // có bong bóng chat Pengoo nổi ở Hồ sơ) và chừa khoảng
-              // trống thay vì bỏ nút.
+              // cuối; nay khôi phục bong bóng chat Mít nổi ở Hồ sơ
+              // và chừa khoảng trống thay vì bỏ nút.
               padding: const EdgeInsets.fromLTRB(20, 56, 20, 200),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -465,7 +464,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                     },
                   ),
                   const SizedBox(height: 24),
-                  // Nút "Viết bài" — chỗ đăng bài (Hình 14.16)
+                  // Nút "Viết bài" — chỗ đăng bài
                   GestureDetector(
                     onTap: () => _openWritePostSheet(context, ref, displayName),
                     child: Container(
@@ -532,8 +531,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 ],
               ),
             ),
-            // Bong bóng chat Pengoo nổi góc dưới-phải (Hình 14.16):
-            // chạm vào mở tab Trò chuyện (thread Pengoo ở đầu danh
+            // Bong bóng chat Mít nổi góc dưới-phải:
+            // chạm vào mở tab Trò chuyện (thread Mít ở đầu danh
             // sách). Đặt trên thanh bottom bar (bottom: 112) và đệm
             // cuộn dưới 200 để không đè lên thẻ "Giới thiệu bạn bè".
             Positioned(
@@ -554,7 +553,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                             ? null
                             : AppColors.cardShadow,
                       ),
-                      child: const Center(child: PengooMascot(size: 44)),
+                      child: const Center(child: MitMascot(size: 44)),
                     ),
                     Positioned(
                       right: -2,
@@ -615,7 +614,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 ),
               ],
             ),
-            // Đợt 3 — C9: lối vào màn nhìn lại trip đã qua.
+            // Lối vào màn nhìn lại trip đã qua.
             Align(
               alignment: Alignment.centerLeft,
               child: TextButton.icon(
@@ -625,7 +624,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               ),
             ),
             const SizedBox(height: 8),
-            // Hướng 3: đang tải trip thì spinner, không hiện "Chưa có
+            // đang tải trip thì spinner, không hiện "Chưa có
             // chuyến đi nào" giả như trước đây.
             if (ref.watch(tripListLoadingProvider) && trips.isEmpty)
               const Padding(
@@ -777,7 +776,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         return Column(
           children: [
             const SizedBox(height: 8),
-            const Center(child: PengooMascot(size: 96)),
+            const Center(child: MitMascot(size: 96)),
             const SizedBox(height: 12),
             const Center(
               child: Text(
@@ -880,7 +879,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         if (myPosts.isEmpty) {
           return Column(
             children: [
-              const Center(child: PengooMascot(size: 96)),
+              const Center(child: MitMascot(size: 96)),
               const SizedBox(height: 12),
               Center(
                 child: Text(

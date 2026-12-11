@@ -5,7 +5,7 @@ plugins {
 }
 
 android {
-    namespace = "app.ondetour.goroute_fe"
+    namespace = "com.vietdetour.app"
     compileSdk = maxOf(37, flutter.compileSdkVersion)
     ndkVersion = flutter.ndkVersion
 
@@ -16,7 +16,7 @@ android {
 
     defaultConfig {
         // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "app.ondetour.goroute_fe"
+        applicationId = "com.vietdetour.app"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = maxOf(24, flutter.minSdkVersion)

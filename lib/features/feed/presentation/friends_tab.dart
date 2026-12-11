@@ -5,14 +5,14 @@ import 'package:go_router/go_router.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../shared/widgets/app_image.dart';
 import '../../../shared/widgets/app_ui_widgets.dart';
-import '../../../shared/widgets/pengoo_mascot.dart';
+import '../../../shared/widgets/mit_mascot.dart';
 import '../../../shared/widgets/sky_background.dart';
 import '../application/feed_provider.dart';
 import '../data/feed_models.dart';
 import 'moments_strip.dart';
 
-/// Tab "Bạn bè" trong Feed (Hình 14.8): chip lọc riêng ("Chuyến đi" hồng mặc định),
-/// Top tích cực tuần này + Pengoo empty state.
+/// Tab "Bạn bè" trong Feed: chip lọc riêng ("Chuyến đi" hồng mặc định),
+/// Top tích cực tuần này + Mít empty state.
 class FriendsTab extends ConsumerStatefulWidget {
   const FriendsTab({super.key});
 
@@ -23,7 +23,7 @@ class FriendsTab extends ConsumerStatefulWidget {
 class _FriendsTabState extends ConsumerState<FriendsTab> {
   int _selectedFilter = 0;
 
-  /// Nút × ở "Top tích cực tuần này" (Hình 14.8) ẩn cả dải xếp hạng.
+  /// Nút × ở "Top tích cực tuần này" ẩn cả dải xếp hạng.
   bool _showTopActive = true;
 
   static const _filters = [
@@ -60,7 +60,7 @@ class _FriendsTabState extends ConsumerState<FriendsTab> {
               onSelected: (i) => setState(() => _selectedFilter = i),
             ),
             const SizedBox(height: 20),
-            // Khoảnh khắc bạn bè (P1-12): bài đăng + check-in mới của người
+            // Khoảnh khắc bạn bè: bài đăng + check-in mới của người
             // tôi theo dõi, qua GET /following/moments.
             const MomentsStrip(),
             const SizedBox(height: 20),
@@ -128,7 +128,7 @@ class _FriendsTabState extends ConsumerState<FriendsTab> {
               ),
             ],
             const SizedBox(height: 48),
-            const Center(child: PengooMascot(size: 116)),
+            const Center(child: MitMascot(size: 116)),
             const SizedBox(height: 16),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),

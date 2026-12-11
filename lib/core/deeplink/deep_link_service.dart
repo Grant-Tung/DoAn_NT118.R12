@@ -7,16 +7,16 @@ import 'package:receive_sharing_intent/receive_sharing_intent.dart';
 
 import 'deep_link_parser.dart';
 
-/// Lắng nghe deep link mở app + link/text được share từ app khác (P2-11),
+/// Lắng nghe deep link mở app + link/text được share từ app khác,
 /// rồi điều hướng bằng GoRouter.
 ///
 /// - Mở app bằng link: `AppLinks.getInitialLink` + `uriLinkStream`.
 /// - Share intent (`ACTION_SEND` text/plain): `ReceiveSharingIntent`
-///   (initial + stream); chỉ xử lý khi text chứa link OnDetour.
+/// (initial + stream), chỉ xử lý khi text chứa link VietDetour.
 /// - Link không nhận diện được thì bỏ qua, không crash, không điều hướng.
 ///
 /// `attach` chỉ gắn 1 lần (guard `_attached`); app gọi nó 1 lần sau
-/// frame đầu từ `_OnDetourAppState.initState` (D4 — không gọi trong
+/// frame đầu từ `_VietDetourAppState.initState` (D4 — không gọi trong
 /// `build` nữa để đường vẽ frame đầu nhẹ nhất).
 class DeepLinkService {
   bool _attached = false;

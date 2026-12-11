@@ -9,9 +9,9 @@ import '../../trip_detail/application/trip_provider.dart';
 import '../../trip_detail/data/trip_models.dart';
 import '../application/lookback_provider.dart';
 
-/// Nhìn lại chuyến đi đã qua (module `trip_lookback`, đặc tả §2.2 #19).
+/// Nhìn lại chuyến đi đã qua.
 ///
-/// Thiết kế (Đã tự quyết — xem MEMORY.md §28): danh sách các trip có
+/// Thiết kế: danh sách các trip có
 /// endDate trong quá khứ, xếp mới nhất trước; mỗi trip hiện tóm tắt
 /// (tổng chi, số ngày, điểm đến, ảnh kỷ niệm) + chạm để xem chi tiết.
 /// Dữ liệu lấy từ `GET /trips` đã có — không thêm endpoint mới; không

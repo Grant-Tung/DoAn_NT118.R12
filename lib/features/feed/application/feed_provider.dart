@@ -19,7 +19,7 @@ class FeedState {
   final List<FeedPost> posts;
   final List<TopActiveUser> topActive;
 
-  /// §7.2: sự kiện trong feed (backend trả các sự kiện sắp tới).
+  /// sự kiện trong feed (backend trả các sự kiện sắp tới).
   final List<FeedEvent> feedEvents;
   final int selectedTab;
   final String selectedCategory;
@@ -58,7 +58,7 @@ class FeedState {
 
 class FeedNotifier extends Notifier<FeedState> {
   /// Skeleton phải hiện tối thiểu chừng này khi chưa có bài: backend local
-  /// trả trong ~30ms (kiểm chứng live 2026-12-06: for-your ~7ms,
+  /// trả trong ~30ms (kiểm chứng live: for-your ~7ms,
   /// top-active ~8ms, users/places ~6ms) nên không có mức sàn thì
   /// `isLoading` tắt trước khi skeleton kịp vẽ 1 frame — user báo
   /// "không còn phần loading" trên tài khoản chính.
@@ -104,7 +104,7 @@ class FeedNotifier extends Notifier<FeedState> {
       // Bài viết quyết định màn hình (lỗi bài → màn lỗi); Top tích cực
       // chỉ là phụ — lỗi của nó không được làm mất cả feed.
       //
-      // Fallback mock (Chunk 4, 2026-12-06): demo chạy ĐẦY ĐỦ bằng
+      // Fallback mock: demo chạy ĐẦY ĐỦ bằng
       // mock, không cần backend. Khi repo là remote (backend đã cấu
       // hình) mà lỗi hoặc trả rỗng thì rơi về MockFeedRepository để
       // feed vẫn có bài lướt; remote-first vẫn giữ khi backend chạy
@@ -146,7 +146,7 @@ class FeedNotifier extends Notifier<FeedState> {
         isLoading: false,
         isRefreshing: false,
       );
-      // §7.2: tải sự kiện trong feed + ghi nhận lượt hiển thị của các bài
+      // tải sự kiện trong feed + ghi nhận lượt hiển thị của các bài
       // vừa tải (fire-and-forget, không chặn UI; lỗi tự bỏ qua).
       unawaited(loadFeedEvents());
       unawaited(
@@ -170,7 +170,7 @@ class FeedNotifier extends Notifier<FeedState> {
 
   void selectCategory(String cat) => state = state.copyWith(selectedCategory: cat);
 
-  /// §7.2: tải sự kiện trong feed (`GET /feed/events`).
+  /// tải sự kiện trong feed (`GET /feed/events`).
   /// Màn Feed hiển thị `state.feedEvents` thành section "Sự kiện sắp tới"
   /// ở đầu danh sách bài (chỉ hiện khi có sự kiện).
   Future<void> loadFeedEvents() async {
@@ -180,7 +180,7 @@ class FeedNotifier extends Notifier<FeedState> {
     } catch (_) {}
   }
 
-  /// §7.2: gửi phản hồi về 1 nội dung feed (ẩn / ẩn tác giả / không
+  /// gửi phản hồi về 1 nội dung feed (ẩn / ẩn tác giả / không
   /// quan tâm). Lỗi thì bỏ qua êm (không chặn trải nghiệm lướt feed).
   Future<void> sendFeedback(String contentId, String action) async {
     try {
@@ -190,7 +190,7 @@ class FeedNotifier extends Notifier<FeedState> {
     } catch (_) {}
   }
 
-  /// §7.2: ghi nhận đã xem các bài đang hiển thị. Lỗi thì bỏ qua êm.
+  /// ghi nhận đã xem các bài đang hiển thị. Lỗi thì bỏ qua êm.
   Future<void> recordImpressions(List<String> contentIds) async {
     try {
       await ref.read(feedRepositoryProvider).recordImpressions(contentIds);
@@ -271,7 +271,7 @@ class FeedNotifier extends Notifier<FeedState> {
     state = state.copyWith(
       posts: state.posts.where((p) => p.id != postId).toList(),
     );
-    // §7.2: báo server biết user ẩn bài (fire-and-forget, lỗi tự bỏ qua).
+    // báo server biết user ẩn bài (fire-and-forget, lỗi tự bỏ qua).
     unawaited(sendFeedback(postId, 'hide'));
   }
 

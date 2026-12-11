@@ -14,7 +14,7 @@ abstract interface class MarketplaceRepository {
   Future<List<MarketplaceOrder>> getOrders();
   Future<MarketplaceOrder> checkout(List<CartEntry> currentCart);
 
-  // P1-4: đặt thật (khách sạn / hoạt động), chat đối tác.
+  // đặt thật (khách sạn / hoạt động), chat đối tác.
   Future<List<HotelBooking>> getHotelBookings();
   Future<HotelBooking> bookHotel({
     required String hotelId,
@@ -138,7 +138,7 @@ class MockMarketplaceRepository implements MarketplaceRepository {
     );
   }
 
-  // --- P1-4 mock: đặt thật lưu local ---
+  // --- đặt chỗ lưu local (dữ liệu mẫu) ---
 
   final List<HotelBooking> _hotelBookings = [];
   final List<ActivityBooking> _activityBookings = [];
@@ -252,9 +252,9 @@ class RemoteMarketplaceRepository implements MarketplaceRepository {
     );
     return (res.data ?? const []).map((raw) {
       final m = raw as Map<String, dynamic>;
-      // §6.2-9: parse theo shape thật (price_minor snake_case — xem
+      // parse theo shape thật (price_minor snake_case — xem
       // MarketplaceItem.fromJson); server không trả ảnh nên xoay vòng
-      // ảnh thật theo id thay vì mọi item chung 1 ảnh Nikon.
+      // ảnh có sẵn theo id thay vì mọi item chung 1 ảnh Nikon.
       final item = MarketplaceItem.fromJson(m);
       if (item.image.isNotEmpty) return item;
       return MarketplaceItem(
@@ -290,7 +290,7 @@ class RemoteMarketplaceRepository implements MarketplaceRepository {
               (m['price_minor'] as num?)?.toInt() ??
               0,
           rating: 4.5,
-          partnerName: 'OnDetour Partner',
+          partnerName: 'VietDetour Partner',
         ),
         quantity: (m['quantity'] as num?)?.toInt() ?? 1,
       );
@@ -356,7 +356,7 @@ class RemoteMarketplaceRepository implements MarketplaceRepository {
     );
   }
 
-  // --- P1-4: đặt thật + chat đối tác ---
+  // --- đặt thật + chat đối tác ---
 
   @override
   Future<List<HotelBooking>> getHotelBookings() async {
@@ -418,7 +418,7 @@ class RemoteMarketplaceRepository implements MarketplaceRepository {
 
   @override
   Future<List<PartnerConversation>> getPartnerConversations() async {
-    // LỆCH ĐÃ SỬA (hướng 2, 2026-12-06): ApiConfig.marketplaceChat đã
+    // Lưu ý: ApiConfig.marketplaceChat đã
     // là '/v1/api/marketplace-chat/conversations' — code cũ nối thêm
     // '/conversations' thành '.../conversations/conversations' (404).
     final res = await _dioClient.dio.get<List<dynamic>>(

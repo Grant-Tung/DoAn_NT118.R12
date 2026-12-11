@@ -13,15 +13,15 @@ import '../application/quest_provider.dart';
 import '../data/quest_models.dart';
 import 'qr_scan_screen.dart';
 
-/// Quest (Trò chơi truy tìm) theo mục 4.8 đặc tả.
-/// P0-5: nối backend thật — GET /quests, POST /quest-runs/,
+/// Quest (Trò chơi truy tìm).
+/// nối backend thật — GET /quests, POST /quest-runs/,
 /// POST /quest-runs/{id}/checkpoints (sai -> 400 kèm hint, hết checkpoint
 /// -> finished + cộng sao). Quiz mock cũ giữ làm fallback khi offline hoặc
 /// server chưa có quest. QR/AR thật làm ở P1.
 ///
-/// Deep link QR checkpoint (hướng 3): khi mở bằng link
-/// `ondetour://quest/{id}/checkpoint/{cpId}?answer=...` (parser đã map
-/// sang `?quest=&checkpoint=&answer=`), màn này tự mở đúng quest và —
+/// Deep link QR checkpoint: khi mở bằng link
+/// `vietdetour://quest/{id}/checkpoint/{cpId}?answer=...` (parser đã map
+/// sang `?quest=&checkpoint=&answer=`), màn này tự mở đúng quest và
 /// khi có đáp án — nộp đáp án đó như quét QR trong app. Quest id lạ thì
 /// chỉ báo toast, không mở nhầm quest khác.
 class QuestListScreen extends ConsumerStatefulWidget {
@@ -95,7 +95,7 @@ class _QuestListScreenState extends ConsumerState<QuestListScreen> {
       appBar: AppBar(
         title: const Text('Quest Truy Tìm'),
         actions: [
-          // P2-2: AR chưa có thật — nút này mở màn giải thích lý do,
+          // AR chưa có thật — nút này mở màn giải thích lý do,
           // không giả vờ mở camera AR.
           IconButton(
             onPressed: () => context.push('/quests/ar'),
@@ -282,7 +282,7 @@ class _QuestPlayScreen extends ConsumerStatefulWidget {
 
   final Quest quest;
 
-  /// Deep link QR checkpoint (hướng 3): checkpoint + đáp án nhúng trong
+  /// Deep link QR checkpoint: checkpoint + đáp án nhúng trong
   /// link mở app. Sau khi bắt đầu lượt chơi, đáp án được nộp như quét QR
   /// trong app — chỉ khi đúng checkpoint hiện tại, sai checkpoint thì báo
   /// rõ như luồng quét QR.

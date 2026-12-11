@@ -50,7 +50,7 @@ class EventsNotifier extends Notifier<EventsState> {
     final repo = ref.read(eventsRepositoryProvider);
     try {
       var events = await repo.listEvents(city: state.selectedCity);
-      // §7.2: fallback sang sự kiện công khai (`GET /public/events`)
+      // fallback sang sự kiện công khai (`GET /public/events`)
       // khi `/events` trả rỗng — cùng shape EventOut nên hiển thị được
       // ngay trên màn Sự kiện mà không cần sửa màn hình.
       if (events.isEmpty) {
@@ -68,8 +68,8 @@ class EventsNotifier extends Notifier<EventsState> {
       }
       final meetups = await repo.listMeetups();
       final mine = await repo.myEvents();
-      // Sắp xếp theo giờ bắt đầu tăng dần (sự kiện gần nhất lên trước) —
-      // đặc tả không quy định thứ tự nên dùng mặc định hợp lý này.
+      // Sắp xếp theo giờ bắt đầu tăng dần (sự kiện gần nhất lên trước)
+      // Chưa quy định thứ tự nên dùng mặc định hợp lý này.
       // Sắp xếp trên BẢN SAO: repo có thể trả list không sửa được
       // (vd: `const []` của repo rỗng trong test) — sort trực tiếp sẽ throw.
       events = List.of(events)

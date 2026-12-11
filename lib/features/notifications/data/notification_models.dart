@@ -1,7 +1,7 @@
-/// Model thông báo / lời mời / yêu cầu — khớp schema backend-full
+/// Model thông báo / lời mời / yêu cầu — khớp schema backend
 /// (schemas_system.py: NotificationOut, schemas_trips_places.py:
 /// TripInvitationOut, TripAccessRequestOut). Mọi shape backend đều là
-/// SUY LUẬN, chưa đối chiếu traffic thật nên fromJson chịu được field
+/// fromJson chịu được field
 /// thiếu/null.
 class AppNotification {
   const AppNotification({
@@ -37,7 +37,7 @@ class AppNotification {
   final bool isRead;
   final String? createdAt;
 
-  /// Nhãn ngày ngắn gọn, ví dụ "2026-12-05". Không parse DateTime để
+  /// Nhãn ngày ngắn gọn. Không parse DateTime để
   /// tránh crash khi backend trả format khác.
   String get dateLabel {
     final raw = createdAt;

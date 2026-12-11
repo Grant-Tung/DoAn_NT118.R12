@@ -7,7 +7,7 @@ import '../../../shared/widgets/photo_viewer.dart';
 import '../../explore/data/explore_models.dart';
 import '../../trip_detail/data/trip_models.dart';
 
-/// Các section của Home (§4.1) — trước đây nằm rải trong MapScreen/Feed,
+/// Các section của Home — trước đây nằm rải trong MapScreen/Feed,
 /// nay tách thành module `home/` riêng. Route và hành vi giữ nguyên:
 /// MapScreen vẫn là màn `/map`, chỉ import các widget này.
 

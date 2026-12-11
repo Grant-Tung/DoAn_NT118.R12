@@ -4,15 +4,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:goroute_fe/core/theme/app_theme.dart';
-import 'package:goroute_fe/features/feed/application/feed_provider.dart';
-import 'package:goroute_fe/features/feed/data/feed_models.dart';
-import 'package:goroute_fe/features/feed/data/feed_repository.dart';
-import 'package:goroute_fe/features/feed/presentation/feed_screen.dart';
-import 'package:goroute_fe/shared/widgets/animated_widgets.dart';
-import 'package:goroute_fe/shared/widgets/app_images.dart';
+import 'package:vietdetour/core/theme/app_theme.dart';
+import 'package:vietdetour/features/feed/application/feed_provider.dart';
+import 'package:vietdetour/features/feed/data/feed_models.dart';
+import 'package:vietdetour/features/feed/data/feed_repository.dart';
+import 'package:vietdetour/features/feed/presentation/feed_screen.dart';
+import 'package:vietdetour/shared/widgets/animated_widgets.dart';
+import 'package:vietdetour/shared/widgets/app_images.dart';
 
-/// Loading của Feed (vòng sửa 2026-12-06): skeleton phải hiện rõ khi đang
+/// Loading của Feed (vòng sửa: skeleton phải hiện rõ khi đang
 /// tải (kể cả khi repo trả ngay như cache), lỗi tải phải hiện màn lỗi có
 /// nút thử lại thay vì màn trống im lặng, refresh phải hiện indicator
 /// trong khi vẫn giữ bài cũ.
@@ -283,7 +283,7 @@ void main() {
   testWidgets('tab "Dành cho bạn" không bị cắt ở 360×800 và 320×700',
       (tester) async {
     // BAO-CAO-TEST-CUOI §B.3: tab "Dành cho bạn" bị cắt thành
-    // "Dành cho ..." ở 1080px vì 2 tab chia đều flex 1:1 (chữ dài
+    // "Dành cho..." ở 1080px vì 2 tab chia đều flex 1:1 (chữ dài
     // không đủ chỗ). Sửa: flex 2:1 + cỡ chữ 17.
     const labelStyle = TextStyle(
       fontSize: 17,
@@ -308,7 +308,7 @@ void main() {
       expect(find.text('Dành cho bạn'), findsOneWidget);
       expect(find.text('Bạn bè'), findsOneWidget);
       // Chiều rộng cấp cho tab phải >= độ rộng tự nhiên của chữ thì
-      // mới không bị ellipsis cắt thành "Dành cho ...".
+      // mới không bị ellipsis cắt thành "Dành cho...".
       final allocated =
           tester.getSize(find.text('Dành cho bạn')).width;
       expect(

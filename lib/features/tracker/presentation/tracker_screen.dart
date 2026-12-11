@@ -7,7 +7,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../shared/widgets/app_toast.dart';
 import '../application/tracker_provider.dart';
 
-/// Tracker ghi hành trình GPS thật (đặc tả §4.7): stream vị trí bằng
+/// Tracker ghi hành trình GPS thật: stream vị trí bằng
 /// geolocator, cộng quãng đường haversine, đánh dấu điểm ghé, đồng bộ
 /// POST /me/tracks. Không có GPS/quyền thì chuyển chế độ demo (ghi rõ).
 /// LƯU Ý: chưa có foreground service — ghi dừng khi app bị tắt/kill.
@@ -206,8 +206,7 @@ class TrackerScreen extends ConsumerWidget {
                     ),
             ),
             Text(
-              'Ghi GPS dừng khi app bị tắt — foreground service chưa có '
-              '(xem MEMORY.md).',
+              'Ghi GPS dừng khi app bị tắt.',
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 11,

@@ -10,9 +10,9 @@ import '../storage/secure_storage_service.dart';
 /// là chạy với backend thật mà không sửa UI.
 ///
 /// Tương thích cả 2 backend:
-/// - MVP: trả JSON phẳng (`{"accessToken": ..., "user": ...}`).
-/// - backend-full: trả envelope (`{"ok": true, "data": {...}}`),
-///   được bóc ở [onResponse] trước khi tới repository.
+/// - MVP: trả JSON phẳng (`{"accessToken":..., "user":...}`).
+/// - backend: trả envelope (`{"ok": true, "data": {...}}`),
+/// được bóc ở [onResponse] trước khi tới repository.
 class DioClient {
   DioClient(this._secureStorage)
     : dio = Dio(
@@ -41,7 +41,7 @@ class DioClient {
           handler.next(options);
         },
         onResponse: (response, handler) {
-          // Bóc envelope backend-full: {"ok": true, "data": X} hoặc
+          // Bóc envelope backend: {"ok": true, "data": X} hoặc
           // {"data": X} -> X. JSON phẳng (không có key "data") giữ nguyên.
           // Envelope lỗi (ok == false) không bóc để repository vẫn thấy.
           final data = response.data;

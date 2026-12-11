@@ -7,23 +7,23 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:goroute_fe/core/storage/prefs_service.dart';
-import 'package:goroute_fe/core/storage/secure_storage_service.dart';
-import 'package:goroute_fe/core/theme/app_colors.dart';
-import 'package:goroute_fe/core/theme/app_theme.dart';
-import 'package:goroute_fe/features/auth/application/auth_provider.dart';
-import 'package:goroute_fe/features/auth/data/auth_repository.dart';
-import 'package:goroute_fe/features/auth/data/user_model.dart';
-import 'package:goroute_fe/features/auth/presentation/auth_screen.dart';
-import 'package:goroute_fe/features/checkin/presentation/checkin_screen.dart';
-import 'package:goroute_fe/features/feed/data/feed_repository.dart';
-import 'package:goroute_fe/features/onboarding/presentation/onboarding_screen.dart';
-import 'package:goroute_fe/features/quest/application/quest_provider.dart';
-import 'package:goroute_fe/features/quest/data/quest_models.dart';
-import 'package:goroute_fe/features/quest/presentation/quest_builder_screen.dart';
-import 'package:goroute_fe/features/quest/presentation/quest_screen.dart';
-import 'package:goroute_fe/shared/widgets/animated_widgets.dart';
-import 'package:goroute_fe/shared/widgets/app_ui_widgets.dart';
+import 'package:vietdetour/core/storage/prefs_service.dart';
+import 'package:vietdetour/core/storage/secure_storage_service.dart';
+import 'package:vietdetour/core/theme/app_colors.dart';
+import 'package:vietdetour/core/theme/app_theme.dart';
+import 'package:vietdetour/features/auth/application/auth_provider.dart';
+import 'package:vietdetour/features/auth/data/auth_repository.dart';
+import 'package:vietdetour/features/auth/data/user_model.dart';
+import 'package:vietdetour/features/auth/presentation/auth_screen.dart';
+import 'package:vietdetour/features/checkin/presentation/checkin_screen.dart';
+import 'package:vietdetour/features/feed/data/feed_repository.dart';
+import 'package:vietdetour/features/onboarding/presentation/onboarding_screen.dart';
+import 'package:vietdetour/features/quest/application/quest_provider.dart';
+import 'package:vietdetour/features/quest/data/quest_models.dart';
+import 'package:vietdetour/features/quest/presentation/quest_builder_screen.dart';
+import 'package:vietdetour/features/quest/presentation/quest_screen.dart';
+import 'package:vietdetour/shared/widgets/animated_widgets.dart';
+import 'package:vietdetour/shared/widgets/app_ui_widgets.dart';
 
 /// Đợt 1 (A7 + A14 + A18): Check-in 2 bước, Auth/onboarding, Quest.
 /// Rà tràn ở 3 viewport 360x800 / 392x851 / 320x700 + hành vi validate
@@ -917,7 +917,7 @@ void _questBuilderTests() {
     await tester.pumpWidget(_wrap('/quest-builder', prefs));
     await _pumpSettled(tester);
 
-    // Mở editor từ FAB. Lưu ý: sau tap điều hướng cần pump 2 lần —
+    // Mở editor từ FAB. Lưu ý: sau tap điều hướng cần pump 2 lần
     // onTap chạy giữa frame pump đầu nên route mới chỉ build ở frame
     // sau (1 pump thì màn mới chưa kịp xuất hiện).
     await tester.tap(find.byType(FloatingActionButton));
