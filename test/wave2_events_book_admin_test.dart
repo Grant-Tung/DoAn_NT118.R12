@@ -265,8 +265,9 @@ void main() {
         findsNothing,
       );
 
-      // Tab Gặp gỡ: 1 meetup; chạm vào mở sheet chi tiết + sao chép tọa độ.
-      await tester.tap(find.text('Tất cả'));
+      // Tab Gặp gỡ: chạm vào mở sheet chi tiết + sao chép tọa độ.
+      // Có 2 chip "Tất cả" (thành phố + loại), chip thành phố đứng trước.
+      await tester.tap(find.text('Tất cả').first);
       await tester.pumpAndSettle();
       await tester.tap(find.text('Gặp gỡ'));
       await tester.pumpAndSettle();
@@ -302,7 +303,19 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text('Chạy bộ quanh Hồ Gươm sáng thứ 7'), findsOneWidget);
+      // Hero ảnh đẩy dòng người tham gia xuống dưới fold ở viewport mặc định.
+      await tester.scrollUntilVisible(
+        find.text('0 người tham gia · 0 người quan tâm'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
       expect(find.text('0 người tham gia · 0 người quan tâm'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('Tham gia'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Tham gia'));
       await tester.pumpAndSettle();
       expect(find.text('Đã đăng ký tham gia.'), findsOneWidget);
@@ -323,7 +336,17 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.text('1 người tham gia · 0 người quan tâm'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
       expect(find.text('1 người tham gia · 0 người quan tâm'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('Đã tham gia'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
       final joinBtn = tester.widget<FilledButton>(
         find.widgetWithText(FilledButton, 'Đã tham gia'),
       );

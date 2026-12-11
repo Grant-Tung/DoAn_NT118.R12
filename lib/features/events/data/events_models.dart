@@ -17,6 +17,9 @@ class EventItem {
     required this.endTime,
     this.createdAt,
     this.attendeeCount,
+    this.category = 'Sự kiện',
+    this.ticketPriceVnd = 0,
+    this.image = '',
   });
 
   final String id;
@@ -29,6 +32,16 @@ class EventItem {
   final DateTime endTime;
   final DateTime? createdAt;
 
+  /// Loại sự kiện (Tham quan/Âm nhạc/Thể thao/Ẩm thực/Trải nghiệm...).
+  /// Backend hiện chưa trả field này nên mặc định 'Sự kiện'.
+  final String category;
+
+  /// Giá vé 1 người (VND). 0 = miễn phí / chưa có dữ liệu giá.
+  final int ticketPriceVnd;
+
+  /// Ảnh bìa (asset path hoặc URL). Rỗng = không hiện ảnh.
+  final String image;
+
   /// Số người tham gia (chỉ có khi server trả — `EventOut` của backend
   /// hiện KHÔNG có field này nên list chỉ hiện khi có dữ liệu; số liệu
   /// đầy đủ luôn có ở màn chi tiết qua danh sách attendees).
@@ -40,6 +53,24 @@ class EventItem {
       return fallback;
     }
 
+    // Ảnh: `image` (chuỗi) hoặc phần tử đầu của `images`
+    // (chuỗi, hoặc map có `url`/`path`).
+    String parseImage() {
+      final single = json['image'];
+      if (single is String && single.isNotEmpty) return single;
+      final list = json['images'];
+      if (list is List && list.isNotEmpty) {
+        final first = list.first;
+        if (first is String) return first;
+        if (first is Map) {
+          final url = first['url'] ?? first['path'];
+          if (url is String) return url;
+        }
+      }
+      return '';
+    }
+
+    final rawCategory = json['category'];
     final now = DateTime.now();
     return EventItem(
       id: json['id'] as String? ?? '',
@@ -58,6 +89,15 @@ class EventItem {
           (json['attendeesCount'] as num?)?.toInt() ??
           (json['goingCount'] as num?)?.toInt() ??
           (json['attendee_count'] as num?)?.toInt(),
+      category: rawCategory is String && rawCategory.isNotEmpty
+          ? rawCategory
+          : 'Sự kiện',
+      ticketPriceVnd:
+          (json['ticketPriceVnd'] as num?)?.toInt() ??
+          (json['priceVnd'] as num?)?.toInt() ??
+          (json['price_minor'] as num?)?.toInt() ??
+          0,
+      image: parseImage(),
     );
   }
 }
@@ -96,6 +136,7 @@ class MeetupItem {
     required this.creatorId,
     required this.title,
     this.description = '',
+    this.city = '',
     required this.lat,
     required this.lng,
     required this.time,
@@ -107,6 +148,10 @@ class MeetupItem {
   final String creatorId;
   final String title;
   final String description;
+
+  /// Thành phố của buổi gặp gỡ (lọc theo chip thành phố).
+  /// Backend hiện chưa trả field này nên mặc định rỗng.
+  final String city;
   final double lat;
   final double lng;
   final DateTime time;
@@ -120,6 +165,7 @@ class MeetupItem {
     creatorId: json['creatorId'] as String? ?? '',
     title: json['title'] as String? ?? '',
     description: json['description'] as String? ?? '',
+    city: json['city'] as String? ?? '',
     lat: (json['lat'] as num?)?.toDouble() ?? 0,
     lng: (json['lng'] as num?)?.toDouble() ?? 0,
     time: json['time'] is String

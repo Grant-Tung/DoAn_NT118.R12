@@ -447,7 +447,18 @@ void main() {
         const Locale('en'),
       ));
       await _pumpSettled(tester);
+      // Hero ảnh đẩy số người/nút xuống dưới fold ở viewport mặc định.
+      await tester.scrollUntilVisible(
+        find.text('0 going · 0 interested'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
       expect(find.text('0 going · 0 interested'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('Join'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
       expect(find.text('Join'), findsOneWidget);
       expect(find.text('Interested'), findsOneWidget);
       expect(find.text('Tham gia'), findsNothing);
@@ -458,7 +469,17 @@ void main() {
         const Locale('vi'),
       ));
       await _pumpSettled(tester);
+      await tester.scrollUntilVisible(
+        find.text('0 người tham gia · 0 người quan tâm'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
       expect(find.text('0 người tham gia · 0 người quan tâm'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('Tham gia'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
       expect(find.text('Tham gia'), findsOneWidget);
       expect(find.text('Quan tâm'), findsOneWidget);
     });

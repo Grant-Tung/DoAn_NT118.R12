@@ -7,15 +7,53 @@ import 'package:go_router/go_router.dart';
 import '../../../core/localization/app_strings.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../shared/widgets/animated_widgets.dart';
+import '../../../shared/widgets/app_image.dart';
 import '../../../shared/widgets/app_toast.dart';
 import '../../../shared/widgets/app_ui_widgets.dart';
 import '../../auth/application/auth_provider.dart';
+import '../../booking/data/booking_models.dart';
+import '../../booking/presentation/booking_confirm_sheet.dart';
 import '../application/events_provider.dart';
 import '../data/events_models.dart';
 import '../data/events_repository.dart';
 
 String _fmtDateTime(DateTime d) =>
     '${d.day}/${d.month}/${d.year} ${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
+
+/// Giá vé hiển thị: `250.000đ/vé`, 0 = miễn phí.
+String _fmtTicketPrice(EventItem event) => event.ticketPriceVnd > 0
+    ? '${formatDotCount(event.ticketPriceVnd)}đ/vé'
+    : 'Miễn phí';
+
+/// Draft đặt vé sự kiện cho booking core (ngày mặc định = giờ bắt đầu).
+BookingDraft _eventDraft(EventItem event) => BookingDraft(
+  kind: BookingKind.event,
+  itemId: event.id,
+  title: event.title,
+  unitPriceVnd: event.ticketPriceVnd,
+  city: event.city,
+  image: event.image,
+  defaultDate: event.startTime,
+  quantityLabel: 'Số vé',
+  dateLabel: 'Ngày sự kiện',
+  unitLabel: 'vé',
+  partnerName: 'Ban tổ chức sự kiện',
+  note: '${event.category} · ${_fmtDateTime(event.startTime)}',
+);
+
+/// Mở sheet xác nhận đặt vé; đặt thành công thì toast và gọi [onBooked]
+/// (màn chi tiết dùng để đánh dấu "Đã đặt vé", không đụng luồng
+/// Tham gia/Quan tâm hiện có).
+Future<void> _bookEvent(
+  BuildContext context,
+  EventItem event, {
+  VoidCallback? onBooked,
+}) async {
+  final record = await showBookingConfirmSheet(context, _eventDraft(event));
+  if (record == null || !context.mounted) return;
+  onBooked?.call();
+  showTopAppToast(context, 'Đặt vé thành công.');
+}
 
 /// Sự kiện + Gặp gỡ.
 /// Backend: `/events` (list/mine/detail/create/attend),
@@ -31,7 +69,21 @@ class EventsScreen extends ConsumerStatefulWidget {
 
 class _EventsScreenState extends ConsumerState<EventsScreen> {
   int _tab = 0; // 0 = Sự kiện · 1 = Gặp gỡ
-  static const _cities = ['Tất cả', 'Hà Nội', 'Đà Lạt', 'Huế', 'Đà Nẵng'];
+
+  /// Loại sự kiện đang lọc ('Tất cả' = không lọc). Lọc thật trên client
+  /// kết hợp với chip thành phố (provider đã lọc thành phố qua repo).
+  String _category = 'Tất cả';
+
+  /// Chỉ 3 thành phố có dữ liệu mẫu — bỏ Đà Nẵng (trống) để không có
+  /// bộ lọc rỗng.
+  static const _cities = ['Tất cả', 'Hà Nội', 'Huế', 'Đà Lạt'];
+
+  void _clearFilters() {
+    setState(() => _category = 'Tất cả');
+    if (ref.read(eventsProvider).selectedCity != 'Tất cả') {
+      ref.read(eventsProvider.notifier).selectCity('Tất cả');
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -40,6 +92,22 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
     // bằng creatorId so với tài khoản hiện tại.
     final myId = ref.watch(authProvider).user?.id;
     final myIds = state.myEvents.map((e) => e.id).toSet();
+
+    // Chip loại suy ra từ dữ liệu đang có (đã lọc thành phố) nên loại
+    // nào hiện cũng có ít nhất 1 sự kiện; loại đang chọn được giữ lại
+    // kể cả khi đổi thành phố làm nó rỗng — lúc đó empty state có nút
+    // xóa bộ lọc xử lý.
+    final categories = <String>{
+      for (final e in state.events) e.category,
+      if (_category != 'Tất cả') _category,
+    }.toList()..sort();
+    final visibleEvents = _category == 'Tất cả'
+        ? state.events
+        : state.events.where((e) => e.category == _category).toList();
+    // Gặp gỡ lọc thành phố trên client (repo không nhận tham số city).
+    final visibleMeetups = state.selectedCity == 'Tất cả'
+        ? state.meetups
+        : state.meetups.where((m) => m.city == state.selectedCity).toList();
 
     return Scaffold(
       appBar: AppBar(title: const Text('Sự kiện & gặp gỡ')),
@@ -61,28 +129,38 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
               onSelected: (i) => setState(() => _tab = i),
             ),
             const SizedBox(height: 12),
+            // Chip thành phố áp dụng cho cả 2 tab. Wrap để mọi chip
+            // đều nhìn thấy/chạm được ở màn hẹp, không giấu sau cuộn ngang.
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: _cities
+                  .map(
+                    (c) => AppFilterChip(
+                      label: c,
+                      selected: state.selectedCity == c,
+                      onTap: () =>
+                          ref.read(eventsProvider.notifier).selectCity(c),
+                    ),
+                  )
+                  .toList(),
+            ),
             if (_tab == 0) ...[
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
-                  children: _cities
-                      .map(
-                        (c) => Padding(
-                          padding: const EdgeInsets.only(right: 8),
-                          child: AppFilterChip(
-                            label: c,
-                            selected: state.selectedCity == c,
-                            onTap: () => ref
-                                .read(eventsProvider.notifier)
-                                .selectCity(c),
-                          ),
-                        ),
-                      )
-                      .toList(),
-                ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final c in ['Tất cả', ...categories])
+                    AppFilterChip(
+                      label: c,
+                      selected: _category == c,
+                      onTap: () => setState(() => _category = c),
+                    ),
+                ],
               ),
-              const SizedBox(height: 12),
             ],
+            const SizedBox(height: 12),
             if (state.isLoading && state.events.isEmpty && _tab == 0 ||
                 state.isLoading && state.meetups.isEmpty && _tab == 1)
               ...List.generate(
@@ -103,9 +181,7 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
                     Text(
                       state.error!,
                       textAlign: TextAlign.center,
-                      style: TextStyle(
-                        color: AppColors.textSecondary(context),
-                      ),
+                      style: TextStyle(color: AppColors.textSecondary(context)),
                     ),
                     const SizedBox(height: 12),
                     OutlinedButton(
@@ -121,37 +197,61 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
                 AppEmptyState(
                   icon: Icons.event_outlined,
                   title: 'Chưa có sự kiện nào',
-                  subtitle: 'Tạo sự kiện đầu tiên để rủ mọi người '
+                  subtitle:
+                      'Tạo sự kiện đầu tiên để rủ mọi người '
                       'cùng tham gia.',
                   actionLabel: 'Tạo sự kiện',
                   onAction: () => _openEventCreateSheet(context),
                 )
+              else if (visibleEvents.isEmpty)
+                AppEmptyState(
+                  icon: Icons.search_off_outlined,
+                  title: 'Không có sự kiện phù hợp',
+                  subtitle:
+                      'Không có sự kiện $_category ở '
+                      '${state.selectedCity}. Thử xóa bộ lọc để xem '
+                      'tất cả sự kiện.',
+                  actionLabel: 'Xóa bộ lọc',
+                  onAction: _clearFilters,
+                )
               else
-                ...state.events.map(
+                ...visibleEvents.map(
                   (e) => _EventCard(
                     event: e,
                     isMine: myId != null && e.creatorId == myId,
                     isJoined: myIds.contains(e.id),
                     onTap: () => context.push('/events/${e.id}'),
+                    onBook: () => _bookEvent(context, e),
                   ),
                 )
+            else if (state.meetups.isEmpty)
+              AppEmptyState(
+                icon: Icons.groups_outlined,
+                title: 'Chưa có gặp gỡ nào',
+                subtitle:
+                    'Tạo một buổi gặp gỡ để hẹn mọi người '
+                    'cùng đi chơi.',
+                actionLabel: 'Tạo gặp gỡ',
+                onAction: () => _openMeetupCreateSheet(context),
+              )
+            else if (visibleMeetups.isEmpty)
+              AppEmptyState(
+                icon: Icons.search_off_outlined,
+                title: 'Không có gặp gỡ phù hợp',
+                subtitle:
+                    'Chưa có buổi gặp gỡ nào ở '
+                    '${state.selectedCity}. Thử xóa bộ lọc để xem '
+                    'tất cả gặp gỡ.',
+                actionLabel: 'Xóa bộ lọc',
+                onAction: _clearFilters,
+              )
             else
-              if (state.meetups.isEmpty)
-                AppEmptyState(
-                  icon: Icons.groups_outlined,
-                  title: 'Chưa có gặp gỡ nào',
-                  subtitle: 'Tạo một buổi gặp gỡ để hẹn mọi người '
-                      'cùng đi chơi.',
-                  actionLabel: 'Tạo gặp gỡ',
-                  onAction: () => _openMeetupCreateSheet(context),
-                )
-              else
-                ...state.meetups.map(
-                  (m) => _MeetupCard(
-                    meetup: m,
-                    onTap: () => _openMeetupDetailSheet(context, m),
-                  ),
+              ...visibleMeetups.map(
+                (m) => _MeetupCard(
+                  meetup: m,
+                  onTap: () => _openMeetupDetailSheet(context, m),
                 ),
+              ),
           ],
         ),
       ),
@@ -159,61 +259,83 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
   }
 
   void _openMeetupDetailSheet(BuildContext context, MeetupItem meetup) {
+    var registered = false;
     showModalBottomSheet<void>(
       context: context,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
-      builder: (ctx) => Padding(
-        padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              meetup.title,
-              style: const TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w800,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheetState) => Padding(
+          padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                meetup.title,
+                style: const TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w800,
+                ),
               ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              _fmtDateTime(meetup.time),
-              style: TextStyle(color: AppColors.textSecondary(ctx)),
-            ),
-            if (meetup.description.isNotEmpty) ...[
               const SizedBox(height: 8),
-              Text(meetup.description),
-            ],
-            const SizedBox(height: 8),
-            Text(
-              'Tọa độ: ${meetup.lat.toStringAsFixed(5)}, '
-              '${meetup.lng.toStringAsFixed(5)}'
-              '${meetup.distanceKm != null ? ' · cách bạn ${meetup.distanceKm} km' : ''}',
-              style: TextStyle(color: AppColors.textSecondary(ctx)),
-            ),
-            const SizedBox(height: 16),
-            SizedBox(
-              width: double.infinity,
-              child: OutlinedButton.icon(
-                onPressed: () async {
-                  await Clipboard.setData(
-                    ClipboardData(
-                      text:
-                          '${meetup.lat.toStringAsFixed(5)}, ${meetup.lng.toStringAsFixed(5)}',
-                    ),
-                  );
-                  if (ctx.mounted) {
-                    Navigator.of(ctx).pop();
-                    showTopAppToast(context, 'Đã sao chép tọa độ.');
-                  }
-                },
-                icon: const Icon(Icons.copy_outlined),
-                label: const Text('Sao chép tọa độ'),
+              Text(
+                '${meetup.city.isEmpty ? '' : '${meetup.city} · '}'
+                '${_fmtDateTime(meetup.time)}',
+                style: TextStyle(color: AppColors.textSecondary(ctx)),
               ),
-            ),
-          ],
+              if (meetup.description.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                Text(meetup.description),
+              ],
+              const SizedBox(height: 8),
+              Text(
+                'Tọa độ: ${meetup.lat.toStringAsFixed(5)}, '
+                '${meetup.lng.toStringAsFixed(5)}'
+                '${meetup.distanceKm != null ? ' · cách bạn ${meetup.distanceKm} km' : ''}',
+                style: TextStyle(color: AppColors.textSecondary(ctx)),
+              ),
+              const SizedBox(height: 16),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton.icon(
+                  onPressed: registered
+                      ? null
+                      : () {
+                          setSheetState(() => registered = true);
+                          showTopAppToast(ctx, 'Đã đăng ký tham gia gặp gỡ.');
+                        },
+                  icon: Icon(
+                    registered
+                        ? Icons.check_circle_outline
+                        : Icons.how_to_reg_outlined,
+                  ),
+                  label: Text(registered ? 'Đã đăng ký' : 'Đăng ký tham gia'),
+                ),
+              ),
+              const SizedBox(height: 8),
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  onPressed: () async {
+                    await Clipboard.setData(
+                      ClipboardData(
+                        text:
+                            '${meetup.lat.toStringAsFixed(5)}, ${meetup.lng.toStringAsFixed(5)}',
+                      ),
+                    );
+                    if (ctx.mounted) {
+                      Navigator.of(ctx).pop();
+                      showTopAppToast(context, 'Đã sao chép tọa độ.');
+                    }
+                  },
+                  icon: const Icon(Icons.copy_outlined),
+                  label: const Text('Sao chép tọa độ'),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -310,6 +432,7 @@ class _EventCard extends StatelessWidget {
     required this.isMine,
     required this.isJoined,
     required this.onTap,
+    required this.onBook,
   });
 
   final EventItem event;
@@ -319,40 +442,105 @@ class _EventCard extends StatelessWidget {
 
   /// Tôi đã tham gia (nằm trong `/events/mine` nhưng không phải người tạo).
   final bool isJoined;
+
+  /// Chạm thẻ mở chi tiết; nút Đặt vé mở sheet xác nhận đặt vé.
   final VoidCallback onTap;
+  final VoidCallback onBook;
 
   @override
   Widget build(BuildContext context) {
     final count = event.attendeeCount;
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
-      child: ListTile(
-        leading: const Icon(Icons.celebration_outlined),
-        title: Text(
-          event.title,
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-          style: const TextStyle(fontWeight: FontWeight.w700),
-        ),
-        subtitle: Text(
-          '${event.city.isEmpty ? AppStrings.of(context, 'unknownCity') : event.city} · '
-          '${_fmtDateTime(event.startTime)}'
-          '${count != null && count > 0 ? ' · $count người tham gia' : ''}',
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-        ),
-        trailing: isMine
-            ? const Chip(
-                label: Text('Của tôi'),
-                visualDensity: VisualDensity.compact,
-              )
-            : isJoined
-                ? const Chip(
-                    label: Text('Đã tham gia'),
-                    visualDensity: VisualDensity.compact,
-                  )
-                : const Icon(Icons.chevron_right),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
         onTap: onTap,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (event.image.isNotEmpty)
+              AppImage(path: event.image, width: double.infinity, height: 140),
+            Padding(
+              padding: const EdgeInsets.all(14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 6,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Chip(
+                        label: Text(event.category),
+                        visualDensity: VisualDensity.compact,
+                      ),
+                      if (isMine)
+                        const Chip(
+                          label: Text('Của tôi'),
+                          visualDensity: VisualDensity.compact,
+                        )
+                      else if (isJoined)
+                        const Chip(
+                          label: Text('Đã tham gia'),
+                          visualDensity: VisualDensity.compact,
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    event.title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    '${event.city.isEmpty ? AppStrings.of(context, 'unknownCity') : event.city} · '
+                    '${_fmtDateTime(event.startTime)}',
+                    style: TextStyle(color: AppColors.textSecondary(context)),
+                  ),
+                  if (count != null && count > 0) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      '$count người tham gia',
+                      style: TextStyle(color: AppColors.textSecondary(context)),
+                    ),
+                  ],
+                  const SizedBox(height: 10),
+                  // Wrap để giá + nút không tràn ở màn hẹp 320px;
+                  // giá không ellipsis.
+                  Wrap(
+                    spacing: 12,
+                    runSpacing: 8,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    alignment: WrapAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        _fmtTicketPrice(event),
+                        softWrap: false,
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      FilledButton.icon(
+                        onPressed: onBook,
+                        icon: const Icon(
+                          Icons.confirmation_number_outlined,
+                          size: 18,
+                        ),
+                        label: const Text('Đặt vé'),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -377,6 +565,7 @@ class _MeetupCard extends StatelessWidget {
           style: const TextStyle(fontWeight: FontWeight.w700),
         ),
         subtitle: Text(
+          '${meetup.city.isEmpty ? '' : '${meetup.city} · '}'
           '${_fmtDateTime(meetup.time)}'
           '${meetup.distanceKm != null ? ' · cách bạn ${meetup.distanceKm} km' : ''}',
           maxLines: 2,
@@ -406,6 +595,10 @@ class EventDetailScreen extends ConsumerStatefulWidget {
 
 class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
   bool _busy = false;
+
+  /// Đã đặt vé thành công trong phiên xem này (chỉ đánh dấu hiển thị,
+  /// không thay đổi luồng Tham gia/Quan tâm).
+  bool _booked = false;
 
   Future<void> _attend(String status) async {
     if (_busy) return;
@@ -485,6 +678,35 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
           return ListView(
             padding: const EdgeInsets.all(16),
             children: [
+              if (event.image.isNotEmpty) ...[
+                AspectRatio(
+                  aspectRatio: 16 / 9,
+                  child: AppImage(
+                    path: event.image,
+                    width: double.infinity,
+                    borderRadius: 16,
+                  ),
+                ),
+                const SizedBox(height: 16),
+              ],
+              Wrap(
+                spacing: 8,
+                runSpacing: 6,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Chip(
+                    label: Text(event.category),
+                    visualDensity: VisualDensity.compact,
+                  ),
+                  if (_booked)
+                    const Chip(
+                      avatar: Icon(Icons.check_circle_outline, size: 18),
+                      label: Text('Đã đặt vé'),
+                      visualDensity: VisualDensity.compact,
+                    ),
+                ],
+              ),
+              const SizedBox(height: 8),
               Text(
                 event.title,
                 style: const TextStyle(
@@ -498,13 +720,39 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
                 '${_fmtDateTime(event.startTime)} — ${_fmtDateTime(event.endTime)}',
                 style: TextStyle(color: AppColors.textSecondary(context)),
               ),
+              const SizedBox(height: 4),
+              Text(
+                'Giá vé: ${_fmtTicketPrice(event)}',
+                softWrap: false,
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
               if (event.description.isNotEmpty) ...[
                 const SizedBox(height: 12),
                 Text(event.description),
               ],
               const SizedBox(height: 20),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton.icon(
+                  onPressed: () => _bookEvent(
+                    context,
+                    event,
+                    onBooked: () {
+                      if (mounted) setState(() => _booked = true);
+                    },
+                  ),
+                  icon: const Icon(Icons.confirmation_number_outlined),
+                  label: const Text('Đặt vé'),
+                ),
+              ),
+              const SizedBox(height: 20),
               Text(
-                AppStrings.of(context, 'attendeesLine').replaceFirst('{going}', '$going').replaceFirst('{interested}', '$interested'),
+                AppStrings.of(context, 'attendeesLine')
+                    .replaceFirst('{going}', '$going')
+                    .replaceFirst('{interested}', '$interested'),
                 style: const TextStyle(fontWeight: FontWeight.w700),
               ),
               const SizedBox(height: 16),
@@ -520,8 +768,8 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
                           : const Icon(Icons.group_add_outlined, size: 18),
                       label: Text(
                         alreadyGoing
-                          ? AppStrings.of(context, 'joined')
-                          : AppStrings.of(context, 'join'),
+                            ? AppStrings.of(context, 'joined')
+                            : AppStrings.of(context, 'join'),
                       ),
                     ),
                   ),
@@ -536,8 +784,8 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
                           : const Icon(Icons.favorite_border, size: 18),
                       label: Text(
                         alreadyInterested
-                          ? AppStrings.of(context, 'alreadyInterested')
-                          : AppStrings.of(context, 'interested'),
+                            ? AppStrings.of(context, 'alreadyInterested')
+                            : AppStrings.of(context, 'interested'),
                       ),
                     ),
                   ),
@@ -599,9 +847,7 @@ class _EventCreateSheetState extends State<_EventCreateSheet> {
       initialTime: TimeOfDay.fromDateTime(initial),
     );
     if (time == null) return;
-    onPicked(
-      DateTime(date.year, date.month, date.day, time.hour, time.minute),
-    );
+    onPicked(DateTime(date.year, date.month, date.day, time.hour, time.minute));
   }
 
   @override
@@ -646,9 +892,13 @@ class _EventCreateSheetState extends State<_EventCreateSheet> {
                 labelText: 'Thành phố',
                 border: OutlineInputBorder(),
               ),
-              items: const ['Hà Nội', 'Đà Lạt', 'Huế', 'Đà Nẵng', 'TP. HCM']
-                  .map((c) => DropdownMenuItem(value: c, child: Text(c)))
-                  .toList(),
+              items: const [
+                'Hà Nội',
+                'Đà Lạt',
+                'Huế',
+                'Đà Nẵng',
+                'TP. HCM',
+              ].map((c) => DropdownMenuItem(value: c, child: Text(c))).toList(),
               onChanged: (v) => setState(() => _city = v ?? _city),
             ),
             const SizedBox(height: 12),
