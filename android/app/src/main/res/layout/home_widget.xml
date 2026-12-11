@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Widget màn hình chính VietDetour (P2-4): chuyến đi sắp tới + số sao.
+<!-- Widget màn hình chính TravelPlanner (P2-4): chuyến đi sắp tới + số sao.
      Chạm vào widget sẽ mở app. Màu nền tối #0A0F1D theo theme app. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_root"
@@ -12,7 +12,7 @@
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="VietDetour"
+        android:text="TravelPlanner"
         android:textColor="#10A3FE"
         android:textSize="12sp"
         android:textStyle="bold" />

@@ -46,6 +46,10 @@ class AppImages {
   static const seafood = '$_food/seafood.jpg';
   static const market = '$_food/market.jpg';
 
+  // --- Mascot & tài khoản demo ---
+  static const gruntMascot = 'assets/images/grunt_mascot.png';
+  static const profileCongTung = 'assets/images/profile_cong_tung.png';
+
   // --- Chân dung (avatar) ---
   static const woman1 = '$_people/woman1.jpg';
   static const man1 = '$_people/man1.jpg';

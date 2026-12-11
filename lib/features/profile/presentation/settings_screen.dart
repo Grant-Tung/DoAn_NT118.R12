@@ -868,7 +868,7 @@ class _ReferralSheetState extends State<_ReferralSheet> {
             textCapitalization: TextCapitalization.characters,
             decoration: const InputDecoration(
               labelText: 'Mã giới thiệu',
-              hintText: 'VD: TUNG2026',
+              hintText: 'VD: TP-CONGTUNG',
             ),
           ),
           const SizedBox(height: 16),

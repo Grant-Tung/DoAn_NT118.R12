@@ -2,21 +2,21 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vietdetour/core/localization/app_strings.dart';
-import 'package:vietdetour/core/storage/prefs_service.dart';
-import 'package:vietdetour/core/theme/app_theme.dart';
-import 'package:vietdetour/features/auth/presentation/auth_screen.dart';
-import 'package:vietdetour/features/budget/presentation/add_expense_screen.dart';
-import 'package:vietdetour/features/checkin/presentation/checkin_screen.dart';
-import 'package:vietdetour/features/feed/presentation/feed_screen.dart';
-import 'package:vietdetour/features/notifications/presentation/notifications_screen.dart';
-import 'package:vietdetour/features/profile/presentation/profile_screen.dart';
-import 'package:vietdetour/features/profile/presentation/settings_screen.dart';
-import 'package:vietdetour/features/trip_detail/data/trip_models.dart';
-import 'package:vietdetour/features/trip_detail/data/trip_repository.dart';
-import 'package:vietdetour/features/trip_detail/presentation/shared_trip_screen.dart';
-import 'package:vietdetour/features/trip_detail/presentation/trip_detail_screen.dart';
-import 'package:vietdetour/main.dart';
+import 'package:travelplanner/core/localization/app_strings.dart';
+import 'package:travelplanner/core/storage/prefs_service.dart';
+import 'package:travelplanner/core/theme/app_theme.dart';
+import 'package:travelplanner/features/auth/presentation/auth_screen.dart';
+import 'package:travelplanner/features/budget/presentation/add_expense_screen.dart';
+import 'package:travelplanner/features/checkin/presentation/checkin_screen.dart';
+import 'package:travelplanner/features/feed/presentation/feed_screen.dart';
+import 'package:travelplanner/features/notifications/presentation/notifications_screen.dart';
+import 'package:travelplanner/features/profile/presentation/profile_screen.dart';
+import 'package:travelplanner/features/profile/presentation/settings_screen.dart';
+import 'package:travelplanner/features/trip_detail/data/trip_models.dart';
+import 'package:travelplanner/features/trip_detail/data/trip_repository.dart';
+import 'package:travelplanner/features/trip_detail/presentation/shared_trip_screen.dart';
+import 'package:travelplanner/features/trip_detail/presentation/trip_detail_screen.dart';
+import 'package:travelplanner/main.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 Widget _wrap(Widget child, SharedPreferences prefs) {
@@ -34,18 +34,18 @@ Widget _wrap(Widget child, SharedPreferences prefs) {
 }
 
 void main() {
-  testWidgets('VietDetourApp renders splash without crashing', (tester) async {
+  testWidgets('TravelPlannerApp renders splash without crashing', (tester) async {
     SharedPreferences.setMockInitialValues({});
     final prefs = await SharedPreferences.getInstance();
 
     await tester.pumpWidget(
       ProviderScope(
         overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
-        child: const VietDetourApp(),
+        child: const TravelPlannerApp(),
       ),
     );
 
-    expect(find.text('VietDetour'), findsOneWidget);
+    expect(find.text('TravelPlanner'), findsOneWidget);
     await tester.pump(const Duration(seconds: 1));
     await tester.pumpAndSettle();
     expect(find.byType(MaterialApp), findsOneWidget);

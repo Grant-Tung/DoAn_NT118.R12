@@ -2,11 +2,11 @@ import 'dart:convert';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vietdetour/core/files/upload_mime.dart';
-import 'package:vietdetour/core/network/dio_client.dart';
-import 'package:vietdetour/core/storage/secure_storage_service.dart';
-import 'package:vietdetour/features/feed/data/feed_repository.dart';
-import 'package:vietdetour/features/marketplace/data/marketplace_repository.dart';
+import 'package:travelplanner/core/files/upload_mime.dart';
+import 'package:travelplanner/core/network/dio_client.dart';
+import 'package:travelplanner/core/storage/secure_storage_service.dart';
+import 'package:travelplanner/features/feed/data/feed_repository.dart';
+import 'package:travelplanner/features/marketplace/data/marketplace_repository.dart';
 
 class _InMemorySecureStorage implements SecureStorageService {
   @override

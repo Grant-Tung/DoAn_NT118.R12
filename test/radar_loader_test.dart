@@ -2,12 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
-import 'package:vietdetour/core/storage/prefs_service.dart';
-import 'package:vietdetour/features/auth/data/auth_repository.dart';
-import 'package:vietdetour/features/auth/data/user_model.dart';
-import 'package:vietdetour/features/onboarding/presentation/splash_screen.dart';
-import 'package:vietdetour/shared/widgets/mit_mascot.dart';
-import 'package:vietdetour/shared/widgets/radar_loader.dart';
+import 'package:travelplanner/core/storage/prefs_service.dart';
+import 'package:travelplanner/features/auth/data/auth_repository.dart';
+import 'package:travelplanner/features/auth/data/user_model.dart';
+import 'package:travelplanner/features/onboarding/presentation/splash_screen.dart';
+import 'package:travelplanner/shared/widgets/grunt_mascot.dart';
+import 'package:travelplanner/shared/widgets/radar_loader.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Loader radar thay hamster ở splash (vòng sửa loader/feed/overflow):
@@ -99,7 +99,7 @@ void main() {
     });
   });
 
-  group('SplashScreen với RadarLoader', () {
+  group('SplashScreen với Grunt', () {
     late SharedPreferences prefs;
 
     setUp(() async {
@@ -128,7 +128,7 @@ void main() {
           ],
         );
 
-    testWidgets('hiện radar loader + VietDetour, không còn Mít',
+    testWidgets('hiện Grunt + TravelPlanner trên splash',
         (tester) async {
       await tester.pumpWidget(
         ProviderScope(
@@ -141,21 +141,21 @@ void main() {
         ),
       );
       await tester.pump();
-      expect(find.byType(RadarLoader), findsOneWidget);
-      expect(find.text('VietDetour'), findsOneWidget);
+      expect(find.byType(GruntMascot), findsOneWidget);
+      expect(find.text('TravelPlanner'), findsOneWidget);
       expect(find.byType(LinearProgressIndicator), findsOneWidget);
-      expect(find.byType(MitMascot), findsNothing);
+      expect(find.byType(RadarLoader), findsNothing);
       expect(
         find.text('Đồng hành cùng bạn khám phá thế giới'),
         findsOneWidget,
       );
-      // Radar quay: pump 2 frame khác nhau, không lỗi. Chỉ pump 100ms
+      // Pump 2 frame khác nhau, không lỗi. Chỉ pump 100ms
       // mỗi lần (tổng 200ms < delay 900ms của _bootstrap) để splash
       // chưa điều hướng đi trước khi assert.
       await tester.pump(const Duration(milliseconds: 100));
-      expect(find.byType(RadarLoader), findsOneWidget);
+      expect(find.byType(GruntMascot), findsOneWidget);
       await tester.pump(const Duration(milliseconds: 100));
-      expect(find.byType(RadarLoader), findsOneWidget);
+      expect(find.byType(GruntMascot), findsOneWidget);
       // Cho bootstrap chạy hết (delay 900ms) để không còn Timer treo
       // khi test kết thúc.
       await tester.pump(const Duration(seconds: 1));

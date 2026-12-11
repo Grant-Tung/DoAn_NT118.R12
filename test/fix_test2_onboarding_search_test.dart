@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vietdetour/core/storage/prefs_service.dart';
-import 'package:vietdetour/core/theme/app_theme.dart';
-import 'package:vietdetour/features/onboarding/presentation/onboarding_screen.dart';
-import 'package:vietdetour/features/search/presentation/search_screen.dart';
-import 'package:vietdetour/shared/widgets/app_ui_widgets.dart';
+import 'package:travelplanner/core/storage/prefs_service.dart';
+import 'package:travelplanner/core/theme/app_theme.dart';
+import 'package:travelplanner/features/onboarding/presentation/onboarding_screen.dart';
+import 'package:travelplanner/features/search/presentation/search_screen.dart';
+import 'package:travelplanner/shared/widgets/app_ui_widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Fix báo cáo test 2:

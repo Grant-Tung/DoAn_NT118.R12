@@ -290,7 +290,7 @@ class RemoteMarketplaceRepository implements MarketplaceRepository {
               (m['price_minor'] as num?)?.toInt() ??
               0,
           rating: 4.5,
-          partnerName: 'VietDetour Partner',
+          partnerName: 'TravelPlanner Partner',
         ),
         quantity: (m['quantity'] as num?)?.toInt() ?? 1,
       );

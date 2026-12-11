@@ -4,16 +4,16 @@ import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vietdetour/core/localization/app_strings.dart';
-import 'package:vietdetour/core/storage/prefs_service.dart';
-import 'package:vietdetour/core/theme/app_theme.dart';
-import 'package:vietdetour/features/auth/application/auth_provider.dart';
-import 'package:vietdetour/features/auth/data/user_model.dart';
-import 'package:vietdetour/features/chat/presentation/chat_inbox_screen.dart';
-import 'package:vietdetour/features/marketplace/presentation/marketplace_screen.dart';
-import 'package:vietdetour/features/notifications/presentation/notifications_screen.dart';
-import 'package:vietdetour/features/passport/presentation/passport_screen.dart';
-import 'package:vietdetour/features/search/presentation/search_screen.dart';
+import 'package:travelplanner/core/localization/app_strings.dart';
+import 'package:travelplanner/core/storage/prefs_service.dart';
+import 'package:travelplanner/core/theme/app_theme.dart';
+import 'package:travelplanner/features/auth/application/auth_provider.dart';
+import 'package:travelplanner/features/auth/data/user_model.dart';
+import 'package:travelplanner/features/chat/presentation/chat_inbox_screen.dart';
+import 'package:travelplanner/features/marketplace/presentation/marketplace_screen.dart';
+import 'package:travelplanner/features/notifications/presentation/notifications_screen.dart';
+import 'package:travelplanner/features/passport/presentation/passport_screen.dart';
+import 'package:travelplanner/features/search/presentation/search_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Đợt 4 — E2: test cho Search / Notifications / Chat / Marketplace /
@@ -243,19 +243,19 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('Đặt chỗ'), findsWidgets);
-    // Mock chat: Mít (AI) + nhóm Huế + đặt chỗ Meliá + bạn Matchaa.
-    expect(find.text('Mít'), findsOneWidget);
+    // Mock chat: Grunt (AI) + nhóm Huế + đặt chỗ Meliá + bạn Matchaa.
+    expect(find.text('Grunt'), findsOneWidget);
     expect(find.text('Nhóm Huế 3N2D 2026'), findsOneWidget);
     expect(find.text('Meliá Vinpearl Hue'), findsOneWidget);
     expect(find.text('Matchaa'), findsOneWidget);
     // Badge chưa đọc: nhóm Huế có 2 tin chưa đọc.
     expect(find.text('2'), findsWidgets);
 
-    // Tab Nhóm: chỉ còn hội thoại nhóm, Mít biến mất.
+    // Tab Nhóm: chỉ còn hội thoại nhóm, Grunt biến mất.
     await _tapText(tester, 'Nhóm');
     await _pumpSettled(tester);
     expect(find.text('Nhóm Huế 3N2D 2026'), findsOneWidget);
-    expect(find.text('Mít'), findsNothing);
+    expect(find.text('Grunt'), findsNothing);
 
     // Tab Chưa đọc: chỉ hội thoại có unread > 0 (nhóm Huế + Matchaa).
     await _tapText(tester, 'Chưa đọc');

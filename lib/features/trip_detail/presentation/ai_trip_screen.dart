@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../shared/widgets/app_toast.dart';
-import '../../../shared/widgets/mit_mascot.dart';
+import '../../../shared/widgets/grunt_mascot.dart';
 import '../../auth/application/auth_provider.dart';
 import '../application/trip_provider.dart';
 import '../data/trip_repository.dart';
@@ -64,11 +64,11 @@ class _AiTripScreenState extends ConsumerState<AiTripScreen> {
         children: [
           const Row(
             children: [
-              MitMascot(size: 48),
+              GruntMascot(size: 48),
               SizedBox(width: 12),
               Expanded(
                 child: Text(
-                  'Nhập điểm đến & sở thích, Mít sẽ gợi ý lịch trình từng ngày cho bạn.',
+                  'Nhập điểm đến & sở thích, Grunt sẽ gợi ý lịch trình từng ngày cho bạn.',
                   style: TextStyle(color: AppColors.textMuted),
                 ),
               ),

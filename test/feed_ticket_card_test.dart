@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vietdetour/core/theme/app_theme.dart';
-import 'package:vietdetour/features/feed/data/feed_models.dart';
-import 'package:vietdetour/features/feed/presentation/post_card.dart';
-import 'package:vietdetour/shared/widgets/app_image.dart';
-import 'package:vietdetour/shared/widgets/app_images.dart';
+import 'package:travelplanner/core/theme/app_theme.dart';
+import 'package:travelplanner/features/feed/data/feed_models.dart';
+import 'package:travelplanner/features/feed/presentation/post_card.dart';
+import 'package:travelplanner/shared/widgets/app_image.dart';
+import 'package:travelplanner/shared/widgets/app_images.dart';
 
 /// Ticket card chuyến đi trong Feed:
 /// hero lớn bằng ảnh cover thật của trip + đủ 4 stat + CTA

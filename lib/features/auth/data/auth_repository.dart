@@ -30,11 +30,14 @@ class MockAuthRepository implements AuthRepository {
 
   final SecureStorageService _secureStorage;
 
+  /// Tài khoản demo Công Tùng — đăng nhập 1 chạm (Google) và sheet
+  /// demo `tung`/`demo1234` đều vào tài khoản này.
   static const _mockUser = User(
     id: 'u_mock_01',
-    email: 'traveler@vietdetour.app',
-    displayName: 'Minh Anh',
-    username: 'minhanh.travel',
+    email: 'congtung@travelplanner.app',
+    displayName: 'Công Tùng',
+    username: 'congtung.di',
+    avatarUrl: 'assets/images/profile_cong_tung.png',
     bio: 'Thích khám phá ẩm thực và cung đường đẹp Việt Nam',
     isPro: false,
     stars: 0,
@@ -51,6 +54,12 @@ class MockAuthRepository implements AuthRepository {
       accessToken: 'mock_access_token',
       refreshToken: 'mock_refresh_token',
     );
+    // Tài khoản demo trong sheet đăng nhập (tung/demo1234) vào thẳng
+    // hồ sơ Công Tùng thay vì suy tên từ email.
+    final normalized = email.trim().toLowerCase();
+    if (normalized == 'tung' || normalized.startsWith('tung@')) {
+      return _mockUser;
+    }
     return User(
       id: _mockUser.id,
       email: email,
@@ -262,7 +271,7 @@ class RemoteAuthRepository implements AuthRepository {
       data: const {
         'idToken': 'demo-google-token',
         'email': 'tung@demo.local',
-        'displayName': 'Tùng Công (Grunt)',
+        'displayName': 'Công Tùng',
       },
     );
     final data = _unwrap(res.data);

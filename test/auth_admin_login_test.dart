@@ -2,14 +2,14 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vietdetour/core/network/dio_client.dart';
-import 'package:vietdetour/core/storage/prefs_service.dart';
-import 'package:vietdetour/core/storage/secure_storage_service.dart';
-import 'package:vietdetour/features/auth/application/auth_provider.dart';
-import 'package:vietdetour/features/auth/data/auth_repository.dart';
-import 'package:vietdetour/features/auth/data/user_model.dart';
-import 'package:vietdetour/features/auth/presentation/auth_screen.dart';
-import 'package:vietdetour/features/profile/presentation/settings_screen.dart';
+import 'package:travelplanner/core/network/dio_client.dart';
+import 'package:travelplanner/core/storage/prefs_service.dart';
+import 'package:travelplanner/core/storage/secure_storage_service.dart';
+import 'package:travelplanner/features/auth/application/auth_provider.dart';
+import 'package:travelplanner/features/auth/data/auth_repository.dart';
+import 'package:travelplanner/features/auth/data/user_model.dart';
+import 'package:travelplanner/features/auth/presentation/auth_screen.dart';
+import 'package:travelplanner/features/profile/presentation/settings_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Secure storage trong bộ nhớ (theo mẫu test/fix_test2_splash_test.dart).
@@ -426,7 +426,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text('VietDetour'), findsOneWidget);
+      expect(find.text('TravelPlanner'), findsOneWidget);
       expect(find.text('Tiếp tục với Google'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });

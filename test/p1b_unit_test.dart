@@ -2,9 +2,9 @@ import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:vietdetour/core/offline/offline_cache.dart';
-import 'package:vietdetour/core/offline/offline_queue.dart';
-import 'package:vietdetour/features/budget/data/settlement_models.dart';
+import 'package:travelplanner/core/offline/offline_cache.dart';
+import 'package:travelplanner/core/offline/offline_queue.dart';
+import 'package:travelplanner/features/budget/data/settlement_models.dart';
 
 void main() {
   group('simplifyDebts (P1-8, greedy min-cash-flow)', () {

@@ -405,7 +405,7 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen> {
                   TileLayer(
                     urlTemplate:
                         'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
-                    userAgentPackageName: 'com.vietdetour.app',
+                    userAgentPackageName: 'com.travelplanner.app',
                   ),
                   MarkerLayer(
                     markers: [
@@ -729,7 +729,7 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen> {
                   TileLayer(
                     urlTemplate:
                         'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
-                    userAgentPackageName: 'com.vietdetour.app',
+                    userAgentPackageName: 'com.travelplanner.app',
                   ),
                   MarkerLayer(markers: markers),
                 ],

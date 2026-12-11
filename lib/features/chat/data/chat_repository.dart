@@ -7,11 +7,11 @@ import 'chat_models.dart';
 abstract interface class ChatRepository {
   Future<List<ChatConversation>> getConversations();
 
-  /// Thread Mít của tôi: `GET /assistant/conversation`
+  /// Thread Grunt của tôi: `GET /assistant/conversation`
   /// trả thread mới nhất, chưa có thì server tự tạo mới — để màn Trò
-  /// chuyện luôn có lối vào chat Mít thay vì trống trơn khi
+  /// chuyện luôn có lối vào chat Grunt thay vì trống trơn khi
   /// `GET /assistant/conversations` trả `[]`.
-  Future<ChatConversation> getOrCreateMitThread();
+  Future<ChatConversation> getOrCreateGruntThread();
 
   Future<({ChatMessage userMessage, ChatMessage? aiReply})> sendMessage({
     required String convId,
@@ -24,19 +24,19 @@ class MockChatRepository implements ChatRepository {
   @override
   Future<List<ChatConversation>> getConversations() async => const [
     ChatConversation(
-      id: 'conv_mit',
-      title: 'Mít',
-      lastMessage: 'Chào bạn, mình là Mít — bạn đồng hành du lịch của bạn!',
+      id: 'conv_grunt',
+      title: 'Grunt',
+      lastMessage: 'Chào bạn, mình là Grunt — bạn đồng hành du lịch của bạn!',
       timeLabel: 'Th 6',
       category: 'AI',
       isAi: true,
       messages: [
         ChatMessage(
           id: 'm1',
-          senderName: 'Mít',
+          senderName: 'Grunt',
           isMe: false,
           text:
-              'Chào bạn, mình là Mít 🐧 — bạn muốn mình gợi ý quán ăn, lịch trình hay xem thời tiết điểm đến nào?',
+              'Chào bạn, mình là Grunt — bạn muốn mình gợi ý quán ăn, lịch trình hay xem thời tiết điểm đến nào?',
           timeLabel: '09:00',
         ),
       ],
@@ -94,7 +94,7 @@ class MockChatRepository implements ChatRepository {
   ];
 
   @override
-  Future<ChatConversation> getOrCreateMitThread() async =>
+  Future<ChatConversation> getOrCreateGruntThread() async =>
       (await getConversations()).firstWhere((c) => c.isAi);
 
   @override
@@ -117,7 +117,7 @@ class MockChatRepository implements ChatRepository {
     if (lower.contains('ăn') || lower.contains('quán')) {
       aiMsg = ChatMessage(
         id: 'ai_${DateTime.now().millisecondsSinceEpoch}',
-        senderName: 'Mít',
+        senderName: 'Grunt',
         isMe: false,
         text:
             'Gợi ý cho bạn: Bún chả 74 Hàng Quạt (Hà Nội) hoặc Cơm niêu Chạn (Huế). Bạn có muốn thêm vào lịch trình không?',
@@ -128,7 +128,7 @@ class MockChatRepository implements ChatRepository {
     } else if (lower.contains('thời tiết')) {
       aiMsg = ChatMessage(
         id: 'ai_${DateTime.now().millisecondsSinceEpoch}',
-        senderName: 'Mít',
+        senderName: 'Grunt',
         isMe: false,
         text:
             'Thời tiết hôm nay khá dễ chịu (24–27°C, nắng nhẹ), rất hợp để đi tham quan ngoài trời!',
@@ -137,7 +137,7 @@ class MockChatRepository implements ChatRepository {
     } else {
       aiMsg = ChatMessage(
         id: 'ai_${DateTime.now().millisecondsSinceEpoch}',
-        senderName: 'Mít',
+        senderName: 'Grunt',
         isMe: false,
         text:
             'Mình đã ghi nhận yêu cầu "$text". Bạn có thể mở mục Tạo lịch trình AI để mình xếp chi tiết từng ngày nhé!',
@@ -166,7 +166,7 @@ class RemoteChatRepository implements ChatRepository {
   }
 
   @override
-  Future<ChatConversation> getOrCreateMitThread() async {
+  Future<ChatConversation> getOrCreateGruntThread() async {
     final res = await _dioClient.dio.get<Map<String, dynamic>>(
       ApiConfig.assistantConversation,
     );
@@ -194,7 +194,7 @@ class RemoteChatRepository implements ChatRepository {
     final prop = m['proposal'] as Map<String, dynamic>?;
     final aiMsg = ChatMessage(
       id: m['id'] as String? ?? 'ai_${DateTime.now().millisecondsSinceEpoch}',
-      senderName: 'Mít',
+      senderName: 'Grunt',
       isMe: false,
       text: (m['text'] as String?) ?? '',
       timeLabel: 'Vừa xong',
@@ -214,7 +214,7 @@ ChatConversation _threadToConversation(Map<String, dynamic> m) {
     final prop = tm['proposal'] as Map<String, dynamic>?;
     return ChatMessage(
       id: tm['id'] as String? ?? '',
-      senderName: role == 'user' ? 'Bạn' : 'Mít',
+      senderName: role == 'user' ? 'Bạn' : 'Grunt',
       isMe: role == 'user',
       text: tm['text'] as String? ?? '',
       timeLabel: 'Gần đây',
@@ -227,11 +227,11 @@ ChatConversation _threadToConversation(Map<String, dynamic> m) {
   return ChatConversation(
     id: m['id'] as String? ?? '',
     // Thread mới server đặt tên mặc định 'Hội thoại mới' — hiển thị
-    // tên trợ lý 'Mít' cho rõ đây là chat với Mít.
+    // tên trợ lý 'Grunt' cho rõ đây là chat với Grunt.
     title:
         (rawTitle != null && rawTitle.isNotEmpty && rawTitle != 'Hội thoại mới')
         ? rawTitle
-        : 'Mít',
+        : 'Grunt',
     lastMessage: last,
     timeLabel: 'Hôm nay',
     category: 'AI',

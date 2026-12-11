@@ -1,4 +1,4 @@
-package com.vietdetour.app
+package com.travelplanner.app
 
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager

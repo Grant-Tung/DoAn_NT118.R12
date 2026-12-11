@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vietdetour/features/explore/application/explore_provider.dart';
-import 'package:vietdetour/features/explore/data/explore_models.dart';
-import 'package:vietdetour/features/explore/data/explore_repository.dart';
+import 'package:travelplanner/features/explore/application/explore_provider.dart';
+import 'package:travelplanner/features/explore/data/explore_models.dart';
+import 'package:travelplanner/features/explore/data/explore_repository.dart';
 
 /// Repo luôn throw — mô phỏng backend PC tắt / mất mạng.
 class _ThrowingExploreRepository implements ExploreRepository {

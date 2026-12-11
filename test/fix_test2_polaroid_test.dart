@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vietdetour/features/trip_detail/presentation/stop_photo.dart';
-import 'package:vietdetour/shared/widgets/app_images.dart';
+import 'package:travelplanner/features/trip_detail/presentation/stop_photo.dart';
+import 'package:travelplanner/shared/widgets/app_images.dart';
 
 void main() {
   group('photoForStop', () {

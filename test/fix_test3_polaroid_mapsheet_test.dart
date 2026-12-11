@@ -1,17 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vietdetour/core/storage/prefs_service.dart';
-import 'package:vietdetour/core/theme/app_theme.dart';
-import 'package:vietdetour/features/explore/data/explore_models.dart';
-import 'package:vietdetour/features/map/presentation/map_screen.dart';
-import 'package:vietdetour/features/trip_detail/application/trip_provider.dart';
-import 'package:vietdetour/features/trip_detail/data/trip_models.dart';
-import 'package:vietdetour/features/trip_detail/presentation/stop_photo.dart';
-import 'package:vietdetour/features/trip_detail/presentation/trip_detail_screen.dart';
-import 'package:vietdetour/shared/widgets/app_image.dart';
-import 'package:vietdetour/shared/widgets/app_images.dart';
-import 'package:vietdetour/shared/widgets/app_ui_widgets.dart';
+import 'package:travelplanner/core/storage/prefs_service.dart';
+import 'package:travelplanner/core/theme/app_theme.dart';
+import 'package:travelplanner/features/explore/data/explore_models.dart';
+import 'package:travelplanner/features/map/presentation/map_screen.dart';
+import 'package:travelplanner/features/trip_detail/application/trip_provider.dart';
+import 'package:travelplanner/features/trip_detail/data/trip_models.dart';
+import 'package:travelplanner/features/trip_detail/presentation/stop_photo.dart';
+import 'package:travelplanner/features/trip_detail/presentation/trip_detail_screen.dart';
+import 'package:travelplanner/shared/widgets/app_image.dart';
+import 'package:travelplanner/shared/widgets/app_images.dart';
+import 'package:travelplanner/shared/widgets/app_ui_widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// TripNotifier cố định cho test: trả danh sách cho trước, không gọi

@@ -2,61 +2,61 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
-import 'package:vietdetour/core/deeplink/deep_link_parser.dart';
-import 'package:vietdetour/core/router/app_router.dart';
-import 'package:vietdetour/core/storage/prefs_service.dart';
-import 'package:vietdetour/features/budget/data/settlement_models.dart';
-import 'package:vietdetour/features/budget/presentation/wallet_screen.dart';
-import 'package:vietdetour/features/chat/data/chat_repository.dart';
-import 'package:vietdetour/features/feed/data/feed_models.dart';
-import 'package:vietdetour/features/feed/data/feed_repository.dart';
-import 'package:vietdetour/features/marketplace/data/marketplace_models.dart';
-import 'package:vietdetour/features/quest/data/quest_models.dart';
-import 'package:vietdetour/features/quest/data/quest_repository.dart';
+import 'package:travelplanner/core/deeplink/deep_link_parser.dart';
+import 'package:travelplanner/core/router/app_router.dart';
+import 'package:travelplanner/core/storage/prefs_service.dart';
+import 'package:travelplanner/features/budget/data/settlement_models.dart';
+import 'package:travelplanner/features/budget/presentation/wallet_screen.dart';
+import 'package:travelplanner/features/chat/data/chat_repository.dart';
+import 'package:travelplanner/features/feed/data/feed_models.dart';
+import 'package:travelplanner/features/feed/data/feed_repository.dart';
+import 'package:travelplanner/features/marketplace/data/marketplace_models.dart';
+import 'package:travelplanner/features/quest/data/quest_models.dart';
+import 'package:travelplanner/features/quest/data/quest_repository.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
-  group('§6.2-1 deep link parser — vietdetour:// → path nội bộ', () {
+  group('§6.2-1 deep link parser — travelplanner:// → path nội bộ', () {
     test('trip|place|quest|event|user', () {
       expect(
-        parseDeepLinkToRoute(Uri.parse('vietdetour://trip/abc123')),
+        parseDeepLinkToRoute(Uri.parse('travelplanner://trip/abc123')),
         '/trips/abc123',
       );
       expect(
-        parseDeepLinkToRoute(Uri.parse('vietdetour://place/hoan-kiem')),
+        parseDeepLinkToRoute(Uri.parse('travelplanner://place/hoan-kiem')),
         '/place/hoan-kiem',
       );
-      expect(parseDeepLinkToRoute(Uri.parse('vietdetour://quest/q1')), '/quests');
+      expect(parseDeepLinkToRoute(Uri.parse('travelplanner://quest/q1')), '/quests');
       expect(
-        parseDeepLinkToRoute(Uri.parse('vietdetour://event/e1')),
+        parseDeepLinkToRoute(Uri.parse('travelplanner://event/e1')),
         '/events/e1',
       );
       expect(
-        parseDeepLinkToRoute(Uri.parse('vietdetour://user/u1')),
+        parseDeepLinkToRoute(Uri.parse('travelplanner://user/u1')),
         '/users/u1',
       );
     });
 
-    test('dạng số nhiều + link https vietdetour.app', () {
+    test('dạng số nhiều + link https travelplanner.app', () {
       expect(
-        parseDeepLinkToRoute(Uri.parse('vietdetour://trips/abc')),
+        parseDeepLinkToRoute(Uri.parse('travelplanner://trips/abc')),
         '/trips/abc',
       );
       expect(
-        parseDeepLinkToRoute(Uri.parse('https://vietdetour.app/u/u1')),
+        parseDeepLinkToRoute(Uri.parse('https://travelplanner.app/u/u1')),
         '/users/u1',
       );
       expect(
         parseDeepLinkToRoute(
-          Uri.parse('https://vietdetour.app/trip/abc'),
+          Uri.parse('https://travelplanner.app/trip/abc'),
         ),
         '/trips/abc',
       );
     });
 
     test('link lạ / thiếu id → null, không crash', () {
-      expect(parseDeepLinkToRoute(Uri.parse('vietdetour://trip/')), isNull);
-      expect(parseDeepLinkToRoute(Uri.parse('vietdetour://unknown/x')), isNull);
+      expect(parseDeepLinkToRoute(Uri.parse('travelplanner://trip/')), isNull);
+      expect(parseDeepLinkToRoute(Uri.parse('travelplanner://unknown/x')), isNull);
       expect(parseDeepLinkToRoute(Uri.parse('https://example.com/x')), isNull);
     });
   });
@@ -68,7 +68,7 @@ void main() {
         'id': '74d91a0f9540497abfee2ee1c73eb216',
         'email': 'tung@demo.local',
         'username': 'tung',
-        'displayName': 'Tùng Công (Grunt)',
+        'displayName': 'Công Tùng',
         'avatarUrl': null,
         'bio': 'Tài khoản demo (seed)',
       },
@@ -77,7 +77,7 @@ void main() {
 
     test('đọc tên trong user.displayName', () {
       final u = TopActiveUser.fromJson({...liveJson, 'rank': 1});
-      expect(u.name, 'Tùng Công (Grunt)');
+      expect(u.name, 'Công Tùng');
       expect(u.id, '74d91a0f9540497abfee2ee1c73eb216');
       expect(u.checkinCount, 1);
       expect(u.rank, 1);
@@ -367,12 +367,12 @@ void main() {
     });
   });
 
-  group('chat Mít (dữ liệu mẫu)', () {
-    test('getOrCreateMitThread trả thread Mít', () async {
-      final thread = await MockChatRepository().getOrCreateMitThread();
+  group('chat Grunt (dữ liệu mẫu)', () {
+    test('getOrCreateGruntThread trả thread Grunt', () async {
+      final thread = await MockChatRepository().getOrCreateGruntThread();
       expect(thread.isAi, isTrue);
-      expect(thread.id, 'conv_mit');
-      expect(thread.title, 'Mít');
+      expect(thread.id, 'conv_grunt');
+      expect(thread.title, 'Grunt');
     });
   });
 
@@ -400,7 +400,7 @@ void main() {
       expect(find.text('Dành cho bạn'), findsOneWidget);
     });
 
-    testWidgets('router thật: deep link vietdetour://quest → /quests, '
+    testWidgets('router thật: deep link travelplanner://quest → /quests, '
         'location lạ → trang lỗi rồi về /home', (tester) async {
       SharedPreferences.setMockInitialValues({});
       final prefs = await SharedPreferences.getInstance();
@@ -418,7 +418,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      router.go('vietdetour://quest/abc');
+      router.go('travelplanner://quest/abc');
       await tester.pumpAndSettle();
       expect(find.text('Quest Truy Tìm'), findsOneWidget);
       expect(find.text('Không tìm thấy trang'), findsNothing);

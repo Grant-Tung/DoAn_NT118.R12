@@ -3,14 +3,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
-import 'package:vietdetour/core/network/dio_client.dart';
-import 'package:vietdetour/core/storage/prefs_service.dart';
-import 'package:vietdetour/core/storage/secure_storage_service.dart';
-import 'package:vietdetour/features/auth/data/auth_repository.dart';
-import 'package:vietdetour/features/auth/data/user_model.dart';
-import 'package:vietdetour/features/onboarding/presentation/splash_screen.dart';
-import 'package:vietdetour/shared/widgets/radar_loader.dart';
-import 'package:vietdetour/shared/widgets/mit_mascot.dart';
+import 'package:travelplanner/core/network/dio_client.dart';
+import 'package:travelplanner/core/storage/prefs_service.dart';
+import 'package:travelplanner/core/storage/secure_storage_service.dart';
+import 'package:travelplanner/features/auth/data/auth_repository.dart';
+import 'package:travelplanner/features/auth/data/user_model.dart';
+import 'package:travelplanner/features/onboarding/presentation/splash_screen.dart';
+import 'package:travelplanner/shared/widgets/radar_loader.dart';
+import 'package:travelplanner/shared/widgets/grunt_mascot.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Secure storage trong bộ nhớ (theo mẫu test/live_backend_e2e_test.dart).
@@ -190,16 +190,16 @@ void main() {
       await tester.pump();
     }
 
-    testWidgets('hiện loader radar + VietDetour, không còn Mít',
+    testWidgets('hiện Grunt + TravelPlanner trên splash',
         (tester) async {
       await pumpSplash(
         tester,
         _FakeAuthRepo(restoreResult: null),
       );
-      expect(find.byType(RadarLoader), findsOneWidget);
-      expect(find.text('VietDetour'), findsOneWidget);
+      expect(find.byType(GruntMascot), findsOneWidget);
+      expect(find.text('TravelPlanner'), findsOneWidget);
       expect(find.byType(LinearProgressIndicator), findsOneWidget);
-      expect(find.byType(MitMascot), findsNothing);
+      expect(find.byType(RadarLoader), findsNothing);
       expect(
         find.text('Đồng hành cùng bạn khám phá thế giới'),
         findsOneWidget,

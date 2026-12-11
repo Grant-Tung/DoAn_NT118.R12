@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vietdetour/features/admin_places/application/admin_places_provider.dart';
-import 'package:vietdetour/features/admin_places/data/admin_places_repository.dart';
-import 'package:vietdetour/features/admin_places/presentation/admin_places_screen.dart';
-import 'package:vietdetour/features/auth/application/auth_provider.dart';
-import 'package:vietdetour/features/auth/data/user_model.dart';
-import 'package:vietdetour/features/explore/data/explore_models.dart';
+import 'package:travelplanner/features/admin_places/application/admin_places_provider.dart';
+import 'package:travelplanner/features/admin_places/data/admin_places_repository.dart';
+import 'package:travelplanner/features/admin_places/presentation/admin_places_screen.dart';
+import 'package:travelplanner/features/auth/application/auth_provider.dart';
+import 'package:travelplanner/features/auth/data/user_model.dart';
+import 'package:travelplanner/features/explore/data/explore_models.dart';
 
 class _FakeAuthNotifier extends AuthNotifier {
   _FakeAuthNotifier(this._user);

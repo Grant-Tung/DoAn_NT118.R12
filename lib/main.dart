@@ -18,7 +18,7 @@ Future<void> main() async {
   // Mọi thứ nặng khác đều lazy sau frame đầu: khôi phục phiên auth chạy
   // trong SplashScreen.initState (có timeout 6s), feed/explore/trip
   // tải bằng Future.microtask trong provider build, deep link gắn sau
-  // frame đầu (xem _VietDetourAppState). Vì vậy KHÔNG dời việc đọc
+  // frame đầu (xem _TravelPlannerAppState). Vì vậy KHÔNG dời việc đọc
   // prefs này đi — nó là dữ liệu PrefsService cần ngay để quyết định
   // route khởi động (onboarding/legal/auth/home).
   final prefs = await SharedPreferences.getInstance();
@@ -26,19 +26,19 @@ Future<void> main() async {
   runApp(
     ProviderScope(
       overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
-      child: const VietDetourApp(),
+      child: const TravelPlannerApp(),
     ),
   );
 }
 
-class VietDetourApp extends ConsumerStatefulWidget {
-  const VietDetourApp({super.key});
+class TravelPlannerApp extends ConsumerStatefulWidget {
+  const TravelPlannerApp({super.key});
 
   @override
-  ConsumerState<VietDetourApp> createState() => _VietDetourAppState();
+  ConsumerState<TravelPlannerApp> createState() => _TravelPlannerAppState();
 }
 
-class _VietDetourAppState extends ConsumerState<VietDetourApp> {
+class _TravelPlannerAppState extends ConsumerState<TravelPlannerApp> {
   @override
   void initState() {
     super.initState();
@@ -48,7 +48,7 @@ class _VietDetourAppState extends ConsumerState<VietDetourApp> {
     // lần build lại (dù service đã tự guard `_attached`, việc đọc
     // provider + tạo AppLinks vẫn chạy trong đường vẽ frame đầu).
     // Hành vi không đổi: attach vẫn chỉ chạy 1 lần, splash vẫn hiện
-    // radar loader + timeout 6s như cũ.
+    // Grunt + timeout 6s như cũ.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       ref.read(deepLinkServiceProvider).attach(ref.read(appRouterProvider));
@@ -63,7 +63,7 @@ class _VietDetourAppState extends ConsumerState<VietDetourApp> {
     final locale = ref.watch(localeProvider);
 
     return MaterialApp.router(
-      title: 'VietDetour',
+      title: 'TravelPlanner',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.lightTheme,
       darkTheme: AppTheme.darkTheme,

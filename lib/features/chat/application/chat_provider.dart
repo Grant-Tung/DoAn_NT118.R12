@@ -15,11 +15,11 @@ class ChatNotifier extends Notifier<List<ChatConversation>> {
     } catch (_) {}
   }
 
-  /// Mở chat Mít: lấy thread Mít của tôi (server tự
+  /// Mở chat Grunt: lấy thread Grunt của tôi (server tự
   /// tạo nếu chưa có), đưa lên đầu danh sách rồi trả về id để màn hình
   /// điều hướng tới `/chat/:id`. Trả về null khi không tạo được
   /// (mất mạng) — màn hình tự báo lỗi thay vì mở màn trắng.
-  Future<String?> startMitChat() async {
+  Future<String?> startGruntChat() async {
     final existing = state.cast<ChatConversation?>().firstWhere(
       (c) => c?.isAi ?? false,
       orElse: () => null,
@@ -28,7 +28,7 @@ class ChatNotifier extends Notifier<List<ChatConversation>> {
     try {
       final thread = await ref
           .read(chatRepositoryProvider)
-          .getOrCreateMitThread();
+          .getOrCreateGruntThread();
       if (thread.id.isEmpty) return null;
       state = [thread, ...state];
       return thread.id;

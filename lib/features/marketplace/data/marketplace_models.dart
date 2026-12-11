@@ -55,7 +55,7 @@ class MarketplaceItem {
           (json['partnerName'] as String?) ??
           (json['partnerId'] as String?) ??
           (json['partner_id'] as String?) ??
-          'VietDetour Partner',
+          'TravelPlanner Partner',
       isKlook: json['isKlook'] as bool? ?? false,
       image: _firstImage(json['image'], json['images']),
     );

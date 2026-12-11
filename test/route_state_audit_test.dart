@@ -2,28 +2,28 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vietdetour/core/deeplink/deep_link_parser.dart';
-import 'package:vietdetour/core/localization/app_strings.dart';
-import 'package:vietdetour/core/storage/prefs_service.dart';
-import 'package:vietdetour/core/theme/app_theme.dart';
-import 'package:vietdetour/features/budget/data/settlement_models.dart';
-import 'package:vietdetour/features/budget/data/settlement_repository.dart';
-import 'package:vietdetour/features/budget/presentation/wallet_screen.dart';
-import 'package:vietdetour/features/chat/presentation/chat_detail_screen.dart';
-import 'package:vietdetour/features/itinerary_export/presentation/itinerary_export_screen.dart';
-import 'package:vietdetour/features/marketplace/data/marketplace_models.dart';
-import 'package:vietdetour/features/marketplace/data/marketplace_repository.dart';
-import 'package:vietdetour/features/marketplace/presentation/marketplace_screen.dart';
-import 'package:vietdetour/features/quest/presentation/quest_screen.dart';
-import 'package:vietdetour/features/search/data/search_models.dart';
-import 'package:vietdetour/features/search/data/search_repository.dart';
-import 'package:vietdetour/features/search/presentation/search_screen.dart';
-import 'package:vietdetour/features/social_location_share/presentation/social_location_screen.dart';
-import 'package:vietdetour/features/trip_detail/application/trip_provider.dart';
-import 'package:vietdetour/features/trip_detail/data/trip_models.dart';
-import 'package:vietdetour/features/trip_detail/presentation/shared_trip_screen.dart';
-import 'package:vietdetour/features/trip_detail/presentation/trip_detail_screen.dart';
-import 'package:vietdetour/features/trip_detail/presentation/trip_list_screen.dart';
+import 'package:travelplanner/core/deeplink/deep_link_parser.dart';
+import 'package:travelplanner/core/localization/app_strings.dart';
+import 'package:travelplanner/core/storage/prefs_service.dart';
+import 'package:travelplanner/core/theme/app_theme.dart';
+import 'package:travelplanner/features/budget/data/settlement_models.dart';
+import 'package:travelplanner/features/budget/data/settlement_repository.dart';
+import 'package:travelplanner/features/budget/presentation/wallet_screen.dart';
+import 'package:travelplanner/features/chat/presentation/chat_detail_screen.dart';
+import 'package:travelplanner/features/itinerary_export/presentation/itinerary_export_screen.dart';
+import 'package:travelplanner/features/marketplace/data/marketplace_models.dart';
+import 'package:travelplanner/features/marketplace/data/marketplace_repository.dart';
+import 'package:travelplanner/features/marketplace/presentation/marketplace_screen.dart';
+import 'package:travelplanner/features/quest/presentation/quest_screen.dart';
+import 'package:travelplanner/features/search/data/search_models.dart';
+import 'package:travelplanner/features/search/data/search_repository.dart';
+import 'package:travelplanner/features/search/presentation/search_screen.dart';
+import 'package:travelplanner/features/social_location_share/presentation/social_location_screen.dart';
+import 'package:travelplanner/features/trip_detail/application/trip_provider.dart';
+import 'package:travelplanner/features/trip_detail/data/trip_models.dart';
+import 'package:travelplanner/features/trip_detail/presentation/shared_trip_screen.dart';
+import 'package:travelplanner/features/trip_detail/presentation/trip_detail_screen.dart';
+import 'package:travelplanner/features/trip_detail/presentation/trip_list_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Rà soát hướng 3 (điều hướng + state): deep link chưa map, route chết /
@@ -35,9 +35,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// vào thay đổi của hướng khác.
 void main() {
   group('Deep link chưa map — location + quest checkpoint', () {
-    test('vietdetour://location?lat&lng → /social-location kèm tọa độ', () {
+    test('travelplanner://location?lat&lng → /social-location kèm tọa độ', () {
       final route = parseDeepLinkToRoute(
-        Uri.parse('vietdetour://location?lat=21.0278&lng=105.8342'),
+        Uri.parse('travelplanner://location?lat=21.0278&lng=105.8342'),
       );
       expect(route, isNotNull);
       final uri = Uri.parse(route!);
@@ -46,13 +46,13 @@ void main() {
       expect(uri.queryParameters['lng'], '105.8342');
     });
 
-    test('vietdetour://location không tọa độ → /social-location thuần', () {
+    test('travelplanner://location không tọa độ → /social-location thuần', () {
       expect(
-        parseDeepLinkToRoute(Uri.parse('vietdetour://location')),
+        parseDeepLinkToRoute(Uri.parse('travelplanner://location')),
         '/social-location',
       );
       expect(
-        parseDeepLinkToRoute(Uri.parse('vietdetour://location?lat=abc')),
+        parseDeepLinkToRoute(Uri.parse('travelplanner://location?lat=abc')),
         '/social-location',
       );
     });
@@ -60,7 +60,7 @@ void main() {
     test('QR checkpoint giữ quest + checkpoint + đáp án', () {
       final route = parseDeepLinkToRoute(
         Uri.parse(
-          'vietdetour://quest/q_hn_1/checkpoint/cp1?answer=H%E1%BB%93%20Ho%C3%A0n%20Ki%E1%BA%BFm',
+          'travelplanner://quest/q_hn_1/checkpoint/cp1?answer=H%E1%BB%93%20Ho%C3%A0n%20Ki%E1%BA%BFm',
         ),
       );
       expect(route, isNotNull);
@@ -73,19 +73,19 @@ void main() {
 
     test('quest không checkpoint vẫn về danh sách như trước', () {
       expect(
-        parseDeepLinkToRoute(Uri.parse('vietdetour://quest/q1')),
+        parseDeepLinkToRoute(Uri.parse('travelplanner://quest/q1')),
         '/quests',
       );
       expect(
-        parseDeepLinkToRoute(Uri.parse('vietdetour://quest/q1/checkpoint/cp1')),
+        parseDeepLinkToRoute(Uri.parse('travelplanner://quest/q1/checkpoint/cp1')),
         '/quests?quest=q1&checkpoint=cp1',
       );
     });
 
-    test('https vietdetour.app: quest checkpoint + location', () {
+    test('https travelplanner.app: quest checkpoint + location', () {
       final questRoute = parseDeepLinkToRoute(
         Uri.parse(
-          'https://vietdetour.app/quest/q1/checkpoint/cp2?answer=x',
+          'https://travelplanner.app/quest/q1/checkpoint/cp2?answer=x',
         ),
       );
       final questUri = Uri.parse(questRoute!);
@@ -95,7 +95,7 @@ void main() {
       expect(questUri.queryParameters['answer'], 'x');
 
       final locRoute = parseDeepLinkToRoute(
-        Uri.parse('https://vietdetour.app/location?lat=1&lng=2'),
+        Uri.parse('https://travelplanner.app/location?lat=1&lng=2'),
       );
       final locUri = Uri.parse(locRoute!);
       expect(locUri.path, '/social-location');
@@ -105,7 +105,7 @@ void main() {
 
     test('extractDeepLinkRoute trích được link location trong text', () {
       final route = extractDeepLinkRoute(
-        'Gặp nhau ở đây nè vietdetour://location?lat=10.5&lng=106.7 nhé',
+        'Gặp nhau ở đây nè travelplanner://location?lat=10.5&lng=106.7 nhé',
       );
       expect(route, isNotNull);
       expect(Uri.parse(route!).path, '/social-location');
@@ -130,7 +130,7 @@ void main() {
       await tester.pumpWidget(
         const ProviderScope(
           child: MaterialApp(
-            home: ChatDetailScreen(conversationId: 'conv_mit'),
+            home: ChatDetailScreen(conversationId: 'conv_grunt'),
           ),
         ),
       );

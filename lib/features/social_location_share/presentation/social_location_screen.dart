@@ -15,7 +15,7 @@ import '../data/social_location_models.dart';
 /// - Dán link mạng xã hội (TikTok/Instagram/...) → nhận diện địa điểm
 /// (backend MOCK — gợi ý lấy từ dữ liệu địa điểm có sẵn).
 /// - Vị trí được chia sẻ: mở app bằng link
-/// `vietdetour://location?lat=..&lng=..` thì hiện thẻ vị trí đó ở đầu màn
+/// `travelplanner://location?lat=..&lng=..` thì hiện thẻ vị trí đó ở đầu màn
 /// hình, kèm nút sao chép tọa độ.
 class SocialLocationScreen extends ConsumerStatefulWidget {
   const SocialLocationScreen({super.key, this.sharedLat, this.sharedLng});
@@ -41,7 +41,7 @@ class _SocialLocationScreenState extends ConsumerState<SocialLocationScreen> {
   String get _myLocationLink {
     final state = ref.read(socialLocationProvider);
     if (state.myLat == null || state.myLng == null) return '';
-    return 'vietdetour://location?lat=${state.myLat}&lng=${state.myLng}';
+    return 'travelplanner://location?lat=${state.myLat}&lng=${state.myLng}';
   }
 
   Future<void> _submitLink() async {
@@ -149,7 +149,7 @@ class _SocialLocationScreenState extends ConsumerState<SocialLocationScreen> {
     );
   }
 
-  /// Thẻ vị trí được chia sẻ qua deep link `vietdetour://location?lat&lng`
+  /// Thẻ vị trí được chia sẻ qua deep link `travelplanner://location?lat&lng`
   /// Chỉ hiện tọa độ + sao chép — chưa có màn bản đồ nhận tọa
   /// độ nên không giả vờ mở bản đồ tới điểm đó.
   Widget _buildSharedLocationCard(BuildContext context) {
@@ -172,7 +172,7 @@ class _SocialLocationScreenState extends ConsumerState<SocialLocationScreen> {
             ),
             const SizedBox(height: 4),
             const Text(
-              'Một người bạn đã chia sẻ vị trí này với bạn qua link VietDetour.',
+              'Một người bạn đã chia sẻ vị trí này với bạn qua link TravelPlanner.',
               style: TextStyle(fontSize: 13),
             ),
             const SizedBox(height: 12),

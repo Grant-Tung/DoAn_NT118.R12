@@ -3,13 +3,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../shared/widgets/app_toast.dart';
-import '../../../shared/widgets/mit_mascot.dart';
+import '../../../shared/widgets/grunt_mascot.dart';
 import '../../../shared/widgets/sky_background.dart';
 import '../application/notifications_provider.dart';
 import '../data/notification_models.dart';
 
 /// Màn hình Thông báo: thẻ nhắc "Đừng bỏ lỡ cuộc vui nào! 🎉" +
-/// nút "Bật ngay" màu hồng, 3 tab Tất cả / Lời mời / Yêu cầu, empty state Mít.
+/// nút "Bật ngay" màu hồng, 3 tab Tất cả / Lời mời / Yêu cầu, empty state Grunt.
 /// nối backend thật — GET /notifications, /unread-count, /read-all,
 /// /{id}/read; tab Lời mời/Yêu cầu lấy từ /trips/invitations/pending và
 /// /trips/access-requests/pending. Chưa có FCM push thật nên nút "Bật ngay"
@@ -209,7 +209,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
       padding: const EdgeInsets.only(top: 48, bottom: 48),
       child: Column(
         children: [
-          const Center(child: MitMascot(size: 120)),
+          const Center(child: GruntMascot(size: 120)),
           const SizedBox(height: 16),
           Text(
             'Chưa có thông báo nào cả',

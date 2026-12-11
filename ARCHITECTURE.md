@@ -1,13 +1,13 @@
-# Kiến trúc VietDetour
+# Kiến trúc TravelPlanner
 
-Tài liệu này mô tả cách app VietDetour được tổ chức: cấu trúc thư mục, cách
+Tài liệu này mô tả cách app TravelPlanner được tổ chức: cấu trúc thư mục, cách
 dữ liệu chạy qua các lớp, điều hướng, lưu trữ cục bộ và bảng đối chiếu từng
 tính năng với module code tương ứng.
 
 ## 1. Tổng quan
 
-VietDetour là app du lịch viết bằng Flutter (Dart), package `vietdetour`,
-applicationId Android `com.vietdetour.app`. App chạy độc lập trên máy: dữ
+TravelPlanner là app du lịch viết bằng Flutter (Dart), package `travelplanner`,
+applicationId Android `com.travelplanner.app`. App chạy độc lập trên máy: dữ
 liệu mẫu (địa điểm, quán ăn, chuyến đi, bài đăng...) được đóng gói sẵn trong
 app theo thành phố — Hà Nội, Huế, Đà Lạt là chính — còn dữ liệu người dùng tự
 tạo được lưu cục bộ trên thiết bị, mở lại app vẫn còn. Lớp mạng vẫn được tách
@@ -64,7 +64,7 @@ lib/
       application/           Provider, notifier, trạng thái của tính năng
       data/                  Model, repository, dữ liệu mẫu của tính năng
   shared/
-    widgets/                 Ảnh có đệm, toast, trình xem ảnh, linh vật Mít,
+    widgets/                 Ảnh có đệm, toast, trình xem ảnh, linh vật Grunt,
                              trạng thái tải và các widget giao diện chung
 assets/
   images/places|food|people|feed/   Ảnh đóng gói sẵn (nguồn: images/ATTRIBUTION.md)
@@ -100,16 +100,16 @@ Repository (data)
   cần máy chủ. Khi truyền `--dart-define=API_BASE_URL=...`, repository ưu tiên
   dữ liệu từ máy chủ và tự quay về dữ liệu mẫu nếu máy chủ lỗi hoặc trả rỗng,
   để màn hình không bao giờ trống.
-- Khóa API cho chat trợ lý Mít cũng truyền qua `--dart-define` lúc chạy,
-  không nằm trong mã nguồn. Không có khóa, Mít trả lời bằng nội dung có sẵn
+- Khóa API cho chat trợ lý Grunt cũng truyền qua `--dart-define` lúc chạy,
+  không nằm trong mã nguồn. Không có khóa, Grunt trả lời bằng nội dung có sẵn
   theo ngữ cảnh du lịch.
 - Dữ liệu người dùng tạo (chuyến đi, bài đăng, đánh giá, ghi chú, ảnh kỷ
   niệm, tin nhắn, mục đã lưu, lựa chọn theme/ngôn ngữ) lưu bằng
   SharedPreferences dạng JSON qua lớp storage ở `core/storage`. Xóa dữ liệu
   app thì quay về trạng thái mẫu ban đầu.
-- Trạng thái đăng nhập lưu bằng `flutter_secure_storage`. Tài khoản demo
-  `tung` / `demo1234` đăng nhập một chạm với dữ liệu hồ sơ, bài đăng và
-  chuyến đi có sẵn.
+- Trạng thái đăng nhập lưu bằng `flutter_secure_storage`. Đăng nhập một chạm
+  hoặc tài khoản demo `tung` / `demo1234` đều vào hồ sơ Công Tùng
+  (`@congtung.di`, mã mời `TP-CONGTUNG`) với bài đăng và chuyến đi có sẵn.
 
 ## 4. Điều hướng
 
@@ -130,7 +130,7 @@ Nhóm route chính:
 | Chuyến đi | `/trips`, `/trips/create`, `/trips/join`, `/trips/:id`, `/shared-trip/:id`, `/ai-trip` | Danh sách, tạo, tham gia bằng mã, chi tiết, chuyến công khai, gợi ý lịch trình |
 | Chi tiêu, ví | `/budget/add`, `/trips/:id/settlement`, `/wallet` | Thêm chi tiêu, quyết toán chia tiền, ví sao |
 | Check-in, thử thách | `/checkin`, `/camera`, `/quests`, `/quests/ar`, `/quests/builder` | Check-in, camera, thử thách QR |
-| Chat | `/chat`, `/chat/:id` | Hộp thư, cuộc trò chuyện (gồm trợ lý Mít) |
+| Chat | `/chat`, `/chat/:id` | Hộp thư, cuộc trò chuyện (gồm trợ lý Grunt) |
 | Hồ sơ, cài đặt | `/profile`, `/profile/settings`, `/users/:id` | Hồ sơ của mình, cài đặt, hồ sơ người khác |
 | Khám phá thêm | `/events`, `/marketplace`, `/search`, `/saved-collections`, `/notifications`, `/passport` | Sự kiện, chợ du lịch, tìm kiếm, đã lưu, thông báo, passport |
 | Kỷ niệm, xuất file | `/lookback`, `/travel-book`, `/trips/:id/export`, `/photos` | Kỷ niệm chuyến đi, sổ tay du lịch, xuất PDF, xem ảnh |
@@ -151,7 +151,7 @@ Nhóm route chính:
 | Check-in, camera trong app | `checkin`, dữ liệu check-in ở `checkins` |
 | Thử thách, quét QR, tạo thử thách | `quest` |
 | Hộp thư chat, cuộc trò chuyện | `chat` |
-| Trợ lý chat Mít | `assistant` |
+| Trợ lý chat Grunt | `assistant` |
 | Hồ sơ cá nhân, hồ sơ người khác, cài đặt (sáng/tối, ngôn ngữ, giới thiệu bạn bè) | `profile` |
 | Passport tỉnh đã đến, tiến độ khám phá | `passport` |
 | Sự kiện và gặp gỡ | `events` |

@@ -39,7 +39,7 @@ class _PostDetailScreenState extends ConsumerState<PostDetailScreen> {
       orElse: () => posts.isNotEmpty ? posts.first : null,
     );
     final userName =
-        ref.watch(authProvider).user?.displayName ?? 'Tùng Công (Grunt)';
+        ref.watch(authProvider).user?.displayName ?? 'Công Tùng';
 
     if (post == null) {
       return Scaffold(
@@ -193,7 +193,7 @@ class _PostDetailScreenState extends ConsumerState<PostDetailScreen> {
                 child: Row(
                   children: [
                     AppAvatar(
-                      imagePath: AppImages.man2,
+                      imagePath: AppImages.profileCongTung,
                       name: userName,
                       color: AppColors.primary,
                       radius: 18,

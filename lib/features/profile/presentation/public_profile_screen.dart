@@ -7,7 +7,7 @@ import '../../../shared/widgets/app_image.dart';
 import '../application/public_profile_provider.dart';
 
 /// Hồ sơ công khai của người khác — đích của deep link
-/// `https://vietdetour.app/u/{id}` và `vietdetour://user/{id}`.
+/// `https://travelplanner.app/u/{id}` và `travelplanner://user/{id}`.
 /// Chỉ hiển thị thông tin công khai; không có nút theo dõi ở đây (luồng
 /// theo dõi nằm ở màn Tìm kiếm).
 class PublicProfileScreen extends ConsumerWidget {

@@ -1,7 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vietdetour/features/routes/application/route_provider.dart';
-import 'package:vietdetour/features/routes/data/route_repository.dart';
+import 'package:travelplanner/features/routes/application/route_provider.dart';
+import 'package:travelplanner/features/routes/data/route_repository.dart';
 
 /// DayRoute lỗi đỏ trên bản đồ:
 /// (1) MockRouteRepository trả lộ trình Huế có stops thật;

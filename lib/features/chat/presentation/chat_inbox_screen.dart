@@ -3,7 +3,7 @@ import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/theme/app_colors.dart';
-import '../../../shared/widgets/mit_mascot.dart';
+import '../../../shared/widgets/grunt_mascot.dart';
 import '../application/chat_provider.dart';
 
 /// Trò chuyện: tab Tất cả / Chưa đọc / Nhóm / Tin nhắn / Đặt chỗ.
@@ -17,18 +17,18 @@ class ChatInboxScreen extends ConsumerStatefulWidget {
 class _ChatInboxScreenState extends ConsumerState<ChatInboxScreen> {
   static const _tabs = ['Tất cả', 'Chưa đọc', 'Nhóm', 'Tin nhắn', 'Đặt chỗ'];
   String _selectedTab = 'Tất cả';
-  bool _startingMit = false;
+  bool _startingGrunt = false;
 
-  /// Mở chat Mít: lấy/tạo thread rồi vào màn hội thoại.
-  Future<void> _openMitChat() async {
-    if (_startingMit) return;
-    setState(() => _startingMit = true);
-    final id = await ref.read(chatProvider.notifier).startMitChat();
+  /// Mở chat Grunt: lấy/tạo thread rồi vào màn hội thoại.
+  Future<void> _openGruntChat() async {
+    if (_startingGrunt) return;
+    setState(() => _startingGrunt = true);
+    final id = await ref.read(chatProvider.notifier).startGruntChat();
     if (!mounted) return;
-    setState(() => _startingMit = false);
+    setState(() => _startingGrunt = false);
     if (id == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Không mở được chat với Mít, thử lại sau')),
+        const SnackBar(content: Text('Không mở được chat với Grunt, thử lại sau')),
       );
       return;
     }
@@ -115,7 +115,7 @@ class _ChatInboxScreenState extends ConsumerState<ChatInboxScreen> {
               child: ListView.separated(
                 padding: const EdgeInsets.symmetric(horizontal: 12),
                 // danh sách rỗng thì 1 item duy nhất là empty
-                // state có lối vào chat Mít, thay vì màn hình trắng.
+                // state có lối vào chat Grunt, thay vì màn hình trắng.
                 itemCount: filtered.isEmpty ? 1 : filtered.length,
                 separatorBuilder: (_, _) => const Divider(height: 1),
                 itemBuilder: (context, i) {
@@ -129,7 +129,7 @@ class _ChatInboxScreenState extends ConsumerState<ChatInboxScreen> {
                       context.push('/chat/${conv.id}');
                     },
                     leading: conv.isAi
-                        ? const MitMascot(size: 44)
+                        ? const GruntMascot(size: 44)
                         : CircleAvatar(
                             radius: 22,
                             backgroundColor: AppColors.primary.withValues(
@@ -215,7 +215,7 @@ class _ChatInboxScreenState extends ConsumerState<ChatInboxScreen> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Center(child: MitMascot(size: 116)),
+          const Center(child: GruntMascot(size: 116)),
           const SizedBox(height: 16),
           Text(
             noConversations
@@ -227,7 +227,7 @@ class _ChatInboxScreenState extends ConsumerState<ChatInboxScreen> {
           const SizedBox(height: 8),
           Text(
             noConversations
-                ? 'Chat với Mít để được gợi ý quán ăn, lịch trình và điểm đến cho chuyến đi của bạn.'
+                ? 'Chat với Grunt để được gợi ý quán ăn, lịch trình và điểm đến cho chuyến đi của bạn.'
                 : 'Thử chọn tab khác để xem các cuộc trò chuyện còn lại.',
             textAlign: TextAlign.center,
             style: const TextStyle(fontSize: 13, color: AppColors.textMuted),
@@ -236,15 +236,15 @@ class _ChatInboxScreenState extends ConsumerState<ChatInboxScreen> {
             const SizedBox(height: 20),
             Center(
               child: FilledButton.icon(
-                onPressed: _startingMit ? null : _openMitChat,
-                icon: _startingMit
+                onPressed: _startingGrunt ? null : _openGruntChat,
+                icon: _startingGrunt
                     ? const SizedBox(
                         width: 16,
                         height: 16,
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
                     : const Icon(Icons.chat_bubble_outline, size: 18),
-                label: Text(_startingMit ? 'Đang mở...' : 'Chat với Mít'),
+                label: Text(_startingGrunt ? 'Đang mở...' : 'Chat với Grunt'),
               ),
             ),
           ],

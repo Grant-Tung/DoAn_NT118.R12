@@ -1,6 +1,6 @@
-# VietDetour
+# TravelPlanner
 
-VietDetour là app du lịch mình làm bằng Flutter, hướng tới người trẻ thích đi
+TravelPlanner là app du lịch mình làm bằng Flutter, hướng tới người trẻ thích đi
 chơi trong nước: khám phá địa điểm và quán ngon theo thành phố, lên lịch trình
 cho chuyến đi, rủ bạn bè đi cùng rồi chia tiền cho đỡ đau đầu, và chia sẻ lại
 hành trình của mình với mọi người.
@@ -8,7 +8,7 @@ hành trình của mình với mọi người.
 App chạy được ngay sau khi cài, không cần dựng server: dữ liệu địa điểm, quán
 ăn, chuyến đi mẫu đã có sẵn trong app (Hà Nội, Huế, Đà Lạt là chính, thêm một
 số thành phố khác), còn dữ liệu bạn tự tạo như chuyến đi, bài đăng, mục đã lưu
-thì được lưu ngay trên máy. Trợ lý chat trong app tên là **Mít**.
+thì được lưu ngay trên máy. Trợ lý chat trong app tên là **Grunt**.
 
 ## Tính năng chính
 
@@ -31,7 +31,7 @@ thì được lưu ngay trên máy. Trợ lý chat trong app tên là **Mít**.
 
 - Tạo lịch trình theo từng bước: chọn điểm đến, ngày đi, ngân sách; hoặc
   tham gia chuyến của bạn bè bằng mã mời.
-- Gợi ý lịch trình tự động: nhập điểm đến và sở thích, Mít gợi ý lịch trình
+- Gợi ý lịch trình tự động: nhập điểm đến và sở thích, Grunt gợi ý lịch trình
   từng ngày để bạn chỉnh lại.
 - Chi tiết chuyến đi gồm lịch trình theo ngày, thành viên, chi tiêu và kỷ
   niệm; xuất lịch trình ra file PDF để chia sẻ.
@@ -51,7 +51,7 @@ thì được lưu ngay trên máy. Trợ lý chat trong app tên là **Mít**.
 - Hồ sơ cá nhân: bài đăng, chuyến đi, mục đã lưu; viết bài chia sẻ chuyến đi
   kèm ảnh, hiện trên bảng tin và trang cá nhân.
 - Xem hồ sơ người dùng khác, theo dõi và nhắn tin; hộp thư chat gồm chat với
-  bạn bè và trợ lý Mít để hỏi gợi ý lịch trình, quán ngon, mẹo chuẩn bị.
+  bạn bè và trợ lý Grunt để hỏi gợi ý lịch trình, quán ngon, mẹo chuẩn bị.
 - Thông báo về lời mời chuyến đi, nhắc lịch trình và tương tác bài đăng.
 - Cài đặt: chế độ sáng/tối, ngôn ngữ giao diện, giới thiệu bạn bè bằng mã mời.
 
@@ -88,7 +88,7 @@ lib/
       presentation/    Màn hình và widget của tính năng
       application/     Provider Riverpod, logic điều phối
       data/            Model và repository lấy/lưu dữ liệu
-  shared/widgets/      Widget dùng chung (ảnh, toast, xem ảnh, Mít...)
+  shared/widgets/      Widget dùng chung (ảnh, toast, xem ảnh, Grunt...)
 assets/
   images/              Ảnh địa điểm, món ăn, người dùng, bài đăng
   fonts/               Font Be Vietnam Pro
@@ -98,7 +98,7 @@ test/                  Kiểm thử tự động
 Các module tính năng chính: `feed` (bảng tin), `explore` (khám phá),
 `map` (bản đồ), `trip_detail` và `trips` (chuyến đi), `budget` (chi tiêu, ví),
 `checkin` và `quest` (check-in, thử thách), `chat` và `assistant` (chat, trợ
-lý Mít), `profile` (hồ sơ, cài đặt), `passport`, `events`, `marketplace`,
+lý Grunt), `profile` (hồ sơ, cài đặt), `passport`, `events`, `marketplace`,
 `search`, `notifications`, `saved_items`, `auth` và `onboarding`. Chi tiết
 kiến trúc xem ở `ARCHITECTURE.md`.
 
@@ -114,14 +114,14 @@ flutter run
 Chạy như trên là dùng được ngay với dữ liệu có sẵn trong app, không cần cấu
 hình thêm.
 
-Nếu muốn bật chat AI thật cho Mít, truyền khóa API lúc chạy qua
+Nếu muốn bật chat AI thật cho Grunt, truyền khóa API lúc chạy qua
 `--dart-define` (khóa không nằm trong mã nguồn):
 
 ```bash
 flutter run --dart-define=CHAT_API_KEY=<khóa-của-bạn>
 ```
 
-Không truyền khóa thì Mít vẫn trả lời được các câu hỏi du lịch thường gặp
+Không truyền khóa thì Grunt vẫn trả lời được các câu hỏi du lịch thường gặp
 bằng nội dung có sẵn trong app.
 
 Chạy kiểm thử:
@@ -133,13 +133,14 @@ flutter test
 
 ## Tài khoản demo
 
-Mở app, ở màn đăng nhập chọn đăng nhập demo, hoặc nhập:
+Mở app, ở màn đăng nhập chọn đăng nhập demo một chạm, hoặc nhập:
 
 - Tài khoản: `tung`
 - Mật khẩu: `demo1234`
 
-Tài khoản này đã có sẵn hồ sơ, bài đăng và chuyến đi mẫu để xem thử mọi tính
-năng mà không cần tự tạo dữ liệu.
+Cả hai cách đều vào tài khoản demo **Công Tùng** (`@congtung.di`, mã mời
+`TP-CONGTUNG`). Tài khoản này đã có sẵn hồ sơ, bài đăng và chuyến đi mẫu để
+xem thử mọi tính năng mà không cần tự tạo dữ liệu.
 
 ## Hướng phát triển
 
@@ -152,7 +153,7 @@ năng mà không cần tự tạo dữ liệu.
 - Đề xuất lộ trình theo ngày chi tiết hơn theo sở thích và ngân sách, lưu
   thẳng thành chuyến đi.
 - Bản đồ hiển thị địa điểm đã lưu, chạm để bay tới pin và mở chi tiết.
-- Nhóm chat riêng cho từng chuyến đi chung; chat Mít thông minh hơn khi có
+- Nhóm chat riêng cho từng chuyến đi chung; chat Grunt thông minh hơn khi có
   khóa API.
 - Passport với bản đồ tô màu tỉnh đã đi và huy hiệu thành tích; đánh giá địa
   điểm chấm sao lưu trên máy; ví có lịch sử giao dịch đầy đủ.

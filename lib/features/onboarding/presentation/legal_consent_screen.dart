@@ -48,7 +48,7 @@ class _LegalConsentScreenState extends ConsumerState<LegalConsentScreen> {
               ),
               const SizedBox(height: 8),
               const Text(
-                'Vui lòng xem và đồng ý với Điều khoản sử dụng và Chính sách quyền riêng tư của VietDetour.',
+                'Vui lòng xem và đồng ý với Điều khoản sử dụng và Chính sách quyền riêng tư của TravelPlanner.',
                 style: TextStyle(color: AppColors.textMuted, height: 1.4),
               ),
               const SizedBox(height: 24),

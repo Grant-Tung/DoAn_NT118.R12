@@ -15,14 +15,14 @@ import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vietdetour/core/localization/app_strings.dart';
-import 'package:vietdetour/core/storage/prefs_service.dart';
-import 'package:vietdetour/core/theme/app_theme.dart';
-import 'package:vietdetour/features/auth/application/auth_provider.dart';
-import 'package:vietdetour/features/auth/data/user_model.dart';
-import 'package:vietdetour/features/explore/presentation/place_detail_screen.dart';
-import 'package:vietdetour/features/profile/presentation/settings_screen.dart';
-import 'package:vietdetour/shared/widgets/app_ui_widgets.dart';
+import 'package:travelplanner/core/localization/app_strings.dart';
+import 'package:travelplanner/core/storage/prefs_service.dart';
+import 'package:travelplanner/core/theme/app_theme.dart';
+import 'package:travelplanner/features/auth/application/auth_provider.dart';
+import 'package:travelplanner/features/auth/data/user_model.dart';
+import 'package:travelplanner/features/explore/presentation/place_detail_screen.dart';
+import 'package:travelplanner/features/profile/presentation/settings_screen.dart';
+import 'package:travelplanner/shared/widgets/app_ui_widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 Future<void> _loadFonts() async {
@@ -125,7 +125,7 @@ void main() {
     await _pumpSettled(tester);
     expect(find.text('Mã giới thiệu'), findsOneWidget);
 
-    await tester.enterText(find.byType(TextField), 'TUNG2026');
+    await tester.enterText(find.byType(TextField), 'TP-CONGTUNG');
     await tester.tap(find.text('Áp dụng'));
     await _pumpSettled(tester);
 

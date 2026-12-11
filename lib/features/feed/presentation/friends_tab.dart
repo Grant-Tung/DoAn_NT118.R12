@@ -5,14 +5,14 @@ import 'package:go_router/go_router.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../shared/widgets/app_image.dart';
 import '../../../shared/widgets/app_ui_widgets.dart';
-import '../../../shared/widgets/mit_mascot.dart';
+import '../../../shared/widgets/grunt_mascot.dart';
 import '../../../shared/widgets/sky_background.dart';
 import '../application/feed_provider.dart';
 import '../data/feed_models.dart';
 import 'moments_strip.dart';
 
 /// Tab "Bạn bè" trong Feed: chip lọc riêng ("Chuyến đi" hồng mặc định),
-/// Top tích cực tuần này + Mít empty state.
+/// Top tích cực tuần này + Grunt empty state.
 class FriendsTab extends ConsumerStatefulWidget {
   const FriendsTab({super.key});
 
@@ -128,7 +128,7 @@ class _FriendsTabState extends ConsumerState<FriendsTab> {
               ),
             ],
             const SizedBox(height: 48),
-            const Center(child: MitMascot(size: 116)),
+            const Center(child: GruntMascot(size: 116)),
             const SizedBox(height: 16),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),

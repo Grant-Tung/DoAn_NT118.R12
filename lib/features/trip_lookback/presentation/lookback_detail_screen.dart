@@ -62,7 +62,7 @@ class LookbackDetailScreen extends ConsumerWidget {
   }
 
   Future<void> _shareTrip(BuildContext context, Trip trip) async {
-    final link = 'https://vietdetour.app/trip/${trip.id}';
+    final link = 'https://travelplanner.app/trip/${trip.id}';
     try {
       await SharePlus.instance.share(
         ShareParams(
