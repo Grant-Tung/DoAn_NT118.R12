@@ -436,6 +436,10 @@ void main() {
       // Tổng chi mock 9.868.104đ hiển thị rút gọn + quyết toán tổng hợp
       // qua mọi trip: 11 người nợ tung, mỗi người 822.342đ.
       expect(find.text('9,87 Tr đ'), findsOneWidget);
+      // Task 11: biểu đồ + lịch sử giao dịch đẩy quyết toán xuống dưới
+      // viewport — cuộn tới trước khi assert (finder bỏ qua offstage).
+      await tester.scrollUntilVisible(find.text('Kim → Công Tùng'), 300);
+      await tester.pumpAndSettle();
       expect(find.text('Kim → Công Tùng'), findsOneWidget);
       expect(find.text('822 N đ · Nhắc'), findsWidgets);
     });
