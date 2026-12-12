@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../../core/localization/app_strings.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../shared/widgets/app_image.dart';
 import '../../../shared/widgets/app_ui_widgets.dart';
@@ -21,6 +22,17 @@ Color expenseCategoryColor(String category) => switch (category) {
   'Mua sắm' => AppColors.accentPink,
   _ => AppColors.catOther,
 };
+
+/// Tên nhóm chi theo locale (dữ liệu vẫn lưu tên tiếng Việt).
+String expenseCategoryLabel(BuildContext context, String category) =>
+    switch (category) {
+      'Ăn uống' => AppStrings.of(context, 'catFood'),
+      'Di chuyển' => AppStrings.of(context, 'catTransport'),
+      'Hoạt động' => AppStrings.of(context, 'catActivity'),
+      'Lưu trú' => AppStrings.of(context, 'catStay'),
+      'Mua sắm' => AppStrings.of(context, 'catShopping'),
+      _ => AppStrings.of(context, 'catOther'),
+    };
 
 const _knownCategories = [
   'Ăn uống',
@@ -206,7 +218,7 @@ class TripExpensesTab extends StatelessWidget {
         children: [
           // --- Đã chi / ngân sách -----------------------------------
           Text(
-            'Đã chi',
+            AppStrings.of(context, 'spentLabel'),
             style: TextStyle(
               fontSize: 13.5,
               color: AppColors.textSecondary(context),
@@ -258,9 +270,12 @@ class TripExpensesTab extends StatelessWidget {
             const SizedBox(height: 8),
             Text(
               over
-                  ? 'Vượt ${_vnd(total - budget)}'
-                  : 'Còn lại ${_vnd(budget - total)} · '
-                        '${_vnd(trip.perPersonVnd)}/người',
+                  ? '${AppStrings.of(context, 'overBudget')} '
+                        '${_vnd(total - budget)}'
+                  : '${AppStrings.of(context, 'remainingLabel')} '
+                        '${_vnd(budget - total)} · '
+                        '${_vnd(trip.perPersonVnd)}/'
+                        '${AppStrings.of(context, 'perPerson')}',
               style: TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.w700,
@@ -272,8 +287,10 @@ class TripExpensesTab extends StatelessWidget {
           ] else ...[
             const SizedBox(height: 6),
             Text(
-              '${_vnd(trip.perPersonVnd)}/người · '
-              '${trip.expenses.length} khoản chi',
+              '${_vnd(trip.perPersonVnd)}/'
+              '${AppStrings.of(context, 'perPerson')} · '
+              '${trip.expenses.length} '
+              '${AppStrings.of(context, 'expenseItems')}',
               style: TextStyle(
                 fontSize: 14,
                 color: AppColors.textSecondary(context),
@@ -287,7 +304,7 @@ class TripExpensesTab extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 12),
               child: Text(
-                'Chưa có khoản chi nào. Bấm + để thêm khoản chi đầu tiên.',
+                AppStrings.of(context, 'noExpensesYet'),
                 style: TextStyle(color: AppColors.textSecondary(context)),
               ),
             )
@@ -316,7 +333,7 @@ class TripExpensesTab extends StatelessWidget {
                               const SizedBox(width: 8),
                               Expanded(
                                 child: Text(
-                                  entry.key,
+                                  expenseCategoryLabel(context, entry.key),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: TextStyle(
@@ -365,7 +382,7 @@ class TripExpensesTab extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  'Công nợ nhóm',
+                  AppStrings.of(context, 'groupDebts'),
                   style: TextStyle(
                     fontSize: 20,
                     fontWeight: FontWeight.w800,
@@ -393,7 +410,7 @@ class TripExpensesTab extends StatelessWidget {
                   color: AppColors.textPrimary(context),
                 ),
                 label: Text(
-                  'Ai trả ai',
+                  AppStrings.of(context, 'whoPaysWhom'),
                   style: TextStyle(
                     fontWeight: FontWeight.w700,
                     color: AppColors.textPrimary(context),
@@ -411,7 +428,7 @@ class TripExpensesTab extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  'Khoản chi',
+                  AppStrings.of(context, 'expensesHeading'),
                   style: TextStyle(
                     fontSize: 20,
                     fontWeight: FontWeight.w800,
@@ -422,7 +439,7 @@ class TripExpensesTab extends StatelessWidget {
               TextButton.icon(
                 onPressed: onAddExpense,
                 icon: const Icon(Icons.add, size: 18),
-                label: const Text('Thêm chi tiêu'),
+                label: Text(AppStrings.of(context, 'addExpense')),
               ),
             ],
           ),
@@ -431,7 +448,7 @@ class TripExpensesTab extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 8),
               child: Text(
-                'Chưa có khoản chi nào trong chuyến này.',
+                AppStrings.of(context, 'noExpensesInTrip'),
                 style: TextStyle(color: AppColors.textSecondary(context)),
               ),
             )
@@ -453,7 +470,8 @@ class TripExpensesTab extends StatelessWidget {
                     style: const TextStyle(fontWeight: FontWeight.w700),
                   ),
                   subtitle: Text(
-                    '${e.category} · ${e.paidBy} trả · ${e.dateLabel}',
+                    '${expenseCategoryLabel(context, e.category)} · '
+                    '${e.paidBy} · ${e.dateLabel}',
                   ),
                   trailing: Text(
                     formatVndShort(e.amountVnd),
@@ -482,7 +500,7 @@ class TripExpensesTab extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
-                'Ai trả ai',
+                AppStrings.of(context, 'whoPaysWhom'),
                 style: TextStyle(
                   fontSize: 19,
                   fontWeight: FontWeight.w800,
@@ -491,7 +509,7 @@ class TripExpensesTab extends StatelessWidget {
               ),
               const SizedBox(height: 4),
               Text(
-                'Quyết toán tối giản từ các khoản chi thật của chuyến.',
+                AppStrings.of(sheetContext, 'settlementSheetSub'),
                 style: TextStyle(
                   fontSize: 13,
                   color: AppColors.textSecondary(sheetContext),
@@ -499,10 +517,13 @@ class TripExpensesTab extends StatelessWidget {
               ),
               const SizedBox(height: 14),
               if (debts.isEmpty)
-                const ListTile(
+                ListTile(
                   contentPadding: EdgeInsets.zero,
-                  leading: Icon(Icons.check_circle, color: AppColors.success),
-                  title: Text('Mọi người đã cân bằng, không ai nợ ai.'),
+                  leading: const Icon(
+                    Icons.check_circle,
+                    color: AppColors.success,
+                  ),
+                  title: Text(AppStrings.of(sheetContext, 'allBalanced')),
                 )
               else
                 Flexible(
@@ -543,8 +564,8 @@ class TripExpensesTab extends StatelessWidget {
                   ),
                 ),
                 icon: const Icon(Icons.account_balance_wallet_outlined),
-                label: const Text(
-                  'Quyết toán đầy đủ',
+                label: Text(
+                  AppStrings.of(sheetContext, 'fullSettlement'),
                   style: TextStyle(fontWeight: FontWeight.w700),
                 ),
               ),
@@ -565,9 +586,12 @@ class _MemberBalanceRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final net = balance.netVnd;
     final (amountColor, status) = switch (net) {
-      > 0 => (AppColors.success, 'Được nhận'),
-      < 0 => (AppColors.warning, 'Còn nợ'),
-      _ => (AppColors.textSecondary(context), 'Đã trả xong'),
+      > 0 => (AppColors.success, AppStrings.of(context, 'receivable')),
+      < 0 => (AppColors.warning, AppStrings.of(context, 'stillOwes')),
+      _ => (
+        AppColors.textSecondary(context),
+        AppStrings.of(context, 'settledDone'),
+      ),
     };
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 9),
@@ -596,14 +620,14 @@ class _MemberBalanceRow extends StatelessWidget {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  'Đã trả ${_vnd(balance.paidVnd)}',
+                  '${AppStrings.of(context, 'paidLabel')} ${_vnd(balance.paidVnd)}',
                   style: TextStyle(
                     fontSize: 13,
                     color: AppColors.textSecondary(context),
                   ),
                 ),
                 Text(
-                  'Phần chia ${_vnd(balance.shareVnd)}',
+                  '${AppStrings.of(context, 'shareLabel')} ${_vnd(balance.shareVnd)}',
                   style: TextStyle(
                     fontSize: 13,
                     color: AppColors.textSecondary(context),

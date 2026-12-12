@@ -190,7 +190,7 @@ Future<void> _scrollThrough(WidgetTester tester) async {
 void main() {
   setUpAll(_loadAppFonts);
 
-  group('AppStrings: độ phủ 111 key × 12 locale', () {
+  group('AppStrings: độ phủ 128 key × 12 locale', () {
     test('mọi key đều có bản dịch riêng ở cả 12 locale', () {
       for (final code in _locales) {
         for (final key in AppStrings.keys) {
@@ -201,7 +201,7 @@ void main() {
           );
         }
       }
-      expect(AppStrings.keys.length, 111);
+      expect(AppStrings.keys.length, 128);
     });
 
     test('locale lạ fallback sang tiếng Anh rồi về key', () {
@@ -294,9 +294,9 @@ void main() {
       await _tapText(tester, 'Expenses');
       await _pumpSettled(tester);
       expect(find.text('Add expense'), findsOneWidget);
-      expect(find.text('Settle up & reminders'), findsOneWidget);
-      // Tiền vẫn VND: dòng '…đ/person · N expenses', không $/€/USD.
-      expect(find.textContaining('đ/person'), findsOneWidget);
+      expect(find.text('Who pays whom'), findsOneWidget);
+      // Tiền vẫn VND: dòng '… VND/person', không $/€/USD.
+      expect(find.textContaining('VND/person'), findsOneWidget);
       expect(find.textContaining('USD'), findsNothing);
       expect(find.textContaining('€'), findsNothing);
     });
