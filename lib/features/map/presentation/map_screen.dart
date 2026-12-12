@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_map/flutter_map.dart';
@@ -69,7 +71,17 @@ class _MapScreenState extends ConsumerState<MapScreen> {
   // Trước đây sheet chỉ có 2 nấc bật/tắt bằng nút (thu gọn/mở rộng) nên
   // user tưởng bản đồ "không chia đôi" được.
   final _sheetController = DraggableScrollableController();
-  static const _sheetSnapSizes = [0.2, 0.5, 0.9];
+
+  /// Nấc thấp nhất của sheet (peek): tay cầm + tiêu đề vẫn hiện rõ
+  /// phía trên thanh điều hướng nổi để kéo/chạm mở lại. Sheet không
+  /// bao giờ được ở dưới nấc này — kéo xuống hết cỡ cũng chỉ về peek.
+  static const _sheetPeekSize = 0.2;
+  static const _sheetSnapSizes = [_sheetPeekSize, 0.5, 0.9];
+
+  /// Hẹn giờ kéo sheet về peek nếu nó lỡ tụt dưới nấc thấp nhất
+  /// (vuốt mạnh/chạm liên tục trên máy thật từng làm sheet biến mất
+  /// hẳn, không còn tay cầm để mở lại).
+  Timer? _sheetPeekGuardTimer;
   // Lỗi tải tile OSM (mất mạng / tile server chặn): hiện banner thử lại.
   bool _tileError = false;
   int _tileKey = 0; // tăng để ép FlutterMap tải lại tile khi bấm Thử lại
@@ -90,7 +102,53 @@ class _MapScreenState extends ConsumerState<MapScreen> {
   ];
 
   @override
+  void initState() {
+    super.initState();
+    _sheetController.addListener(_guardSheetPeek);
+  }
+
+  /// Chốt chặn peek: nếu kích thước sheet tụt dưới nấc thấp nhất và
+  /// vẫn ở đó sau một nhịp ngắn (không phải nảy đàn hồi lúc đang kéo)
+  /// thì tự kéo về peek để tay cầm luôn còn nhìn thấy/kéo được.
+  void _guardSheetPeek() {
+    if (!_sheetController.isAttached) return;
+    if (_sheetController.size >= _sheetPeekSize - 0.01) {
+      _sheetPeekGuardTimer?.cancel();
+      _sheetPeekGuardTimer = null;
+      return;
+    }
+    _sheetPeekGuardTimer ??= Timer(const Duration(milliseconds: 350), () {
+      _sheetPeekGuardTimer = null;
+      if (!mounted || !_sheetController.isAttached) return;
+      if (_sheetController.size < _sheetPeekSize - 0.01) {
+        _sheetController.animateTo(
+          _sheetPeekSize,
+          duration: const Duration(milliseconds: 250),
+          curve: Curves.easeOutCubic,
+        );
+      }
+    });
+  }
+
+  /// Chạm tay cầm/mũi tên: đang ở peek thì mở nửa màn hình, đang mở
+  /// rộng hết cỡ thì thu về peek, còn lại mở rộng xem danh sách.
+  void _toggleSheet() {
+    if (!_sheetController.isAttached) return;
+    final size = _sheetController.size;
+    final target = size > 0.7
+        ? _sheetPeekSize
+        : (size <= _sheetPeekSize + 0.01 ? 0.5 : 0.9);
+    _sheetController.animateTo(
+      target,
+      duration: const Duration(milliseconds: 250),
+      curve: Curves.easeOutCubic,
+    );
+  }
+
+  @override
   void dispose() {
+    _sheetPeekGuardTimer?.cancel();
+    _sheetController.removeListener(_guardSheetPeek);
     _mapController.dispose();
     _searchCtrl.dispose();
     _sheetController.dispose();
@@ -130,9 +188,9 @@ class _MapScreenState extends ConsumerState<MapScreen> {
     if (moveCamera) {
       _mapController.move(LatLng(item.lat, item.lng), 15.5);
     }
-    if (_sheetController.isAttached && _sheetController.size > 0.2) {
+    if (_sheetController.isAttached && _sheetController.size > _sheetPeekSize) {
       _sheetController.animateTo(
-        0.2,
+        _sheetPeekSize,
         duration: const Duration(milliseconds: 300),
         curve: Curves.easeOutCubic,
       );
@@ -200,53 +258,74 @@ class _MapScreenState extends ConsumerState<MapScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Center(
-                  child: Container(
-                    width: 36,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: AppColors.muted.withValues(alpha: 0.4),
-                      borderRadius: BorderRadius.circular(2),
+          // Hàng tay cầm của sheet: luôn nằm ở đỉnh sheet nên kể cả khi
+          // sheet thu về peek (nấc thấp nhất) tay cầm + tiêu đề vẫn
+          // hiện rõ phía trên thanh điều hướng nổi. Chạm vào hàng này
+          // mở/thu sheet, kéo lên/xuống cũng đổi nấc (kéo xuống chỉ
+          // về peek, không biến mất).
+          GestureDetector(
+            key: const ValueKey('map_sheet_handle'),
+            behavior: HitTestBehavior.opaque,
+            onTap: _toggleSheet,
+            child: SizedBox(
+              height: 36,
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  Positioned(
+                    left: 0,
+                    right: 72,
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        'Khám phá ${explore.selectedCity}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w800,
+                          color: AppColors.textPrimary(context),
+                        ),
+                      ),
                     ),
                   ),
-                ),
+                  Container(
+                    width: 40,
+                    height: 5,
+                    decoration: BoxDecoration(
+                      color: AppColors.muted.withValues(alpha: 0.55),
+                      borderRadius: BorderRadius.circular(3),
+                    ),
+                  ),
+                  // Mũi tên gợi ý hướng mở/thu, tự đổi theo kích thước
+                  // sheet hiện tại qua AnimatedBuilder.
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: GestureDetector(
+                      key: const ValueKey('map_sheet_toggle'),
+                      behavior: HitTestBehavior.opaque,
+                      onTap: _toggleSheet,
+                      child: AnimatedBuilder(
+                        animation: _sheetController,
+                        builder: (context, _) {
+                          final expanded =
+                              _sheetController.isAttached &&
+                              _sheetController.size > 0.7;
+                          return Icon(
+                            expanded
+                                ? Icons.keyboard_arrow_down
+                                : Icons.keyboard_arrow_up,
+                            color: AppColors.textSecondary(context),
+                          );
+                        },
+                      ),
+                    ),
+                  ),
+                ],
               ),
-              // Nút mũi tên: sheet đang mở rộng (> 0.7) thì bấm để thu
-              // về chỉ còn bản đồ (0.2), còn không thì mở rộng xem danh
-              // sách (0.9). Kéo tay cầm cũng đổi được — icon tự đổi theo
-              // kích thước sheet hiện tại qua AnimatedBuilder.
-              GestureDetector(
-                key: const ValueKey('map_sheet_toggle'),
-                onTap: () {
-                  if (!_sheetController.isAttached) return;
-                  final target = _sheetController.size > 0.7 ? 0.2 : 0.9;
-                  _sheetController.animateTo(
-                    target,
-                    duration: const Duration(milliseconds: 250),
-                    curve: Curves.easeOutCubic,
-                  );
-                },
-                child: AnimatedBuilder(
-                  animation: _sheetController,
-                  builder: (context, _) {
-                    final expanded =
-                        _sheetController.isAttached &&
-                        _sheetController.size > 0.7;
-                    return Icon(
-                      expanded
-                          ? Icons.keyboard_arrow_down
-                          : Icons.keyboard_arrow_up,
-                      color: AppColors.textSecondary(context),
-                    );
-                  },
-                ),
-              ),
-            ],
+            ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 8),
           // Hàng chip lọc Đề xuất/Bạn bè/Sự kiện/Tham quan: nằm trong
           // sheet (dưới tay cầm) để kéo theo sheet khi đổi nấc.
           FilterChipRow(
@@ -442,10 +521,23 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                   ? LatLng(widget.focusLat!, widget.focusLng!)
                   : _cityCenter(explore.selectedCity),
               initialZoom: widget.hasFocus ? 15.5 : 12.2,
-              onTap: (_, _) => setState(() {
-                _summaryItem = null;
-                _selectedFriend = null;
-              }),
+              // Chạm bản đồ chỉ đóng thẻ tóm tắt/popup bạn bè, không
+              // ẩn sheet chính. Nếu sheet lỡ tụt dưới peek thì chạm
+              // bản đồ cũng kéo nó về peek để còn tay cầm mở lại.
+              onTap: (_, _) {
+                setState(() {
+                  _summaryItem = null;
+                  _selectedFriend = null;
+                });
+                if (_sheetController.isAttached &&
+                    _sheetController.size < _sheetPeekSize - 0.01) {
+                  _sheetController.animateTo(
+                    _sheetPeekSize,
+                    duration: const Duration(milliseconds: 250),
+                    curve: Curves.easeOutCubic,
+                  );
+                }
+              },
             ),
             children: [
               TileLayer(
@@ -857,7 +949,9 @@ class _MapScreenState extends ConsumerState<MapScreen> {
           DraggableScrollableSheet(
             controller: _sheetController,
             initialChildSize: 0.5,
-            minChildSize: 0.2,
+            // Peek tối thiểu: kéo xuống hết cỡ vẫn còn tay cầm +
+            // tiêu đề phía trên nav pill, không đóng hẳn.
+            minChildSize: _sheetPeekSize,
             maxChildSize: 0.9,
             snap: true,
             snapSizes: _sheetSnapSizes,
@@ -872,9 +966,26 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                       ? null
                       : AppColors.navShadow,
                 ),
-                child: SingleChildScrollView(
-                  controller: scrollController,
-                  child: sheetContent,
+                child: NotificationListener<ScrollEndNotification>(
+                  onNotification: (notification) {
+                    // Kết thúc kéo/cuộn dọc của sheet (depth 0; các
+                    // dải ngang bên trong là depth sâu hơn): nếu sheet
+                    // lỡ ở dưới peek thì kéo về peek ngay.
+                    if (notification.depth == 0 &&
+                        _sheetController.isAttached &&
+                        _sheetController.size < _sheetPeekSize - 0.01) {
+                      _sheetController.animateTo(
+                        _sheetPeekSize,
+                        duration: const Duration(milliseconds: 250),
+                        curve: Curves.easeOutCubic,
+                      );
+                    }
+                    return false;
+                  },
+                  child: SingleChildScrollView(
+                    controller: scrollController,
+                    child: sheetContent,
+                  ),
                 ),
               );
             },
