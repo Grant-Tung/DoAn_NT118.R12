@@ -6,6 +6,7 @@ import 'core/deeplink/deep_link_service.dart';
 import 'core/localization/app_strings.dart';
 import 'core/localization/locale_provider.dart';
 import 'core/router/app_router.dart';
+import 'core/storage/local_demo_store.dart';
 import 'core/storage/prefs_service.dart';
 import 'core/theme/app_theme.dart';
 import 'core/theme/theme_provider.dart';
@@ -22,6 +23,10 @@ Future<void> main() async {
   // prefs này đi — nó là dữ liệu PrefsService cần ngay để quyết định
   // route khởi động (onboarding/legal/auth/home).
   final prefs = await SharedPreferences.getInstance();
+  // Dùng chung instance này cho mọi LocalDemoStore trong app: dữ liệu
+  // local (chuyến/bài/tin nhắn) đọc/ghi ngay từ frame đầu, không chờ
+  // gọi lại plugin lúc khởi động lạnh.
+  LocalDemoStore.sharedInstance = prefs;
 
   runApp(
     ProviderScope(

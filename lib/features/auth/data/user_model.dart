@@ -85,4 +85,20 @@ class User {
 
   factory User.fromJson(Map<String, dynamic> json) =>
       UserDto.fromJson(json).toDomain();
+
+  /// Lưu phiên đăng nhập bền trong SharedPreferences (xem PrefsService):
+  /// mở lại app sau khi hệ thống giết tiến trình vẫn giữ tài khoản,
+  /// không phụ thuộc secure storage vốn dễ hỏng khi cài lại app.
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'email': email,
+    'displayName': displayName,
+    'username': username,
+    'avatarUrl': avatarUrl,
+    'bio': bio,
+    'isPro': isPro,
+    'role': role,
+    'stars': stars,
+    'aiCredits': aiCredits,
+  };
 }

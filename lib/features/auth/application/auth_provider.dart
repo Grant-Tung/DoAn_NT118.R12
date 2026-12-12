@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -71,10 +73,39 @@ class AuthNotifier extends Notifier<AuthState> {
   @override
   AuthState build() {
     final prefs = ref.read(prefsServiceProvider);
+    // Khôi phục phiên bền ngay từ SharedPreferences: mở lại app sau khi
+    // hệ thống giết tiến trình là vào thẳng tài khoản cũ, không phụ
+    // thuộc secure storage (dễ hỏng khi cài lại app / ColorOS dọn key).
+    final restored = _userFromPrefs(prefs.sessionUserJson);
+    if (restored != null) {
+      return AuthState(user: restored);
+    }
     if (prefs.skippedLogin) {
       return const AuthState(isGuest: true);
     }
     return const AuthState();
+  }
+
+  static User? _userFromPrefs(String? raw) {
+    if (raw == null || raw.isEmpty) return null;
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is Map<String, dynamic> && decoded['id'] is String) {
+        return User.fromJson(decoded);
+      }
+    } catch (_) {
+      // JSON hỏng thì coi như chưa có phiên, splash đưa về đăng nhập.
+    }
+    return null;
+  }
+
+  /// Lưu phiên bền sau mỗi lần đăng nhập/khôi phục thành công.
+  Future<void> _persistSession(User user) async {
+    try {
+      await ref
+          .read(prefsServiceProvider)
+          .setSessionUserJson(jsonEncode(user.toJson()));
+    } catch (_) {}
   }
 
   Future<void> restoreSession() async {
@@ -82,11 +113,15 @@ class AuthNotifier extends Notifier<AuthState> {
       final user = await ref.read(authRepositoryProvider).restoreSession();
       if (user != null) {
         state = AuthState(user: user);
+        await _persistSession(user);
         return;
       }
     } catch (_) {
       // Không throw — splash vẫn điều hướng được (xem fallback dưới).
     }
+    // Đã có phiên bền trong prefs thì giữ nguyên tài khoản, khôi phục
+    // qua repository lỗi không được đẩy người dùng về màn đăng nhập.
+    if (state.user != null) return;
     // Khôi phục thất bại (backend không reachable / timeout / token
     // lỗi) nhưng còn token lưu local: vào chế độ khách tạm để app
     // không kẹt ở splash; feed sẽ tự hiện cache/lỗi của nó. Không có
@@ -115,6 +150,7 @@ class AuthNotifier extends Notifier<AuthState> {
           .read(authRepositoryProvider)
           .loginWithEmail(email: email, password: password);
       await ref.read(prefsServiceProvider).setSkippedLogin(false);
+      await _persistSession(user);
       state = AuthState(user: user);
       // /devices: thử đăng ký push sau khi đăng nhập. App chưa có
       // FCM token nên hiện tại bỏ qua êm (trạng thái "thông báo đẩy chưa
@@ -145,6 +181,7 @@ class AuthNotifier extends Notifier<AuthState> {
             password: password,
           );
       await ref.read(prefsServiceProvider).setSkippedLogin(false);
+      await _persistSession(user);
       state = AuthState(user: user);
       return true;
     } catch (e) {
@@ -161,6 +198,7 @@ class AuthNotifier extends Notifier<AuthState> {
     try {
       final user = await ref.read(authRepositoryProvider).loginWithGoogle();
       await ref.read(prefsServiceProvider).setSkippedLogin(false);
+      await _persistSession(user);
       state = AuthState(user: user);
       // /devices: như login email (chưa có FCM token -> bỏ qua êm).
       await ref.read(deviceRegistrationProvider.notifier).registerAfterLogin();
@@ -179,6 +217,7 @@ class AuthNotifier extends Notifier<AuthState> {
     try {
       final user = await ref.read(authRepositoryProvider).loginWithApple();
       await ref.read(prefsServiceProvider).setSkippedLogin(false);
+      await _persistSession(user);
       state = AuthState(user: user);
       await ref.read(deviceRegistrationProvider.notifier).registerAfterLogin();
       return true;
@@ -199,6 +238,8 @@ class AuthNotifier extends Notifier<AuthState> {
   Future<void> logout() async {
     await ref.read(authRepositoryProvider).logout();
     await ref.read(prefsServiceProvider).setSkippedLogin(false);
+    // Chỉ đăng xuất mới xóa phiên bền; dữ liệu local tp_v1_* giữ nguyên.
+    await ref.read(prefsServiceProvider).setSessionUserJson(null);
     state = const AuthState();
   }
 }

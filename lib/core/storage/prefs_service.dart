@@ -13,6 +13,21 @@ class PrefsService {
   static const _skippedLoginKey = 'skipped_login';
   static const _themeModeKey = 'theme_mode';
   static const _localeCodeKey = 'locale_code';
+  // Phiên đăng nhập bền: JSON của User đã đăng nhập. Cố ý KHÔNG dùng
+  // tiền tố tp_v1_ để "Đặt lại dữ liệu demo" không đăng xuất người dùng.
+  static const _sessionUserKey = 'session_user_json';
+
+  /// JSON người dùng của phiên đăng nhập gần nhất, null nếu chưa đăng
+  /// nhập hoặc đã đăng xuất. AuthNotifier tự encode/decode với User.
+  String? get sessionUserJson => _prefs.getString(_sessionUserKey);
+
+  Future<void> setSessionUserJson(String? json) async {
+    if (json == null) {
+      await _prefs.remove(_sessionUserKey);
+    } else {
+      await _prefs.setString(_sessionUserKey, json);
+    }
+  }
 
   /// Mã ngôn ngữ giao diện đã chọn (vi/en/zh/...) hoặc null = theo hệ thống.
   String? get localeCode => _prefs.getString(_localeCodeKey);
