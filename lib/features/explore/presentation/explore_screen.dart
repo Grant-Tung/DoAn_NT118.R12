@@ -46,7 +46,13 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
             RefreshIndicator(
               onRefresh: () => ref.read(exploreProvider.notifier).load(),
               child: ListView(
-                padding: const EdgeInsets.fromLTRB(0, 10, 0, 110),
+                padding: EdgeInsets.fromLTRB(
+                  0,
+                  10,
+                  0,
+                  AppColors.shellBottomPadding +
+                      MediaQuery.paddingOf(context).bottom,
+                ),
                 children: [
                   // Header: thành phố + tìm địa điểm + chuông
                   Padding(

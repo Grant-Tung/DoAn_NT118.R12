@@ -168,7 +168,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         ),
       ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 48),
+        // Đệm đáy chuẩn shell (104 + safe area) để nút Xóa tài khoản
+        // cuộn lên trọn trên thanh điều hướng nổi, không bị pill đè chữ.
+        padding: EdgeInsets.fromLTRB(
+          16,
+          8,
+          16,
+          AppColors.shellBottomPadding + MediaQuery.paddingOf(context).bottom,
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

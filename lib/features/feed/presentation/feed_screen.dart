@@ -184,7 +184,12 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
   Widget _buildFeedError(BuildContext context, String message) {
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(24, 64, 24, 110),
+      padding: EdgeInsets.fromLTRB(
+        24,
+        64,
+        24,
+        AppColors.shellBottomPadding + MediaQuery.paddingOf(context).bottom,
+      ),
       children: [
         Icon(
           Icons.cloud_off_outlined,
@@ -235,10 +240,7 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
           Expanded(
             child: Text(
               message,
-              style: const TextStyle(
-                fontSize: 13,
-                color: AppColors.dangerRed,
-              ),
+              style: const TextStyle(fontSize: 13, color: AppColors.dangerRed),
             ),
           ),
           TextButton(
@@ -253,7 +255,12 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
   Widget _buildFeedSkeleton(BuildContext context) {
     return ListView.separated(
       physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 110),
+      padding: EdgeInsets.fromLTRB(
+        16,
+        0,
+        16,
+        AppColors.shellBottomPadding + MediaQuery.paddingOf(context).bottom,
+      ),
       itemCount: 3,
       separatorBuilder: (_, _) => const SizedBox(height: 28),
       itemBuilder: (_, _) => Column(
@@ -282,10 +289,7 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
 
   /// Section "Sự kiện sắp tới": chỉ hiện khi
   /// có sự kiện; chạm 1 thẻ mở chi tiết sự kiện (`/events/:id`).
-  Widget _buildEventsSection(
-    BuildContext context,
-    List<FeedEvent> events,
-  ) {
+  Widget _buildEventsSection(BuildContext context, List<FeedEvent> events) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -389,7 +393,12 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
       // Luôn cuộn được để kéo-refresh hoạt động cả khi danh sách rỗng.
       return ListView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(16, 32, 16, 110),
+        padding: EdgeInsets.fromLTRB(
+          16,
+          32,
+          16,
+          AppColors.shellBottomPadding + MediaQuery.paddingOf(context).bottom,
+        ),
         children: [
           // Có sự kiện nhưng chưa có bài: vẫn hiện section sự kiện.
           if (feedEvents.isNotEmpty) ...[
@@ -432,7 +441,12 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
     final showEvents = feedEvents.isNotEmpty;
     return ListView.separated(
       physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 110),
+      padding: EdgeInsets.fromLTRB(
+        16,
+        0,
+        16,
+        AppColors.shellBottomPadding + MediaQuery.paddingOf(context).bottom,
+      ),
       itemCount: posts.length + (showEvents ? 1 : 0),
       separatorBuilder: (_, _) => const SizedBox(height: 28),
       itemBuilder: (_, i) {
@@ -443,21 +457,21 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
         return FadeSlideIn(
           delay: Duration(milliseconds: (i % 5) * 60),
           child: PostCard(
-          post: post,
-          onTap: () => context.push('/home/post/${post.id}'),
-          // Chỉ mở Ticket card khi bài thật sự gắn trip (backend
-          // trả tripId); trước đây fallback id mock 'trip_hue_2026' nên
-          // bấm bài không có trip cũng mở nhầm chi tiết trip Huế.
-          onTripTap: post.tripId == null
-              ? null
-              : () => context.push('/shared-trip/${post.tripId}'),
-          onLike: () => ref.read(feedProvider.notifier).toggleLike(post.id),
-          onComment: () => context.push('/home/post/${post.id}'),
-          onHide: () => ref.read(feedProvider.notifier).hidePost(post.id),
-          onBookmark: () {
-            ref.read(feedProvider.notifier).toggleSave(post.id);
-            showTopAppToast(context, post.isSaved ? 'Đã bỏ lưu' : 'Đã thêm');
-          },
+            post: post,
+            onTap: () => context.push('/home/post/${post.id}'),
+            // Chỉ mở Ticket card khi bài thật sự gắn trip (backend
+            // trả tripId); trước đây fallback id mock 'trip_hue_2026' nên
+            // bấm bài không có trip cũng mở nhầm chi tiết trip Huế.
+            onTripTap: post.tripId == null
+                ? null
+                : () => context.push('/shared-trip/${post.tripId}'),
+            onLike: () => ref.read(feedProvider.notifier).toggleLike(post.id),
+            onComment: () => context.push('/home/post/${post.id}'),
+            onHide: () => ref.read(feedProvider.notifier).hidePost(post.id),
+            onBookmark: () {
+              ref.read(feedProvider.notifier).toggleSave(post.id);
+              showTopAppToast(context, post.isSaved ? 'Đã bỏ lưu' : 'Đã thêm');
+            },
           ),
         );
       },
