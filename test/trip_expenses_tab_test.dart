@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:travelplanner/core/localization/app_strings.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:travelplanner/core/theme/app_theme.dart';
 import 'package:travelplanner/features/trip_detail/data/trip_models.dart';
@@ -61,6 +63,9 @@ Trip _hueTrip({int budgetLimitVnd = 12000000}) {
 }
 
 Widget _wrap(Trip trip, {ThemeData? theme}) => MaterialApp(
+  locale: const Locale('vi'),
+  supportedLocales: AppStrings.supportedLocales,
+  localizationsDelegates: GlobalMaterialLocalizations.delegates,
   theme: theme ?? AppTheme.lightTheme,
   home: Scaffold(
     body: SingleChildScrollView(
