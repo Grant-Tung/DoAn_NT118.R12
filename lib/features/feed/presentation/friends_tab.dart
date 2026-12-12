@@ -131,7 +131,11 @@ class _FriendsTabState extends ConsumerState<FriendsTab> {
 
     return SkyBackground(
       child: SingleChildScrollView(
-        padding: const EdgeInsets.only(bottom: 110),
+        padding: EdgeInsets.only(
+          bottom:
+              AppColors.shellBottomPadding +
+              MediaQuery.paddingOf(context).bottom,
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [

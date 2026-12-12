@@ -117,7 +117,15 @@ class _ChatInboxScreenState extends ConsumerState<ChatInboxScreen> {
             ),
             Expanded(
               child: ListView.separated(
-                padding: const EdgeInsets.symmetric(horizontal: 12),
+                // Đệm đáy chuẩn shell để hội thoại cuối không bị
+                // thanh điều hướng nổi che.
+                padding: EdgeInsets.fromLTRB(
+                  12,
+                  0,
+                  12,
+                  AppColors.shellBottomPadding +
+                      MediaQuery.paddingOf(context).bottom,
+                ),
                 // danh sách rỗng thì 1 item duy nhất là empty
                 // state có lối vào chat Grunt, thay vì màn hình trắng.
                 itemCount: filtered.isEmpty ? 1 : filtered.length,
@@ -191,8 +199,7 @@ class _ChatInboxScreenState extends ConsumerState<ChatInboxScreen> {
                           child: Text(
                             // Nhóm theo chuyến ghi rõ số thành viên
                             // trước tin nhắn cuối.
-                            conv.tripId != null &&
-                                    conv.memberNames.isNotEmpty
+                            conv.tripId != null && conv.memberNames.isNotEmpty
                                 ? '${conv.memberNames.length} thành viên · '
                                       '${conv.lastMessage}'
                                 : conv.lastMessage,
