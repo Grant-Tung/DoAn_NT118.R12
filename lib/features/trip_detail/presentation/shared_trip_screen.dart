@@ -266,6 +266,11 @@ class _SharedTripDetailScreenState
         ref.watch(authProvider).user?.displayName ?? 'Công Tùng';
     final days = _groupByDay(trip);
     final dayIndexes = days.keys.toList()..sort();
+    // Thanh bình luận nổi: cao 54, cách đáy màn 16 + safe area (thanh
+    // cử chỉ). Đệm đáy vùng cuộn tính đúng theo 3 số này để mục cuối
+    // cuộn lên trọn trên thanh bình luận, không bị che.
+    const commentBarHeight = 54.0;
+    final commentBarBottom = 16 + MediaQuery.paddingOf(context).bottom;
 
     return Scaffold(
       backgroundColor: AppColors.screenBg(context),
@@ -319,15 +324,21 @@ class _SharedTripDetailScreenState
                   background: AppImage(path: _coverFor(trip)),
                 ),
               ),
+              // Thẻ thông tin chồng lên ảnh bìa 16px. Ảnh bìa vẽ đè
+              // lên dải 16px trên cùng của thẻ nên đệm trên trong thẻ
+              // phải lớn hơn 16 (xem _buildTicketCard) để nhãn vị trí
+              // không bị ảnh cắt mất nửa trên.
               SliverToBoxAdapter(
                 child: Transform.translate(
-                  offset: const Offset(0, -20),
+                  offset: const Offset(0, -16),
                   child: _buildTicketCard(context, trip),
                 ),
               ),
               SliverToBoxAdapter(
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                  // Transform không đổi layout: khoảng trống thật dưới
+                  // thẻ = 16 (dịch lên) + 4 = 20px như mong muốn.
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
                   child: _buildActionButtons(context, trip),
                 ),
               ),
@@ -377,18 +388,23 @@ class _SharedTripDetailScreenState
                     ),
                   ),
                 ),
-              // Chừa chỗ cho ô bình luận ghim dưới (54 cao + 20 cách đáy)
-              // để chip/nội dung cuối không bị che.
-              const SliverToBoxAdapter(child: SizedBox(height: 130)),
+              // Đệm đáy = chiều cao thanh bình luận + khoảng cách đáy
+              // của nó (gồm safe area) + 24 thở: cuộn hết cỡ thì nội
+              // dung cuối nằm trọn trên thanh bình luận.
+              SliverToBoxAdapter(
+                child: SizedBox(
+                  height: commentBarHeight + commentBarBottom + 24,
+                ),
+              ),
             ],
           ),
           // Ô bình luận ghim ở dưới.
           Positioned(
             left: 16,
             right: 16,
-            bottom: 20,
+            bottom: commentBarBottom,
             child: Container(
-              height: 54,
+              height: commentBarHeight,
               padding: const EdgeInsets.symmetric(horizontal: 8),
               decoration: BoxDecoration(
                 color: AppColors.cardBg(context),
@@ -459,7 +475,9 @@ class _SharedTripDetailScreenState
         : 'CHUYẾN ĐI';
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16),
-      padding: const EdgeInsets.all(16),
+      // Đệm trên 26 > 16px chồng lấn với ảnh bìa: nhãn vị trí nằm
+      // trọn dưới mép ảnh, cách mép ảnh 10px.
+      padding: const EdgeInsets.fromLTRB(16, 26, 16, 16),
       decoration: BoxDecoration(
         color: AppColors.cardBg(context),
         borderRadius: BorderRadius.circular(24),
@@ -510,6 +528,7 @@ class _SharedTripDetailScreenState
           ),
           const SizedBox(height: 14),
           Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               _StatCell(label: 'NGÀY', value: '${trip.dayCount}'),
               _StatCell(label: 'ĐIỂM', value: '${trip.activities.length}'),
@@ -517,7 +536,13 @@ class _SharedTripDetailScreenState
                 label: 'NGƯỜI',
                 value: '${trip.members.length}',
               ),
-              _StatCell(label: 'MỖI NGƯỜI', value: _perPersonLabel(trip)),
+              // Cột tiền rộng gấp đôi: '822.342đ' không bị rớt chữ
+              // 'đ' xuống dòng hai ở màn hẹp.
+              _StatCell(
+                label: 'MỖI NGƯỜI',
+                value: _perPersonLabel(trip),
+                flex: 2,
+              ),
             ],
           ),
           if (owner != null) ...[
@@ -1434,32 +1459,50 @@ class _SharedTripDetailScreenState
 }
 
 class _StatCell extends StatelessWidget {
-  const _StatCell({required this.label, required this.value});
+  const _StatCell({required this.label, required this.value, this.flex = 1});
 
   final String label;
   final String value;
+  final int flex;
 
   @override
   Widget build(BuildContext context) {
     return Expanded(
+      flex: flex,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: 10,
-              letterSpacing: 1.2,
-              color: AppColors.textSecondary(context),
+          // FittedBox scaleDown + không xuống dòng: nhãn/giá trị dài
+          // (số tiền mỗi người) tự thu nhỏ vừa cột thay vì rớt dòng
+          // hay tràn ở màn 320px.
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              label,
+              maxLines: 1,
+              softWrap: false,
+              style: TextStyle(
+                fontSize: 10,
+                letterSpacing: 1.2,
+                color: AppColors.textSecondary(context),
+              ),
             ),
           ),
           const SizedBox(height: 2),
-          Text(
-            value,
-            style: TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.w800,
-              color: AppColors.textPrimary(context),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              value,
+              maxLines: 1,
+              softWrap: false,
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w800,
+                fontFeatures: const [FontFeature.tabularFigures()],
+                color: AppColors.textPrimary(context),
+              ),
             ),
           ),
         ],
@@ -1502,12 +1545,24 @@ class _ActionPill extends StatelessWidget {
               color: pink ? Colors.white : AppColors.textPrimary(context),
             ),
             const SizedBox(width: 6),
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 15,
-                fontWeight: FontWeight.w700,
-                color: pink ? Colors.white : AppColors.textPrimary(context),
+            // Nhãn dài ("Dùng lịch trình này") tự thu nhỏ vừa pill ở
+            // màn hẹp/cỡ chữ lớn thay vì tràn RenderFlex.
+            Flexible(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  softWrap: false,
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                    color: pink
+                        ? Colors.white
+                        : AppColors.textPrimary(context),
+                  ),
+                ),
               ),
             ),
           ],
