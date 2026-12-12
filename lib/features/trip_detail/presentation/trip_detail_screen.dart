@@ -4,7 +4,6 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/localization/app_strings.dart';
 import '../../../core/theme/app_colors.dart';
-import '../../../shared/widgets/animated_widgets.dart';
 import '../../../shared/widgets/app_image.dart';
 import '../../../shared/widgets/app_images.dart';
 import '../../../shared/widgets/app_toast.dart';
@@ -16,6 +15,7 @@ import '../../memories/presentation/memories_screen.dart';
 import '../application/trip_provider.dart';
 import '../data/trip_models.dart';
 import 'stop_photo.dart';
+import 'trip_expenses_tab.dart';
 import 'trip_members_sheet.dart';
 
 /// Hash ổn định theo chuỗi (dùng để xoay vòng ảnh fallback theo id,
@@ -567,109 +567,10 @@ class _TripDetailScreenState extends ConsumerState<TripDetailScreen> {
   }
 
   Widget _buildExpensesTab(BuildContext context, Trip trip) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Container(
-            margin: const EdgeInsets.only(bottom: 12),
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: AppColors.cardBg(context),
-              borderRadius: BorderRadius.circular(18),
-              boxShadow: AppColors.isDark(context)
-                  ? null
-                  : AppColors.cardShadow,
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      AnimatedNumber(
-                        value: trip.totalExpenseVnd,
-                        suffix: 'đ',
-                        style: TextStyle(
-                          fontSize: 20,
-                          fontWeight: FontWeight.w800,
-                          color: AppColors.textPrimary(context),
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        '${formatDotCount(trip.perPersonVnd)}đ/${AppStrings.of(context, 'perPerson')} · ${trip.expenses.length} ${AppStrings.of(context, 'expenseItems')}',
-                        style: TextStyle(
-                          fontSize: 13,
-                          color: AppColors.textSecondary(context),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-          FilledButton.icon(
-            onPressed: () => context.push('/budget/add?tripId=${trip.id}'),
-            style: FilledButton.styleFrom(
-              backgroundColor: AppColors.greenPin,
-              padding: const EdgeInsets.symmetric(vertical: 14),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(24),
-              ),
-            ),
-            icon: const Icon(Icons.add),
-            label: Text(
-              AppStrings.of(context, 'addExpense'),
-              style: TextStyle(fontWeight: FontWeight.w700),
-            ),
-          ),
-          const SizedBox(height: 10),
-          // Quyết toán đầy đủ: sổ cái theo danh mục, cảnh báo vượt
-          // ngân sách, nợ đã tối giản, nhắc nợ, xác nhận đã trả.
-          OutlinedButton.icon(
-            onPressed: () =>
-                context.push('/trips/${trip.id}/settlement'),
-            style: OutlinedButton.styleFrom(
-              padding: const EdgeInsets.symmetric(vertical: 14),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(24),
-              ),
-            ),
-            icon: const Icon(Icons.account_balance_wallet_outlined),
-            label: Text(
-              AppStrings.of(context, 'settlement'),
-              style: TextStyle(fontWeight: FontWeight.w700),
-            ),
-          ),
-          const SizedBox(height: 16),
-          if (trip.expenses.isEmpty)
-            _TabEmptyState(
-              message: AppStrings.of(context, 'noExpensesYet'),
-            )
-          else
-            ...trip.expenses.map(
-              (e) => Card(
-                margin: const EdgeInsets.only(bottom: 10),
-                child: ListTile(
-                  title: Text(
-                    e.title,
-                    style: const TextStyle(fontWeight: FontWeight.w700),
-                  ),
-                  subtitle: Text(
-                    '${e.category} · ${e.paidBy} trả · ${e.dateLabel}',
-                  ),
-                  trailing: Text(
-                    formatVndShort(e.amountVnd),
-                    style: const TextStyle(fontWeight: FontWeight.w800),
-                  ),
-                ),
-              ),
-            ),
-        ],
-      ),
+    return TripExpensesTab(
+      trip: trip,
+      onAddExpense: () => context.push('/budget/add?tripId=${trip.id}'),
+      onOpenSettlement: () => context.push('/trips/${trip.id}/settlement'),
     );
   }
 
