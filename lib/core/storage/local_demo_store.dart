@@ -36,6 +36,12 @@ class LocalDemoStore {
   SharedPreferences? _prefs;
   Directory? _documentsDir;
 
+  /// Instance SharedPreferences đã mở sẵn ở main() trước frame đầu.
+  /// Mọi LocalDemoStore() tạo rải rác trong app dùng chung instance này
+  /// thay vì gọi lại plugin (chậm/lỗi tạm thời lúc khởi động lạnh từng
+  /// làm dữ liệu local trông như biến mất).
+  static SharedPreferences? sharedInstance;
+
   /// Lấy SharedPreferences, trả null nếu nền tảng không có sẵn (vd test
   /// không mock plugin, MissingPluginException). Khi đó các hàm đọc trả
   /// rỗng, hàm ghi thành no-op: app vẫn chạy bằng dữ liệu mẫu trong
@@ -43,6 +49,7 @@ class LocalDemoStore {
   /// lần gọi sau vẫn thử lại được.
   Future<SharedPreferences?> _tryPrefs() async {
     if (_prefs != null) return _prefs;
+    if (sharedInstance != null) return _prefs = sharedInstance;
     try {
       // Giới hạn chờ: plugin treo (vd test không mock) thì coi như không
       // có prefs thay vì kẹt màn hình ở trạng thái tải mãi.
@@ -60,8 +67,15 @@ class LocalDemoStore {
   /// Đọc danh sách đã lưu ở [key]. Chưa có dữ liệu hoặc JSON hỏng thì
   /// trả danh sách rỗng chứ không ném lỗi, app vẫn mở bình thường.
   Future<List<Map<String, dynamic>>> readList(String key) async {
+    return await _readListOrNull(key) ?? [];
+  }
+
+  /// Như [readList] nhưng phân biệt được "không đọc được prefs" (null)
+  /// với "chưa có dữ liệu" (rỗng). Đường ghi dựa vào đây để không ghi
+  /// đè mất dữ liệu cũ khi đọc lỗi tạm thời.
+  Future<List<Map<String, dynamic>>?> _readListOrNull(String key) async {
     final prefs = await _tryPrefs();
-    if (prefs == null) return [];
+    if (prefs == null) return null;
     try {
       final raw = prefs.getString(key);
       if (raw == null || raw.isEmpty) return [];
@@ -72,7 +86,7 @@ class LocalDemoStore {
           if (item is Map) Map<String, dynamic>.from(item),
       ];
     } catch (_) {
-      return [];
+      return null;
     }
   }
 
@@ -90,7 +104,10 @@ class LocalDemoStore {
   /// Thêm mới hoặc cập nhật một mục theo `item['id']`: trùng id thì thay
   /// ngay tại vị trí cũ, chưa có thì thêm vào cuối danh sách.
   Future<void> upsert(String key, Map<String, dynamic> item) async {
-    final items = await readList(key);
+    // Đọc không được thì bỏ qua lần ghi này: ghi danh sách chỉ có 1 mục
+    // mới lên trên dữ liệu cũ chưa đọc được là mất sạch dữ liệu local.
+    final items = await _readListOrNull(key);
+    if (items == null) return;
     final index = items.indexWhere((e) => e['id'] == item['id']);
     if (index >= 0) {
       items[index] = item;
@@ -104,7 +121,8 @@ class LocalDemoStore {
   /// lưu; mục mẫu thì ghi vào danh sách ẩn (và gỡ luôn bản đã sửa của nó
   /// nếu có, tránh xóa xong vẫn còn hiện lại).
   Future<void> removeById(String key, String id) async {
-    final items = await readList(key);
+    final items = await _readListOrNull(key);
+    if (items == null) return;
     final before = items.length;
     items.removeWhere((e) => e['id'] == id);
     if (items.length != before) {
