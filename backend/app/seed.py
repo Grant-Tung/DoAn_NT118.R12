@@ -29,11 +29,11 @@ from datetime import date, datetime, timezone
 from app.commerce_ai_models import Activity, Quest
 from app.database import Base, SessionLocal, engine, init_db
 from app.economy_models import AiCreditWallet, StarWallet
-from app.feed_checkins_models import Checkin, CityStory, Post, Review
+from app.feed_checkins_models import Checkin, CityStory, Follow, Post, Review
 from app.money_models import Expense, ExpenseSplit
 from app.security import hash_password
 from app.services_stars import award_stars, deduct_stars
-from app.system_models import Event
+from app.system_models import Event, Notification
 from app.trips_places_models import Food, Place, Trip, TripDestination, TripMember
 from app.user_model import User
 
@@ -397,6 +397,52 @@ def _make_social(db, users: dict[str, User], hue_trip: Trip) -> None:
     db.flush()
 
 
+def _make_friends_reviews_notifications(
+    db, users: dict[str, User], hue_trip: Trip
+) -> None:
+    """Dữ liệu giả cho demo API: bạn bè, review ở Huế, thông báo."""
+    # "Bạn bè" = theo dõi hai chiều giữa tung và các tài khoản này.
+    for name in ("kimdidau", "nghia0183", "quyennguyen", "nhungoc"):
+        a, b = users["tung"].id, users[name].id
+        db.add(Follow(follower_id=a, following_id=b))
+        db.add(Follow(follower_id=b, following_id=a))
+
+    reviews = [
+        ("tung", "chua-thien-mu", 5, "Chùa yên tĩnh, ngắm sông Hương rất đẹp."),
+        ("kimdidau", "chua-thien-mu", 4, "Nên đi buổi sáng cho mát."),
+        ("nghia0183", "lang-tu-duc", 5, "Kiến trúc đẹp, khuôn viên rộng."),
+        ("quyennguyen", "che-hem", 4, "Chè ngon, giá rẻ, quán hơi đông."),
+        ("nhungoc", "com-nieu-chan", 5, "Cơm niêu nóng, hợp đi nhóm."),
+    ]
+    totals: dict[str, list[int]] = {}
+    for name, place_id, score, text in reviews:
+        db.add(Review(
+            user_id=users[name].id, target_type="place", target_id=place_id,
+            scores=json.dumps({"overall": score}), text=text, photo_urls="[]",
+        ))
+        totals.setdefault(place_id, []).append(score)
+    # Điểm và số đánh giá của địa điểm Huế khớp với review vừa seed.
+    for place_id, scores in totals.items():
+        place = db.get(Place, place_id)
+        place.rating = round(sum(scores) / len(scores), 1)
+        place.review_count = len(scores)
+
+    notifications = [
+        ("trip_member", "Bạn đã tham gia Huế 3N2D",
+         "kimdidau đã thêm bạn vào chuyến đi.", False),
+        ("expense", "Khoản chi mới", "Ăn uống: 2.680.000 đ", False),
+        ("follow", "Bạn bè mới", "nghia0183 đã theo dõi bạn.", True),
+    ]
+    for type_, title, body, is_read in notifications:
+        db.add(Notification(
+            user_id=users["tung"].id, type=type_, title=title, body=body,
+            ref_type="trip" if type_ != "follow" else None,
+            ref_id=hue_trip.id if type_ != "follow" else None,
+            is_read=is_read,
+        ))
+    db.flush()
+
+
 def _seed_quest(db) -> None:
     """Thêm quest demo — CHỈ khi chưa có quest cùng tên.
 
@@ -445,6 +491,7 @@ def seed(db=None) -> None:
         _make_trip_quang_tri(db, users)
         _make_trip_hanoi(db, users)
         _make_social(db, users, hue_trip)
+        _make_friends_reviews_notifications(db, users, hue_trip)
         db.commit()
         print("Seed xong:")
         print(f"  - {len(USERS)} users (mật khẩu demo: {DEMO_PASSWORD})")
@@ -454,7 +501,8 @@ def seed(db=None) -> None:
         print("  - 4 expenses trip Huế, tổng 9.868.104 VND "
               "(822.342 VND/người)")
         print("  - 4 check-ins đã xác thực (5 sao mỗi cái), 2 posts, "
-              "2 reviews, 2 city stories, 1 quest, 1 event")
+              "7 reviews, 2 city stories, 1 quest, 1 event")
+        print("  - tung có 4 bạn (theo dõi hai chiều), 3 thông báo (2 chưa đọc)")
         print("  - Ví sao khởi đầu 50; chủ trip đã trừ 10 sao phí tạo trip")
     finally:
         if own_session:
@@ -489,6 +537,8 @@ def reset_demo(db=None) -> None:
             (Checkin, Checkin.user_id, demo_ids),
             (Post, Post.user_id, demo_ids),
             (Review, Review.user_id, demo_ids),
+            (Follow, Follow.follower_id, demo_ids),
+            (Notification, Notification.user_id, demo_ids),
             (CityStory, CityStory.author_id, demo_ids),
             (Event, Event.creator_id, demo_ids),
         ]:
