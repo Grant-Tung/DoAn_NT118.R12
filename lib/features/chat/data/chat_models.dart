@@ -45,7 +45,7 @@ class ChatConversation {
     required this.title,
     required this.lastMessage,
     required this.timeLabel,
-    required this.category, // Nhóm, Tin nhắn, Đặt chỗ, AI
+    required this.category, // Nhóm, Tin nhắn, AI
     this.unreadCount = 0,
     this.isAi = false,
     this.tripId,

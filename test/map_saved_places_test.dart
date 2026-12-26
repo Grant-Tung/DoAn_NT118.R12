@@ -151,7 +151,12 @@ void main() {
       expect(_savedItem('f_hn_2'), findsOneWidget);
 
       // Lọc Quán ăn: địa điểm biến mất, quán (kể cả quán local) còn.
-      await tester.tap(find.text('Quán ăn'));
+      await tester.tap(
+        find.descendant(
+          of: find.byType(BottomSheet),
+          matching: find.text('Quán ăn'),
+        ),
+      );
       await tester.pump(const Duration(milliseconds: 300));
       expect(_savedItem('p_hanoi_1'), findsNothing);
       expect(_savedItem('f_hn_2'), findsOneWidget);
@@ -189,7 +194,12 @@ void main() {
       await _pumpMap(tester);
 
       await _openSavedSheet(tester);
-      await tester.tap(find.text('Quán ăn'));
+      await tester.tap(
+        find.descendant(
+          of: find.byType(BottomSheet),
+          matching: find.text('Quán ăn'),
+        ),
+      );
       await tester.pump(const Duration(milliseconds: 300));
       await tester.tap(_savedItem('f_hue_4'));
       await tester.pump();

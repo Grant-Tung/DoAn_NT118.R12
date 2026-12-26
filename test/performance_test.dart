@@ -774,8 +774,8 @@ void main() {
     });
   });
 
-  group('feed không tải lại khi chuyển tab rồi quay lại', () {
-    testWidgets('chuyển tab nội bộ + chuyển nhánh shell đều không reload',
+  group('feed không tải lại khi lọc chip/quay lại', () {
+    testWidgets('lọc chip + chuyển nhánh shell đều không reload',
         (tester) async {
       // Viewport điện thoại thật + theme/locale như harness của
       // test/overflow_sweep_test.dart (theme mặc định của test dùng
@@ -810,17 +810,21 @@ void main() {
       expect(repo.getForYouCalls, 1);
       expect(find.text('Địa điểm 0'), findsOneWidget);
 
-      // Chuyển tab nội bộ Feed: Dành cho bạn -> Bạn bè -> Dành cho bạn.
-      await tester.tap(find.text('Bạn bè'));
+      // Feed chỉ một dòng, không tab Bạn bè/Dành cho bạn; lọc chip
+      // là lọc local, không gọi lại API.
+      expect(find.text('Feed'), findsOneWidget);
+      expect(find.text('Bạn bè'), findsNothing);
+      expect(find.text('Dành cho bạn'), findsNothing);
+      await tester.tap(find.text('Tham quan').first);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
-      await tester.tap(find.text('Dành cho bạn'));
+      await tester.tap(find.text('Tham quan').first);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
       expect(
         repo.getForYouCalls,
         1,
-        reason: 'chuyển tab nội bộ không được gọi lại API feed',
+        reason: 'lọc chip không được gọi lại API feed',
       );
 
       // Chuyển nhánh shell (Feed dispose hẳn) rồi quay lại: provider
@@ -1151,7 +1155,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 800));
       await tester.pump();
       expect(find.text('TravelPlanner'), findsNothing);
-      expect(find.text('Dành cho bạn'), findsOneWidget);
+      expect(find.text('Feed'), findsOneWidget);
       await _drainStaggerTimers(tester);
       expect(tester.takeException(), isNull);
     });

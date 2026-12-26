@@ -359,7 +359,7 @@ void main() {
     expect(find.textContaining('@kimdidau'), findsOneWidget);
   });
 
-  testWidgets('Settings user thuong: du hang + khong thay muc Quan tri', (
+  testWidgets('Settings user thuong: 4 nhom toi gian, khong quan tri', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(360, 800);
@@ -372,31 +372,27 @@ void main() {
     await tester.pumpWidget(_wrap(const SettingsScreen(), prefs));
     await _pumpSettled(tester);
 
-    for (final row in ['Ví', 'Thông báo', 'Ngôn ngữ', 'Gói PRO']) {
-      expect(find.text(row), findsWidgets);
+    for (final group in ['Tài khoản', 'Ứng dụng', 'Dữ liệu', 'Giới thiệu']) {
+      expect(find.text(group), findsOneWidget);
     }
-    expect(find.text('Giới thiệu bạn bè'), findsOneWidget);
-    expect(find.textContaining('TP-CONGTUNG'), findsWidgets);
-    String? copiedText;
-    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-      SystemChannels.platform,
-      (call) async {
-        if (call.method == 'Clipboard.setData') {
-          copiedText = (call.arguments as Map)['text'] as String?;
-        }
-        return null;
-      },
-    );
-    addTearDown(
-      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-        SystemChannels.platform,
-        null,
-      ),
-    );
-    await tester.tap(find.text('Sao chép'));
-    await tester.pump(const Duration(milliseconds: 300));
-    expect(copiedText, 'TP-CONGTUNG');
-    expect(find.text('Đã sao chép mã TP-CONGTUNG'), findsOneWidget);
+    for (final row in [
+      'Hồ sơ cá nhân',
+      'Thông tin đăng nhập',
+      'Giao diện',
+      'Ngôn ngữ',
+      'Thông báo',
+      'Đặt lại dữ liệu mẫu',
+      'Phiên bản app',
+      'Đăng xuất',
+      'Xóa tài khoản',
+    ]) {
+      expect(find.text(row), findsOneWidget, reason: row);
+    }
+    // Ví sao và giới thiệu bạn bè nhận thưởng đã ẩn khỏi Cài đặt.
+    expect(find.text('Ví'), findsNothing);
+    expect(find.text('Giới thiệu bạn bè'), findsNothing);
+    expect(find.text('Nhập mã giới thiệu'), findsNothing);
+    expect(find.textContaining('TP-CONGTUNG'), findsNothing);
     // Mục quản trị chỉ dành cho admin — user thường không thấy.
     expect(find.text('Quản trị địa điểm'), findsNothing);
 

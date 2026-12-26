@@ -22,6 +22,7 @@ import 'package:travelplanner/features/events/presentation/events_screen.dart';
 import 'package:travelplanner/features/explore/data/explore_models.dart';
 import 'package:travelplanner/features/explore/presentation/place_detail_screen.dart';
 import 'package:travelplanner/features/feed/presentation/feed_screen.dart';
+import 'package:travelplanner/features/feed/presentation/friends_tab.dart';
 import 'package:travelplanner/features/map/presentation/map_screen.dart';
 import 'package:travelplanner/features/marketplace/presentation/marketplace_screen.dart';
 import 'package:travelplanner/features/onboarding/presentation/onboarding_screen.dart';
@@ -282,21 +283,6 @@ class _Sweep {
     } catch (_) {}
   }
 
-  /// Chạm đúng tab trên cùng của Feed (GestureDetector bọc Text 'Bạn bè';
-  /// find.text thẳng có thể trúng chữ 'Bạn bè' khác trong nội dung bài).
-  Future<void> tapFeedFriendsTab() async {
-    final f = find.ancestor(
-      of: find.text('Bạn bè'),
-      matching: find.byType(GestureDetector),
-    );
-    if (f.evaluate().isEmpty) return;
-    try {
-      await tester.tap(f.first, warnIfMissed: false);
-      await tester.pump(const Duration(milliseconds: 300));
-      await tester.pump(const Duration(milliseconds: 300));
-    } catch (_) {}
-  }
-
   Future<void> screen(
     String label,
     Widget child,
@@ -386,12 +372,14 @@ Future<void> _runViewport(WidgetTester tester, Size size) async {
   sweep.drainTakeException('Auth loi dai');
   sweep.stopCapture();
 
-  // Feed (đã sửa tràn header 2 tab + 'Top tích cực' ở 320px — fail khi còn tràn).
-  await sweep.screenWith(
-    'Feed',
-    const FeedScreen(),
+  // Feed một dòng (header Feed + chip lọc — fail khi còn tràn).
+  await sweep.screen('Feed', const FeedScreen(), prefs);
+
+  // FriendsTab đã gỡ khỏi Feed nhưng logic/màn độc lập vẫn giữ, vẫn rà tràn.
+  await sweep.screen(
+    'FriendsTab standalone',
+    const Scaffold(body: FriendsTab()),
     prefs,
-    () async => sweep.tapFeedFriendsTab(),
   );
 
   // Chi tiết trip: tab Lịch trình cả 2 chế độ + header chip ngày

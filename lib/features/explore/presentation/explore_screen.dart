@@ -244,7 +244,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                   const SizedBox(height: 20),
                   _SectionHeader(
                     title: 'Hoạt động quanh ${explore.selectedCity}',
-                    onTap: () => context.push('/marketplace'),
+                    onTap: () => context.push('/suggestions'),
                   ),
                   const SizedBox(height: 10),
                   SizedBox(
@@ -258,8 +258,8 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                           title: 'Thang Long Water Puppet Show Ticket in Hanoi',
                           rating: 4.5,
                           reviewCount: 3300,
-                          subtitle: '119.802 VND',
-                          onTap: () => context.push('/marketplace'),
+                          subtitle: 'Gợi ý vui chơi · Hà Nội',
+                          onTap: () => context.push('/suggestions'),
                           onBookmark: () => showTopAppToast(context, 'Đã thêm'),
                         ),
                         const SizedBox(width: 12),
@@ -268,8 +268,8 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                           title: 'Hanoi Sightseeing Double-Decker Bus Ticket',
                           rating: 4.3,
                           reviewCount: 2500,
-                          subtitle: '135.600 VND',
-                          onTap: () => context.push('/marketplace'),
+                          subtitle: 'Gợi ý vui chơi · Hà Nội',
+                          onTap: () => context.push('/suggestions'),
                           onBookmark: () => showTopAppToast(context, 'Đã thêm'),
                         ),
                       ],
@@ -391,7 +391,7 @@ class _ExploreCard extends StatelessWidget {
             Stack(
               children: [
                 // Chạm ảnh -> xem ảnh toàn màn hình; chạm phần còn lại
-                // của card vẫn mở màn chi tiết/marketplace như cũ.
+                // của card vẫn mở màn chi tiết như cũ.
                 GestureDetector(
                   onTap: () => openPhotoViewer(
                     context,

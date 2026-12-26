@@ -807,7 +807,7 @@ class _PlaceDetailScreenState extends ConsumerState<PlaceDetailScreen> {
                           itemBuilder: (_, i) {
                             final t = _tours[i];
                             return GestureDetector(
-                              onTap: () => context.push('/marketplace'),
+                              onTap: () => context.push('/suggestions'),
                               child: SizedBox(
                                 width: 192,
                                 child: Column(

@@ -44,7 +44,7 @@ class AppNotification {
   /// Avatar người gửi / ảnh minh họa (asset local hoặc URL).
   final String? avatarUrl;
 
-  /// Route mở khi chạm thông báo (chuyến/bài/hồ sơ/đơn đặt...).
+  /// Route mở khi chạm thông báo (chuyến/bài/hồ sơ/gợi ý...).
   /// Null thì màn tự suy từ [refType]/[refId].
   final String? route;
 
@@ -60,7 +60,7 @@ class AppNotification {
       'user' => '/users/$id',
       'place' => '/place/$id',
       'food' => '/food/$id',
-      'booking' => '/bookings',
+      'suggestion' => '/suggestions',
       _ => null,
     };
   }

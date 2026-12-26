@@ -8,6 +8,7 @@ import '../../../core/files/upload_mime.dart';
 import '../../../core/network/dio_client.dart';
 import '../../../core/storage/local_demo_store.dart';
 import '../../../shared/widgets/app_images.dart';
+import 'mock_catalog.dart';
 
 /// Tài khoản demo viết đánh giá trong app offline.
 const String kDemoReviewerName = 'Công Tùng';
@@ -172,6 +173,7 @@ abstract interface class ReviewRepository {
 class _SeedReview {
   const _SeedReview(
     this.authorName,
+    this.avatarPath,
     this.scores,
     this.text,
     this.photoUrls,
@@ -180,6 +182,7 @@ class _SeedReview {
   );
 
   final String authorName;
+  final String avatarPath;
   final Map<String, int> scores;
   final String text;
   final List<String> photoUrls;
@@ -190,6 +193,7 @@ class _SeedReview {
 const _seedPool = <_SeedReview>[
   _SeedReview(
     'quyen nguyen',
+    AppImages.woman4,
     {'space': 5, 'food': 5, 'price': 4, 'service': 5},
     'Ngỡ như mùa Thu Hà Nội về lần nữa, đi buổi sáng sớm là đẹp nhất.',
     [AppImages.hanoiLake, AppImages.hanoiOld],
@@ -198,6 +202,7 @@ const _seedPool = <_SeedReview>[
   ),
   _SeedReview(
     'kimdidau',
+    AppImages.woman2,
     {'space': 4, 'food': 4, 'price': 5, 'service': 4},
     'Không gian thoáng, nhân viên thân thiện, giá hợp lý so với khu vực.',
     [AppImages.hanoiOld],
@@ -206,6 +211,7 @@ const _seedPool = <_SeedReview>[
   ),
   _SeedReview(
     'minhanh.travel',
+    AppImages.woman1,
     {'space': 5, 'food': 4, 'price': 4, 'service': 5},
     'Chụp ảnh góc nào cũng đẹp, nên đến trước 9h để tránh đông.',
     [AppImages.hoiAnLanterns],
@@ -214,6 +220,7 @@ const _seedPool = <_SeedReview>[
   ),
   _SeedReview(
     'ducanh.pham',
+    AppImages.man1,
     {'space': 4, 'food': 5, 'price': 3, 'service': 4},
     'Trải nghiệm đáng tiền, trừ điểm gửi xe hơi xa một chút.',
     [AppImages.hueCitadel],
@@ -222,6 +229,7 @@ const _seedPool = <_SeedReview>[
   ),
   _SeedReview(
     'linhchi_99',
+    AppImages.woman3,
     {'space': 5, 'food': 5, 'price': 5, 'service': 5},
     'Đi cùng gia đình rất hợp, trẻ con cũng thích. Sẽ quay lại!',
     [AppImages.daNangBeach],
@@ -230,6 +238,7 @@ const _seedPool = <_SeedReview>[
   ),
   _SeedReview(
     'tuan.vu',
+    AppImages.man2,
     {'space': 3, 'food': 4, 'price': 4, 'service': 3},
     'Ổn nhưng cuối tuần khá đông, nên đặt trước nếu đi nhóm đông.',
     [],
@@ -240,6 +249,10 @@ const _seedPool = <_SeedReview>[
 
 /// 3 đánh giá mẫu cho [placeId] (id `seed_review_<placeId>_<i>`).
 List<PlaceReview> seedReviewsForPlace(String placeId, {String placeName = ''}) {
+  final place = MockCatalog.placeById(placeId);
+  final resolvedPlaceName = placeName.isNotEmpty
+      ? placeName
+      : (place?.originalName ?? place?.name ?? '');
   final offset =
       placeId.codeUnits.fold<int>(0, (a, b) => a + b) % _seedPool.length;
   return [
@@ -249,8 +262,9 @@ List<PlaceReview> seedReviewsForPlace(String placeId, {String placeName = ''}) {
         return PlaceReview(
           id: 'seed_review_${placeId}_$i',
           placeId: placeId,
-          placeName: placeName,
+          placeName: resolvedPlaceName,
           authorName: seed.authorName,
+          avatarPath: seed.avatarPath,
           scores: seed.scores,
           text: seed.text,
           photoUrls: seed.photoUrls,
@@ -350,7 +364,27 @@ class MockReviewRepository implements ReviewRepository {
   @override
   Future<List<PlaceReview>> getReviewFeed({int limit = 20}) async {
     final mine = await getMyReviews();
-    final all = [...mine, ...seedReviewsForPlace('p_hanoi_1')]..sort(_byNewest);
+    // Một đánh giá mẫu cho mỗi địa điểm ở cả 3 thành phố chính để Feed
+    // trộn được với bài đăng mà không dồn nhiều nhận xét cùng một nơi.
+    const feedPlaceIds = [
+      'p_hanoi_1',
+      'p_hue_1',
+      'p_dalat_3',
+      'p_hanoi_5',
+      'p_hue_2',
+      'p_dalat_4',
+      'p_hanoi_8',
+      'p_hue_7',
+    ];
+    final seeds = <PlaceReview>[
+      for (var i = 0; i < feedPlaceIds.length; i++)
+        seedReviewsForPlace(feedPlaceIds[i])[i % 3],
+    ];
+    final seen = <String>{};
+    final all = [
+      for (final review in [...mine, ...seeds])
+        if (seen.add(review.id)) review,
+    ]..sort(_byNewest);
     return all.take(limit).toList();
   }
 }

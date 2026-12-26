@@ -525,8 +525,7 @@ class _NotificationTile extends StatelessWidget {
     'like' => Icons.favorite_border,
     'follow' => Icons.person_add_alt_outlined,
     'reminder' => Icons.alarm_outlined,
-    'booking' => Icons.confirmation_number_outlined,
-    'suggestion' => Icons.explore_outlined,
+    'suggestion' => Icons.lightbulb_outline,
     _ => Icons.notifications_outlined,
   };
 

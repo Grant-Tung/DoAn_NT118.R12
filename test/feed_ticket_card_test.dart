@@ -9,7 +9,7 @@ import 'package:travelplanner/features/trip_detail/data/trip_repository.dart';
 import 'package:travelplanner/shared/widgets/app_image.dart';
 import 'package:travelplanner/shared/widgets/app_images.dart';
 
-/// Ticket card chuyến đi trong Feed:
+/// Ticket card lịch trình chia sẻ trên Feed/Profile:
 /// hero lớn bằng ảnh cover thật của trip + đủ 4 stat + CTA
 /// "Xem lịch trình"; bài trip-share không có ảnh thì không còn hộp
 /// gradient xanh to trống (cover đã là hero trong ticket card).

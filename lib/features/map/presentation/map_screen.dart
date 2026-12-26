@@ -1,34 +1,36 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../shared/widgets/app_toast.dart';
 import '../../../shared/widgets/app_image.dart';
 import '../../../shared/widgets/app_ui_widgets.dart';
-import '../../../shared/widgets/photo_viewer.dart';
 import '../../explore/application/explore_provider.dart';
 import '../../explore/application/saved_food.dart';
 import '../../explore/data/explore_models.dart';
 import '../../explore/data/mock_catalog.dart';
-import '../../home/application/home_provider.dart';
-import '../../home/presentation/home_sections.dart';
 import '../../map/data/cached_tile_provider.dart';
-import '../../routes/application/route_provider.dart';
-import '../../routes/presentation/day_route_overlay.dart';
 import '../../saved_items/application/saved_items_provider.dart';
-import '../../trip_detail/application/trip_provider.dart';
 import '../../trip_detail/presentation/add_to_trip_sheet.dart';
-import '../../trip_detail/data/trip_models.dart';
 
-/// Trang chủ / Bản đồ: bản đồ sáng OpenStreetMap, chọn thành phố,
-/// tìm địa điểm, chuông, chip Đề xuất/Bạn bè/Sự kiện, bottom sheet
-/// "Khuya rồi, ăn gì đây?" & "Điểm đến quanh {city}".
+/// Deep link chỉ đường của Google Maps tới một tọa độ: app chỉ gợi ý
+/// và chọn điểm đến, phần dẫn đường bàn giao cho Google Maps mở bên
+/// ngoài, không tự vẽ tuyến trong app.
+Uri mapDirectionsUri(double lat, double lng) => Uri.parse(
+  'https://www.google.com/maps/dir/?api=1&destination=$lat,$lng',
+);
+
+/// Bản đồ là chính, app là phụ: bản đồ chiếm toàn màn hình, chọn
+/// thành phố + tìm địa điểm ở header, hàng chip lọc nhanh
+/// (Quán ăn/Ăn đêm/Cà phê/Điểm tham quan) lọc ghim, sheet đáy chỉ là
+/// dải peek kéo lên xem "Gợi ý gần đây". Chạm ghim hiện thẻ nhỏ có
+/// nút Chỉ đường mở Google Maps.
 class MapScreen extends ConsumerStatefulWidget {
   const MapScreen({
     super.key,
@@ -60,23 +62,24 @@ class MapScreen extends ConsumerStatefulWidget {
 class _MapScreenState extends ConsumerState<MapScreen> {
   final _mapController = MapController();
   final _searchCtrl = TextEditingController();
-  int _selectedChip = 0; // 0 = Đề xuất (mặc định)
-  FriendMapPin? _selectedFriend;
-  // Mục đang hiện thẻ tóm tắt nổi phía trên thanh điều hướng: chọn từ
-  // danh sách Đã lưu hoặc chạm pin địa điểm/quán trên bản đồ.
-  _MapSavedItem? _summaryItem;
-  // Sheet bản đồ kéo được (DraggableScrollableSheet): mặc định chia đôi
-  // màn hình (0.5) — nửa trên bản đồ, nửa dưới danh sách. Kéo xuống để
-  // xem nhiều bản đồ hơn (0.2), kéo lên để xem nhiều danh sách hơn (0.9).
-  // Trước đây sheet chỉ có 2 nấc bật/tắt bằng nút (thu gọn/mở rộng) nên
-  // user tưởng bản đồ "không chia đôi" được.
+
+  /// Chip lọc đang chọn: null = hiện tất cả ghim/gợi ý của thành phố.
+  /// Bấm lại chip đang chọn để bỏ lọc.
+  int? _filterChip;
+
+  // Mục đang hiện thẻ nhỏ phía trên thanh điều hướng: chạm ghim trên
+  // bản đồ hoặc chọn từ danh sách Đã lưu.
+  _MapItem? _summaryItem;
+
+  // Sheet gợi ý kéo được: mặc định chỉ là dải peek ở đáy để bản đồ
+  // chiếm gần hết màn hình, kéo lên xem danh sách gợi ý.
   final _sheetController = DraggableScrollableController();
 
   /// Nấc thấp nhất của sheet (peek): tay cầm + tiêu đề vẫn hiện rõ
   /// phía trên thanh điều hướng nổi để kéo/chạm mở lại. Sheet không
   /// bao giờ được ở dưới nấc này — kéo xuống hết cỡ cũng chỉ về peek.
   static const _sheetPeekSize = 0.2;
-  static const _sheetSnapSizes = [_sheetPeekSize, 0.5, 0.9];
+  static const _sheetSnapSizes = [_sheetPeekSize, 0.5, 0.85];
 
   /// Hẹn giờ kéo sheet về peek nếu nó lỡ tụt dưới nấc thấp nhất
   /// (vuốt mạnh/chạm liên tục trên máy thật từng làm sheet biến mất
@@ -85,19 +88,13 @@ class _MapScreenState extends ConsumerState<MapScreen> {
   // Lỗi tải tile OSM (mất mạng / tile server chặn): hiện banner thử lại.
   bool _tileError = false;
   int _tileKey = 0; // tăng để ép FlutterMap tải lại tile khi bấm Thử lại
-  // Lộ trình theo ngày: user chọn trip + ngày ở mục
-  // "Lộ trình theo ngày" trong sheet (kéo sheet lên để thấy mục chọn
-  // trip + ngày) thì vẽ DayRouteOverlay lên bản đồ. Null = chưa chọn
-  // trip nào (không vẽ gì).
-  String? _routeTripId;
-  int _routeDay = 1;
 
   static const _cities = ['Hà Nội', 'Đà Lạt', 'Huế', 'Tất cả'];
-  static const _filterLabels = ['Đề xuất', 'Bạn bè', 'Sự kiện', 'Tham quan'];
+  static const _filterLabels = ['Quán ăn', 'Ăn đêm', 'Cà phê', 'Điểm tham quan'];
   static const _filterIcons = [
-    Icons.explore_outlined,
-    Icons.people_outline,
-    Icons.celebration_outlined,
+    Icons.restaurant_outlined,
+    Icons.nightlife_outlined,
+    Icons.coffee_outlined,
     Icons.account_balance_outlined,
   ];
 
@@ -131,13 +128,13 @@ class _MapScreenState extends ConsumerState<MapScreen> {
   }
 
   /// Chạm tay cầm/mũi tên: đang ở peek thì mở nửa màn hình, đang mở
-  /// rộng hết cỡ thì thu về peek, còn lại mở rộng xem danh sách.
+  /// rộng hết cỡ thì thu về peek, còn lại mở rộng xem gợi ý.
   void _toggleSheet() {
     if (!_sheetController.isAttached) return;
     final size = _sheetController.size;
     final target = size > 0.7
         ? _sheetPeekSize
-        : (size <= _sheetPeekSize + 0.01 ? 0.5 : 0.9);
+        : (size <= _sheetPeekSize + 0.01 ? 0.5 : 0.85);
     _sheetController.animateTo(
       target,
       duration: const Duration(milliseconds: 250),
@@ -177,14 +174,11 @@ class _MapScreenState extends ConsumerState<MapScreen> {
     _ => const LatLng(21.0285, 105.8542),
   };
 
-  /// Chọn một mục (đã lưu hoặc pin thường): bay tới pin ở zoom gần,
-  /// thu sheet danh sách xuống nấc thấp nhất để pin không bị che và
-  /// hiện thẻ tóm tắt nổi phía trên thanh điều hướng.
-  void _showSummary(_MapSavedItem item, {bool moveCamera = true}) {
-    setState(() {
-      _summaryItem = item;
-      _selectedFriend = null;
-    });
+  /// Chọn một mục (ghim hoặc đã lưu): bay tới ghim ở zoom gần, thu
+  /// sheet gợi ý xuống peek để ghim không bị che và hiện thẻ nhỏ phía
+  /// trên thanh điều hướng.
+  void _showSummary(_MapItem item, {bool moveCamera = true}) {
+    setState(() => _summaryItem = item);
     if (moveCamera) {
       _mapController.move(LatLng(item.lat, item.lng), 15.5);
     }
@@ -197,8 +191,19 @@ class _MapScreenState extends ConsumerState<MapScreen> {
     }
   }
 
+  /// Mở Google Maps bên ngoài để chỉ đường tới mục đang chọn.
+  Future<void> _openDirections(_MapItem item) async {
+    final opened = await launchUrl(
+      mapDirectionsUri(item.lat, item.lng),
+      mode: LaunchMode.externalApplication,
+    );
+    if (!opened && mounted) {
+      showTopAppToast(context, 'Không mở được Google Maps');
+    }
+  }
+
   /// Mở sheet danh sách đã lưu (lọc Tất cả / Địa điểm / Quán ăn).
-  /// Chạm một mục -> đóng sheet, bay tới pin + hiện thẻ tóm tắt.
+  /// Chạm một mục -> đóng sheet, bay tới ghim + hiện thẻ nhỏ.
   void _openSavedSheet() {
     showModalBottomSheet<void>(
       context: context,
@@ -216,6 +221,36 @@ class _MapScreenState extends ConsumerState<MapScreen> {
     );
   }
 
+  /// Ghim + gợi ý theo chip đang chọn, lấy từ dữ liệu thành phố hiện
+  /// tại (MockCatalog qua exploreProvider): Quán ăn = mọi quán,
+  /// Ăn đêm/Cà phê = quán có nhãn tương ứng, Điểm tham quan = địa
+  /// điểm. Không chọn chip thì trộn cả quán lẫn địa điểm.
+  List<_MapItem> _filteredItems(ExploreState explore) {
+    final places = <_MapItem>[];
+    final seenPlaceIds = <String>{};
+    for (final p in explore.places) {
+      if (seenPlaceIds.add(p.id)) places.add(_MapItem.fromPlace(p));
+    }
+    final foods = <_MapItem>[];
+    final seenFoodIds = <String>{};
+    for (final f in explore.foods) {
+      if (f.lat == 0 && f.lng == 0) continue;
+      if (seenFoodIds.add(f.id)) foods.add(_MapItem.fromFood(f));
+    }
+    List<_MapItem> byTag(String tag) => [
+      for (final f in explore.foods)
+        if (f.tags.contains(tag) && !(f.lat == 0 && f.lng == 0))
+          _MapItem.fromFood(f),
+    ];
+    return switch (_filterChip) {
+      0 => foods,
+      1 => byTag('Ăn đêm'),
+      2 => byTag('Cà phê'),
+      3 => places,
+      _ => [...foods, ...places],
+    };
+  }
+
   @override
   Widget build(BuildContext context) {
     final explore = ref.watch(exploreProvider);
@@ -223,33 +258,20 @@ class _MapScreenState extends ConsumerState<MapScreen> {
     // Danh sách đã lưu thật: entry của savedItemsProvider (gồm quán
     // trong tp_v1_saved + mục mẫu đã lưu) tra sang MockCatalog, cộng
     // địa điểm vừa bookmark trong phiên (explore isSaved). Badge và
-    // pin hồng đều đếm/vẽ từ danh sách này.
+    // ghim hồng đều đếm/vẽ từ danh sách này.
     final savedItems = _resolveSavedItems(
       savedState.entries.map((e) => e.placeId),
       explore.places,
     );
     final savedIds = savedItems.map((e) => e.id).toSet();
-    final home = ref.watch(homeProvider);
-    final myTrips = ref.watch(tripListProvider);
-    // khử trùng theo place id — server có thể trả trùng id
-    // (hoặc cache gộp), và cùng 1 địa điểm không được hiện 2 lần
-    // trong dải điểm đến lẫn mục Tour bên dưới.
-    final places = <PlaceSummary>[];
-    {
-      final seenIds = <String>{};
-      for (final p in explore.places) {
-        if (_selectedChip == 3 && p.category != 'Tham quan') continue;
-        if (seenIds.add(p.id)) places.add(p);
-      }
-    }
-    final showFriends = _selectedChip == 1 || _selectedChip == 0;
+    final items = _filteredItems(explore);
+    final itemIds = items.map((e) => e.id).toSet();
+    // Danh sách gợi ý trong sheet ngắn gọn, phần còn lại xem trên ghim.
+    final suggestions = items.take(15).toList();
 
-    // Đệm đáy sheet phải đủ để nội dung cuối cuộn lên trên thanh pill
-    // nav nổi (shell_scaffold.dart: pill cao 64, cách đáy 16, bọc
-    // SafeArea(top: false) nên mép trên pill nằm ở
-    // bottom 16 + 64 + MediaQuery padding.bottom; cộng thêm 24 khoảng
-    // thở) — nếu không chip Ngày 1/2/3, dòng lỗi lộ trình và card điểm
-    // đến cuối sheet bị che dưới pill và không bấm được.
+    // Đệm đáy sheet phải đủ để gợi ý cuối cuộn lên trên thanh pill
+    // nav nổi (pill cao 64, cách đáy 16 + đệm hệ thống, cộng 24
+    // khoảng thở) — nếu không gợi ý cuối bị che dưới pill.
     final sheetBottomPadding =
         16.0 + 64.0 + MediaQuery.of(context).padding.bottom + 24.0;
     final sheetContent = Padding(
@@ -259,10 +281,9 @@ class _MapScreenState extends ConsumerState<MapScreen> {
         mainAxisSize: MainAxisSize.min,
         children: [
           // Hàng tay cầm của sheet: luôn nằm ở đỉnh sheet nên kể cả khi
-          // sheet thu về peek (nấc thấp nhất) tay cầm + tiêu đề vẫn
-          // hiện rõ phía trên thanh điều hướng nổi. Chạm vào hàng này
-          // mở/thu sheet, kéo lên/xuống cũng đổi nấc (kéo xuống chỉ
-          // về peek, không biến mất).
+          // sheet thu về peek tay cầm + tiêu đề vẫn hiện rõ phía trên
+          // thanh điều hướng nổi. Chạm vào hàng này mở/thu sheet, kéo
+          // lên/xuống cũng đổi nấc (kéo xuống chỉ về peek).
           GestureDetector(
             key: const ValueKey('map_sheet_handle'),
             behavior: HitTestBehavior.opaque,
@@ -278,7 +299,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                     child: Align(
                       alignment: Alignment.centerLeft,
                       child: Text(
-                        'Khám phá ${explore.selectedCity}',
+                        'Gợi ý gần đây',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
@@ -297,8 +318,6 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                       borderRadius: BorderRadius.circular(3),
                     ),
                   ),
-                  // Mũi tên gợi ý hướng mở/thu, tự đổi theo kích thước
-                  // sheet hiện tại qua AnimatedBuilder.
                   Align(
                     alignment: Alignment.centerRight,
                     child: GestureDetector(
@@ -325,181 +344,24 @@ class _MapScreenState extends ConsumerState<MapScreen> {
               ),
             ),
           ),
-          const SizedBox(height: 8),
-          // Hàng chip lọc Đề xuất/Bạn bè/Sự kiện/Tham quan: nằm trong
-          // sheet (dưới tay cầm) để kéo theo sheet khi đổi nấc.
-          FilterChipRow(
-            labels: _filterLabels,
-            icons: _filterIcons,
-            selectedIndex: _selectedChip,
-            onSelected: (i) => setState(() => _selectedChip = i),
-          ),
-          const SizedBox(height: 10),
-          // Home: chuyến đi sắp tới + hoạt động tiếp theo.
-          if (home.upcomingTrip != null) ...[
-            HomeUpcomingTripCard(trip: home.upcomingTrip!),
-            const SizedBox(height: 10),
-          ],
-          if (home.nextActivity != null && home.nextTripTitle != null) ...[
-            HomeNextActivityCard(
-              activity: home.nextActivity!,
-              tripTitle: home.nextTripTitle!,
-            ),
-            const SizedBox(height: 14),
-          ],
-          // Mọi mục dưới đây luôn được build (không còn cổng theo nấc
-          // sheet như trước): sheet cao bao nhiêu thì hiện bấy nhiêu,
-          // phần còn lại nằm dưới nếp gấp, kéo sheet lên là thấy.
-          ...[
-            GestureDetector(
-              onTap: () =>
-                  context.push('/foods?tag=${Uri.encodeComponent('Ăn đêm')}'),
+          const SizedBox(height: 4),
+          if (suggestions.isEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 20),
               child: Text(
-                'Khuya rồi, ăn gì đây?',
+                'Chưa có gợi ý nào cho mục này ở ${explore.selectedCity}.',
                 style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w800,
-                  color: AppColors.textPrimary(context),
+                  fontSize: 13.5,
+                  color: AppColors.textSecondary(context),
                 ),
               ),
-            ),
-            const SizedBox(height: 10),
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                children: [
-                  AppFilterChip(
-                    icon: LucideIcons.moon,
-                    label: 'Ăn đêm',
-                    onTap: () => context.push(
-                      '/foods?tag=${Uri.encodeComponent('Ăn đêm')}',
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  AppFilterChip(
-                    icon: LucideIcons.coffee,
-                    label: 'Đi uống',
-                    onTap: () => context.push('/map/explore'),
-                  ),
-                  const SizedBox(width: 8),
-                  AppFilterChip(
-                    icon: LucideIcons.sparkles,
-                    label: 'Hỏi Grunt',
-                    onTap: () => context.go('/chat'),
-                  ),
-                ],
+            )
+          else
+            for (final item in suggestions)
+              _SuggestionRow(
+                item: item,
+                onTap: () => context.push(item.detailRoute),
               ),
-            ),
-            const SizedBox(height: 14),
-            GestureDetector(
-              onTap: () => context.push('/map/explore'),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      'Điểm đến quanh ${explore.selectedCity}',
-                      style: TextStyle(
-                        fontSize: 17,
-                        fontWeight: FontWeight.w800,
-                        color: AppColors.textPrimary(context),
-                      ),
-                    ),
-                  ),
-                  CircleIconButton(
-                    icon: Icons.arrow_forward,
-                    size: 32,
-                    onTap: () => context.push('/map/explore'),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 10),
-            SizedBox(
-              height: 204,
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                itemCount: places.length,
-                separatorBuilder: (_, _) => const SizedBox(width: 12),
-                itemBuilder: (context, i) {
-                  final p = places[i];
-                  return _PlaceStripCard(
-                    place: p,
-                    onTap: () => context.push('/place/${p.id}'),
-                    onBookmark: () {
-                      ref.read(exploreProvider.notifier).toggleSavePlace(p.id);
-                      showTopAppToast(
-                        context,
-                        p.isSaved ? 'Đã bỏ lưu' : 'Đã thêm',
-                      );
-                    },
-                  );
-                },
-              ),
-            ),
-            const SizedBox(height: 16),
-            // mục "Đặc sản {city} có gì ngon?" — dùng
-            // dữ liệu món ăn sẵn có của explore provider
-            // (cùng nguồn với màn Khám phá), chạm để mở
-            // chi tiết món ăn.
-            if (explore.foods.isNotEmpty) ...[
-              GestureDetector(
-                onTap: () => context.push('/map/explore'),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        'Đặc sản ${explore.selectedCity} có gì ngon?',
-                        style: TextStyle(
-                          fontSize: 17,
-                          fontWeight: FontWeight.w800,
-                          color: AppColors.textPrimary(context),
-                        ),
-                      ),
-                    ),
-                    CircleIconButton(
-                      icon: Icons.arrow_forward,
-                      size: 32,
-                      onTap: () => context.push('/map/explore'),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 10),
-              SizedBox(
-                height: 196,
-                child: ListView.separated(
-                  scrollDirection: Axis.horizontal,
-                  itemCount: explore.foods.length,
-                  separatorBuilder: (_, _) => const SizedBox(width: 12),
-                  itemBuilder: (context, i) {
-                    final f = explore.foods[i];
-                    return _FoodStripCard(
-                      food: f,
-                      onTap: () => context.push('/food/${f.id}'),
-                    );
-                  },
-                ),
-              ),
-              const SizedBox(height: 16),
-            ],
-            // Tour & hoạt động công khai gần bạn.
-            HomeNearbyToursSection(places: places),
-            const SizedBox(height: 16),
-            // Lộ trình theo ngày: chọn trip + ngày để
-            // vẽ tuyến lên bản đồ (nối thẳng các điểm theo thứ tự vì
-            // backend chưa có routing thật — xem DayRouteOverlay).
-            _DayRouteSection(
-              trips: myTrips,
-              selectedTripId: _routeTripId,
-              selectedDay: _routeDay,
-              onSelectTrip: (id) => setState(() {
-                _routeTripId = id;
-                _routeDay = 1;
-              }),
-              onSelectDay: (day) => setState(() => _routeDay = day),
-              onClear: () => setState(() => _routeTripId = null),
-            ),
-          ],
         ],
       ),
     );
@@ -508,6 +370,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
     final mapFallbackBg = AppColors.isDark(context)
         ? const Color(0xFF132038)
         : const Color(0xFFE8F0F8);
+    final topPadding = MediaQuery.of(context).padding.top;
     return Scaffold(
       backgroundColor: mapFallbackBg,
       body: Stack(
@@ -521,14 +384,10 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                   ? LatLng(widget.focusLat!, widget.focusLng!)
                   : _cityCenter(explore.selectedCity),
               initialZoom: widget.hasFocus ? 15.5 : 12.2,
-              // Chạm bản đồ chỉ đóng thẻ tóm tắt/popup bạn bè, không
-              // ẩn sheet chính. Nếu sheet lỡ tụt dưới peek thì chạm
-              // bản đồ cũng kéo nó về peek để còn tay cầm mở lại.
+              // Chạm bản đồ chỉ đóng thẻ nhỏ, không ẩn sheet. Nếu sheet
+              // lỡ tụt dưới peek thì chạm bản đồ cũng kéo nó về peek.
               onTap: (_, _) {
-                setState(() {
-                  _summaryItem = null;
-                  _selectedFriend = null;
-                });
+                setState(() => _summaryItem = null);
                 if (_sheetController.isAttached &&
                     _sheetController.size < _sheetPeekSize - 0.01) {
                   _sheetController.animateTo(
@@ -546,26 +405,12 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                     'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
                 userAgentPackageName: 'com.travelplanner.app',
                 // Tile qua CachedTileProvider — cache đĩa 30 ngày /
-                // 500 file (mở lại vùng đã xem không gọi mạng) + retry
-                // tối đa 3 lần khi tile lỗi. Hết lượt retry thì tile báo
-                // lỗi xuống đây -> banner thử lại như trước.
+                // 500 file + retry tối đa 3 lần khi tile lỗi.
                 tileProvider: widget.tileProvider ?? CachedTileProvider(),
-                // Trục xuất tile lỗi khỏi ImageCache khi layer bị
-                // dispose — mặc định của flutter_map là `none` (không bao
-                // giờ trục xuất tile lỗi), nên tile lỗi xong vẫn nằm trong
-                // `_pendingImages` của ImageCache: bấm "Thử lại" rebuild
-                // lại map cũng chỉ nhận lại completer lỗi cũ, KHÔNG gọi
-                // mạng nữa (đã đo: requestCount đứng yên ở 75 sau khi
-                // bấm). `dispose` trục xuất tile lỗi khi layer dispose
-                // (vd: đổi `_tileKey` lúc thử lại) để map tải lại thật.
                 evictErrorTileStrategy: EvictErrorTileStrategy.dispose,
-                // Tile lỗi (mất mạng/server chặn) -> banner thử lại thay
-                // vì để nền xám trơ trọi không báo gì cho user.
-                // KHÔNG gọi setState trực tiếp trong callback này
-                // tile có thể lỗi ngay trong lúc build frame đầu (vd:
-                // mất mạng), gọi setState lúc đó throw "setState()
-                // called during build" và banner không bao giờ hiện.
-                // Ghi cờ ngay, rebuild banner ở frame sau.
+                // Tile lỗi (mất mạng/server chặn) -> banner thử lại.
+                // KHÔNG gọi setState trực tiếp trong callback này:
+                // tile có thể lỗi ngay trong lúc build frame đầu.
                 errorTileCallback: (tile, error, _) {
                   if (!_tileError) {
                     _tileError = true;
@@ -577,8 +422,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
               ),
               MarkerLayer(
                 markers: [
-                  // Marker quán đang chỉ đường: to + màu nổi bật hơn
-                  // marker địa điểm thường.
+                  // Marker quán đang chỉ đường: to + màu nổi bật hơn.
                   if (widget.hasFocus)
                     Marker(
                       point: LatLng(widget.focusLat!, widget.focusLng!),
@@ -599,33 +443,39 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                         ),
                       ),
                     ),
-                  // Pin địa điểm quanh thành phố đang chọn: thường là
-                  // tròn xanh #0284C7, đã lưu là giọt nước hồng
-                  // #E11D48 kèm tim trắng để phân biệt rõ.
-                  if (_selectedChip != 1)
-                    ...places.map((p) {
-                      final saved = savedIds.contains(p.id);
-                      return Marker(
-                        point: LatLng(p.lat, p.lng),
-                        width: saved ? 46 : 38,
-                        height: saved ? 46 : 38,
-                        child: GestureDetector(
-                          onTap: () => _showSummary(_MapSavedItem.fromPlace(p)),
-                          child: saved
-                              ? _SavedPin(
-                                  key: ValueKey('map_saved_pin_${p.id}'),
-                                )
-                              : _PlacePin(
-                                  key: ValueKey('map_place_pin_${p.id}'),
+                  // Ghim theo chip lọc: quán tròn xanh kèm icon quán,
+                  // địa điểm tròn xanh icon ghim; đã lưu là giọt nước
+                  // hồng kèm tim trắng để phân biệt rõ.
+                  ...items.map((item) {
+                    final saved = savedIds.contains(item.id);
+                    return Marker(
+                      point: LatLng(item.lat, item.lng),
+                      width: saved ? 46 : 38,
+                      height: saved ? 46 : 38,
+                      child: GestureDetector(
+                        onTap: () => _showSummary(item),
+                        child: saved
+                            ? _SavedPin(
+                                key: ValueKey('map_saved_pin_${item.id}'),
+                              )
+                            : _ItemPin(
+                                key: ValueKey(
+                                  item.isFood
+                                      ? 'map_food_pin_${item.id}'
+                                      : 'map_place_pin_${item.id}',
                                 ),
-                        ),
-                      );
-                    }),
-                  // Pin hồng cho mục đã lưu không nằm trong danh sách
-                  // địa điểm hiện tại (quán ăn, địa điểm thành phố
-                  // khác) để chạm Đã lưu bay tới là thấy pin ngay.
+                                icon: item.isFood
+                                    ? Icons.restaurant
+                                    : Icons.place,
+                              ),
+                      ),
+                    );
+                  }),
+                  // Ghim hồng cho mục đã lưu không nằm trong danh sách
+                  // đang lọc (quán/địa điểm thành phố khác) để chạm
+                  // Đã lưu bay tới là thấy ghim ngay.
                   ...savedItems
-                      .where((e) => !places.any((p) => p.id == e.id))
+                      .where((e) => !itemIds.contains(e.id))
                       .map(
                         (e) => Marker(
                           point: LatLng(e.lat, e.lng),
@@ -639,50 +489,8 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                           ),
                         ),
                       ),
-                  if (showFriends)
-                    ...explore.friendPins.map(
-                      (f) => Marker(
-                        point: LatLng(f.lat, f.lng),
-                        width: 40,
-                        height: 40,
-                        child: GestureDetector(
-                          onTap: () => setState(() {
-                            _selectedFriend = f;
-                            _summaryItem = null;
-                          }),
-                          child: Container(
-                            decoration: BoxDecoration(
-                              color: f.color,
-                              shape: BoxShape.circle,
-                              border: Border.all(
-                                color: Colors.white,
-                                width: 2.5,
-                              ),
-                            ),
-                            child: Center(
-                              child: Text(
-                                f.initials,
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.w800,
-                                  fontSize: 11,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
                 ],
               ),
-              // Lộ trình theo ngày: chỉ vẽ khi user đã chọn trip
-              // ở mục "Lộ trình theo ngày" trong sheet mở rộng.
-              if (_routeTripId != null)
-                _DayRouteOverlayLayer(
-                  tripId: _routeTripId!,
-                  day: _routeDay,
-                  mapController: _mapController,
-                ),
             ],
           ),
 
@@ -781,13 +589,39 @@ class _MapScreenState extends ConsumerState<MapScreen> {
             ),
           ),
 
+          // Hàng chip lọc nhanh nổi trên bản đồ, dưới thanh tìm kiếm:
+          // bấm chip lọc ghim + gợi ý, bấm lại để hiện tất cả.
+          Positioned(
+            left: 16,
+            right: 16,
+            top: topPadding + 66,
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  for (var i = 0; i < _filterLabels.length; i++) ...[
+                    if (i > 0) const SizedBox(width: 8),
+                    AppFilterChip(
+                      key: ValueKey('map_filter_chip_$i'),
+                      icon: _filterIcons[i],
+                      label: _filterLabels[i],
+                      selected: _filterChip == i,
+                      onTap: () => setState(
+                        () => _filterChip = _filterChip == i ? null : i,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+
           // Banner khi tile bản đồ tải lỗi (mất mạng / OSM chặn).
-          // Nằm dưới cụm nút góc phải trên để không che nút Đã lưu.
           if (_tileError)
             Positioned(
               left: 16,
               right: 16,
-              top: MediaQuery.of(context).padding.top + 162,
+              top: topPadding + 162,
               child: Card(
                 elevation: 6,
                 child: Padding(
@@ -811,20 +645,9 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                       const SizedBox(width: 8),
                       FilledButton(
                         onPressed: () {
-                          // Trục xuất tile lỗi khỏi ImageCache TRƯỚC
-                          // khi rebuild — completer lỗi vẫn nằm trong
-                          // `_pendingImages`/`_liveImages` của ImageCache
-                          // (flutter_map mặc định không trục xuất, xem
-                          // `evictErrorTileStrategy` ở TileLayer trên);
-                          // `evict()` của provider là async (microtask)
-                          // nên chạy sau lần tải lại đầu tiên — đã đo:
-                          // bấm lần 1 không gọi mạng (req đứng yên), bấm
-                          // lần 2 mới tải lại. `clear()` +
-                          // `clearLiveImages()` chạy đồng bộ nên lần bấm
-                          // đầu tiên tải lại thật. Chỉ xóa ảnh đã decode
-                          // trong RAM — cache đĩa của tile/ảnh còn nguyên
-                          // nên tile đã tải thành công chỉ decode lại,
-                          // không gọi mạng.
+                          // Trục xuất tile lỗi khỏi ImageCache TRƯỚC khi
+                          // rebuild để lần bấm đầu tiên tải lại thật
+                          // (completer lỗi cũ vẫn nằm trong cache).
                           PaintingBinding.instance.imageCache.clear();
                           PaintingBinding.instance.imageCache.clearLiveImages();
                           setState(() {
@@ -833,7 +656,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                           });
                         },
                         style: FilledButton.styleFrom(
-                          backgroundColor: AppColors.primary,
+                          backgroundColor: AppColors.primaryFilled,
                           padding: const EdgeInsets.symmetric(
                             horizontal: 12,
                             vertical: 8,
@@ -851,12 +674,11 @@ class _MapScreenState extends ConsumerState<MapScreen> {
           if (widget.hasFocus &&
               (widget.focusLabel?.isNotEmpty ?? false) &&
               _summaryItem == null &&
-              _selectedFriend == null &&
               !_tileError)
             Positioned(
               left: 16,
               right: 142,
-              top: MediaQuery.of(context).padding.top + 66,
+              top: topPadding + 114,
               child: Card(
                 key: const ValueKey('map_focus_card'),
                 elevation: 6,
@@ -876,44 +698,11 @@ class _MapScreenState extends ConsumerState<MapScreen> {
               ),
             ),
 
-          // Thẻ popup khi chạm pin bạn bè (pin địa điểm/quán dùng thẻ
-          // tóm tắt nổi phía trên thanh điều hướng ở dưới).
-          if (_selectedFriend != null && !_tileError)
-            Positioned(
-              left: 16,
-              right: 142,
-              top: MediaQuery.of(context).padding.top + 66,
-              child: Card(
-                elevation: 6,
-                child: ListTile(
-                  leading: CircleAvatar(
-                    backgroundColor: _selectedFriend!.color,
-                    child: Text(
-                      _selectedFriend!.initials,
-                      style: const TextStyle(color: Colors.white),
-                    ),
-                  ),
-                  title: Text(
-                    _selectedFriend!.name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontWeight: FontWeight.w800),
-                  ),
-                  subtitle: Text(
-                    '${_selectedFriend!.tripTitle} · '
-                    '${_selectedFriend!.placeName}',
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-              ),
-            ),
-
           // Cụm nút góc phải trên bản đồ: Vị trí tôi + Đã lưu kèm
           // badge số lượng đếm từ danh sách đã lưu thật.
           Positioned(
             right: 16,
-            top: MediaQuery.of(context).padding.top + 66,
+            top: topPadding + 114,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
@@ -939,20 +728,15 @@ class _MapScreenState extends ConsumerState<MapScreen> {
             ),
           ),
 
-          // Bottom sheet kéo được "Khuya rồi, ăn gì đây?" + "Điểm đến
-          // quanh Hà Nội": mặc định chia đôi màn hình
-          // (0.5) — nửa trên bản đồ, nửa dưới danh sách. Kéo xuống để
-          // xem nhiều bản đồ hơn (0.2), kéo lên để xem nhiều danh sách
-          // hơn (0.9), có snap ở 3 nấc. Ở nấc cao nhất (0.9) đỉnh sheet
-          // còn cách mép trên 10% màn hình nên hàng chip lọc không bao
-          // giờ dính sát status bar.
+          // Sheet gợi ý kéo được: mặc định chỉ dải peek ở đáy, bản đồ
+          // chiếm gần hết màn hình. Kéo lên xem "Gợi ý gần đây".
           DraggableScrollableSheet(
             controller: _sheetController,
-            initialChildSize: 0.5,
+            initialChildSize: _sheetPeekSize,
             // Peek tối thiểu: kéo xuống hết cỡ vẫn còn tay cầm +
             // tiêu đề phía trên nav pill, không đóng hẳn.
             minChildSize: _sheetPeekSize,
-            maxChildSize: 0.9,
+            maxChildSize: 0.85,
             snap: true,
             snapSizes: _sheetSnapSizes,
             builder: (context, scrollController) {
@@ -968,9 +752,8 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                 ),
                 child: NotificationListener<ScrollEndNotification>(
                   onNotification: (notification) {
-                    // Kết thúc kéo/cuộn dọc của sheet (depth 0; các
-                    // dải ngang bên trong là depth sâu hơn): nếu sheet
-                    // lỡ ở dưới peek thì kéo về peek ngay.
+                    // Kết thúc kéo/cuộn dọc của sheet: nếu sheet lỡ ở
+                    // dưới peek thì kéo về peek ngay.
                     if (notification.depth == 0 &&
                         _sheetController.isAttached &&
                         _sheetController.size < _sheetPeekSize - 0.01) {
@@ -991,8 +774,8 @@ class _MapScreenState extends ConsumerState<MapScreen> {
             },
           ),
 
-          // Thẻ tóm tắt nổi phía trên thanh điều hướng (đệm đáy shell
-          // 104 + đệm hệ thống) — không bị pill che, có nút đóng.
+          // Thẻ nhỏ khi chạm ghim, nổi phía trên thanh điều hướng
+          // (đệm đáy shell 104 + đệm hệ thống), có nút đóng.
           if (_summaryItem != null)
             Positioned(
               left: 16,
@@ -1003,6 +786,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
               child: _SummaryCard(
                 item: _summaryItem!,
                 onClose: () => setState(() => _summaryItem = null),
+                onDirections: () => _openDirections(_summaryItem!),
                 onDetail: () => context.push(_summaryItem!.detailRoute),
                 onAddToTrip: () async {
                   final item = _summaryItem!;
@@ -1026,159 +810,63 @@ class _MapScreenState extends ConsumerState<MapScreen> {
   }
 }
 
-class _PlaceStripCard extends StatelessWidget {
-  const _PlaceStripCard({
-    required this.place,
-    required this.onTap,
-    required this.onBookmark,
-  });
+/// Một dòng gợi ý trong sheet: ảnh nhỏ, tên, sao + địa chỉ ngắn.
+/// Chạm mở chi tiết địa điểm/quán.
+class _SuggestionRow extends StatelessWidget {
+  const _SuggestionRow({required this.item, required this.onTap});
 
-  final PlaceSummary place;
-  final VoidCallback onTap;
-  final VoidCallback onBookmark;
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: SizedBox(
-        width: 162,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Stack(
-              children: [
-                // Chạm ảnh -> xem ảnh toàn màn hình (thẻ địa điểm ở đáy
-                // viewer chạm để mở chi tiết); chạm phần còn lại của
-                // card vẫn mở chi tiết địa điểm như cũ.
-                GestureDetector(
-                  onTap: () => openPhotoViewer(
-                    context,
-                    PhotoViewerArgs(
-                      images: [place.image],
-                      placeName: place.name,
-                      placeAddress: place.address,
-                      placeRating: place.rating,
-                      placeReviewCount: place.reviewCount,
-                      placeThumb: place.image,
-                      placeId: place.id,
-                    ),
-                  ),
-                  child: AppImage(
-                    path: place.image,
-                    width: 162,
-                    height: 112,
-                    borderRadius: 16,
-                  ),
-                ),
-                Positioned(
-                  top: 8,
-                  right: 8,
-                  child: GestureDetector(
-                    onTap: onBookmark,
-                    child: Container(
-                      width: 32,
-                      height: 32,
-                      decoration: BoxDecoration(
-                        color: AppColors.cardBg(context)
-                            .withValues(alpha: 0.92),
-                        shape: BoxShape.circle,
-                      ),
-                      child: Icon(
-                        place.isSaved ? Icons.bookmark : Icons.bookmark_border,
-                        size: 18,
-                        color: place.isSaved
-                            ? AppColors.accentPink
-                            : AppColors.textPrimary(context),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 6),
-            Text(
-              place.originalName ?? place.name,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 15,
-                fontWeight: FontWeight.w700,
-                color: AppColors.textPrimary(context),
-              ),
-            ),
-            const SizedBox(height: 2),
-            RatingText(
-              rating: place.rating,
-              count: formatDotCount(place.reviewCount),
-              size: 12.5,
-            ),
-            const SizedBox(height: 2),
-            Text(
-              place.address,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 11.5,
-                color: AppColors.textSecondary(context),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Thẻ món ăn ngang trong mục "Đặc sản {city} có gì ngon?"
-/// cùng cỡ/kiểu với [_PlaceStripCard], chạm để mở chi tiết món ăn.
-class _FoodStripCard extends StatelessWidget {
-  const _FoodStripCard({required this.food, required this.onTap});
-
-  final FoodItem food;
+  final _MapItem item;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
+    return InkWell(
+      key: ValueKey('map_suggestion_${item.id}'),
       onTap: onTap,
-      child: SizedBox(
-        width: 162,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+      borderRadius: BorderRadius.circular(14),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 7),
+        child: Row(
           children: [
             AppImage(
-              path: food.image,
-              width: 162,
-              height: 112,
-              borderRadius: 16,
+              path: item.image,
+              width: 52,
+              height: 52,
+              borderRadius: 12,
             ),
-            const SizedBox(height: 6),
-            Text(
-              food.name,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 15,
-                fontWeight: FontWeight.w700,
-                color: AppColors.textPrimary(context),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    item.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 14.5,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.textPrimary(context),
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    item.subtitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      color: AppColors.textSecondary(context),
+                    ),
+                  ),
+                ],
               ),
             ),
-            const SizedBox(height: 2),
-            RatingText(
-              rating: food.rating,
-              count: formatDotCount(food.reviewCount),
-              size: 12.5,
-            ),
-            const SizedBox(height: 2),
-            Text(
-              food.placeName,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 11.5,
-                color: AppColors.textSecondary(context),
-              ),
+            const SizedBox(width: 8),
+            Icon(
+              Icons.chevron_right,
+              size: 20,
+              color: AppColors.textSecondary(context),
             ),
           ],
         ),
@@ -1187,184 +875,10 @@ class _FoodStripCard extends StatelessWidget {
   }
 }
 
-/// Lớp vẽ lộ trình ngày lên bản đồ: tải `DayRoute` qua
-/// `dayRouteProvider` rồi vẽ [DayRouteOverlay]; khi lộ trình tải xong thì
-/// dời camera tới điểm dừng đầu tiên.
-class _DayRouteOverlayLayer extends ConsumerWidget {
-  const _DayRouteOverlayLayer({
-    required this.tripId,
-    required this.day,
-    required this.mapController,
-  });
-
-  final String tripId;
-  final int day;
-  final MapController mapController;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    ref.listen(dayRouteProvider((tripId: tripId, day: day)), (_, next) {
-      final route = next.route;
-      if (route != null && route.orderedStops.length >= 2) {
-        final first = route.orderedStops.first;
-        mapController.move(LatLng(first.lat!, first.lng!), 13.0);
-      }
-    });
-    final state = ref.watch(dayRouteProvider((tripId: tripId, day: day)));
-    final route = state.route;
-    if (route == null || route.orderedStops.length < 2) {
-      return const SizedBox.shrink();
-    }
-    return DayRouteOverlay(route: route);
-  }
-}
-
-/// Mục "Lộ trình theo ngày" trong sheet mở rộng của tab Bản đồ: user
-/// chọn 1 chuyến đi của mình rồi chọn ngày — overlay vẽ tuyến ngày đó
-/// lên bản đồ. Chưa chọn trip thì chỉ hiện hướng dẫn + dropdown.
-class _DayRouteSection extends ConsumerWidget {
-  const _DayRouteSection({
-    required this.trips,
-    required this.selectedTripId,
-    required this.selectedDay,
-    required this.onSelectTrip,
-    required this.onSelectDay,
-    required this.onClear,
-  });
-
-  final List<Trip> trips;
-  final String? selectedTripId;
-  final int selectedDay;
-  final ValueChanged<String?> onSelectTrip;
-  final ValueChanged<int> onSelectDay;
-  final VoidCallback onClear;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final selectedTrip = selectedTripId == null
-        ? null
-        : trips.where((t) => t.id == selectedTripId).firstOrNull;
-    final routeState = selectedTripId == null
-        ? null
-        : ref.watch(
-            dayRouteProvider((tripId: selectedTripId!, day: selectedDay)),
-          );
-    final stopCount = routeState?.route?.orderedStops.length;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                'Lộ trình theo ngày',
-                style: TextStyle(
-                  fontSize: 17,
-                  fontWeight: FontWeight.w800,
-                  color: AppColors.textPrimary(context),
-                ),
-              ),
-            ),
-            if (selectedTripId != null)
-              GestureDetector(
-                onTap: onClear,
-                child: Text(
-                  'Xóa lộ trình',
-                  style: TextStyle(
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.accentPink,
-                  ),
-                ),
-              ),
-          ],
-        ),
-        const SizedBox(height: 10),
-        if (trips.isEmpty)
-          Text(
-            'Chưa có chuyến đi nào — tạo chuyến đi trước rồi quay lại xem lộ trình từng ngày trên bản đồ.',
-            style: TextStyle(
-              fontSize: 13.5,
-              color: AppColors.textSecondary(context),
-            ),
-          )
-        else
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            decoration: BoxDecoration(
-              color: AppColors.cardBg(context),
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: AppColors.border(context)),
-            ),
-            child: DropdownButton<String>(
-              value: selectedTripId,
-              isExpanded: true,
-              underline: const SizedBox.shrink(),
-              hint: const Text('Chọn chuyến đi'),
-              items: trips
-                  .map(
-                    (t) => DropdownMenuItem(value: t.id, child: Text(t.title)),
-                  )
-                  .toList(),
-              onChanged: onSelectTrip,
-            ),
-          ),
-        if (selectedTrip != null) ...[
-          const SizedBox(height: 10),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (var day = 1; day <= selectedTrip.dayCount; day++)
-                AppFilterChip(
-                  label: 'Ngày $day',
-                  selected: day == selectedDay,
-                  onTap: () => onSelectDay(day),
-                ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          if (routeState?.isLoading == true)
-            Text(
-              'Đang tải lộ trình...',
-              style: TextStyle(
-                fontSize: 13,
-                color: AppColors.textSecondary(context),
-              ),
-            )
-          else if (routeState?.error != null)
-            Text(
-              'Không tải được lộ trình ngày. Thử chọn ngày khác.',
-              style: TextStyle(fontSize: 13, color: AppColors.accentPink),
-            )
-          else if (stopCount != null && stopCount >= 2)
-            Text(
-              'Ngày $selectedDay: $stopCount điểm dừng có tọa độ — đường '
-              'nối thẳng theo thứ tự (chưa có đường đi thật).',
-              style: TextStyle(
-                fontSize: 13,
-                color: AppColors.textSecondary(context),
-              ),
-            )
-          else if (stopCount != null)
-            Text(
-              'Ngày $selectedDay chưa đủ điểm có tọa độ để vẽ lộ trình.',
-              style: TextStyle(
-                fontSize: 13,
-                color: AppColors.textSecondary(context),
-              ),
-            ),
-        ],
-      ],
-    );
-  }
-}
-
-/// Một mục hiển thị trên bản đồ đã lưu: địa điểm hoặc quán ăn, đã tra
-/// đủ tên/ảnh/tọa độ từ [MockCatalog] (nguồn id duy nhất) hoặc danh
-/// sách địa điểm Explore đang tải.
-class _MapSavedItem {
-  const _MapSavedItem({
+/// Một mục hiển thị trên bản đồ: địa điểm hoặc quán ăn, đã tra đủ
+/// tên/ảnh/tọa độ từ [MockCatalog] hoặc danh sách Explore đang tải.
+class _MapItem {
+  const _MapItem({
     required this.id,
     required this.isFood,
     required this.name,
@@ -1377,28 +891,32 @@ class _MapSavedItem {
     this.tripTime = '09:00',
   });
 
-  factory _MapSavedItem.fromPlace(PlaceSummary place) => _MapSavedItem(
+  factory _MapItem.fromPlace(PlaceSummary place) => _MapItem(
     id: place.id,
     isFood: false,
     name: place.originalName ?? place.name,
-    subtitle:
-        '${place.city} · ${place.category} · '
-        '${place.rating.toStringAsFixed(1)} ★',
+    subtitle: [
+      '${place.rating.toStringAsFixed(1)} ★',
+      if (place.address.isNotEmpty) place.address,
+    ].join(' · '),
     image: place.image,
     lat: place.lat,
     lng: place.lng,
     tripCategory: place.category,
   );
 
-  factory _MapSavedItem.fromFood(FoodItem food) {
+  factory _MapItem.fromFood(FoodItem food) {
     final price = formatFoodPriceRange(food);
-    return _MapSavedItem(
+    return _MapItem(
       id: food.id,
       isFood: true,
       name: food.name,
       subtitle: [
-        '${food.city} · Quán ăn',
         '${food.rating.toStringAsFixed(1)} ★',
+        if (food.address.isNotEmpty)
+          food.address
+        else if (food.placeName.isNotEmpty)
+          food.placeName,
         if (price.isNotEmpty) price,
       ].join(' · '),
       image: food.image,
@@ -1431,15 +949,14 @@ class _MapSavedItem {
 /// Gộp danh sách đã lưu thật cho bản đồ: id từ `savedItemsProvider`
 /// (quán trong `tp_v1_saved` + mục mẫu đã lưu) tra sang MockCatalog,
 /// cộng địa điểm vừa bookmark trong phiên ([explorePlaces] isSaved).
-/// Id không tra được (vd địa điểm máy chủ ngoài catalog, thiếu tọa độ
-/// quán) thì bỏ qua để pin/thẻ không hiện sai vị trí. Khử trùng theo id.
-List<_MapSavedItem> _resolveSavedItems(
+/// Id không tra được thì bỏ qua để ghim/thẻ không hiện sai vị trí.
+List<_MapItem> _resolveSavedItems(
   Iterable<String> savedIds,
   List<PlaceSummary> explorePlaces,
 ) {
-  final result = <_MapSavedItem>[];
+  final result = <_MapItem>[];
   final seen = <String>{};
-  void add(_MapSavedItem? item) {
+  void add(_MapItem? item) {
     if (item == null || item.lat == 0 && item.lng == 0) return;
     if (seen.add(item.id)) result.add(item);
   }
@@ -1447,23 +964,25 @@ List<_MapSavedItem> _resolveSavedItems(
   for (final id in savedIds) {
     final food = MockCatalog.foodById(id);
     if (food != null) {
-      add(_MapSavedItem.fromFood(food));
+      add(_MapItem.fromFood(food));
       continue;
     }
     final place =
         MockCatalog.placeById(id) ??
         explorePlaces.where((p) => p.id == id).firstOrNull;
-    if (place != null) add(_MapSavedItem.fromPlace(place));
+    if (place != null) add(_MapItem.fromPlace(place));
   }
   for (final place in explorePlaces) {
-    if (place.isSaved) add(_MapSavedItem.fromPlace(place));
+    if (place.isSaved) add(_MapItem.fromPlace(place));
   }
   return result;
 }
 
-/// Pin thường: tròn xanh #0284C7 viền trắng.
-class _PlacePin extends StatelessWidget {
-  const _PlacePin({super.key});
+/// Ghim thường: tròn xanh #0284C7 viền trắng, icon theo loại mục.
+class _ItemPin extends StatelessWidget {
+  const _ItemPin({super.key, required this.icon});
+
+  final IconData icon;
 
   @override
   Widget build(BuildContext context) {
@@ -1474,12 +993,12 @@ class _PlacePin extends StatelessWidget {
         border: Border.all(color: Colors.white, width: 2.5),
         boxShadow: AppColors.cardShadow,
       ),
-      child: const Icon(Icons.place, color: Colors.white, size: 18),
+      child: Icon(icon, color: Colors.white, size: 18),
     );
   }
 }
 
-/// Pin đã lưu: giọt nước hồng #E11D48 kèm tim trắng ở đầu pin.
+/// Ghim đã lưu: giọt nước hồng #E11D48 kèm tim trắng ở đầu ghim.
 class _SavedPin extends StatelessWidget {
   const _SavedPin({super.key});
 
@@ -1576,18 +1095,21 @@ class _MapActionButton extends StatelessWidget {
   }
 }
 
-/// Thẻ tóm tắt nổi phía trên thanh điều hướng: ảnh, tên, thông tin
-/// ngắn, nút Chi tiết + Thêm vào chuyến, nút đóng.
+/// Thẻ nhỏ khi chạm ghim, nổi phía trên thanh điều hướng: ảnh, tên,
+/// sao + địa chỉ, nút Chỉ đường (mở Google Maps), Chi tiết và
+/// Thêm vào chuyến, nút đóng.
 class _SummaryCard extends StatelessWidget {
   const _SummaryCard({
     required this.item,
     required this.onClose,
+    required this.onDirections,
     required this.onDetail,
     required this.onAddToTrip,
   });
 
-  final _MapSavedItem item;
+  final _MapItem item;
   final VoidCallback onClose;
+  final VoidCallback onDirections;
   final VoidCallback onDetail;
   final VoidCallback onAddToTrip;
 
@@ -1655,29 +1177,47 @@ class _SummaryCard extends StatelessWidget {
             const SizedBox(height: 10),
             Padding(
               padding: const EdgeInsets.only(right: 4),
-              child: Row(
+              child: Column(
                 children: [
-                  Expanded(
-                    child: OutlinedButton(
-                      onPressed: onAddToTrip,
-                      style: OutlinedButton.styleFrom(
-                        minimumSize: const Size(0, 42),
-                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      ),
-                      child: const Text('Thêm vào chuyến'),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: FilledButton(
-                      onPressed: onDetail,
+                  SizedBox(
+                    width: double.infinity,
+                    child: FilledButton.icon(
+                      key: const ValueKey('map_directions_button'),
+                      onPressed: onDirections,
+                      icon: const Icon(Icons.directions, size: 18),
+                      label: const Text('Chỉ đường'),
                       style: FilledButton.styleFrom(
                         backgroundColor: AppColors.primaryFilled,
                         minimumSize: const Size(0, 42),
                         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                       ),
-                      child: const Text('Chi tiết'),
                     ),
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton(
+                          onPressed: onAddToTrip,
+                          style: OutlinedButton.styleFrom(
+                            minimumSize: const Size(0, 42),
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          ),
+                          child: const Text('Thêm vào chuyến'),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: OutlinedButton(
+                          onPressed: onDetail,
+                          style: OutlinedButton.styleFrom(
+                            minimumSize: const Size(0, 42),
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          ),
+                          child: const Text('Chi tiết'),
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),
@@ -1690,11 +1230,11 @@ class _SummaryCard extends StatelessWidget {
 }
 
 /// Sheet danh sách đã lưu: lọc Tất cả / Địa điểm / Quán ăn, chạm một
-/// mục gọi [onSelect] (màn bản đồ đóng sheet, bay tới pin, hiện thẻ).
+/// mục gọi [onSelect] (màn bản đồ đóng sheet, bay tới ghim, hiện thẻ).
 class _SavedItemsSheet extends ConsumerStatefulWidget {
   const _SavedItemsSheet({required this.onSelect});
 
-  final ValueChanged<_MapSavedItem> onSelect;
+  final ValueChanged<_MapItem> onSelect;
 
   @override
   ConsumerState<_SavedItemsSheet> createState() => _SavedItemsSheetState();

@@ -1,0 +1,178 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:travelplanner/core/storage/prefs_service.dart';
+import 'package:travelplanner/core/theme/app_theme.dart';
+import 'package:travelplanner/features/map/presentation/map_screen.dart';
+
+/// Map tối giản: bản đồ là chính, app là phụ.
+/// - Không còn tab Bạn bè/Sự kiện, thẻ chuyến sắp tới, các mục dài
+///   "Khuya rồi, ăn gì đây?"/"Điểm đến quanh..."/"Đặc sản...".
+/// - Chip Quán ăn/Ăn đêm/Cà phê/Điểm tham quan lọc ghim + gợi ý,
+///   bấm lại bỏ lọc.
+/// - Chạm ghim hiện thẻ nhỏ có nút Chỉ đường mở Google Maps.
+Future<void> _pumpMap(WidgetTester tester) async {
+  SharedPreferences.setMockInitialValues({});
+  final prefs = await SharedPreferences.getInstance();
+  final router = GoRouter(
+    initialLocation: '/map',
+    routes: [
+      GoRoute(path: '/map', builder: (_, _) => const MapScreen()),
+      GoRoute(
+        path: '/place/:id',
+        builder: (_, state) => Scaffold(
+          body: Center(child: Text('place:${state.pathParameters['id']}')),
+        ),
+      ),
+      GoRoute(
+        path: '/food/:id',
+        builder: (_, state) => Scaffold(
+          body: Center(child: Text('food:${state.pathParameters['id']}')),
+        ),
+      ),
+    ],
+  );
+  addTearDown(router.dispose);
+  await tester.pumpWidget(
+    ProviderScope(
+      overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
+      child: MaterialApp.router(
+        theme: AppTheme.lightTheme,
+        routerConfig: router,
+      ),
+    ),
+  );
+  for (var i = 0; i < 6; i++) {
+    await tester.pump(const Duration(milliseconds: 300));
+  }
+  await tester.pump();
+}
+
+Finder _suggestion(String id) =>
+    find.byKey(ValueKey('map_suggestion_$id'));
+
+void main() {
+  test('mapDirectionsUri là deep link Google Maps theo tọa độ', () {
+    final uri = mapDirectionsUri(21.0285, 105.8542);
+    expect(uri.scheme, 'https');
+    expect(uri.host, 'www.google.com');
+    expect(uri.path, '/maps/dir/');
+    expect(uri.queryParameters['api'], '1');
+    expect(uri.queryParameters['destination'], '21.0285,105.8542');
+  });
+
+  group('Map tối giản', () {
+    testWidgets('không còn tab Bạn bè/Sự kiện/thẻ chuyến/mục dài, '
+        'chỉ có chip lọc + Gợi ý gần đây', (tester) async {
+      tester.view.physicalSize = const Size(360, 800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await _pumpMap(tester);
+
+      expect(find.text('Bạn bè'), findsNothing);
+      expect(find.text('Sự kiện'), findsNothing);
+      expect(find.text('Đề xuất'), findsNothing);
+      expect(find.text('Khuya rồi, ăn gì đây?'), findsNothing);
+      expect(find.textContaining('Điểm đến quanh'), findsNothing);
+      expect(find.textContaining('có gì ngon?'), findsNothing);
+      expect(find.textContaining('Khởi hành sau'), findsNothing);
+      expect(find.text('Lộ trình theo ngày'), findsNothing);
+
+      for (final label in ['Quán ăn', 'Ăn đêm', 'Cà phê', 'Điểm tham quan']) {
+        expect(find.text(label), findsOneWidget);
+      }
+      expect(find.text('Gợi ý gần đây'), findsOneWidget);
+      // Header vẫn giữ chọn thành phố + tìm địa điểm.
+      expect(find.text('Hà Nội'), findsOneWidget);
+      expect(find.text('Tìm địa điểm'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('chip lọc đổi gợi ý + ghim, bấm lại bỏ lọc', (tester) async {
+      tester.view.physicalSize = const Size(360, 800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await _pumpMap(tester);
+      // Chưa lọc: có cả quán lẫn địa điểm trong gợi ý/ghim.
+      expect(_suggestion('f_hn_1'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('map_place_pin_p_hanoi_2')),
+        findsOneWidget,
+      );
+
+      // Cà phê: chỉ còn quán nhãn Cà phê (Cà phê trứng Giảng).
+      await tester.tap(find.byKey(const ValueKey('map_filter_chip_2')));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(_suggestion('f_hn_5'), findsOneWidget);
+      expect(_suggestion('f_hn_1'), findsNothing);
+      expect(
+        find.byKey(const ValueKey('map_food_pin_f_hn_5')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('map_place_pin_p_hanoi_2')),
+        findsNothing,
+      );
+
+      // Ăn đêm: quán nhãn Ăn đêm.
+      await tester.tap(find.byKey(const ValueKey('map_filter_chip_1')));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(_suggestion('f_hn_3'), findsOneWidget);
+      expect(_suggestion('f_hn_5'), findsNothing);
+
+      // Bấm lại chip đang chọn: hiện tất cả trở lại.
+      await tester.tap(find.byKey(const ValueKey('map_filter_chip_1')));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(_suggestion('f_hn_1'), findsOneWidget);
+      expect(_suggestion('f_hn_5'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('chạm ghim hiện thẻ nhỏ có nút Chỉ đường', (tester) async {
+      tester.view.physicalSize = const Size(360, 800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await _pumpMap(tester);
+      await tester.tap(
+        find.byKey(const ValueKey('map_place_pin_p_hanoi_2')),
+        warnIfMissed: false,
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+
+      expect(find.byKey(const ValueKey('map_summary_card')), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('map_directions_button')),
+        findsOneWidget,
+      );
+      expect(find.text('Chỉ đường'), findsOneWidget);
+      expect(find.text('Chi tiết'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('bấm gợi ý mở chi tiết quán', (tester) async {
+      tester.view.physicalSize = const Size(360, 800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await _pumpMap(tester);
+      // Mở sheet lên nửa màn để dòng gợi ý đầu tiên bấm được.
+      await tester.tap(find.byKey(const ValueKey('map_sheet_toggle')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.tap(_suggestion('f_hn_1'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.text('food:f_hn_1'), findsOneWidget);
+    });
+  });
+}

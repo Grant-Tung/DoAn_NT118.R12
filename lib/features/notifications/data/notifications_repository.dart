@@ -92,13 +92,13 @@ class MockNotificationsRepository implements NotificationsRepository {
       ),
       AppNotification(
         id: 'n_mock_4',
-        type: 'booking',
-        title: 'Đặt chỗ đã được xác nhận',
+        type: 'suggestion',
+        title: 'Gợi ý lưu trú ở Huế',
         body:
-            'Meliá Vinpearl Hue — Phòng Deluxe đã giữ phòng cho bạn. '
-            'Chạm để xem đơn đặt và mã QR nhận phòng.',
-        refType: 'booking',
-        route: '/bookings',
+            'Meliá Vinpearl Hue đang được nhiều du khách chọn. '
+            'Chạm để xem thông tin tham khảo.',
+        refType: 'suggestion',
+        route: '/suggestions',
         avatarUrl: AppImages.resortPool,
         isRead: false,
         createdAt: ago(const Duration(days: 1)),

@@ -8,15 +8,21 @@ import '../../../shared/widgets/app_image.dart';
 import '../../../shared/widgets/app_images.dart';
 import '../../../shared/widgets/app_toast.dart';
 import '../../../shared/widgets/app_ui_widgets.dart';
+import '../../explore/application/review_provider.dart';
+import '../../explore/data/mock_catalog.dart';
+import '../../explore/data/review_repository.dart';
 import '../../notifications/presentation/notification_bell_button.dart';
 import '../application/feed_provider.dart';
 import '../data/feed_models.dart';
-import 'friends_tab.dart';
+import 'feed_review_card.dart';
 import 'post_card.dart';
 
-/// Feed (tab Home).
-/// Không có nút "Đăng bài" (đăng bài đi qua tab Profile),
-/// không có thẻ thời tiết hay City Stories.
+/// Feed (tab Home): một dòng hoạt động duy nhất của bạn bè, gồm bài
+/// review địa điểm/món ăn/trải nghiệm trộn xen kẽ lịch trình được chia
+/// sẻ. Không còn tab Bạn bè hay khối Sự kiện trong Feed; hai tính năng
+/// đó vẫn giữ dữ liệu/logic ở nơi khác. Không có nút "Đăng bài" (đăng
+/// bài đi qua tab Profile), nhưng bài người dùng tự đăng vẫn hiện đầu
+/// Feed để demo không bị mất bài.
 class FeedScreen extends ConsumerStatefulWidget {
   const FeedScreen({super.key});
 
@@ -25,7 +31,6 @@ class FeedScreen extends ConsumerStatefulWidget {
 }
 
 class _FeedScreenState extends ConsumerState<FeedScreen> {
-  int _tabIndex = 0; // 0 = Dành cho bạn, 1 = Bạn bè
   int _filterIndex = -1; // -1 = không chip nào được chọn mặc định
 
   static const _filters = [
@@ -48,10 +53,25 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
   Widget build(BuildContext context) {
     final feedState = ref.watch(feedProvider);
     final selectedCat = _filterIndex >= 0 ? _filters[_filterIndex] : null;
-    final posts = feedState.posts.where((p) {
+    // Chỉ giữ hoạt động bạn bè: review có địa điểm + điểm đánh giá,
+    // hoặc lịch trình chia sẻ. Status tự do của bạn bè bị loại; bài
+    // usr_ của chính người dùng là ngoại lệ để không mất bài vừa đăng.
+    final posts = feedState.posts.where((post) {
+      if (!_isFeedActivity(post)) return false;
       if (selectedCat == null) return true;
-      return p.category == selectedCat;
+      if (post.id.startsWith('usr_')) return post.category == selectedCat;
+      return post.isTripShare
+          ? selectedCat == 'Chuyến đi'
+          : post.category == selectedCat;
     }).toList();
+    final myReviews =
+        ref.watch(myReviewsProvider).value ?? const <PlaceReview>[];
+    final reviews = _mergeReviews(myReviews, feedState.reviews)
+        .where(
+          (review) =>
+              selectedCat == null || _reviewCategory(review) == selectedCat,
+        )
+        .toList();
 
     return Scaffold(
       backgroundColor: AppColors.screenBg(context),
@@ -62,52 +82,38 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
             _buildHeader(context),
             const SizedBox(height: 12),
             Expanded(
-              // AnimatedSwitcher thay IndexedStack: chuyển tab có fade,
-              // và FriendsTab chỉ được build khi tab Bạn bè đang mở.
-              child: AnimatedSwitcher(
-                duration: const Duration(milliseconds: 250),
-                transitionBuilder: (child, animation) =>
-                    FadeTransition(opacity: animation, child: child),
-                child: _tabIndex == 0
-                    ? Column(
-                        key: const ValueKey('feed-for-you'),
-                        children: [
-                          FilterChipRow(
-                            labels: _filters,
-                            icons: _filterIcons,
-                            selectedIndex: _filterIndex,
-                            onSelected: (i) => setState(
-                              () => _filterIndex = _filterIndex == i ? -1 : i,
-                            ),
-                            leadingIcon: Icons.send,
-                            onLeadingTap: () =>
-                                setState(() => _filterIndex = -1),
-                          ),
-                          const SizedBox(height: 16),
-                          // Đang tải lại khi đã có bài: thanh loading mảnh
-                          // dưới chip lọc (giữ nguyên 2px để layout không
-                          // nhảy khi thanh hiện/ẩn).
-                          SizedBox(
-                            height: 2,
-                            child: feedState.isRefreshing
-                                ? const LinearProgressIndicator(minHeight: 2)
-                                : null,
-                          ),
-                          // Tải lại lỗi khi đã có bài: banner lỗi + thử lại,
-                          // bài cũ vẫn hiển thị phía dưới.
-                          if (feedState.error != null &&
-                              feedState.posts.isNotEmpty)
-                            _buildInlineErrorBanner(context, feedState.error!),
-                          Expanded(
-                            child: RefreshIndicator(
-                              onRefresh: () =>
-                                  ref.read(feedProvider.notifier).load(),
-                              child: _buildFeedBody(context, feedState, posts),
-                            ),
-                          ),
-                        ],
-                      )
-                    : const FriendsTab(key: ValueKey('feed-friends')),
+              child: Column(
+                children: [
+                  FilterChipRow(
+                    labels: _filters,
+                    icons: _filterIcons,
+                    selectedIndex: _filterIndex,
+                    onSelected: (i) => setState(
+                      () => _filterIndex = _filterIndex == i ? -1 : i,
+                    ),
+                    leadingIcon: Icons.send,
+                    onLeadingTap: () => setState(() => _filterIndex = -1),
+                  ),
+                  const SizedBox(height: 16),
+                  // Đang tải lại khi đã có bài: thanh loading mảnh dưới
+                  // chip lọc (giữ nguyên 2px để layout không nhảy).
+                  SizedBox(
+                    height: 2,
+                    child: feedState.isRefreshing
+                        ? const LinearProgressIndicator(minHeight: 2)
+                        : null,
+                  ),
+                  // Tải lại lỗi khi đã có bài: banner lỗi + thử lại,
+                  // bài cũ vẫn hiển thị phía dưới.
+                  if (feedState.error != null && feedState.posts.isNotEmpty)
+                    _buildInlineErrorBanner(context, feedState.error!),
+                  Expanded(
+                    child: RefreshIndicator(
+                      onRefresh: () => ref.read(feedProvider.notifier).load(),
+                      child: _buildFeedBody(context, feedState, posts, reviews),
+                    ),
+                  ),
+                ],
               ),
             ),
           ],
@@ -116,32 +122,59 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
     );
   }
 
+  /// Đánh giá của mình mới nhất đứng trước trong nhóm đánh giá; bản cũ
+  /// trong state bị loại để xóa/sửa review không hiện trùng.
+  List<PlaceReview> _mergeReviews(
+    List<PlaceReview> mine,
+    List<PlaceReview> feedReviews,
+  ) {
+    final seen = <String>{};
+    return [
+      for (final review in mine)
+        if (seen.add(review.id)) review,
+      for (final review in feedReviews)
+        if (!review.isMine && seen.add(review.id)) review,
+    ];
+  }
+
+  static bool _isFeedActivity(FeedPost post) {
+    if (post.id.startsWith('usr_')) return true;
+    if (post.isTripShare) return (post.tripId ?? '').isNotEmpty;
+    final hasScore =
+        post.rating > 0 ||
+        post.foodScore > 0 ||
+        post.priceScore > 0 ||
+        post.spaceScore > 0 ||
+        post.serviceScore > 0;
+    return post.placeName.trim().isNotEmpty &&
+        post.category != 'Chuyến đi' &&
+        hasScore;
+  }
+
+  static String _reviewCategory(PlaceReview review) {
+    final place = MockCatalog.placeById(review.placeId);
+    final category = place?.category ?? '';
+    return switch (category) {
+      'Nhà hàng' || 'Đồ uống' || 'Lưu trú' => category,
+      _ => 'Tham quan',
+    };
+  }
+
   Widget _buildHeader(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
       child: Row(
         children: [
           Expanded(
-            child: Row(
-              children: [
-                Flexible(
-                  flex: 2,
-                  child: _TopTab(
-                    label: 'Dành cho bạn',
-                    selected: _tabIndex == 0,
-                    onTap: () => setState(() => _tabIndex = 0),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Flexible(
-                  flex: 1,
-                  child: _TopTab(
-                    label: 'Bạn bè',
-                    selected: _tabIndex == 1,
-                    onTap: () => setState(() => _tabIndex = 1),
-                  ),
-                ),
-              ],
+            child: Text(
+              'Feed',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 22,
+                fontWeight: FontWeight.w800,
+                color: AppColors.textPrimary(context),
+              ),
             ),
           ),
           CircleIconButton(
@@ -158,13 +191,13 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
 
   /// Chọn nội dung vùng bài viết theo trạng thái tải.
   ///
-  /// Dùng `feedState.posts` (chưa lọc theo chip) để quyết định skeleton /
-  /// màn lỗi: chip lọc không được làm skeleton hiện nhầm khi đã có bài
-  /// nhưng lọc ra rỗng.
+  /// Dùng `feedState.posts` để quyết định skeleton / màn lỗi, giữ nguyên
+  /// hành vi tải và thử lại như trước.
   Widget _buildFeedBody(
     BuildContext context,
     FeedState feedState,
     List<FeedPost> posts,
+    List<PlaceReview> reviews,
   ) {
     // Đang tải lần đầu (chưa có bài): skeleton — provider giữ tối thiểu
     // 600ms để skeleton kịp hiện rõ thay vì tắt ngay khi mạng nhanh.
@@ -176,7 +209,7 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
     if (feedState.error != null && feedState.posts.isEmpty) {
       return _buildFeedError(context, feedState.error!);
     }
-    return _buildFeedList(context, posts, feedState.feedEvents);
+    return _buildFeedList(context, posts, reviews);
   }
 
   /// Màn lỗi khi tải bài thất bại và chưa có bài nào. Cuộn được để kéo
@@ -287,109 +320,53 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
     );
   }
 
-  /// Section "Sự kiện sắp tới": chỉ hiện khi
-  /// có sự kiện; chạm 1 thẻ mở chi tiết sự kiện (`/events/:id`).
-  Widget _buildEventsSection(BuildContext context, List<FeedEvent> events) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                'Sự kiện sắp tới',
-                style: TextStyle(
-                  fontSize: 17,
-                  fontWeight: FontWeight.w800,
-                  color: AppColors.textPrimary(context),
-                ),
-              ),
-            ),
-            GestureDetector(
-              onTap: () => context.push('/events'),
-              child: Text(
-                'Xem tất cả',
-                style: TextStyle(
-                  fontSize: 13.5,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.primary,
-                ),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 10),
-        SizedBox(
-          height: 92,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            itemCount: events.length,
-            separatorBuilder: (_, _) => const SizedBox(width: 10),
-            itemBuilder: (context, i) {
-              final event = events[i];
-              return GestureDetector(
-                onTap: () => context.push('/events/${event.id}'),
-                child: Container(
-                  width: 248,
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: AppColors.cardBg(context),
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: AppColors.border(context)),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          const Icon(
-                            Icons.celebration_outlined,
-                            size: 16,
-                            color: AppColors.accentPink,
-                          ),
-                          const SizedBox(width: 6),
-                          Expanded(
-                            child: Text(
-                              event.dateLabel,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w700,
-                                color: AppColors.primary,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        event.title,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 14.5,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.textPrimary(context),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              );
-            },
-          ),
-        ),
-      ],
-    );
+  /// Trộn ổn định: bài của mình đầu tiên, sau đó cứ hai hoạt động
+  /// review (bài review của bạn bè và thẻ PlaceReview xen nhau) thì
+  /// tới một lịch trình chia sẻ. Không dồn hết review rồi hết chuyến.
+  List<Object> _mixFeedItems(List<FeedPost> posts, List<PlaceReview> reviews) {
+    final ownPosts = posts.where((p) => p.id.startsWith('usr_')).toList();
+    final tripPosts = posts
+        .where((p) => !p.id.startsWith('usr_') && p.isTripShare)
+        .toList();
+    final reviewPosts = posts
+        .where((p) => !p.id.startsWith('usr_') && !p.isTripShare)
+        .toList();
+
+    final reviewActivities = <Object>[];
+    var reviewPostIndex = 0;
+    var reviewIndex = 0;
+    while (reviewPostIndex < reviewPosts.length ||
+        reviewIndex < reviews.length) {
+      if (reviewPostIndex < reviewPosts.length) {
+        reviewActivities.add(reviewPosts[reviewPostIndex++]);
+      }
+      if (reviewIndex < reviews.length) {
+        reviewActivities.add(reviews[reviewIndex++]);
+      }
+    }
+
+    final items = <Object>[...ownPosts];
+    var activityIndex = 0;
+    var tripIndex = 0;
+    while (activityIndex < reviewActivities.length ||
+        tripIndex < tripPosts.length) {
+      for (var i = 0; i < 2 && activityIndex < reviewActivities.length; i++) {
+        items.add(reviewActivities[activityIndex++]);
+      }
+      if (tripIndex < tripPosts.length) {
+        items.add(tripPosts[tripIndex++]);
+      }
+    }
+    return items;
   }
 
   Widget _buildFeedList(
     BuildContext context,
     List<FeedPost> posts,
-    List<FeedEvent> feedEvents,
+    List<PlaceReview> reviews,
   ) {
-    if (posts.isEmpty) {
+    final items = _mixFeedItems(posts, reviews);
+    if (items.isEmpty) {
       // Luôn cuộn được để kéo-refresh hoạt động cả khi danh sách rỗng.
       return ListView(
         physics: const AlwaysScrollableScrollPhysics(),
@@ -400,11 +377,6 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
           AppColors.shellBottomPadding + MediaQuery.paddingOf(context).bottom,
         ),
         children: [
-          // Có sự kiện nhưng chưa có bài: vẫn hiện section sự kiện.
-          if (feedEvents.isNotEmpty) ...[
-            _buildEventsSection(context, feedEvents),
-            const SizedBox(height: 28),
-          ],
           AppImage(
             path: AppImages.travelPlan,
             width: double.infinity,
@@ -414,7 +386,7 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
           const SizedBox(height: 16),
           Center(
             child: Text(
-              'Chưa có bài đăng trong mục này',
+              'Chưa có review hoặc lịch trình chia sẻ',
               style: TextStyle(
                 fontWeight: FontWeight.w700,
                 fontSize: 15,
@@ -425,7 +397,7 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
           const SizedBox(height: 6),
           Center(
             child: Text(
-              'Thử đổi bộ lọc hoặc sang tab Bạn bè để xem bài mới.',
+              'Kéo xuống để tải lại hoặc chọn chip lọc khác.',
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 13,
@@ -437,8 +409,6 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
       );
     }
 
-    // Section sự kiện (khi có) chiếm item đầu, các bài viết theo sau.
-    final showEvents = feedEvents.isNotEmpty;
     return ListView.separated(
       physics: const AlwaysScrollableScrollPhysics(),
       padding: EdgeInsets.fromLTRB(
@@ -447,21 +417,27 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
         16,
         AppColors.shellBottomPadding + MediaQuery.paddingOf(context).bottom,
       ),
-      itemCount: posts.length + (showEvents ? 1 : 0),
+      itemCount: items.length,
       separatorBuilder: (_, _) => const SizedBox(height: 28),
       itemBuilder: (_, i) {
-        if (showEvents && i == 0) {
-          return _buildEventsSection(context, feedEvents);
+        final item = items[i];
+        if (item is PlaceReview) {
+          return FadeSlideIn(
+            delay: Duration(milliseconds: i == 0 ? 0 : 60),
+            child: FeedReviewCard(
+              review: item,
+              onTap: item.placeId.isEmpty
+                  ? null
+                  : () => context.push('/place/${item.placeId}'),
+            ),
+          );
         }
-        final post = posts[i - (showEvents ? 1 : 0)];
+        final post = item as FeedPost;
         return FadeSlideIn(
-          delay: Duration(milliseconds: (i % 5) * 60),
+          delay: Duration(milliseconds: i == 0 ? 0 : 60),
           child: PostCard(
             post: post,
             onTap: () => context.push('/home/post/${post.id}'),
-            // Chỉ mở Ticket card khi bài thật sự gắn trip (backend
-            // trả tripId); trước đây fallback id mock 'trip_hue_2026' nên
-            // bấm bài không có trip cũng mở nhầm chi tiết trip Huế.
             onTripTap: post.tripId == null
                 ? null
                 : () => context.push('/shared-trip/${post.tripId}'),
@@ -475,52 +451,6 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
           ),
         );
       },
-    );
-  }
-}
-
-class _TopTab extends StatelessWidget {
-  const _TopTab({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      behavior: HitTestBehavior.opaque,
-      child: Container(
-        padding: const EdgeInsets.only(bottom: 4),
-        decoration: BoxDecoration(
-          border: Border(
-            bottom: BorderSide(
-              color: selected
-                  ? AppColors.textPrimary(context)
-                  : Colors.transparent,
-              width: 2,
-            ),
-          ),
-        ),
-        child: Text(
-          label,
-          maxLines: 1,
-          softWrap: false,
-          overflow: TextOverflow.ellipsis,
-          style: TextStyle(
-            fontSize: 17,
-            fontWeight: selected ? FontWeight.w800 : FontWeight.w500,
-            color: selected
-                ? AppColors.textPrimary(context)
-                : AppColors.textSecondary(context),
-          ),
-        ),
-      ),
     );
   }
 }

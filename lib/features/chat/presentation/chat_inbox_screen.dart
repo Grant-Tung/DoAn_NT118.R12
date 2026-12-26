@@ -8,7 +8,7 @@ import '../../../shared/profile_slug.dart';
 import '../../../shared/widgets/grunt_mascot.dart';
 import '../application/chat_provider.dart';
 
-/// Trò chuyện: tab Tất cả / Chưa đọc / Nhóm / Tin nhắn / Đặt chỗ.
+/// Trò chuyện: tab Tất cả / Chưa đọc / Nhóm / Tin nhắn.
 class ChatInboxScreen extends ConsumerStatefulWidget {
   const ChatInboxScreen({super.key});
 
@@ -17,7 +17,7 @@ class ChatInboxScreen extends ConsumerStatefulWidget {
 }
 
 class _ChatInboxScreenState extends ConsumerState<ChatInboxScreen> {
-  static const _tabs = ['Tất cả', 'Chưa đọc', 'Nhóm', 'Tin nhắn', 'Đặt chỗ'];
+  static const _tabs = ['Tất cả', 'Chưa đọc', 'Nhóm', 'Tin nhắn'];
   String _selectedTab = 'Tất cả';
   bool _startingGrunt = false;
 
@@ -47,7 +47,6 @@ class _ChatInboxScreenState extends ConsumerState<ChatInboxScreen> {
         'Chưa đọc' => c.unreadCount > 0,
         'Nhóm' => c.category == 'Nhóm',
         'Tin nhắn' => c.category == 'Tin nhắn' || c.isAi,
-        'Đặt chỗ' => c.category == 'Đặt chỗ',
         _ => true,
       };
     }).toList();
@@ -145,8 +144,6 @@ class _ChatInboxScreenState extends ConsumerState<ChatInboxScreen> {
                           child: Icon(
                             conv.category == 'Nhóm'
                                 ? LucideIcons.users
-                                : conv.category == 'Đặt chỗ'
-                                ? Icons.hotel_outlined
                                 : LucideIcons.user,
                             color: AppColors.primary,
                             size: 20,
@@ -154,7 +151,7 @@ class _ChatInboxScreenState extends ConsumerState<ChatInboxScreen> {
                         );
                   // Chỉ hội thoại Tin nhắn 1-1 mới có hồ sơ người dùng:
                   // bấm avatar mở hồ sơ, bấm phần còn lại vẫn mở hội
-                  // thoại. Nhóm/Đặt chỗ/AI giữ nguyên hành vi cũ.
+                  // thoại. Nhóm/AI giữ nguyên hành vi cũ.
                   final profileSlugValue =
                       (!conv.isAi && conv.category == 'Tin nhắn')
                       ? profileSlugFromName(conv.title)
