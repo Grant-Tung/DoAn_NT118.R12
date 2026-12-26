@@ -11,7 +11,6 @@ import '../../features/profile/presentation/profile_screen.dart';
 import '../../features/profile/presentation/settings_screen.dart';
 import '../deeplink/deep_link_parser.dart';
 import 'admin_routes.dart';
-import 'booking_routes.dart';
 import 'chat_routes.dart';
 import 'app_update_routes.dart';
 import 'contribution_routes.dart';
@@ -20,7 +19,6 @@ import 'discovery_routes.dart';
 import 'events_routes.dart';
 import 'itinerary_export_routes.dart';
 import 'lookback_routes.dart';
-import 'marketplace_routes.dart';
 import 'moderation_routes.dart';
 import 'partner_routes.dart';
 import 'passport_routes.dart';
@@ -68,8 +66,6 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ...buildTripRoutes(),
       ...buildQuestRoutes(),
       ...buildChatRoutes(),
-      ...buildMarketplaceRoutes(),
-      ...buildBookingRoutes(),
       ...buildProfileRoutes(),
       ...buildTravelBookRoutes(),
       ...buildLookbackRoutes(),

@@ -71,22 +71,6 @@ class MockChatRepository implements ChatRepository {
     ),
       ...groups,
     ChatConversation(
-      id: 'conv_partner',
-      title: 'Meliá Vinpearl Hue',
-      lastMessage: 'Xác nhận phòng check-in lúc 14:00.',
-      timeLabel: 'Hôm qua',
-      category: 'Đặt chỗ',
-      messages: [
-        ChatMessage(
-          id: 'm3',
-          senderName: 'Meliá Vinpearl Hue',
-          isMe: false,
-          text: 'Xác nhận phòng check-in lúc 14:00.',
-          timeLabel: 'Hôm qua',
-        ),
-      ],
-    ),
-    ChatConversation(
       id: 'conv_friend',
       title: 'Matchaa',
       lastMessage: 'Cuối tuần đi cafe Hồ Tây không?',

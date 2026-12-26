@@ -40,7 +40,7 @@ void main() {
 
       await _pumpMap(tester);
       final controller = _sheetController(tester);
-      expect(controller.size, closeTo(0.5, 0.01));
+      expect(controller.size, closeTo(0.2, 0.01));
 
       // Vuốt mạnh tay cầm xuống nhiều lần (kể cả khi đã ở nấc thấp nhất).
       for (var i = 0; i < 3; i++) {
@@ -69,7 +69,7 @@ void main() {
       final handleRect = tester.getRect(handle);
       expect(handleRect.top, lessThan(800 - 104));
       expect(handleRect.bottom, lessThanOrEqualTo(800 - 104));
-      final titleRect = tester.getRect(find.text('Khám phá Hà Nội'));
+      final titleRect = tester.getRect(find.text('Gợi ý gần đây'));
       expect(titleRect.bottom, lessThanOrEqualTo(800 - 104));
 
       // Kéo tay cầm lên từ peek mở sheet ra.

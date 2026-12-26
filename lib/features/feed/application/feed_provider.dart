@@ -4,15 +4,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/storage/local_demo_store.dart';
 import '../../../shared/widgets/app_images.dart';
+import '../../explore/data/review_repository.dart';
 import '../data/feed_models.dart';
 import '../data/feed_repository.dart';
 
 class FeedState {
   const FeedState({
     this.posts = const [],
+    this.reviews = const [],
     this.topActive = const [],
     this.feedEvents = const [],
-    this.selectedTab = 0, // 0: Dành cho bạn, 1: Bạn bè
+    this.selectedTab = 0, // giữ tương thích state cũ; Feed chỉ còn một dòng
     this.selectedCategory = 'Tất cả',
     this.isLoading = false,
     this.isRefreshing = false,
@@ -20,6 +22,9 @@ class FeedState {
   });
 
   final List<FeedPost> posts;
+
+  /// Đánh giá địa điểm để trộn xen kẽ review/lịch trình chia sẻ ở Feed.
+  final List<PlaceReview> reviews;
   final List<TopActiveUser> topActive;
 
   /// sự kiện trong feed (backend trả các sự kiện sắp tới).
@@ -39,6 +44,7 @@ class FeedState {
 
   FeedState copyWith({
     List<FeedPost>? posts,
+    List<PlaceReview>? reviews,
     List<TopActiveUser>? topActive,
     List<FeedEvent>? feedEvents,
     int? selectedTab,
@@ -49,6 +55,7 @@ class FeedState {
     bool clearError = false,
   }) => FeedState(
     posts: posts ?? this.posts,
+    reviews: reviews ?? this.reviews,
     topActive: topActive ?? this.topActive,
     feedEvents: feedEvents ?? this.feedEvents,
     selectedTab: selectedTab ?? this.selectedTab,
@@ -116,6 +123,22 @@ class FeedNotifier extends Notifier<FeedState> {
     );
   }
 
+  /// Đánh giá cho Feed chính. Lỗi nguồn đánh giá không được làm mất
+  /// bài đăng; bản demo/remote lỗi thì rơi về đánh giá mẫu local.
+  Future<List<PlaceReview>> _loadReviews() async {
+    final repo = ref.read(reviewRepositoryProvider);
+    try {
+      return await repo.getReviewFeed(limit: 12);
+    } catch (_) {
+      if (repo is MockReviewRepository) return const [];
+      try {
+        return await MockReviewRepository().getReviewFeed(limit: 12);
+      } catch (_) {
+        return const [];
+      }
+    }
+  }
+
   @override
   FeedState build() {
     // feed KHÔNG tải lại khi chuyển tab rồi quay lại.
@@ -148,6 +171,7 @@ class FeedNotifier extends Notifier<FeedState> {
     );
     final startedAt = DateTime.now();
     final localFuture = _loadLocalPosts();
+    final reviewsFuture = _loadReviews();
     try {
       final repo = ref.read(feedRepositoryProvider);
       // Bài viết quyết định màn hình (lỗi bài → màn lỗi); Top tích cực
@@ -181,8 +205,13 @@ class FeedNotifier extends Notifier<FeedState> {
       final topFuture = repo
           .getTopActiveUsers()
           .catchError((_) => <TopActiveUser>[]);
-      final results = await Future.wait([postsFuture, topFuture]);
+      final results = await Future.wait([
+        postsFuture,
+        topFuture,
+        reviewsFuture,
+      ]);
       final posts = results[0] as List<FeedPost>;
+      final reviews = results[2] as List<PlaceReview>;
       if (!hadPosts) {
         final elapsed = DateTime.now().difference(startedAt);
         if (elapsed < minSkeletonTime) {
@@ -195,13 +224,13 @@ class FeedNotifier extends Notifier<FeedState> {
       if (seq != _loadSeq) return;
       state = state.copyWith(
         posts: merged,
+        reviews: reviews,
         topActive: results[1] as List<TopActiveUser>,
         isLoading: false,
         isRefreshing: false,
       );
-      // tải sự kiện trong feed + ghi nhận lượt hiển thị của các bài
-      // vừa tải (fire-and-forget, không chặn UI; lỗi tự bỏ qua).
-      unawaited(loadFeedEvents());
+      // Ghi nhận lượt hiển thị của các bài vừa tải
+      // (fire-and-forget, không chặn UI; lỗi tự bỏ qua).
       unawaited(
         recordImpressions(posts.map((p) => p.id).toList()),
       );
@@ -212,8 +241,11 @@ class FeedNotifier extends Notifier<FeedState> {
       final local = await localFuture;
       if (seq != _loadSeq) return;
       if (local.isNotEmpty) {
+        final reviews = await reviewsFuture;
+        if (seq != _loadSeq) return;
         state = state.copyWith(
           posts: local,
+          reviews: reviews,
           isLoading: false,
           isRefreshing: false,
           clearError: true,
@@ -236,9 +268,9 @@ class FeedNotifier extends Notifier<FeedState> {
 
   void selectCategory(String cat) => state = state.copyWith(selectedCategory: cat);
 
-  /// tải sự kiện trong feed (`GET /feed/events`).
-  /// Màn Feed hiển thị `state.feedEvents` thành section "Sự kiện sắp tới"
-  /// ở đầu danh sách bài (chỉ hiện khi có sự kiện).
+  /// Tải sự kiện (`GET /feed/events`) cho các nơi còn dùng dữ liệu này.
+  /// Feed chính không còn hiển thị section sự kiện: danh sách chỉ trộn
+  /// bài đăng và đánh giá địa điểm.
   Future<void> loadFeedEvents() async {
     try {
       final events = await ref.read(feedRepositoryProvider).getFeedEvents();

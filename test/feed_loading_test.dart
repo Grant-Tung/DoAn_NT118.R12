@@ -283,18 +283,17 @@ void main() {
     expect(find.byType(SkeletonBox), findsNothing);
   });
 
-  testWidgets('tab "Dành cho bạn" không bị cắt ở 360×800 và 320×700',
+  testWidgets('header Feed không tab Bạn bè, không bị cắt ở 360×800 và 320×700',
       (tester) async {
-    // tab "Dành cho bạn" bị cắt thành
-    // "Dành cho..." ở 1080px vì 2 tab chia đều flex 1:1 (chữ dài
-    // không đủ chỗ). Sửa: flex 2:1 + cỡ chữ 17.
+    // Header chỉ còn tiêu đề Feed + tìm kiếm + chuông; kiểm tra tiêu
+    // đề không bị ellipsis ở hai viewport hẹp.
     const labelStyle = TextStyle(
-      fontSize: 17,
+      fontSize: 22,
       fontWeight: FontWeight.w800,
       fontFamily: 'BeVietnamPro',
     );
     final intrinsic = TextPainter(
-      text: const TextSpan(text: 'Dành cho bạn', style: labelStyle),
+      text: const TextSpan(text: 'Feed', style: labelStyle),
       textDirection: TextDirection.ltr,
     )..layout();
     for (final size in [const Size(360, 800), const Size(320, 700)]) {
@@ -308,12 +307,11 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 700));
 
-      expect(find.text('Dành cho bạn'), findsOneWidget);
-      expect(find.text('Bạn bè'), findsOneWidget);
-      // Chiều rộng cấp cho tab phải >= độ rộng tự nhiên của chữ thì
-      // mới không bị ellipsis cắt thành "Dành cho...".
-      final allocated =
-          tester.getSize(find.text('Dành cho bạn')).width;
+      expect(find.text('Feed'), findsOneWidget);
+      expect(find.text('Dành cho bạn'), findsNothing);
+      expect(find.text('Bạn bè'), findsNothing);
+      expect(find.text('Chuyến đi'), findsWidgets);
+      final allocated = tester.getSize(find.text('Feed')).width;
       expect(
         allocated,
         greaterThanOrEqualTo(intrinsic.width),

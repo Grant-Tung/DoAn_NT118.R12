@@ -1,6 +1,5 @@
 // Test cho các nút từng chỉ toast giả, đã nối hành động thật:
-// - Settings "Nhập mã giới thiệu": mở sheet nhập mã thật, gọi
-// profileProvider.applyReferralCode (như thẻ giới thiệu trên Profile).
+// - Settings tối giản 4 nhóm: không còn ví sao/giới thiệu nhận thưởng.
 // - Place detail nút chỉ đường: sao chép link Google Maps thật (lat/lng
 // của địa điểm) thay vì toast "Mở chỉ đường Google Maps" mà không mở.
 // - Tour card bookmark: lưu tour thật vào tp_v1_saved, toast "Đã lưu tour".
@@ -25,15 +24,11 @@ import 'package:travelplanner/shared/widgets/app_ui_widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 Future<void> _loadFonts() async {
-  final fontRegular = File(
-    'assets/fonts/BeVietnamPro-Regular.ttf',
-  ).readAsBytesSync();
-  final fontBold = File(
-    'assets/fonts/BeVietnamPro-Bold.ttf',
-  ).readAsBytesSync();
-  final fontSemiBold = File(
-    'assets/fonts/BeVietnamPro-SemiBold.ttf',
-  ).readAsBytesSync();
+  final fontRegular = File('assets/fonts/BeVietnamPro-Regular.ttf')
+      .readAsBytesSync();
+  final fontBold = File('assets/fonts/BeVietnamPro-Bold.ttf').readAsBytesSync();
+  final fontSemiBold = File('assets/fonts/BeVietnamPro-SemiBold.ttf')
+      .readAsBytesSync();
   final loader = FontLoader('BeVietnamPro')
     ..addFont(Future.value(ByteData.view(fontRegular.buffer)))
     ..addFont(Future.value(ByteData.view(fontBold.buffer)))
@@ -49,12 +44,12 @@ class _FakeAuthNotifier extends AuthNotifier {
 }
 
 User _adminUser() => const User(
-      id: 'u1',
-      email: 'admin@demo.local',
-      displayName: 'Admin Demo',
-      username: 'admin_demo',
-      role: 'admin',
-    );
+  id: 'u1',
+  email: 'admin@demo.local',
+  displayName: 'Admin Demo',
+  username: 'admin_demo',
+  role: 'admin',
+);
 
 Widget _wrap(
   Widget child,
@@ -98,8 +93,9 @@ Future<void> _scrollTo(WidgetTester tester, Finder target) async {
 void main() {
   setUpAll(_loadFonts);
 
-  testWidgets('Settings: Nhap ma gioi thieu mo sheet that + ap dung ma',
-      (tester) async {
+  testWidgets('Settings toi gian: 4 nhom, khong gioi thieu nhan thuong', (
+    tester,
+  ) async {
     tester.view.physicalSize = const Size(360, 800);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
@@ -120,22 +116,21 @@ void main() {
     await tester.pumpWidget(_wrap(const SettingsScreen(), prefs, container));
     await _pumpSettled(tester);
 
-    await tester.tap(find.text('Nhập mã giới thiệu'));
-    await _pumpSettled(tester);
-    expect(find.text('Mã giới thiệu'), findsOneWidget);
-
-    await tester.enterText(find.byType(TextField), 'TP-CONGTUNG');
-    await tester.tap(find.text('Áp dụng'));
-    await _pumpSettled(tester);
-
-    // Mock applyReferralCode thành công (không throw) sau 120ms.
-    expect(find.text('Đã nhập mã giới thiệu'), findsOneWidget);
-    await tester.pump(const Duration(seconds: 3));
+    for (final group in ['Tài khoản', 'Ứng dụng', 'Dữ liệu', 'Giới thiệu']) {
+      expect(find.text(group), findsOneWidget);
+    }
+    // Ví sao và giới thiệu bạn bè nhận thưởng đã ẩn khỏi Cài đặt.
+    expect(find.text('Ví'), findsNothing);
+    expect(find.text('Giới thiệu bạn bè'), findsNothing);
+    expect(find.text('Nhập mã giới thiệu'), findsNothing);
+    expect(find.textContaining('TP-CONGTUNG'), findsNothing);
+    // Admin demo vẫn thấy lối vào quản trị địa điểm.
+    expect(find.text('Quản trị địa điểm'), findsOneWidget);
   });
 
-  testWidgets(
-      'Place detail: nut chi duong sao chep link Google Maps that',
-      (tester) async {
+  testWidgets('Place detail: nut chi duong sao chep link Google Maps that', (
+    tester,
+  ) async {
     tester.view.physicalSize = const Size(360, 800);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
@@ -144,11 +139,12 @@ void main() {
     // Clipboard.setData trong test cần mock kênh platform, nếu không
     // lệnh gọi async sẽ lỗi MissingPlugin.
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(SystemChannels.platform,
-            (MethodCall call) async => null);
+        .setMockMethodCallHandler(
+          SystemChannels.platform,
+          (MethodCall call) async => null,
+        );
     addTearDown(
-      () => TestDefaultBinaryMessengerBinding
-          .instance.defaultBinaryMessenger
+      () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(SystemChannels.platform, null),
     );
 
@@ -178,8 +174,9 @@ void main() {
     await tester.pump(const Duration(seconds: 3));
   });
 
-  testWidgets('Place detail: bookmark tour bao ro "Sap co", khong toast gia',
-      (tester) async {
+  testWidgets('Place detail: bookmark tour bao ro "Sap co", khong toast gia', (
+    tester,
+  ) async {
     tester.view.physicalSize = const Size(360, 800);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);

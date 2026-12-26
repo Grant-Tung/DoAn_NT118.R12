@@ -119,7 +119,8 @@ void main() {
     await tester.pumpWidget(_wrap(const FeedScreen(), prefs));
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pumpAndSettle();
-    expect(find.text('Dành cho bạn'), findsOneWidget);
+    expect(find.text('Feed'), findsOneWidget);
+    expect(find.text('Bạn bè'), findsNothing);
     expect(find.text('Đăng bài'), findsNothing);
   });
 

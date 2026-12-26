@@ -128,30 +128,7 @@ void main() {
     });
   });
 
-  group('FeedEvent', () {
-    test('fromJson chịu thiếu field, dateLabel đủ ngày/giờ/thành phố', () {
-      final e = FeedEvent.fromJson({
-        'id': 'e1',
-        'title': 'Lễ hội Đèn lồng',
-        'city': 'Hội An',
-        'startTime': '2026-12-25T18:00:00Z',
-      });
-      expect(e.dateLabel, '25/12 · 18:00 · Hội An');
-      expect(FeedEvent.fromJson({}).dateLabel, '');
-      expect(
-        FeedEvent.fromJson({'id': 'e2', 'city': 'Huế'}).dateLabel,
-        'Huế',
-      );
-    });
-
-    test('mock trả 2 sự kiện mẫu có dateLabel', () async {
-      final events = await MockFeedRepository().getFeedEvents();
-      expect(events, hasLength(2));
-      expect(events.first.dateLabel, contains('Hội An'));
-    });
-  });
-
-  group('Feed events section (widget)', () {
+  group('Feed một dòng: không tab Bạn bè/sự kiện, có lịch trình (widget)', () {
     Future<void> pumpFeed(WidgetTester tester, FeedRepository repo) async {
       final container = ProviderContainer(
         overrides: [feedRepositoryProvider.overrideWithValue(repo)],
@@ -168,25 +145,27 @@ void main() {
       );
       await tester.pump(const Duration(milliseconds: 700));
       await tester.pump(const Duration(milliseconds: 700));
-      // Đẩy thêm 500ms để mọi timer `FadeSlideIn` (delay tối đa 240ms)
-      // của các PostCard vừa rebuild sau khi `loadFeedEvents()` xong
-      // đều chạy hết — nếu không test kết thúc khi timer còn pending thì
-      // flutter_test báo lỗi invariant "A Timer is still pending".
       await tester.pump(const Duration(milliseconds: 500));
     }
 
-    testWidgets('có events → section "Sự kiện sắp tới" hiện', (
-      tester,
-    ) async {
+    testWidgets('có events trong dữ liệu → Feed vẫn không hiện section, có thẻ chuyến',
+        (tester) async {
       await pumpFeed(tester, MockFeedRepository());
-      expect(find.text('Sự kiện sắp tới'), findsOneWidget);
-      expect(
-        find.text('Lễ hội Đèn lồng Quốc tế Hội An 2026'),
-        findsOneWidget,
+      expect(find.text('Feed'), findsOneWidget);
+      expect(find.text('Dành cho bạn'), findsNothing);
+      expect(find.text('Bạn bè'), findsNothing);
+      expect(find.text('Sự kiện sắp tới'), findsNothing);
+      expect(find.text('Xem tất cả'), findsNothing);
+      await tester.scrollUntilVisible(
+        find.text('Xem lịch trình'),
+        300,
+        scrollable: find.byType(Scrollable).first,
       );
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.text('Xem lịch trình'), findsWidgets);
     });
 
-    testWidgets('không events → không có section', (tester) async {
+    testWidgets('không events → cũng không có section', (tester) async {
       await pumpFeed(tester, _NoEventsFeedRepository());
       expect(find.text('Sự kiện sắp tới'), findsNothing);
     });

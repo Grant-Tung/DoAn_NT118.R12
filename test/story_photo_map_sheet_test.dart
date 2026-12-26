@@ -11,7 +11,6 @@ import 'package:travelplanner/features/trip_detail/presentation/stop_photo.dart'
 import 'package:travelplanner/features/trip_detail/presentation/trip_detail_screen.dart';
 import 'package:travelplanner/shared/widgets/app_image.dart';
 import 'package:travelplanner/shared/widgets/app_images.dart';
-import 'package:travelplanner/shared/widgets/app_ui_widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// TripNotifier cố định cho test: trả danh sách cho trước, không gọi
@@ -299,7 +298,7 @@ void main() {
     });
   });
 
-  group('2 món đặc sản map sheet không chung ảnh',
+  group('2 món đầu gợi ý map sheet không chung ảnh',
       () {
     test('server không trả image: Kem -> market, Bún chả -> bunCha', () {
       final kem = FoodItem.fromJson({
@@ -320,7 +319,7 @@ void main() {
         'city': 'Hà Nội',
       });
       expect(pho.image, AppImages.pho);
-      // 2 món đầu mục Đặc sản phải khác ảnh nhau.
+      // 2 món đầu danh sách gợi ý phải khác ảnh nhau.
       expect(kem.image, isNot(bunCha.image));
     });
 
@@ -372,11 +371,12 @@ void main() {
           MediaQuery.of(tester.element(find.byType(MapScreen))).padding.top;
       expect(statusBar, 24);
 
-      // Hàng chip lọc (header sheet) phải nằm dưới status bar + đệm 8.
-      final chipsTop = tester.getTopLeft(find.byType(FilterChipRow)).dy;
+      // Hàng chip lọc nổi trên bản đồ phải nằm dưới status bar + đệm 8.
+      final chipsTop =
+          tester.getTopLeft(find.byKey(const ValueKey('map_filter_chip_0'))).dy;
       expect(chipsTop, greaterThanOrEqualTo(statusBar + 8));
       // Nội dung sheet vẫn tới được (cuộn được, không bị cắt chết).
-      expect(find.text('Đặc sản Hà Nội có gì ngon?'), findsOneWidget);
+      expect(find.text('Gợi ý gần đây'), findsOneWidget);
     });
   });
 }

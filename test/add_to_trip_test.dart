@@ -8,7 +8,7 @@ import 'package:travelplanner/core/storage/prefs_service.dart';
 import 'package:travelplanner/core/theme/app_theme.dart';
 import 'package:travelplanner/features/auth/application/auth_provider.dart';
 import 'package:travelplanner/features/auth/data/user_model.dart';
-import 'package:travelplanner/features/feed/presentation/feed_screen.dart';
+import 'package:travelplanner/features/feed/presentation/friends_tab.dart';
 import 'package:travelplanner/features/trip_detail/application/trip_provider.dart';
 import 'package:travelplanner/features/trip_detail/data/trip_models.dart';
 import 'package:travelplanner/features/trip_detail/presentation/add_to_trip_sheet.dart';
@@ -18,7 +18,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 /// Test cho sheet "Thêm vào chuyến đi" + các nút ⊕ từng chỉ hiện toast
 /// "Đã thêm" mà không thêm gì cả (Chi tiết địa điểm, Shared trip gọn,
-/// "Mọi người hay đến") và nút × ẩn dải "Top tích cực" ở tab Bạn bè.
+/// "Mọi người hay đến") và nút × ẩn dải "Top tích cực" ở FriendsTab độc lập (đã gỡ khỏi Feed).
 
 class _EmptyTrips extends TripNotifier {
   @override
@@ -337,7 +337,7 @@ void main() {
     await tester.pump(const Duration(seconds: 3));
   });
 
-  testWidgets('Ban be: nut X an dai Top tich cuc', (tester) async {
+  testWidgets('FriendsTab doc lap: nut X an dai Top tich cuc', (tester) async {
     tester.view.physicalSize = const Size(360, 800);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
@@ -354,14 +354,9 @@ void main() {
     );
     addTearDown(container.dispose);
 
-    await tester.pumpWidget(_wrap(const FeedScreen(), prefs, container));
-    await _pumpSettled(tester);
-
-    final friendsTab = find.ancestor(
-      of: find.text('Bạn bè'),
-      matching: find.byType(GestureDetector),
+    await tester.pumpWidget(
+      _wrap(const Scaffold(body: FriendsTab()), prefs, container),
     );
-    await tester.tap(friendsTab.first);
     await _pumpSettled(tester);
     expect(find.text('Top tích cực tuần này'), findsOneWidget);
 

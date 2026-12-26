@@ -5,14 +5,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:travelplanner/core/storage/prefs_service.dart';
 import 'package:travelplanner/core/theme/app_theme.dart';
 import 'package:travelplanner/features/map/presentation/map_screen.dart';
-import 'package:travelplanner/shared/widgets/app_ui_widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Bottom sheet bản đồ kéo được (DraggableScrollableSheet):
-/// mặc định chia đôi màn hình (0.5) — nửa trên bản đồ, nửa dưới danh
-/// sách; kéo xuống để xem nhiều bản đồ hơn (0.2), kéo lên để xem nhiều
-/// danh sách hơn (0.9). Trước đây sheet chỉ có 2 nấc bật/tắt bằng nút
-/// nên user tưởng bản đồ "không chia đôi" được.
+/// Sheet gợi ý dưới bản đồ kéo được (DraggableScrollableSheet): mặc
+/// định chỉ là dải peek (0.2) ở đáy để bản đồ chiếm gần hết màn
+/// hình; kéo lên xem "Gợi ý gần đây" (0.5 rồi 0.85), kéo xuống chỉ
+/// về peek, không biến mất.
 Future<void> _pumpMap(WidgetTester tester) async {
   SharedPreferences.setMockInitialValues({});
   final prefs = await SharedPreferences.getInstance();
@@ -22,7 +20,7 @@ Future<void> _pumpMap(WidgetTester tester) async {
       child: MaterialApp(theme: AppTheme.lightTheme, home: const MapScreen()),
     ),
   );
-  // Chờ mock provider tải xong (places/foods/trips).
+  // Chờ mock provider tải xong (places/foods).
   for (var i = 0; i < 6; i++) {
     await tester.pump(const Duration(milliseconds: 300));
   }
@@ -55,8 +53,8 @@ Future<void> _tapSheetToggle(WidgetTester tester) async {
 }
 
 void main() {
-  group('Map sheet kéo được — chia đôi bản đồ/danh sách', () {
-    testWidgets('mặc định chia đôi màn hình (0.5): nửa bản đồ, nửa danh sách',
+  group('Map sheet kéo được — bản đồ là chính, sheet peek', () {
+    testWidgets('mặc định peek 0.2: bản đồ toàn màn, tay cầm + tiêu đề gợi ý',
         (tester) async {
       tester.view.physicalSize = const Size(360, 800);
       tester.view.devicePixelRatio = 1.0;
@@ -67,20 +65,16 @@ void main() {
 
       final controller = _sheetController(tester);
       expect(controller.isAttached, isTrue);
-      expect(controller.size, closeTo(0.5, 0.01));
+      expect(controller.size, closeTo(0.2, 0.01));
 
-      // Nửa trên là bản đồ thật, nửa dưới là sheet danh sách.
       expect(find.byType(FlutterMap), findsOneWidget);
       expect(find.byType(DraggableScrollableSheet), findsOneWidget);
-      expect(find.byType(FilterChipRow), findsOneWidget);
-      // Mũi tên lúc đầu hướng lên (chưa mở rộng hết).
+      expect(find.text('Gợi ý gần đây'), findsOneWidget);
+      // Mũi tên lúc đầu hướng lên (chưa mở rộng).
       expect(_sheetArrowIcon(tester), Icons.keyboard_arrow_up);
-      // Tay cầm + chip lọc + nội dung sheet đều có mặt.
-      expect(find.text('Khuya rồi, ăn gì đây?'), findsOneWidget);
-      expect(find.text('Điểm đến quanh Hà Nội'), findsOneWidget);
     });
 
-    testWidgets('kéo tay cầm lên -> 0.9, thấy nhiều danh sách hơn',
+    testWidgets('kéo tay cầm lên -> mở rộng, thấy danh sách gợi ý',
         (tester) async {
       tester.view.physicalSize = const Size(360, 800);
       tester.view.devicePixelRatio = 1.0;
@@ -88,56 +82,37 @@ void main() {
       addTearDown(tester.view.resetDevicePixelRatio);
 
       await _pumpMap(tester);
-      // Tay cầm ở giữa màn hình (đỉnh sheet 0.5 = y 400), kéo lên 300px.
-      await tester.dragFrom(const Offset(180, 412), const Offset(0, -300));
+      // Tay cầm ở đỉnh sheet peek (y ~ 640), kéo lên 400px.
+      await tester.dragFrom(const Offset(180, 652), const Offset(0, -400));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 500));
 
-      expect(_sheetController(tester).size, closeTo(0.9, 0.01));
-      // Mở rộng hết cỡ vẫn thấy các mục dưới (Đặc sản, Tour, Lộ trình).
-      expect(find.text('Đặc sản Hà Nội có gì ngon?'), findsOneWidget);
-      expect(find.text('Tour & hoạt động gần bạn'), findsOneWidget);
-      // Mũi tên đổi chiều khi mở rộng.
-      expect(_sheetArrowIcon(tester), Icons.keyboard_arrow_down);
+      expect(_sheetController(tester).size, greaterThan(0.5));
+      expect(
+        find.byKey(const ValueKey('map_suggestion_f_hn_1')),
+        findsOneWidget,
+      );
     });
 
-    testWidgets('kéo tay cầm xuống -> 0.2, thấy nhiều bản đồ hơn',
-        (tester) async {
+    testWidgets('bấm mũi tên: peek -> 0.5 -> 0.85 -> peek', (tester) async {
       tester.view.physicalSize = const Size(360, 800);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
 
       await _pumpMap(tester);
-      // Mở rộng trước rồi kéo xuống 500px (0.9 -> ~0.28 -> snap 0.2).
-      await _tapSheetToggle(tester);
-      expect(_sheetController(tester).size, closeTo(0.9, 0.01));
-
-      await tester.dragFrom(const Offset(180, 90), const Offset(0, 500));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 500));
-
       expect(_sheetController(tester).size, closeTo(0.2, 0.01));
-      // Thu nhỏ hết cỡ: bản đồ vẫn hiện, sheet chỉ còn tay cầm + chip.
-      expect(find.byType(FlutterMap), findsOneWidget);
-      expect(find.byType(FilterChipRow), findsOneWidget);
-      expect(_sheetArrowIcon(tester), Icons.keyboard_arrow_up);
-    });
 
-    testWidgets('bấm mũi tên: 0.5 -> 0.9, bấm lại -> 0.2', (tester) async {
-      tester.view.physicalSize = const Size(360, 800);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
-
-      await _pumpMap(tester);
+      await _tapSheetToggle(tester);
       expect(_sheetController(tester).size, closeTo(0.5, 0.01));
 
       await _tapSheetToggle(tester);
-      expect(_sheetController(tester).size, closeTo(0.9, 0.01));
+      expect(_sheetController(tester).size, closeTo(0.85, 0.01));
+      expect(_sheetArrowIcon(tester), Icons.keyboard_arrow_down);
 
       await _tapSheetToggle(tester);
       expect(_sheetController(tester).size, closeTo(0.2, 0.01));
+      expect(_sheetArrowIcon(tester), Icons.keyboard_arrow_up);
     });
 
     testWidgets('không tràn ở 360×800 và 320×700', (tester) async {
@@ -145,7 +120,8 @@ void main() {
         tester.view.physicalSize = size;
         tester.view.devicePixelRatio = 1.0;
         await _pumpMap(tester);
-        // Kéo lên nấc cao nhất rồi kiểm tra tràn.
+        // Mở sheet hết cỡ rồi kiểm tra tràn.
+        await _tapSheetToggle(tester);
         await _tapSheetToggle(tester);
         expect(tester.takeException(), isNull);
       }
