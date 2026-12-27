@@ -9,6 +9,7 @@ import '../../../core/storage/local_demo_store.dart';
 import '../../../shared/widgets/app_images.dart';
 import 'trip_itinerary_seed.dart';
 import 'trip_models.dart';
+import '../../auth/application/auth_provider.dart';
 
 abstract interface class TripRepository {
   Future<List<Trip>> getTrips();
@@ -188,6 +189,8 @@ class MockTripRepository implements TripRepository {
   /// Danh sách chuyến local không chờ giả lập mạng, cho nơi cần dữ
   /// liệu ngay (vd dựng nhóm chat chuyến trong danh sách Chat).
   Future<List<Trip>> loadLocalTrips() => _mergedMyTrips();
+
+  List<Trip> get offlineSamples => _seedMyTrips();
 
   /// Chuyến mẫu thuộc "chuyến của tôi".
   List<Trip> _seedMyTrips() {
@@ -935,8 +938,51 @@ class MockTripRepository implements TripRepository {
   }
 }
 
+class OfflineTripDataUnavailable implements Exception {
+  const OfflineTripDataUnavailable();
+
+  static const message = 'Offline - no cached trips';
+
+  @override
+  String toString() => message;
+}
+
 class RemoteTripRepository implements TripRepository {
-  RemoteTripRepository(this._dioClient);
+  RemoteTripRepository(this._dioClient, {
+    this.userId,
+    this.isCurrentAccount,
+  });
+
+  final String? userId;
+  final bool Function()? isCurrentAccount;
+
+  String? get _snapshotKey => userId == null
+      ? null
+      : 'trips:v2:${EnvConfig.apiBaseUrl}:$userId';
+
+  Future<void> saveSnapshot(List<Trip> trips) async {
+    try {
+      final key = _snapshotKey;
+      if (key == null || isCurrentAccount?.call() == false) return;
+      await OfflineCache.instance.put(
+        key,
+        trips.map((t) => t.toJson()).toList(),
+      );
+    } catch (_) {}
+  }
+
+  Future<List<Trip>?> _readSnapshot() async {
+    try {
+      final key = _snapshotKey;
+      if (key == null || isCurrentAccount?.call() == false) return null;
+      final data = await OfflineCache.instance.get(key);
+      if (data is! List) return null;
+      return data.whereType<Map<String, dynamic>>()
+          .map(Trip.fromJson).toList();
+    } catch (_) {
+      return null;
+    }
+  }
 
   final DioClient _dioClient;
 
@@ -1063,58 +1109,82 @@ class RemoteTripRepository implements TripRepository {
 
   @override
   Future<List<Trip>> getTrips() async {
-    final names = await _loadUserNames();
-    // lưu danh sách + chi tiết + chi phí từng trip để hiển thị
-    // lại khi mất mạng.
-    List<dynamic> rawList;
     try {
-      final res = await _dioClient.dio.get<List<dynamic>>(
-        ApiConfig.trips,
-        queryParameters: const {'limit': 50},
-      );
-      rawList = res.data ?? const [];
-      await OfflineCache.instance.put('trips:list', rawList);
-    } on DioException catch (e) {
-      if (!OfflineCache.isNetworkError(e)) rethrow;
-      final cached = await OfflineCache.instance.get('trips:list');
-      if (cached == null) rethrow;
-      rawList = (cached as List?) ?? const [];
-    }
-    final trips = <Trip>[];
-    for (final item in rawList) {
-      final summary = item as Map<String, dynamic>;
-      final id = summary['id'] as String? ?? '';
-      if (id.isEmpty) continue;
-      Map<String, dynamic> detail = summary;
-      List<dynamic> expenses = const [];
-      try {
-        final dRes = await _dioClient.dio.get<Map<String, dynamic>>(
-          '${ApiConfig.trips}/$id',
-        );
-        if (dRes.data != null) {
-          detail = dRes.data!;
-          await OfflineCache.instance.put('trips:detail:$id', detail);
+      final rawList = await _fetchAll(ApiConfig.trips);
+      final names = await _loadUserNames();
+      final trips = <Trip>[];
+
+      for (final raw in rawList) {
+        final summary = raw as Map<String, dynamic>;
+        final id = summary['id'] as String? ?? '';
+        if (id.isEmpty) continue;
+
+        final detailRes = await _dioClient.dio
+            .get<Map<String, dynamic>>('${ApiConfig.trips}/$id');
+
+        final detail = detailRes.data;
+        if (detail == null) {
+          throw StateError('Missing trip detail');
         }
-      } catch (_) {
-        final cachedDetail =
-            await OfflineCache.instance.get('trips:detail:$id');
-        if (cachedDetail is Map<String, dynamic>) detail = cachedDetail;
-      }
-      try {
-        final eRes = await _dioClient.dio.get<List<dynamic>>(
+
+        final expenses = await _fetchAll(
           ApiConfig.personalExpenses,
-          queryParameters: {'tripId': id, 'limit': 100},
+          query: {'tripId': id},
         );
-        expenses = eRes.data ?? const [];
-        await OfflineCache.instance.put('trips:expenses:$id', expenses);
-      } catch (_) {
-        final cachedExpenses =
-            await OfflineCache.instance.get('trips:expenses:$id');
-        if (cachedExpenses is List) expenses = cachedExpenses;
+
+        trips.add(_mapApiTrip(detail, expenses, names));
       }
-      trips.add(_mapApiTrip(detail, expenses, names));
+
+      if (isCurrentAccount?.call() == false) {
+        throw StateError('Account changed');
+      }
+
+      await saveSnapshot(trips);
+      return trips;
+    } catch (e) {
+      if (!OfflineCache.isNetworkError(e)) rethrow;
+
+      final cached = await _readSnapshot();
+      if (cached != null && cached.isNotEmpty) return cached;
+      throw const OfflineTripDataUnavailable();
     }
-    return trips;
+  }
+
+  Future<List<dynamic>> _fetchAll(
+    String path, {
+    Map<String, dynamic> query = const {},
+  }) async {
+    const limit = 20;
+    final result = <dynamic>[];
+    final seenIds = <String>{};
+
+    for (var skip = 0; ; skip += limit) {
+      final res = await _dioClient.dio.get<List<dynamic>>(
+        path,
+        queryParameters: {
+          ...query,
+          'skip': skip,
+          'limit': limit,
+        },
+      );
+
+      final page = res.data ?? const [];
+      var added = 0;
+
+      for (final item in page) {
+        if (item is Map<String, dynamic>) {
+          final id = item['id']?.toString() ?? '';
+          if (id.isNotEmpty && seenIds.add(id)) {
+            result.add(item);
+            added++;
+          }
+        }
+      }
+
+      if (page.length < limit || added == 0) break;
+    }
+
+    return result;
   }
 
   @override
@@ -1204,10 +1274,22 @@ class RemoteTripRepository implements TripRepository {
   Future<Trip?> joinByCode(String code, String userName) async {
     final res = await _dioClient.dio.post<Map<String, dynamic>>(
       ApiConfig.tripsJoinByCode,
-      data: {'code': code.trim()},
+      data: {'code': code.trim().toUpperCase()},
     );
+
+    final detail = res.data;
+    if (detail == null) return null;
+
+    final id = detail['id'] as String? ?? '';
+    if (id.isEmpty) return null;
+
     final names = await _loadUserNames();
-    return _mapApiTrip(res.data ?? const {}, const [], names);
+    final expenses = await _fetchAll(
+      ApiConfig.personalExpenses,
+      query: {'tripId': id},
+    );
+
+    return _mapApiTrip(detail, expenses, names);
   }
 
   @override
@@ -1226,8 +1308,10 @@ class RemoteTripRepository implements TripRepository {
         'currency': 'VND',
         'description': expense.title,
         'category': expense.category,
-        'date': _isoDate(DateTime.now()),
-        'splitWith': const <String>[],
+        'date': _isoDate(expense.expenseDate ?? DateTime.now()),
+        'splitWith': expense.splitUserIds.isNotEmpty
+    ? expense.splitUserIds.toSet().toList()
+    : [if (userId != null) userId!],
       },
     );
     final data = res.data ?? const {};
@@ -1239,6 +1323,8 @@ class RemoteTripRepository implements TripRepository {
       paidBy: expense.paidBy,
       dateLabel: _ddMmYyyy(data['date'] as String?),
       splitWith: expense.splitWith,
+      splitUserIds: expense.splitUserIds,
+      expenseDate: expense.expenseDate,
     );
   }
 
@@ -1394,5 +1480,12 @@ class RemoteTripRepository implements TripRepository {
 
 final tripRepositoryProvider = Provider<TripRepository>((ref) {
   if (EnvConfig.useMock) return MockTripRepository();
-  return RemoteTripRepository(ref.watch(dioClientProvider));
+  final uid = ref.watch(authProvider.select((s) => s.user?.id));
+
+  return RemoteTripRepository(
+    ref.watch(dioClientProvider),
+    userId: uid,
+    isCurrentAccount: () =>
+        ref.mounted && ref.read(authProvider).user?.id == uid,
+  );
 });

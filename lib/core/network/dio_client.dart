@@ -18,16 +18,16 @@ class DioClient {
     : dio = Dio(
         BaseOptions(
           baseUrl: EnvConfig.apiBaseUrl,
-          connectTimeout: const Duration(seconds: 15),
-          receiveTimeout: const Duration(seconds: 20),
+          connectTimeout: const Duration(seconds: 90),
+          receiveTimeout: const Duration(seconds: 90),
           headers: const {'Content-Type': 'application/json'},
         ),
       ),
       _refreshDio = Dio(
         BaseOptions(
           baseUrl: EnvConfig.apiBaseUrl,
-          connectTimeout: const Duration(seconds: 15),
-          receiveTimeout: const Duration(seconds: 20),
+          connectTimeout: const Duration(seconds: 90),
+          receiveTimeout: const Duration(seconds: 90),
           headers: const {'Content-Type': 'application/json'},
         ),
       ) {
@@ -41,6 +41,12 @@ class DioClient {
           handler.next(options);
         },
         onResponse: (response, handler) {
+          assert(() {
+            print('[API OK] ${response.requestOptions.method} '
+                '${response.requestOptions.path} '
+                'status=${response.statusCode}');
+            return true;
+          }());
           // Bóc envelope backend: {"ok": true, "data": X} hoặc
           // {"data": X} -> X. JSON phẳng (không có key "data") giữ nguyên.
           // Envelope lỗi (ok == false) không bóc để repository vẫn thấy.
@@ -53,10 +59,18 @@ class DioClient {
           handler.next(response);
         },
         onError: (error, handler) async {
+          assert(() {
+            print('[API ERROR] ${error.requestOptions.method} '
+                '${error.requestOptions.path} '
+                'status=${error.response?.statusCode} '
+                'hasToken=${error.requestOptions.headers.containsKey("Authorization")}');
+            return true;
+          }());
           // Refresh JWT tối đa 1 lần khi 401; cờ extra['__retried']
           // chặn vòng lặp nếu lần thử lại cũng 401.
           if (error.response?.statusCode == 401 &&
-              !error.requestOptions.path.contains(ApiConfig.authRefresh) &&
+              !error.requestOptions.path.startsWith('/v1/api/auth/') &&
+              error.requestOptions.headers.containsKey('Authorization') &&
               EnvConfig.apiBaseUrl.isNotEmpty &&
               error.requestOptions.extra['__retried'] != true) {
             final tokens = await _refreshTokens();

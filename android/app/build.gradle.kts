@@ -6,7 +6,7 @@ plugins {
 
 android {
     namespace = "com.travelplanner.app"
-    compileSdk = maxOf(36, flutter.compileSdkVersion)
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {

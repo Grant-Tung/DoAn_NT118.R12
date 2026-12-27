@@ -40,24 +40,40 @@ final tripListErrorProvider =
     );
 
 class TripNotifier extends Notifier<List<Trip>> {
+  int _loadVersion = 0;
   @override
   List<Trip> build() {
+    ref.watch(tripRepositoryProvider);
+    _loadVersion++;
     Future.microtask(load);
     return const [];
   }
 
   Future<void> load() async {
+    final requestVersion = ++_loadVersion;
     ref.read(tripListLoadingProvider.notifier).state = true;
     ref.read(tripListErrorProvider.notifier).state = null;
     try {
-      state = await ref.read(tripRepositoryProvider).getTrips();
+      final trips = await ref.read(tripRepositoryProvider).getTrips();
+      if (!ref.mounted || requestVersion != _loadVersion) return;
+      state = trips;
     } catch (e) {
       // Lỗi mạng/server: giữ danh sách cũ (nếu có) để màn hình không
       // trắng trơn, đồng thời báo lỗi để màn hình hiện nút thử lại.
+      if (!ref.mounted || requestVersion != _loadVersion) return;
+
+      if (e is OfflineTripDataUnavailable) {
+        ref.read(tripListErrorProvider.notifier).state =
+            OfflineTripDataUnavailable.message;
+        return;
+      }
+
       ref.read(tripListErrorProvider.notifier).state =
           'Không tải được chuyến đi: $e';
     } finally {
-      ref.read(tripListLoadingProvider.notifier).state = false;
+      if (ref.mounted && requestVersion == _loadVersion) {
+        ref.read(tripListLoadingProvider.notifier).state = false;
+      }
     }
   }
 
@@ -110,19 +126,26 @@ class TripNotifier extends Notifier<List<Trip>> {
   Future<bool> joinByCode(String code, String userName) async {
     final normalized = code.trim().toUpperCase();
     if (normalized.isEmpty) return false;
-    final idx = state.indexWhere((t) => t.inviteCode == normalized);
+
     try {
-      final joined = await ref
-          .read(tripRepositoryProvider)
-          .joinByCode(normalized, userName);
-      if (joined == null) return false;
-      if (idx != -1) {
-        state = [
-          for (var i = 0; i < state.length; i++) i == idx ? joined : state[i],
-        ];
-      } else {
-        state = [joined, ...state];
+      final repo = ref.read(tripRepositoryProvider);
+      final joined = await repo.joinByCode(normalized, userName);
+      if (joined == null || !ref.mounted ||
+          !identical(repo, ref.read(tripRepositoryProvider))) {
+        return false;
       }
+
+      state = [
+        joined,
+        ...state.where((t) => t.id != joined.id),
+      ];
+
+      ref.invalidate(publicTripProvider(joined.id));
+
+      if (repo is RemoteTripRepository) {
+        await repo.saveSnapshot(state);
+      }
+
       return true;
     } catch (_) {
       return false;
@@ -149,10 +172,18 @@ class TripNotifier extends Notifier<List<Trip>> {
         .addExpense(tripId, expense);
     state = state.map((t) {
       if (t.id != tripId) return t;
-      return t.copyWith(expenses: [saved, ...t.expenses]);
+      return t.copyWith(expenses: [
+  saved,
+  ...t.expenses.where((e) => e.id != saved.id),
+]);
     }).toList();
     ref.invalidate(walletProvider);
     ref.invalidate(publicTripProvider(tripId));
+
+    final repo = ref.read(tripRepositoryProvider);
+    if (repo is RemoteTripRepository) {
+      await repo.saveSnapshot(state);
+    }
   }
 
   Future<void> toggleNote(String tripId, String noteId) async {

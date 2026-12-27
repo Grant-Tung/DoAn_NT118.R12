@@ -6,10 +6,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 
-import '../../../core/config/api_config.dart';
+import '../../../core/config/env_config.dart';
 import '../../../core/offline/offline_cache.dart';
-import '../../../core/offline/offline_provider.dart';
-import '../../../core/offline/offline_queue.dart';
+
+
 import '../../../core/theme/app_colors.dart';
 import '../../../shared/widgets/app_toast.dart';
 import '../../../shared/widgets/app_ui_widgets.dart';
@@ -271,8 +271,8 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
 
   /// Bộ chọn thành viên để chia tiền (thay Switch cũ): chip "Bạn" luôn
   /// có, bấm "+ Thêm người" mở sheet chọn từ thành viên chuyến đi hiện tại.
-  Future<void> _openSplitPicker(List<String> memberNames) async {
-    final selected = Set<String>.of(_splitWith);
+  Future<void> _openSplitPicker(List<TripMember> members) async {
+    final selected = members.where((m) => _splitWith.contains(m.id)).map((m) => m.id).toSet();
     await showModalBottomSheet<void>(
       context: context,
       backgroundColor: AppColors.cardBg(context),
@@ -295,7 +295,7 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
                 style: TextStyle(fontSize: 13, color: AppColors.textMuted),
               ),
               const SizedBox(height: 8),
-              if (memberNames.isEmpty)
+              if (members.isEmpty)
                 const Padding(
                   padding: EdgeInsets.symmetric(vertical: 16),
                   child: Text(
@@ -303,17 +303,17 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
                   ),
                 )
               else
-                ...memberNames.map(
-                  (name) => CheckboxListTile(
-                    value: selected.contains(name),
+                ...members.map(
+                  (member) => CheckboxListTile(
+                    value: selected.contains(member.id),
                     onChanged: (v) => setSheetState(() {
                       if (v == true) {
-                        selected.add(name);
+                        selected.add(member.id);
                       } else {
-                        selected.remove(name);
+                        selected.remove(member.id);
                       }
                     }),
-                    title: Text(name),
+                    title: Text(member.name),
                   ),
                 ),
               Padding(
@@ -423,6 +423,21 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
       _saveError = null;
     });
     try {
+      final user = ref.read(authProvider).user;
+      final trip = ref.read(tripListProvider)
+          .firstWhere((t) => t.id == targetTripId);
+
+      final selectedMembers = trip.members
+          .where((m) =>
+            _splitWith.contains(m.id) &&
+            m.id != user?.id &&
+            (!EnvConfig.useMock || m.name != me))
+          .toList();
+
+      if (!EnvConfig.useMock && user == null) {
+        throw StateError('Bạn cần đăng nhập.');
+      }
+
       await ref
           .read(tripListProvider.notifier)
           .addExpense(
@@ -434,7 +449,15 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
               amountVnd: amount,
               paidBy: me,
               dateLabel: isToday ? 'Hôm nay' : _dateLabel(expenseDate),
-              splitWith: [me, ..._splitWith],
+              splitWith: [
+  me,
+  ...selectedMembers.map((m) => m.name),
+],
+expenseDate: expenseDate,
+splitUserIds: [
+  if (user != null) user.id,
+  ...selectedMembers.map((m) => m.id),
+],
             ),
           );
       if (!mounted) return;
@@ -445,40 +468,13 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
       if (!mounted) return;
       // Mất mạng: xếp chi tiêu vào hàng đợi để tự gửi lại khi
       // có mạng, thay vì bắt nhập lại từ đầu.
-      if (OfflineCache.isNetworkError(e)) {
-        final now = DateTime.now();
-        final op = OfflineQueueOp(
-          id: OfflineQueue.instance.newId(),
-          method: 'POST',
-          path: ApiConfig.personalExpenses,
-          body: {
-            'tripId': targetTripId,
-            'amount': amount,
-            'currency': 'VND',
-            'description': title,
-            'category': category,
-            'date':
-                '${expenseDate.year}-${expenseDate.month.toString().padLeft(2, '0')}-${expenseDate.day.toString().padLeft(2, '0')}',
-            'splitWith': [me, ..._splitWith],
-          },
-          label: 'Thêm chi tiêu $title ($amountđ)',
-          createdAt: now,
-        );
-        await ref.read(offlineProvider.notifier).enqueue(op);
-        if (mounted) {
-          setState(() => _saving = false);
-          showTopAppToast(
-            context,
-            'Mất mạng — đã lưu vào hàng đợi, sẽ gửi khi có mạng',
-          );
-          context.pop();
-        }
-      } else {
-        setState(() {
-          _saving = false;
-          _saveError = 'Lưu chi tiêu thất bại. Kiểm tra mạng rồi thử lại.';
-        });
-      }
+      setState(() {
+        _saving = false;
+        _saveError = OfflineCache.isNetworkError(e)
+            ? 'Mất kết nối. Hãy kiểm tra danh sách chi tiêu trước khi thử lại.'
+            : 'Lưu chi tiêu thất bại. Vui lòng thử lại.';
+      });
+
     }
   }
 
@@ -505,9 +501,12 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
       if (t.id == targetTripId) targetTrip = t;
     }
     // Thành viên chuyến đi để chia tiền (trừ chính mình).
-    final memberNames = (targetTrip?.members ?? const [])
-        .map((m) => m.name)
-        .where((n) => n.isNotEmpty && n != me)
+    final currentUserId = ref.watch(authProvider).user?.id;
+    final memberChoices = (targetTrip?.members ?? const <TripMember>[])
+        .where((m) =>
+          m.id.isNotEmpty &&
+          m.id != currentUserId &&
+          (!EnvConfig.useMock || m.name != me))
         .toList();
 
     return Scaffold(
@@ -545,7 +544,10 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
                       ),
                     )
                     .toList(),
-                onChanged: (v) => setState(() => _selectedTripId = v),
+                onChanged: (v) => setState(() {
+  _selectedTripId = v;
+  _splitWith.clear();
+}),
               ),
               const SizedBox(height: 12),
             ],
@@ -707,16 +709,16 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
                 label: const Text('Bạn'),
                 backgroundColor: AppColors.primary.withValues(alpha: 0.1),
               ),
-              for (final name in _splitWith)
+              for (final member in memberChoices.where((m) => _splitWith.contains(m.id)))
                 Chip(
-                  label: Text(name),
+                  label: Text(member.name),
                   deleteIcon: const Icon(Icons.close, size: 16),
-                  onDeleted: () => setState(() => _splitWith.remove(name)),
+                  onDeleted: () => setState(() => _splitWith.remove(member.id)),
                 ),
               ActionChip(
                 avatar: const Icon(LucideIcons.user_plus, size: 16),
                 label: const Text('+ Thêm người'),
-                onPressed: () => _openSplitPicker(memberNames),
+                onPressed: () => _openSplitPicker(memberChoices),
               ),
             ],
           ),
