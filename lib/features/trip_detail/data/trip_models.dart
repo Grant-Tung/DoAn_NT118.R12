@@ -48,11 +48,13 @@ class TripExpense {
   const TripExpense({
     required this.id,
     required this.title,
-    required this.category, // Ăn uống, Di chuyển, Lưu trú, Hoạt động, Mua sắm, Khác
+    required this.category,
     required this.amountVnd,
     required this.paidBy,
     required this.dateLabel,
     required this.splitWith,
+    this.expenseDate,
+    this.splitUserIds = const [],
   });
 
   final String id;
@@ -62,18 +64,25 @@ class TripExpense {
   final String paidBy;
   final String dateLabel;
   final List<String> splitWith;
+  final DateTime? expenseDate;
+  final List<String> splitUserIds;
 
-  factory TripExpense.fromJson(Map<String, dynamic> json) => TripExpense(
-    id: json['id'] as String? ?? '',
-    title: json['title'] as String? ?? '',
-    category: json['category'] as String? ?? 'Khác',
-    amountVnd: (json['amountVnd'] as num?)?.toInt() ?? 0,
-    paidBy: json['paidBy'] as String? ?? 'Bạn',
-    dateLabel: json['dateLabel'] as String? ?? 'Hôm nay',
-    splitWith: (json['splitWith'] as List<dynamic>? ?? const [])
-        .map((e) => e.toString())
-        .toList(),
-  );
+  factory TripExpense.fromJson(Map<String, dynamic> json) =>
+      TripExpense(
+        id: json['id'] as String? ?? '',
+        title: json['title'] as String? ?? '',
+        category: json['category'] as String? ?? 'Khác',
+        amountVnd: (json['amountVnd'] as num?)?.toInt() ?? 0,
+        paidBy: json['paidBy'] as String? ?? 'Bạn',
+        dateLabel: json['dateLabel'] as String? ?? 'Hôm nay',
+        splitWith: (json['splitWith'] as List? ?? const [])
+            .map((e) => e.toString()).toList(),
+        expenseDate: DateTime.tryParse(
+          json['expenseDate'] as String? ?? '',
+        ),
+        splitUserIds: (json['splitUserIds'] as List? ?? const [])
+            .map((e) => e.toString()).toList(),
+      );
 
   Map<String, dynamic> toJson() => {
     'id': id,
@@ -83,6 +92,8 @@ class TripExpense {
     'paidBy': paidBy,
     'dateLabel': dateLabel,
     'splitWith': splitWith,
+    'expenseDate': expenseDate?.toIso8601String(),
+    'splitUserIds': splitUserIds,
   };
 }
 

@@ -15,7 +15,7 @@ class JoinTripScreen extends ConsumerStatefulWidget {
 }
 
 class _JoinTripScreenState extends ConsumerState<JoinTripScreen> {
-  final _codeCtrl = TextEditingController(text: 'HUE2026');
+  final _codeCtrl = TextEditingController();
 
   @override
   void dispose() {
@@ -42,7 +42,7 @@ class _JoinTripScreenState extends ConsumerState<JoinTripScreen> {
             ),
             const SizedBox(height: 6),
             const Text(
-              'Thử mã mẫu: HUE2026 hoặc mã bất kỳ từ 4 ký tự',
+              'Nhập mã mời được chia sẻ từ chuyến đi',
               textAlign: TextAlign.center,
               style: TextStyle(color: AppColors.textMuted, fontSize: 12),
             ),

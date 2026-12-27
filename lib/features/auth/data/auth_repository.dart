@@ -311,6 +311,9 @@ class RemoteAuthRepository implements AuthRepository {
   Future<User?> restoreSession() async {
     try {
       return await _restoreSessionInner().timeout(_restoreTimeout);
+    } on DioException catch (e) {
+      if (e.response?.statusCode == 401) rethrow;
+      return null;
     } catch (_) {
       // Backend không reachable / timeout / token lỗi: không throw.
       return null;
@@ -343,6 +346,8 @@ class RemoteAuthRepository implements AuthRepository {
           if (refresh != null && refresh.isNotEmpty) 'refreshToken': refresh,
         },
       );
+    } on DioException {
+      // The local session must still be cleared.
     } finally {
       await _secureStorage.clearTokens();
     }
