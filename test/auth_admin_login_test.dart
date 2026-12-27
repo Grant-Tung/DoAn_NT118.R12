@@ -309,7 +309,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text('Quản trị'), findsOneWidget);
+      expect(find.text('Tài khoản'), findsOneWidget);
       expect(find.text('Quản trị địa điểm'), findsOneWidget);
     });
 
@@ -327,7 +327,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text('Quản trị'), findsNothing);
+      expect(find.text('Quản trị địa điểm'), findsNothing);
     });
   });
 

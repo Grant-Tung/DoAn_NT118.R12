@@ -107,7 +107,11 @@ void main() {
       );
 
       // Cà phê: chỉ còn quán nhãn Cà phê (Cà phê trứng Giảng).
-      await tester.tap(find.byKey(const ValueKey('map_filter_chip_2')));
+      // Cuộn chip vào vùng nhìn thấy vì font test rộng hơn BeVietnamPro.
+      final coffeeChip = find.byKey(const ValueKey('map_filter_chip_2'));
+      await tester.ensureVisible(coffeeChip);
+      await tester.pump(const Duration(milliseconds: 200));
+      await tester.tap(coffeeChip);
       await tester.pump(const Duration(milliseconds: 300));
       expect(_suggestion('f_hn_5'), findsOneWidget);
       expect(_suggestion('f_hn_1'), findsNothing);
@@ -121,16 +125,36 @@ void main() {
       );
 
       // Ăn đêm: quán nhãn Ăn đêm.
-      await tester.tap(find.byKey(const ValueKey('map_filter_chip_1')));
+      final nightChip = find.byKey(const ValueKey('map_filter_chip_1'));
+      await tester.ensureVisible(nightChip);
+      await tester.pump(const Duration(milliseconds: 200));
+      await tester.tap(nightChip);
       await tester.pump(const Duration(milliseconds: 300));
       expect(_suggestion('f_hn_3'), findsOneWidget);
       expect(_suggestion('f_hn_5'), findsNothing);
 
       // Bấm lại chip đang chọn: hiện tất cả trở lại.
-      await tester.tap(find.byKey(const ValueKey('map_filter_chip_1')));
+      await tester.tap(nightChip);
       await tester.pump(const Duration(milliseconds: 300));
       expect(_suggestion('f_hn_1'), findsOneWidget);
       expect(_suggestion('f_hn_5'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('tìm kiếm trên bản đồ lọc cả quán ăn', (tester) async {
+      tester.view.physicalSize = const Size(360, 800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await _pumpMap(tester);
+      expect(_suggestion('f_hn_1'), findsOneWidget);
+      expect(_suggestion('f_hn_5'), findsOneWidget);
+
+      await tester.enterText(find.byType(TextField), 'Giảng');
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(_suggestion('f_hn_5'), findsOneWidget);
+      expect(_suggestion('f_hn_1'), findsNothing);
       expect(tester.takeException(), isNull);
     });
 
