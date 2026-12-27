@@ -4,6 +4,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/storage/prefs_service.dart';
+import '../../../core/storage/secure_storage_service.dart';
 import '../../notifications/application/device_provider.dart';
 import '../data/auth_repository.dart';
 import '../data/user_model.dart';
@@ -109,29 +110,43 @@ class AuthNotifier extends Notifier<AuthState> {
   }
 
   Future<void> restoreSession() async {
+    final repo = ref.read(authRepositoryProvider);
+
     try {
-      final user = await ref.read(authRepositoryProvider).restoreSession();
+      final user = await repo.restoreSession();
+
       if (user != null) {
         state = AuthState(user: user);
         await _persistSession(user);
         return;
       }
-    } catch (_) {
-      // Không throw — splash vẫn điều hướng được (xem fallback dưới).
-    }
-    // Đã có phiên bền trong prefs thì giữ nguyên tài khoản, khôi phục
-    // qua repository lỗi không được đẩy người dùng về màn đăng nhập.
-    if (state.user != null) return;
-    // Khôi phục thất bại (backend không reachable / timeout / token
-    // lỗi) nhưng còn token lưu local: vào chế độ khách tạm để app
-    // không kẹt ở splash; feed sẽ tự hiện cache/lỗi của nó. Không có
-    // token thì giữ nguyên state (splash đưa về /auth).
-    try {
-      final hasToken = await ref.read(authRepositoryProvider).hasStoredToken();
-      if (hasToken) {
-        state = const AuthState(isGuest: true);
+    } on DioException catch (e) {
+      if (e.response?.statusCode == 401) {
+        await ref.read(secureStorageProvider).clearTokens();
+        await ref.read(prefsServiceProvider).setSessionUserJson(null);
+        await ref.read(prefsServiceProvider).setSkippedLogin(false);
+        state = const AuthState();
+        return;
       }
     } catch (_) {}
+
+    final hasToken = await repo.hasStoredToken();
+
+    if (repo is RemoteAuthRepository && !hasToken) {
+      await ref.read(prefsServiceProvider).setSessionUserJson(null);
+
+      if (state.user != null) {
+        await ref.read(prefsServiceProvider).setSkippedLogin(false);
+        state = const AuthState();
+      }
+      return;
+    }
+
+    if (state.user != null) return;
+
+    if (hasToken) {
+      state = const AuthState(isGuest: true);
+    }
   }
 
   Future<void> refreshUser() async {

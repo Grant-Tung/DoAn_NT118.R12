@@ -8,6 +8,7 @@ import '../../../shared/widgets/app_image.dart';
 import '../../../shared/widgets/app_images.dart';
 import '../application/trip_provider.dart';
 import '../data/trip_models.dart';
+import '../data/trip_repository.dart';
 
 class TripListScreen extends ConsumerWidget {
   const TripListScreen({super.key});
@@ -21,25 +22,97 @@ class TripListScreen extends ConsumerWidget {
     final isLoading = ref.watch(tripListLoadingProvider);
     final loadError = ref.watch(tripListErrorProvider);
 
+    final showingSamples = trips.isEmpty &&
+        loadError == OfflineTripDataUnavailable.message;
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('Chuyến đi của bạn'),
         actions: [
+          IconButton(
+            tooltip: 'Làm mới',
+            icon: const Icon(Icons.refresh),
+            onPressed: isLoading
+                ? null
+                : () => ref.read(tripListProvider.notifier).load(),
+          ),
           TextButton.icon(
-            onPressed: () => context.push('/trips/join'),
+            onPressed: showingSamples
+    ? null
+    : () => context.push('/trips/join'),
             icon: const Icon(LucideIcons.ticket, size: 16),
             label: const Text('Nhập mã'),
           ),
         ],
       ),
-      floatingActionButton: FloatingActionButton.extended(
+      floatingActionButton: showingSamples
+          ? null
+          : FloatingActionButton.extended(
         onPressed: () => context.push('/trips/create'),
         backgroundColor: AppColors.accentPink,
         foregroundColor: Colors.white,
         icon: const Icon(LucideIcons.route),
         label: const Text('Tạo lịch trình'),
       ),
-      body: _buildBody(context, ref, trips, isLoading, loadError),
+      body: showingSamples
+          ? _buildOfflineSamples(ref)
+          : _buildBody(context, ref, trips, isLoading, loadError),
+    );
+  }
+
+  Widget _buildOfflineSamples(WidgetRef ref) {
+    final samples = MockTripRepository().offlineSamples;
+
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        const Card(
+          child: Padding(
+            padding: EdgeInsets.all(16),
+            child: Text(
+              'Mất kết nối mạng. Đang xem dữ liệu mẫu dự phòng. '
+              'Dữ liệu này chỉ để xem và không đồng bộ lên máy chủ.',
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        OutlinedButton.icon(
+          onPressed: () =>
+              ref.read(tripListProvider.notifier).load(),
+          icon: const Icon(Icons.refresh),
+          label: const Text('Kết nối lại'),
+        ),
+        for (final trip in samples)
+          Card(
+            child: ExpansionTile(
+              leading: const Icon(Icons.cloud_off),
+              title: Text('[Mẫu] ${trip.title}'),
+              subtitle: Text(
+                'Ngân sách: ${formatVndExact(trip.budgetLimitVnd)}',
+              ),
+              children: [
+                ListTile(
+                  title: const Text('Điểm đến'),
+                  subtitle: Text(trip.destinations.join(', ')),
+                ),
+                ListTile(
+                  title: const Text('Tổng chi tiêu mẫu'),
+                  subtitle: Text(
+                    formatVndExact(trip.totalExpenseVnd),
+                  ),
+                ),
+                for (final expense in trip.expenses)
+                  ListTile(
+                    title: Text(expense.title),
+                    subtitle: Text(expense.category),
+                    trailing: Text(
+                      formatVndExact(expense.amountVnd),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+      ],
     );
   }
 
@@ -60,8 +133,7 @@ class TripListScreen extends ConsumerWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Text(
-                'Không tải được danh sách chuyến đi.',
+              Text(loadError,
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 12),
