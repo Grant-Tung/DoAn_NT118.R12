@@ -94,7 +94,10 @@ void main() {
 
     await tester.pumpWidget(_wrap(const SettingsScreen(), prefs));
     await tester.pumpAndSettle();
-    expect(find.text('500'), findsOneWidget);
+    for (final group in ['Tài khoản', 'Ứng dụng', 'Dữ liệu', 'Giới thiệu']) {
+      expect(find.text(group), findsOneWidget);
+    }
+    expect(find.text('500'), findsNothing);
     expect(find.text('AI Credits'), findsNothing);
 
     await tester.pumpWidget(_wrap(const NotificationsScreen(), prefs));

@@ -226,6 +226,15 @@ class _MapScreenState extends ConsumerState<MapScreen> {
   /// Ăn đêm/Cà phê = quán có nhãn tương ứng, Điểm tham quan = địa
   /// điểm. Không chọn chip thì trộn cả quán lẫn địa điểm.
   List<_MapItem> _filteredItems(ExploreState explore) {
+    final q = explore.searchQuery.trim().toLowerCase();
+    bool matchesFood(FoodItem f) {
+      if (q.isEmpty) return true;
+      return f.name.toLowerCase().contains(q) ||
+          f.placeName.toLowerCase().contains(q) ||
+          f.address.toLowerCase().contains(q) ||
+          f.tags.any((t) => t.toLowerCase().contains(q));
+    }
+
     final places = <_MapItem>[];
     final seenPlaceIds = <String>{};
     for (final p in explore.places) {
@@ -235,11 +244,14 @@ class _MapScreenState extends ConsumerState<MapScreen> {
     final seenFoodIds = <String>{};
     for (final f in explore.foods) {
       if (f.lat == 0 && f.lng == 0) continue;
+      if (!matchesFood(f)) continue;
       if (seenFoodIds.add(f.id)) foods.add(_MapItem.fromFood(f));
     }
     List<_MapItem> byTag(String tag) => [
       for (final f in explore.foods)
-        if (f.tags.contains(tag) && !(f.lat == 0 && f.lng == 0))
+        if (f.tags.contains(tag) &&
+            !(f.lat == 0 && f.lng == 0) &&
+            matchesFood(f))
           _MapItem.fromFood(f),
     ];
     return switch (_filterChip) {
@@ -617,11 +629,13 @@ class _MapScreenState extends ConsumerState<MapScreen> {
           ),
 
           // Banner khi tile bản đồ tải lỗi (mất mạng / OSM chặn).
+          // Đặt dưới cụm nút góc phải (topPadding + 114 + 88 = 202) để
+          // không đè lên nút Đã lưu khi mất mạng.
           if (_tileError)
             Positioned(
               left: 16,
               right: 16,
-              top: topPadding + 162,
+              top: topPadding + 210,
               child: Card(
                 elevation: 6,
                 child: Padding(
@@ -694,6 +708,23 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                     style: const TextStyle(fontWeight: FontWeight.w800),
                   ),
                   subtitle: const Text('Đang xem vị trí quán trên bản đồ'),
+                  trailing: IconButton(
+                    key: const ValueKey('map_focus_directions_button'),
+                    tooltip: 'Chỉ đường',
+                    icon: const Icon(
+                      Icons.directions,
+                      color: AppColors.primaryFilled,
+                    ),
+                    onPressed: () async {
+                      final opened = await launchUrl(
+                        mapDirectionsUri(widget.focusLat!, widget.focusLng!),
+                        mode: LaunchMode.externalApplication,
+                      );
+                      if (!opened && context.mounted) {
+                        showTopAppToast(context, 'Không mở được Google Maps');
+                      }
+                    },
+                  ),
                 ),
               ),
             ),
