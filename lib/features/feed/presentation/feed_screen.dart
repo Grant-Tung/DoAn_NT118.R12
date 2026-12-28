@@ -9,7 +9,6 @@ import '../../../shared/widgets/app_images.dart';
 import '../../../shared/widgets/app_toast.dart';
 import '../../../shared/widgets/app_ui_widgets.dart';
 import '../../explore/application/review_provider.dart';
-import '../../explore/data/mock_catalog.dart';
 import '../../explore/data/review_repository.dart';
 import '../../notifications/presentation/notification_bell_button.dart';
 import '../application/feed_provider.dart';
@@ -17,12 +16,14 @@ import '../data/feed_models.dart';
 import 'feed_review_card.dart';
 import 'post_card.dart';
 
+/// Tín hiệu bấm lại tab Home khi đang ở tab Home: FeedScreen lắng nghe
+/// để cuộn lên đầu và tải lại bảng tin.
+final ValueNotifier<int> feedHomeReselectSignal = ValueNotifier<int>(0);
+
 /// Feed (tab Home): một dòng hoạt động duy nhất của bạn bè, gồm bài
 /// review địa điểm/món ăn/trải nghiệm trộn xen kẽ lịch trình được chia
-/// sẻ. Không còn tab Bạn bè hay khối Sự kiện trong Feed; hai tính năng
-/// đó vẫn giữ dữ liệu/logic ở nơi khác. Không có nút "Đăng bài" (đăng
-/// bài đi qua tab Profile), nhưng bài người dùng tự đăng vẫn hiện đầu
-/// Feed để demo không bị mất bài.
+/// sẻ. Không có hàng nút/chip lọc trên đầu — chỉ hiển thị newsfeed;
+/// bấm lại nút Home ở thanh điều hướng để cuộn lên đầu và tải lại.
 class FeedScreen extends ConsumerStatefulWidget {
   const FeedScreen({super.key});
 
@@ -31,47 +32,43 @@ class FeedScreen extends ConsumerStatefulWidget {
 }
 
 class _FeedScreenState extends ConsumerState<FeedScreen> {
-  int _filterIndex = -1; // -1 = không chip nào được chọn mặc định
+  final _scrollController = ScrollController();
 
-  static const _filters = [
-    'Chuyến đi',
-    'Nhà hàng',
-    'Đồ uống',
-    'Tham quan',
-    'Lưu trú',
-  ];
+  @override
+  void initState() {
+    super.initState();
+    feedHomeReselectSignal.addListener(_onHomeReselected);
+  }
 
-  static const List<IconData> _filterIcons = [
-    Icons.route,
-    Icons.restaurant,
-    Icons.local_drink,
-    Icons.account_balance,
-    Icons.bed,
-  ];
+  @override
+  void dispose() {
+    feedHomeReselectSignal.removeListener(_onHomeReselected);
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  void _onHomeReselected() {
+    if (!mounted) return;
+    if (_scrollController.hasClients && _scrollController.offset > 0) {
+      _scrollController.animateTo(
+        0,
+        duration: const Duration(milliseconds: 280),
+        curve: Curves.easeOutCubic,
+      );
+    }
+    ref.read(feedProvider.notifier).load();
+  }
 
   @override
   Widget build(BuildContext context) {
     final feedState = ref.watch(feedProvider);
-    final selectedCat = _filterIndex >= 0 ? _filters[_filterIndex] : null;
     // Chỉ giữ hoạt động bạn bè: review có địa điểm + điểm đánh giá,
     // hoặc lịch trình chia sẻ. Status tự do của bạn bè bị loại; bài
     // usr_ của chính người dùng là ngoại lệ để không mất bài vừa đăng.
-    final posts = feedState.posts.where((post) {
-      if (!_isFeedActivity(post)) return false;
-      if (selectedCat == null) return true;
-      if (post.id.startsWith('usr_')) return post.category == selectedCat;
-      return post.isTripShare
-          ? selectedCat == 'Chuyến đi'
-          : post.category == selectedCat;
-    }).toList();
+    final posts = feedState.posts.where(_isFeedActivity).toList();
     final myReviews =
         ref.watch(myReviewsProvider).value ?? const <PlaceReview>[];
-    final reviews = _mergeReviews(myReviews, feedState.reviews)
-        .where(
-          (review) =>
-              selectedCat == null || _reviewCategory(review) == selectedCat,
-        )
-        .toList();
+    final reviews = _mergeReviews(myReviews, feedState.reviews);
 
     return Scaffold(
       backgroundColor: AppColors.screenBg(context),
@@ -80,23 +77,12 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
         child: Column(
           children: [
             _buildHeader(context),
-            const SizedBox(height: 12),
+            const SizedBox(height: 8),
             Expanded(
               child: Column(
                 children: [
-                  FilterChipRow(
-                    labels: _filters,
-                    icons: _filterIcons,
-                    selectedIndex: _filterIndex,
-                    onSelected: (i) => setState(
-                      () => _filterIndex = _filterIndex == i ? -1 : i,
-                    ),
-                    leadingIcon: Icons.send,
-                    onLeadingTap: () => setState(() => _filterIndex = -1),
-                  ),
-                  const SizedBox(height: 16),
-                  // Đang tải lại khi đã có bài: thanh loading mảnh dưới
-                  // chip lọc (giữ nguyên 2px để layout không nhảy).
+                  // Đang tải lại khi đã có bài: thanh loading mảnh
+                  // (giữ nguyên 2px để layout không nhảy).
                   SizedBox(
                     height: 2,
                     child: feedState.isRefreshing
@@ -149,15 +135,6 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
     return post.placeName.trim().isNotEmpty &&
         post.category != 'Chuyến đi' &&
         hasScore;
-  }
-
-  static String _reviewCategory(PlaceReview review) {
-    final place = MockCatalog.placeById(review.placeId);
-    final category = place?.category ?? '';
-    return switch (category) {
-      'Nhà hàng' || 'Đồ uống' || 'Lưu trú' => category,
-      _ => 'Tham quan',
-    };
   }
 
   Widget _buildHeader(BuildContext context) {
@@ -397,7 +374,7 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
           const SizedBox(height: 6),
           Center(
             child: Text(
-              'Kéo xuống để tải lại hoặc chọn chip lọc khác.',
+              'Kéo xuống hoặc bấm lại nút Home để tải lại.',
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 13,
@@ -410,6 +387,7 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
     }
 
     return ListView.separated(
+      controller: _scrollController,
       physics: const AlwaysScrollableScrollPhysics(),
       padding: EdgeInsets.fromLTRB(
         16,

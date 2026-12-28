@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:go_router/go_router.dart';
+import '../../features/feed/presentation/feed_screen.dart';
 import '../offline/offline_banner.dart';
 import '../theme/app_colors.dart';
 
@@ -25,6 +26,10 @@ class _ShellScaffoldState extends State<ShellScaffold> {
 
   void _goBranch(int index) {
     if (_menuOpen) setState(() => _menuOpen = false);
+    if (index == 0 && widget.navigationShell.currentIndex == 0) {
+      // Bấm lại nút Home khi đang ở Home -> cuộn lên đầu & reload feed.
+      feedHomeReselectSignal.value++;
+    }
     widget.navigationShell.goBranch(index);
   }
 

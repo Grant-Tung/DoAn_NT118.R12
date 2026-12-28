@@ -3,6 +3,7 @@ import '../../../core/config/api_config.dart';
 import '../../../core/config/env_config.dart';
 import '../../../core/network/dio_client.dart';
 import '../../../core/storage/local_demo_store.dart';
+import '../../auth/application/auth_provider.dart';
 import '../../trip_detail/data/trip_repository.dart';
 import 'chat_models.dart';
 import 'trip_group_chat.dart';
@@ -70,23 +71,42 @@ class MockChatRepository implements ChatRepository {
       ],
     ),
       ...groups,
-    ChatConversation(
-      id: 'conv_friend',
-      title: 'Matchaa',
-      lastMessage: 'Cuối tuần đi cafe Hồ Tây không?',
-      timeLabel: '10:05',
-      category: 'Tin nhắn',
-      unreadCount: 1,
-      messages: [
-        ChatMessage(
-          id: 'm4',
-          senderName: 'Matchaa',
-          isMe: false,
-          text: 'Cuối tuần đi cafe Hồ Tây không?',
-          timeLabel: '10:05',
-        ),
-      ],
-    ),
+    if (LocalDemoStore.isDefaultDemoAccount)
+      ChatConversation(
+        id: 'conv_friend',
+        title: 'Matchaa',
+        lastMessage: 'Cuối tuần đi cafe Hồ Tây không?',
+        timeLabel: '10:05',
+        category: 'Tin nhắn',
+        unreadCount: 1,
+        messages: [
+          ChatMessage(
+            id: 'm4',
+            senderName: 'Matchaa',
+            isMe: false,
+            text: 'Cuối tuần đi cafe Hồ Tây không?',
+            timeLabel: '10:05',
+          ),
+        ],
+      )
+    else
+      ChatConversation(
+        id: 'conv_friend_${LocalDemoStore.activeUserScope ?? "user"}',
+        title: 'Công Tùng',
+        lastMessage: 'Chuyến Đà Lạt sắp tới có rủ thêm ai không bạn?',
+        timeLabel: '09:30',
+        category: 'Tin nhắn',
+        unreadCount: 1,
+        messages: [
+          ChatMessage(
+            id: 'm_alt_1',
+            senderName: 'Công Tùng',
+            isMe: false,
+            text: 'Chuyến Đà Lạt sắp tới có rủ thêm ai không bạn?',
+            timeLabel: '09:30',
+          ),
+        ],
+      ),
     ];
   }
 
@@ -282,6 +302,7 @@ ChatConversation _threadToConversation(Map<String, dynamic> m) {
 }
 
 final chatRepositoryProvider = Provider<ChatRepository>((ref) {
+  ref.watch(authProvider.select((s) => s.user?.id));
   if (EnvConfig.useMock) return MockChatRepository();
   return RemoteChatRepository(ref.watch(dioClientProvider));
 });

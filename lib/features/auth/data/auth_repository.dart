@@ -338,18 +338,29 @@ class RemoteAuthRepository implements AuthRepository {
 
   @override
   Future<void> logout() async {
-    final refresh = await _secureStorage.getRefreshToken();
+    String? refresh;
+    try {
+      refresh = await _secureStorage.getRefreshToken().timeout(
+        const Duration(seconds: 2),
+      );
+    } catch (_) {}
     try {
       await _dioClient.dio.post<void>(
         ApiConfig.authLogout,
         data: {
           if (refresh != null && refresh.isNotEmpty) 'refreshToken': refresh,
         },
+        options: Options(
+          sendTimeout: const Duration(seconds: 3),
+          receiveTimeout: const Duration(seconds: 3),
+        ),
       );
-    } on DioException {
-      // The local session must still be cleared.
+    } catch (_) {
+      // Mất mạng / server chậm vẫn phải xóa phiên local ngay.
     } finally {
-      await _secureStorage.clearTokens();
+      try {
+        await _secureStorage.clearTokens().timeout(const Duration(seconds: 2));
+      } catch (_) {}
     }
   }
 }

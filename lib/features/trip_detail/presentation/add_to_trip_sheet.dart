@@ -31,6 +31,8 @@ Future<bool> showAddToTripSheet(
 }) async {
   final result = await showModalBottomSheet<bool>(
     context: context,
+    useRootNavigator: true,
+    useSafeArea: true,
     isScrollControlled: true,
     backgroundColor: AppColors.cardBg(context),
     shape: const RoundedRectangleBorder(
@@ -77,14 +79,20 @@ class _AddToTripSheetState extends ConsumerState<_AddToTripSheet> {
           orElse: () => null,
         );
 
-    return Padding(
-      padding: EdgeInsets.fromLTRB(
-        20,
-        12,
-        20,
-        MediaQuery.of(context).viewInsets.bottom + 24,
-      ),
-      child: Column(
+    final bottomInset =
+        MediaQuery.of(context).viewInsets.bottom +
+        MediaQuery.viewPaddingOf(context).bottom +
+        24;
+
+    return SafeArea(
+      top: false,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.sizeOf(context).height * 0.82,
+        ),
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(20, 12, 20, bottomInset),
+          child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -221,6 +229,8 @@ class _AddToTripSheetState extends ConsumerState<_AddToTripSheet> {
             ],
           ],
         ],
+      ),
+        ),
       ),
     );
   }

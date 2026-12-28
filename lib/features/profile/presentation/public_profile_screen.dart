@@ -166,14 +166,68 @@ class _PublicProfileScreenState extends ConsumerState<PublicProfileScreen> {
     );
   }
 
-  /// Tab Bài viết: bài thật của tác giả trên Feed lên trước, bổ sung
-  /// ô ảnh mẫu xoay theo tác giả cho đủ khoảng 12 ô.
+  /// Tab Bài viết: chỉ hiển thị khi đã kết bạn / theo dõi (_following).
+  /// Chưa kết bạn thì hiện thông báo quyền riêng tư + nút kết bạn nhanh.
   Widget _buildPostsTab(
     List<FeedPost> posts,
     UserProfile profile,
     String name,
     int seed,
   ) {
+    if (!_following) {
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(24, 28, 24, 24),
+        child: Container(
+          padding: const EdgeInsets.all(20),
+          decoration: BoxDecoration(
+            color: AppColors.cardBg(context),
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: AppColors.border(context)),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                Icons.lock_outline,
+                size: 36,
+                color: AppColors.textSecondary(context),
+              ),
+              const SizedBox(height: 10),
+              Text(
+                'Bài viết chỉ dành cho bạn bè',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.textPrimary(context),
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                'Theo dõi / kết bạn với $name để xem các bài đăng cá nhân trên trang hồ sơ này.',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 13,
+                  height: 1.4,
+                  color: AppColors.textSecondary(context),
+                ),
+              ),
+              const SizedBox(height: 14),
+              FilledButton.icon(
+                onPressed: () => setState(() => _following = true),
+                style: FilledButton.styleFrom(
+                  backgroundColor: AppColors.primary,
+                  foregroundColor: Colors.white,
+                ),
+                icon: const Icon(Icons.person_add_alt_1, size: 18),
+                label: const Text('Kết bạn / Theo dõi'),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
     final handle = '@${profile.username}'.toLowerCase();
     final authorPosts = posts
         .where(

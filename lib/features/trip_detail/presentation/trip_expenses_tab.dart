@@ -488,6 +488,8 @@ class TripExpensesTab extends StatelessWidget {
     final debts = simplifiedDebts(balances);
     showModalBottomSheet<void>(
       context: context,
+      useRootNavigator: true,
+      useSafeArea: true,
       showDragHandle: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),

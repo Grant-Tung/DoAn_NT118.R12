@@ -21,7 +21,8 @@ String cleanMemberName(String name) =>
 /// Danh sách thành viên hiển thị trong phòng: Công Tùng (mình) đứng đầu,
 /// rồi tới thành viên của chuyến, không trùng tên.
 List<String> tripChatMemberNames(Trip trip) {
-  final names = <String>['Công Tùng'];
+  final me = LocalDemoStore.activeUserDisplayName;
+  final names = <String>[me];
   for (final member in trip.members) {
     final name = cleanMemberName(member.name);
     if (name.isNotEmpty && !names.contains(name)) names.add(name);
@@ -33,9 +34,10 @@ List<String> tripChatMemberNames(Trip trip) {
 /// tiên trong lịch trình và ghi chú của chuyến. Id cố định theo chuyến
 /// nên mỗi lần đọc lại vẫn là đúng các tin này, không sinh thêm bản sao.
 List<ChatMessage> seedTripMessages(Trip trip) {
+  final me = LocalDemoStore.activeUserDisplayName;
   final members = [
     for (final m in trip.members) cleanMemberName(m.name),
-  ].where((n) => n.isNotEmpty && n != 'Công Tùng').toList();
+  ].where((n) => n.isNotEmpty && n != me).toList();
   final destination = trip.destinations.isNotEmpty
       ? trip.destinations.join(' – ')
       : trip.title;
@@ -48,7 +50,7 @@ List<ChatMessage> seedTripMessages(Trip trip) {
       ChatMessage(
         id: 'seed_${trip.id}_msg$index',
         senderName: sender,
-        isMe: sender == 'Công Tùng',
+        isMe: sender == me,
         text: text,
         timeLabel: time,
       );
@@ -59,7 +61,7 @@ List<ChatMessage> seedTripMessages(Trip trip) {
     return [
       seed(
         1,
-        'Công Tùng',
+        me,
         'Mình tạo phòng này để ghi lại kế hoạch cho chuyến $destination. '
             'Có thay đổi gì mình sẽ nhắn vào đây để khỏi trôi mất.',
         '09:00',
@@ -105,7 +107,7 @@ List<ChatMessage> seedTripMessages(Trip trip) {
     ),
     seed(
       4,
-      'Công Tùng',
+      me,
       'Mình đã lưu lịch trình rồi, có thay đổi gì mọi người cứ nhắn vào '
           'đây nhé.',
       '09:20',
@@ -194,7 +196,7 @@ Future<ChatMessage> persistTripMessage(
 }) async {
   final message = ChatMessage(
     id: LocalDemoStore.newUserId(),
-    senderName: 'Công Tùng',
+    senderName: LocalDemoStore.activeUserDisplayName,
     isMe: true,
     text: text,
     timeLabel: 'Vừa xong',

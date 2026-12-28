@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../../auth/application/auth_provider.dart';
 import '../../explore/data/explore_models.dart';
 import '../../explore/data/explore_repository.dart';
 import '../data/profile_repository.dart';
@@ -34,6 +35,9 @@ class ProfileState {
 class ProfileNotifier extends Notifier<ProfileState> {
   @override
   ProfileState build() {
+    // Theo dõi user hiện tại để khi đăng xuất / đổi tài khoản (vd tung
+    // -> kimdidau), ProfileNotifier tự reset và tải lại đúng hồ sơ mới.
+    ref.watch(authProvider.select((s) => s.user?.id));
     Future.microtask(load);
     return const ProfileState();
   }

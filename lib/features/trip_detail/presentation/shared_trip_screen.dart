@@ -684,6 +684,8 @@ class _SharedTripDetailScreenState
   Future<void> _openMoreSheet(BuildContext context, Trip trip) async {
     await showModalBottomSheet<void>(
       context: context,
+      useRootNavigator: true,
+      useSafeArea: true,
       backgroundColor: AppColors.cardBg(context),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
@@ -795,6 +797,8 @@ class _SharedTripDetailScreenState
     );
     final confirmedTitle = await showModalBottomSheet<String>(
       context: context,
+      useRootNavigator: true,
+      useSafeArea: true,
       isScrollControlled: true,
       backgroundColor: AppColors.cardBg(context),
       shape: const RoundedRectangleBorder(

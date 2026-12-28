@@ -5,6 +5,7 @@ import '../data/chat_repository.dart';
 class ChatNotifier extends Notifier<List<ChatConversation>> {
   @override
   List<ChatConversation> build() {
+    ref.watch(chatRepositoryProvider);
     Future.microtask(load);
     return const [];
   }

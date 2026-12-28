@@ -19,6 +19,10 @@ class LocalDemoStore {
       _documentsDir = documentsDir;
 
   static const String tripsKey = 'tp_v1_trips';
+  /// Kho chuyến đi dùng chung giữa các tài khoản trên cùng thiết bị
+  /// (để khi tài khoản A tạo/mời hoặc tài khoản B nhập mã mời, cả nhóm
+  /// đều nhìn thấy chuyến đi và phòng chat nhóm).
+  static const String sharedTripsKey = 'tp_v1_shared_trips';
   static const String postsKey = 'tp_v1_posts';
   static const String reviewsKey = 'tp_v1_reviews';
   static const String savedKey = 'tp_v1_saved';
@@ -30,6 +34,44 @@ class LocalDemoStore {
 
   /// Tiền tố chung của mọi key demo, dùng khi đặt lại dữ liệu.
   static const String keyPrefix = 'tp_v1_';
+
+  /// Scope tài khoản đang đăng nhập để tách dữ liệu local (chuyến đi,
+  /// tin nhắn, bài viết, đánh giá) giữa các tài khoản (vd tung vs kimdidau).
+  static String? activeUserScope;
+  static String activeUserDisplayName = 'Công Tùng';
+
+  static bool get isDefaultDemoAccount {
+    final s = activeUserScope?.trim().toLowerCase() ?? '';
+    return s.isEmpty ||
+        s == 'default' ||
+        s == 'tung' ||
+        s == 'u_congtung' ||
+        s == 'congtung.di';
+  }
+
+  static void setActiveUser({
+    String? userId,
+    String? username,
+    String? displayName,
+  }) {
+    final raw = (username != null && username.trim().isNotEmpty)
+        ? username.trim().toLowerCase()
+        : (userId != null && userId.trim().isNotEmpty)
+        ? userId.trim().toLowerCase()
+        : null;
+    activeUserScope = raw;
+    activeUserDisplayName =
+        (displayName != null && displayName.trim().isNotEmpty)
+        ? displayName.trim()
+        : 'Công Tùng';
+  }
+
+  String _scopedKey(String key) {
+    if (key == sharedTripsKey) return key;
+    if (isDefaultDemoAccount) return key;
+    final clean = activeUserScope!.replaceAll(RegExp(r'[^a-z0-9_]+'), '_');
+    return '${key}__$clean';
+  }
 
   static const String _mediaDirName = 'user_media';
 
@@ -77,7 +119,7 @@ class LocalDemoStore {
     final prefs = await _tryPrefs();
     if (prefs == null) return null;
     try {
-      final raw = prefs.getString(key);
+      final raw = prefs.getString(_scopedKey(key));
       if (raw == null || raw.isEmpty) return [];
       final decoded = jsonDecode(raw);
       if (decoded is! List) return [];
@@ -95,7 +137,7 @@ class LocalDemoStore {
     final prefs = await _tryPrefs();
     if (prefs == null) return; // Không có prefs thì bỏ qua, không throw.
     try {
-      await prefs.setString(key, jsonEncode(items));
+      await prefs.setString(_scopedKey(key), jsonEncode(items));
     } catch (_) {
       // Ghi lỗi (plugin thiếu/hỏng) cũng bỏ qua như trên.
     }
@@ -138,7 +180,7 @@ class LocalDemoStore {
     final prefs = await _tryPrefs();
     if (prefs == null) return {};
     try {
-      final raw = prefs.getString('${key}_hidden');
+      final raw = prefs.getString('${_scopedKey(key)}_hidden');
       if (raw == null || raw.isEmpty) return {};
       final decoded = jsonDecode(raw);
       if (decoded is! List) return {};
@@ -158,7 +200,7 @@ class LocalDemoStore {
     final prefs = await _tryPrefs();
     if (prefs == null) return; // Không có prefs thì bỏ qua, không throw.
     try {
-      await prefs.setString('${key}_hidden', jsonEncode(hidden.toList()));
+      await prefs.setString('${_scopedKey(key)}_hidden', jsonEncode(hidden.toList()));
     } catch (_) {
       // Ghi lỗi cũng bỏ qua, mục mẫu vẫn hiện như chưa ẩn.
     }

@@ -67,31 +67,47 @@ class AppImage extends StatelessWidget {
   final int? memCacheHeight;
 
   /// Giới hạn decode tối đa khi tự suy ra từ kích thước hiển thị:
-  /// ảnh hiển thị lớn nhất toàn màn hình ở DPR 3 cũng chỉ cần ~1080px.
-  static const int _maxMemCacheDimension = 1200;
+  /// giữ đủ độ nét cho ảnh feed 4:5 và ảnh hero trên màn hình DPR cao.
+  static const int _maxMemCacheDimension = 1600;
 
   /// Kích thước decode (pixel vật lý) cho ảnh này.
   ///
-  /// - Truyền tường minh [memCacheWidth]/[memCacheHeight] thì dùng đúng
-  /// số đó (kể cả khi chỉ truyền 1 chiều — chiều còn lại tự suy ra).
-  /// - Không truyền: lấy [width]/[height] × DPR; `double.infinity`
-  /// thì lấy chiều rộng màn hình; không có kích thước thì để null
-  /// (decode cỡ gốc — chỉ xảy ra với ảnh không giới hạn kích thước).
+  /// Lưu ý quan trọng: KHÔNG truyền đồng thời cả cacheWidth lẫn cacheHeight
+  /// khi dùng BoxFit.cover vì ResizeImage sẽ nén/kéo ảnh thành hình vuông
+  /// hoặc hình chữ nhật dẹt trước khi crop, làm ảnh trên Newsfeed bị mờ.
+  /// Chỉ truyền 1 chiều (ưu tiên chiều lớn hơn, tối thiểu 900px cho ảnh rộng)
+  /// để Flutter giữ nguyên tỷ lệ gốc sắc nét.
   ({int? width, int? height}) _resolveMemCache(BuildContext context) {
     final dpr = MediaQuery.devicePixelRatioOf(context);
-    int? derive(double? logical, int? explicit) {
-      if (explicit != null) return explicit;
-      if (logical == null) return null;
-      final physical = logical.isInfinite
-          ? MediaQuery.sizeOf(context).width * dpr
-          : logical * dpr;
-      return physical.round().clamp(1, _maxMemCacheDimension);
+    final screenW = MediaQuery.sizeOf(context).width;
+    final screenH = MediaQuery.sizeOf(context).height;
+
+    if (memCacheWidth != null || memCacheHeight != null) {
+      return (width: memCacheWidth, height: memCacheHeight);
     }
 
-    return (
-      width: derive(width, memCacheWidth),
-      height: derive(height, memCacheHeight),
-    );
+    double? wPx;
+    if (width != null) {
+      wPx = width!.isInfinite ? screenW * dpr : width! * dpr;
+    }
+    double? hPx;
+    if (height != null) {
+      hPx = height!.isInfinite ? screenH * dpr : height! * dpr;
+    }
+
+    if (wPx == null && hPx == null) return (width: null, height: null);
+
+    // Chỉ dùng 1 chiều (chiều lớn hơn) để không làm méo/mờ ảnh BoxFit.cover.
+    final target = (wPx ?? 0) >= (hPx ?? 0) ? (wPx ?? hPx!) : hPx!;
+    // Ảnh lớn (chiếm ngang màn hình) đảm bảo tối thiểu 1080px để luôn sắc nét.
+    final isWide = (width != null && (width!.isInfinite || width! >= 240));
+    final minFloor = isWide ? 1080 : 1;
+    final clamped = target.round().clamp(minFloor, _maxMemCacheDimension);
+
+    if ((wPx ?? 0) >= (hPx ?? 0)) {
+      return (width: clamped, height: null);
+    }
+    return (width: null, height: clamped);
   }
 
   bool get _isNetwork =>
@@ -131,8 +147,8 @@ class AppImage extends StatelessWidget {
       width: width,
       height: height,
       alignment: alignment,
-      // Decode asset đúng cỡ hiển thị (vd: ảnh 2000px trong ô
-      // 162dp chỉ decode ~486px ở DPR 3), giống ảnh mạng bên dưới.
+      filterQuality: FilterQuality.medium,
+      // Decode asset đúng cỡ hiển thị (giữ nguyên tỷ lệ gốc).
       cacheWidth: memCache.width,
       cacheHeight: memCache.height,
       errorBuilder: (_, _, _) => _fallbackImage(),
@@ -164,6 +180,7 @@ class AppImage extends StatelessWidget {
       width: width,
       height: height,
       alignment: alignment,
+      filterQuality: FilterQuality.medium,
       cacheWidth: memCache.width,
       cacheHeight: memCache.height,
       errorBuilder: (_, _, _) => _fallbackImage(),
@@ -190,8 +207,8 @@ class AppImage extends StatelessWidget {
       width: width,
       height: height,
       alignment: alignment,
-      // Decode ảnh mạng đúng cỡ hiển thị thay vì decode ảnh gốc
-      // (vd: ảnh 2000px trong ô 162×112 chỉ decode ~486×336 ở DPR 3).
+      filterQuality: FilterQuality.medium,
+      // Decode ảnh mạng giữ nguyên tỷ lệ gốc, sắc nét.
       memCacheWidth: memCache.width,
       memCacheHeight: memCache.height,
       // Giữ hành vi như Image.network cũ: đổi ảnh ngay, không fade 500ms

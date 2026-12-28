@@ -300,11 +300,30 @@ class RemoteSavedItemsRepository implements SavedItemsRepository {
 
   @override
   Future<List<SavedPlaceEntry>> recent() async {
-    final res = await _dioClient.dio.get<List<dynamic>>(
-      ApiConfig.savedPlacesRecent,
-      queryParameters: const {'limit': 50},
-    );
-    return _parseEntries(res.data);
+    final serverEntries = <SavedPlaceEntry>[];
+    try {
+      final res = await _dioClient.dio.get<List<dynamic>>(
+        ApiConfig.savedPlacesRecent,
+        queryParameters: const {'limit': 50},
+      );
+      serverEntries.addAll(_parseEntries(res.data));
+    } catch (_) {}
+    final local = await _store.readList(LocalDemoStore.savedKey);
+    final localEntries = <SavedPlaceEntry>[
+      for (final item in local)
+        if (item['id'] is String && (item['id'] as String).isNotEmpty)
+          SavedPlaceEntry(
+            id: 'saved_${item['id']}',
+            placeId: item['id'] as String,
+            note: item['kind'] == 'food' ? 'Quán ăn đã lưu' : null,
+          ),
+    ];
+    final result = <SavedPlaceEntry>[];
+    final seen = <String>{};
+    for (final e in [...localEntries, ...serverEntries]) {
+      if (seen.add(e.placeId)) result.add(e);
+    }
+    return result;
   }
 
   @override
@@ -326,10 +345,13 @@ class RemoteSavedItemsRepository implements SavedItemsRepository {
 
   @override
   Future<void> removePlace(String placeId) async {
-    await _dioClient.dio.post<Map<String, dynamic>>(
-      ApiConfig.savedPlacesRemove,
-      data: {'placeId': placeId},
-    );
+    await _store.removeById(LocalDemoStore.savedKey, placeId);
+    try {
+      await _dioClient.dio.post<Map<String, dynamic>>(
+        ApiConfig.savedPlacesRemove,
+        data: {'placeId': placeId},
+      );
+    } catch (_) {}
   }
 
   @override

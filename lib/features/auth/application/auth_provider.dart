@@ -1,11 +1,21 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/offline/offline_cache.dart';
+import '../../../core/storage/local_demo_store.dart';
 import '../../../core/storage/prefs_service.dart';
 import '../../../core/storage/secure_storage_service.dart';
+import '../../chat/application/chat_provider.dart';
+import '../../explore/application/review_provider.dart';
+import '../../feed/application/feed_provider.dart';
 import '../../notifications/application/device_provider.dart';
+import '../../notifications/application/notifications_provider.dart';
+import '../../profile/application/profile_provider.dart';
+import '../../saved_items/application/saved_items_provider.dart';
+import '../../trip_detail/application/trip_provider.dart';
 import '../data/auth_repository.dart';
 import '../data/user_model.dart';
 
@@ -50,6 +60,9 @@ String _friendlyAuthError(Object e, String action) {
     final status = e.response?.statusCode;
     if (status == 401) return '$action thất bại: sai tài khoản hoặc mật khẩu.';
     if (status == 403) return '$action thất bại: tài khoản không có quyền.';
+    if (status == 429) {
+      return '$action thất bại: thử quá nhiều lần, vui lòng chờ 1 phút.';
+    }
     if (status != null && status >= 500) {
       return '$action thất bại: máy chủ đang lỗi, thử lại sau.';
     }
@@ -79,12 +92,22 @@ class AuthNotifier extends Notifier<AuthState> {
     // thuộc secure storage (dễ hỏng khi cài lại app / ColorOS dọn key).
     final restored = _userFromPrefs(prefs.sessionUserJson);
     if (restored != null) {
+      _syncLocalScope(restored);
       return AuthState(user: restored);
     }
+    _syncLocalScope(null);
     if (prefs.skippedLogin) {
       return const AuthState(isGuest: true);
     }
     return const AuthState();
+  }
+
+  void _syncLocalScope(User? user) {
+    LocalDemoStore.setActiveUser(
+      userId: user?.id,
+      username: user?.username,
+      displayName: user?.displayName,
+    );
   }
 
   static User? _userFromPrefs(String? raw) {
@@ -116,8 +139,11 @@ class AuthNotifier extends Notifier<AuthState> {
       final user = await repo.restoreSession();
 
       if (user != null) {
+        final changed = state.user?.id != user.id;
+        _syncLocalScope(user);
         state = AuthState(user: user);
         await _persistSession(user);
+        if (changed) _invalidateUserScopedProviders();
         return;
       }
     } on DioException catch (e) {
@@ -158,6 +184,21 @@ class AuthNotifier extends Notifier<AuthState> {
     } catch (_) {}
   }
 
+  /// Làm mới các provider phụ thuộc tài khoản khi đăng nhập / đăng xuất
+  /// để không bị dính dữ liệu (chuyến đi, tin nhắn, hồ sơ, cache) của
+  /// tài khoản trước đó.
+  void _invalidateUserScopedProviders() {
+    unawaited(OfflineCache.instance.clearAll());
+    ref.invalidate(tripListProvider);
+    ref.invalidate(walletProvider);
+    ref.invalidate(chatProvider);
+    ref.invalidate(profileProvider);
+    ref.invalidate(feedProvider);
+    ref.invalidate(myReviewsProvider);
+    ref.invalidate(savedItemsProvider);
+    ref.invalidate(notificationsProvider);
+  }
+
   Future<bool> login(String email, String password) async {
     state = state.copyWith(isLoading: true, clearError: true);
     try {
@@ -166,7 +207,9 @@ class AuthNotifier extends Notifier<AuthState> {
           .loginWithEmail(email: email, password: password);
       await ref.read(prefsServiceProvider).setSkippedLogin(false);
       await _persistSession(user);
+      _syncLocalScope(user);
       state = AuthState(user: user);
+      _invalidateUserScopedProviders();
       // /devices: thử đăng ký push sau khi đăng nhập. App chưa có
       // FCM token nên hiện tại bỏ qua êm (trạng thái "thông báo đẩy chưa
       // thiết lập") — xem DeviceRegistrationNotifier.registerAfterLogin.
@@ -197,7 +240,9 @@ class AuthNotifier extends Notifier<AuthState> {
           );
       await ref.read(prefsServiceProvider).setSkippedLogin(false);
       await _persistSession(user);
+      _syncLocalScope(user);
       state = AuthState(user: user);
+      _invalidateUserScopedProviders();
       return true;
     } catch (e) {
       state = state.copyWith(
@@ -214,7 +259,9 @@ class AuthNotifier extends Notifier<AuthState> {
       final user = await ref.read(authRepositoryProvider).loginWithGoogle();
       await ref.read(prefsServiceProvider).setSkippedLogin(false);
       await _persistSession(user);
+      _syncLocalScope(user);
       state = AuthState(user: user);
+      _invalidateUserScopedProviders();
       // /devices: như login email (chưa có FCM token -> bỏ qua êm).
       await ref.read(deviceRegistrationProvider.notifier).registerAfterLogin();
       return true;
@@ -233,7 +280,9 @@ class AuthNotifier extends Notifier<AuthState> {
       final user = await ref.read(authRepositoryProvider).loginWithApple();
       await ref.read(prefsServiceProvider).setSkippedLogin(false);
       await _persistSession(user);
+      _syncLocalScope(user);
       state = AuthState(user: user);
+      _invalidateUserScopedProviders();
       await ref.read(deviceRegistrationProvider.notifier).registerAfterLogin();
       return true;
     } catch (e) {
@@ -251,11 +300,21 @@ class AuthNotifier extends Notifier<AuthState> {
   }
 
   Future<void> logout() async {
-    await ref.read(authRepositoryProvider).logout();
-    await ref.read(prefsServiceProvider).setSkippedLogin(false);
-    // Chỉ đăng xuất mới xóa phiên bền; dữ liệu local tp_v1_* giữ nguyên.
-    await ref.read(prefsServiceProvider).setSessionUserJson(null);
+    try {
+      await ref
+          .read(authRepositoryProvider)
+          .logout()
+          .timeout(const Duration(seconds: 3));
+    } catch (_) {
+      // Luôn cho phép đăng xuất local kể cả khi server/storage lỗi.
+    }
+    try {
+      await ref.read(prefsServiceProvider).setSkippedLogin(false);
+      await ref.read(prefsServiceProvider).setSessionUserJson(null);
+    } catch (_) {}
+    _syncLocalScope(null);
     state = const AuthState();
+    _invalidateUserScopedProviders();
   }
 }
 

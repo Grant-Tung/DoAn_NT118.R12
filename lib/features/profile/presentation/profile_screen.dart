@@ -58,6 +58,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     final bioCtrl = TextEditingController(text: currentBio);
     showModalBottomSheet<void>(
       context: context,
+      useRootNavigator: true,
+      useSafeArea: true,
       isScrollControlled: true,
       backgroundColor: AppColors.cardBg(context),
       shape: const RoundedRectangleBorder(
@@ -145,7 +147,14 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   @override
   Widget build(BuildContext context) {
     final user = ref.watch(authProvider).user;
-    final profile = ref.watch(profileProvider).profile;
+    final rawProfile = ref.watch(profileProvider).profile;
+    // Chỉ dùng profile đã tải khi khớp đúng user đang đăng nhập (tránh
+    // hiển thị nhầm hồ sơ tài khoản cũ khi vừa đổi tài khoản).
+    final profile =
+        (rawProfile != null &&
+            (user == null || rawProfile.id.isEmpty || rawProfile.id == user.id))
+        ? rawProfile
+        : null;
     final posts = ref.watch(feedProvider).posts;
     final trips = ref.watch(tripListProvider);
 
@@ -184,14 +193,23 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         : '1,8N';
 
     // Avatar server trả dạng /uploads/avatars/... -> ghép base URL;
-    // chưa có avatar thì dùng ảnh demo Công Tùng.
+    // chưa có avatar thì chọn ảnh mặc định theo tài khoản đang đăng nhập.
     final rawAvatar = profile?.avatarUrl ?? user?.avatarUrl ?? '';
+    final fallbackAvatar = switch (username.toLowerCase()) {
+      'kimdidau' => AppImages.woman2,
+      'matchaa' => AppImages.man3,
+      'nhungoc' || 'nhungocnguyen' => AppImages.woman3,
+      'linsie' => AppImages.woman1,
+      'quyennguyen' => AppImages.woman4,
+      'nghia0183' => AppImages.man1,
+      _ => AppImages.profileCongTung,
+    };
     final avatarPath =
         rawAvatar.startsWith('http') || rawAvatar.startsWith('assets/')
         ? rawAvatar
         : rawAvatar.startsWith('/uploads')
         ? '${EnvConfig.apiBaseUrl}$rawAvatar'
-        : AppImages.profileCongTung;
+        : fallbackAvatar;
     final coverPath = (profile?.coverImage.isNotEmpty ?? false)
         ? profile!.coverImage
         : AppImages.halong;
@@ -373,7 +391,35 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       if (tiles.isNotEmpty && tiles.last.cover == sample.cover) continue;
       tiles.add(sample);
     }
-    return ProfilePhotoGrid(tiles: tiles, authorName: displayName);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
+          child: Row(
+            children: [
+              Icon(
+                Icons.lock_outline,
+                size: 14,
+                color: AppColors.textSecondary(context),
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  'Bài viết trên trang cá nhân chỉ hiển thị với bạn bè',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.textSecondary(context),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        ProfilePhotoGrid(tiles: tiles, authorName: displayName),
+      ],
+    );
   }
 
   /// Tab Chuyến đi: thẻ dọc, tổng chi động từ dữ liệu chuyến thật.

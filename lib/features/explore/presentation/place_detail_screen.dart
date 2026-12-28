@@ -181,6 +181,8 @@ class _PlaceDetailScreenState extends ConsumerState<PlaceDetailScreen> {
     }
     await showModalBottomSheet<void>(
       context: context,
+      useRootNavigator: true,
+      useSafeArea: true,
       isScrollControlled: true,
       backgroundColor: AppColors.cardBg(context),
       shape: const RoundedRectangleBorder(
@@ -208,6 +210,8 @@ class _PlaceDetailScreenState extends ConsumerState<PlaceDetailScreen> {
     final noteCtrl = TextEditingController();
     showModalBottomSheet<void>(
       context: context,
+      useRootNavigator: true,
+      useSafeArea: true,
       isScrollControlled: true,
       backgroundColor: AppColors.cardBg(context),
       shape: const RoundedRectangleBorder(
@@ -400,6 +404,25 @@ class _PlaceDetailScreenState extends ConsumerState<PlaceDetailScreen> {
                             )
                           : const SizedBox.shrink(),
                     ),
+                    CircleIconButton(
+                      icon: place.isSaved
+                          ? Icons.favorite
+                          : Icons.favorite_border,
+                      iconColor: place.isSaved ? AppColors.accentPink : null,
+                      onTap: () {
+                        final wasSaved = place.isSaved;
+                        ref
+                            .read(exploreProvider.notifier)
+                            .toggleSavePlace(place.id);
+                        showTopAppToast(
+                          context,
+                          wasSaved
+                              ? 'Đã bỏ khỏi yêu thích'
+                              : 'Đã lưu vào yêu thích',
+                        );
+                      },
+                    ),
+                    const SizedBox(width: 6),
                     CircleIconButton(
                       icon: Icons.send_outlined,
                       onTap: () =>

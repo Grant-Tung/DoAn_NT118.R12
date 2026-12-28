@@ -1,6 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../core/storage/local_demo_store.dart';
+import '../../profile/application/profile_provider.dart';
+import '../../saved_items/application/saved_items_provider.dart';
 import '../data/explore_models.dart';
 import '../data/explore_repository.dart';
+import '../data/mock_catalog.dart';
 
 class ExploreState {
   const ExploreState({
@@ -51,9 +55,99 @@ class ExploreNotifier extends Notifier<ExploreState> {
     return const ExploreState(isLoading: true);
   }
 
+  /// Đọc các id đã tim/lưu trong LocalDemoStore để đồng bộ biểu tượng
+  /// tim trên cả bản offline lẫn bản nối server thật.
+  Future<Set<String>> _readLocalSavedIds() async {
+    final entries = await LocalDemoStore().readList(LocalDemoStore.savedKey);
+    return {
+      for (final e in entries)
+        if (e['id'] is String && (e['id'] as String).isNotEmpty)
+          e['id'] as String,
+    };
+  }
+
+  /// Trộn danh sách địa điểm từ server với MockCatalog theo thành phố
+  /// (khử trùng theo id và tên chuẩn hóa) để bản đồ luôn đủ gợi ý
+  /// Điểm tham quan, đồng thời gắn trạng thái đã lưu từ LocalDemoStore.
+  List<PlaceSummary> _mergePlacesWithCatalog(
+    List<PlaceSummary> remotePlaces,
+    String city,
+    Set<String> localSavedIds, {
+    String query = '',
+  }) {
+    final q = query.trim().toLowerCase();
+    final catalog = MockCatalog.placesByCity(city).where((p) {
+      if (q.isEmpty) return true;
+      return p.name.toLowerCase().contains(q) ||
+          (p.originalName?.toLowerCase().contains(q) ?? false) ||
+          p.address.toLowerCase().contains(q) ||
+          p.category.toLowerCase().contains(q);
+    });
+    final result = <PlaceSummary>[];
+    final seenIds = <String>{};
+    final seenNames = <String>{};
+    String norm(String s) => s.trim().toLowerCase();
+
+    for (final p in remotePlaces) {
+      if (seenIds.add(p.id)) {
+        seenNames.add(norm(p.name));
+        if (p.originalName != null) seenNames.add(norm(p.originalName!));
+        result.add(
+          localSavedIds.contains(p.id) ? p.copyWith(isSaved: true) : p,
+        );
+      }
+    }
+    for (final p in catalog) {
+      final nameKey = norm(p.name);
+      final origKey = p.originalName != null ? norm(p.originalName!) : '';
+      if (seenIds.contains(p.id) ||
+          seenNames.contains(nameKey) ||
+          (origKey.isNotEmpty && seenNames.contains(origKey))) {
+        continue;
+      }
+      seenIds.add(p.id);
+      seenNames.add(nameKey);
+      result.add(
+        localSavedIds.contains(p.id) ? p.copyWith(isSaved: true) : p,
+      );
+    }
+    return result;
+  }
+
+  /// Trộn danh sách quán ăn từ server với MockCatalog theo thành phố:
+  /// các món server seed thường thiếu lat/lng và tags (Ăn đêm/Cà phê)
+  /// nên cần bổ sung danh sách chuẩn từ MockCatalog để các chip lọc
+  /// Quán ăn / Ăn đêm / Cà phê luôn có nhiều gợi ý có tọa độ thật.
+  List<FoodItem> _mergeFoodsWithCatalog(
+    List<FoodItem> remoteFoods,
+    String city,
+  ) {
+    final catalog = MockCatalog.foodsByCity(city);
+    final result = <FoodItem>[];
+    final seenIds = <String>{};
+    final seenNames = <String>{};
+    String norm(String s) => s.trim().toLowerCase();
+
+    for (final f in remoteFoods) {
+      if (f.lat == 0 && f.lng == 0) continue;
+      if (seenIds.add(f.id)) {
+        seenNames.add(norm(f.name));
+        result.add(f);
+      }
+    }
+    for (final f in catalog) {
+      if (seenIds.contains(f.id) || seenNames.contains(norm(f.name))) continue;
+      seenIds.add(f.id);
+      seenNames.add(norm(f.name));
+      result.add(f);
+    }
+    return result;
+  }
+
   Future<void> load() async {
     state = state.copyWith(isLoading: true);
     final repo = ref.read(exploreRepositoryProvider);
+    final localSavedIds = await _readLocalSavedIds();
     try {
       final results = await Future.wait([
         repo.getPlaces(city: state.selectedCity, query: state.searchQuery),
@@ -62,11 +156,16 @@ class ExploreNotifier extends Notifier<ExploreState> {
         repo.getCityStories(),
         repo.getFriendPins(),
       ]);
-      final places = results[0] as List<PlaceSummary>;
-      final foods = results[1] as List<FoodItem>;
-      // Backend tắt / trả rỗng (vd: mất mạng, DB trống) thì Explore trắng
-      // trơn -> fallback toàn bộ sang mock để demo vẫn chạy đầy đủ.
-      if (places.isEmpty || foods.isEmpty) {
+      final rawPlaces = results[0] as List<PlaceSummary>;
+      final rawFoods = results[1] as List<FoodItem>;
+      final places = _mergePlacesWithCatalog(
+        rawPlaces,
+        state.selectedCity,
+        localSavedIds,
+        query: state.searchQuery,
+      );
+      final foods = _mergeFoodsWithCatalog(rawFoods, state.selectedCity);
+      if (places.isEmpty && foods.isEmpty) {
         await _loadFromMock();
         return;
       }
@@ -89,6 +188,7 @@ class ExploreNotifier extends Notifier<ExploreState> {
   /// không kẹt ở trạng thái loading.
   Future<void> _loadFromMock() async {
     final mock = MockExploreRepository();
+    final localSavedIds = await _readLocalSavedIds();
     try {
       final results = await Future.wait([
         mock.getPlaces(city: state.selectedCity, query: state.searchQuery),
@@ -98,8 +198,11 @@ class ExploreNotifier extends Notifier<ExploreState> {
         mock.getFriendPins(),
       ]);
       if (!ref.mounted) return;
+      final places = (results[0] as List<PlaceSummary>)
+          .map((p) => localSavedIds.contains(p.id) ? p.copyWith(isSaved: true) : p)
+          .toList();
       state = state.copyWith(
-        places: results[0] as List<PlaceSummary>,
+        places: places,
         foods: results[1] as List<FoodItem>,
         weather: results[2] as CityWeather,
         stories: results[3] as List<CityStoryGroup>,
@@ -145,24 +248,38 @@ class ExploreNotifier extends Notifier<ExploreState> {
   Future<void> toggleSavePlace(String placeId) async {
     final current = state.places.cast<PlaceSummary?>().firstWhere(
       (p) => p?.id == placeId,
-      orElse: () => null,
+      orElse: () => MockCatalog.placeById(placeId),
     );
-    final wasSaved = current?.isSaved ?? false;
+    final localSavedIds = await _readLocalSavedIds();
+    final wasSaved = (current?.isSaved ?? false) || localSavedIds.contains(placeId);
+    final nextSaved = !wasSaved;
     state = state.copyWith(
       places: state.places
-          .map((p) => p.id == placeId ? p.copyWith(isSaved: !p.isSaved) : p)
+          .map((p) => p.id == placeId ? p.copyWith(isSaved: nextSaved) : p)
           .toList(),
     );
+    final store = LocalDemoStore();
+    if (nextSaved) {
+      await store.upsert(LocalDemoStore.savedKey, {
+        'id': placeId,
+        'kind': 'place',
+        'name': current?.name ?? '',
+        'city': current?.city ?? state.selectedCity,
+        'image': current?.image ?? '',
+      });
+    } else {
+      await store.removeById(LocalDemoStore.savedKey, placeId);
+    }
+    ref.invalidate(savedItemsProvider);
+    ref.invalidate(savedPlacesProvider);
     try {
-      final saved = await ref
+      await ref
           .read(exploreRepositoryProvider)
           .toggleSavePlace(placeId, currentlySaved: wasSaved);
-      state = state.copyWith(
-        places: state.places
-            .map((p) => p.id == placeId ? p.copyWith(isSaved: saved) : p)
-            .toList(),
-      );
-    } catch (_) {}
+    } catch (_) {
+      // Giữ trạng thái đã lưu cục bộ kể cả khi server không có id
+      // catalog hoặc đang mất mạng.
+    }
   }
 }
 

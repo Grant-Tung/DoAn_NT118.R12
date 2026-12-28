@@ -27,6 +27,7 @@ Future<bool> showPostComposerSheet(
 }) async {
   final posted = await showModalBottomSheet<bool>(
     context: context,
+    useRootNavigator: true,
     isScrollControlled: true,
     useSafeArea: true,
     backgroundColor: AppColors.cardBg(context),
@@ -526,6 +527,7 @@ class _PostComposerSheetState extends ConsumerState<PostComposerSheet> {
           feeling: _feeling,
           tripId: _tripId,
           attachedTripTitle: _tripTitle,
+          visibility: 'friends',
         );
     HapticFeedback.lightImpact();
     if (!mounted) return;
@@ -551,13 +553,38 @@ class _PostComposerSheetState extends ConsumerState<PostComposerSheet> {
                     icon: const Icon(Icons.close),
                   ),
                   Expanded(
-                    child: Text(
-                      'Bài viết mới',
-                      style: TextStyle(
-                        fontSize: 17,
-                        fontWeight: FontWeight.w800,
-                        color: AppColors.textPrimary(context),
-                      ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          'Bài viết mới',
+                          style: TextStyle(
+                            fontSize: 17,
+                            fontWeight: FontWeight.w800,
+                            color: AppColors.textPrimary(context),
+                          ),
+                        ),
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.group_outlined,
+                              size: 13,
+                              color: AppColors.textSecondary(context),
+                            ),
+                            const SizedBox(width: 4),
+                            Text(
+                              'Chỉ bạn bè xem được',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.textSecondary(context),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
                     ),
                   ),
                   FilledButton(

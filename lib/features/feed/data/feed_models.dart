@@ -105,6 +105,7 @@ class FeedPost {
     this.isFollowingAuthor = false,
     this.feeling = '',
     this.attachedTripTitle = '',
+    this.visibility = 'public',
   });
 
   final String id;
@@ -144,6 +145,10 @@ class FeedPost {
   /// Tên chuyến đi gắn kèm bài thường (khác bài chia sẻ chuyến
   /// [isTripShare]): hiện thành chip trên thẻ, không đổi bố cục thẻ.
   final String attachedTripTitle;
+
+  /// Quyền hiển thị bài đăng: `'friends'` (chỉ bạn bè xem được — mặc định
+  /// cho bài đăng trên Profile cá nhân) hoặc `'public'` (cộng đồng).
+  final String visibility;
 
   factory FeedPost.fromJson(Map<String, dynamic> json) {
     // Thông tin trip có thể nằm ở top-level (`tripId` /
@@ -215,6 +220,7 @@ class FeedPost {
       isSaved: json['isSaved'] as bool? ?? false,
       feeling: json['feeling'] as String? ?? '',
       attachedTripTitle: json['attachedTripTitle'] as String? ?? '',
+      visibility: json['visibility'] as String? ?? 'public',
     );
   }
 
@@ -251,6 +257,7 @@ class FeedPost {
     'isSaved': isSaved,
     'feeling': feeling,
     'attachedTripTitle': attachedTripTitle,
+    'visibility': visibility,
   };
 
   FeedPost copyWith({
@@ -259,6 +266,7 @@ class FeedPost {
     bool? isLiked,
     bool? isSaved,
     bool? isFollowingAuthor,
+    String? visibility,
   }) => FeedPost(
     id: id,
     authorName: authorName,
@@ -290,6 +298,7 @@ class FeedPost {
     isFollowingAuthor: isFollowingAuthor ?? this.isFollowingAuthor,
     feeling: feeling,
     attachedTripTitle: attachedTripTitle,
+    visibility: visibility ?? this.visibility,
   );
 }
 

@@ -396,11 +396,15 @@ class RemoteReviewRepository implements ReviewRepository {
 
   @override
   Future<List<PlaceReview>> getPlaceReviews(String placeId) async {
-    final res = await _dioClient.dio.get<List<dynamic>>(
+    final res = await _dioClient.dio.get<dynamic>(
       '${ApiConfig.reviews}/places/$placeId',
       queryParameters: const {'limit': 20},
     );
-    return (res.data ?? const [])
+    final raw = res.data;
+    final list = raw is List
+        ? raw
+        : (raw is Map ? raw['items'] as List? : null) ?? const [];
+    return list
         .whereType<Map<String, dynamic>>()
         .map(PlaceReview.fromJson)
         .toList();
@@ -473,14 +477,22 @@ class RemoteReviewRepository implements ReviewRepository {
 
   @override
   Future<List<PlaceReview>> getReviewFeed({int limit = 20}) async {
-    final res = await _dioClient.dio.get<List<dynamic>>(
+    final res = await _dioClient.dio.get<dynamic>(
       ApiConfig.reviewsFeed,
       queryParameters: {'limit': limit},
     );
-    return (res.data ?? const [])
+    final raw = res.data;
+    final list = raw is List
+        ? raw
+        : (raw is Map ? raw['items'] as List? : null) ?? const [];
+    final remote = list
         .whereType<Map<String, dynamic>>()
         .map(PlaceReview.fromJson)
         .toList();
+    if (remote.isEmpty) {
+      return MockReviewRepository().getReviewFeed(limit: limit);
+    }
+    return remote;
   }
 }
 

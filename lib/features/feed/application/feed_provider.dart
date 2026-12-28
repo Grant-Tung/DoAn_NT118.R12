@@ -451,6 +451,7 @@ class FeedNotifier extends Notifier<FeedState> {
     String feeling = '',
     String? tripId,
     String attachedTripTitle = '',
+    String visibility = 'friends',
   }) async {
     final trimmed = caption.trim();
     final firstLine = trimmed.split('\n').first.trim();
@@ -480,6 +481,7 @@ class FeedNotifier extends Notifier<FeedState> {
       tripId: tripId,
       feeling: feeling,
       attachedTripTitle: attachedTripTitle,
+      visibility: visibility,
     );
     final items = await _store.readList(LocalDemoStore.postsKey);
     items.insert(0, post.toJson());

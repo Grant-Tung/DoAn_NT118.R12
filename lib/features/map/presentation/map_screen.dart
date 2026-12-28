@@ -207,6 +207,8 @@ class _MapScreenState extends ConsumerState<MapScreen> {
   void _openSavedSheet() {
     showModalBottomSheet<void>(
       context: context,
+      useRootNavigator: true,
+      useSafeArea: true,
       isScrollControlled: true,
       backgroundColor: AppColors.cardBg(context),
       shape: const RoundedRectangleBorder(
@@ -278,8 +280,8 @@ class _MapScreenState extends ConsumerState<MapScreen> {
     final savedIds = savedItems.map((e) => e.id).toSet();
     final items = _filteredItems(explore);
     final itemIds = items.map((e) => e.id).toSet();
-    // Danh sách gợi ý trong sheet ngắn gọn, phần còn lại xem trên ghim.
-    final suggestions = items.take(15).toList();
+    // Danh sách gợi ý trong sheet theo chip lọc (tối đa 25 mục).
+    final suggestions = items.take(25).toList();
 
     // Đệm đáy sheet phải đủ để gợi ý cuối cuộn lên trên thanh pill
     // nav nổi (pill cao 64, cách đáy 16 + đệm hệ thống, cộng 24
@@ -816,6 +818,34 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                   MediaQuery.of(context).padding.bottom,
               child: _SummaryCard(
                 item: _summaryItem!,
+                isSaved: savedIds.contains(_summaryItem!.id),
+                onToggleSave: () async {
+                  final item = _summaryItem!;
+                  final wasSaved = savedIds.contains(item.id);
+                  if (item.isFood) {
+                    final food = explore.foods
+                        .cast<FoodItem?>()
+                        .firstWhere(
+                          (f) => f?.id == item.id,
+                          orElse: () => MockCatalog.foodById(item.id),
+                        );
+                    if (food != null) {
+                      await toggleSavedFood(ref, food);
+                    }
+                  } else {
+                    await ref
+                        .read(exploreProvider.notifier)
+                        .toggleSavePlace(item.id);
+                  }
+                  if (context.mounted) {
+                    showTopAppToast(
+                      context,
+                      wasSaved
+                          ? 'Đã bỏ khỏi yêu thích'
+                          : 'Đã lưu vào yêu thích',
+                    );
+                  }
+                },
                 onClose: () => setState(() => _summaryItem = null),
                 onDirections: () => _openDirections(_summaryItem!),
                 onDetail: () => context.push(_summaryItem!.detailRoute),
@@ -999,8 +1029,8 @@ List<_MapItem> _resolveSavedItems(
       continue;
     }
     final place =
-        MockCatalog.placeById(id) ??
-        explorePlaces.where((p) => p.id == id).firstOrNull;
+        explorePlaces.where((p) => p.id == id).firstOrNull ??
+        MockCatalog.placeById(id);
     if (place != null) add(_MapItem.fromPlace(place));
   }
   for (final place in explorePlaces) {
@@ -1132,6 +1162,8 @@ class _MapActionButton extends StatelessWidget {
 class _SummaryCard extends StatelessWidget {
   const _SummaryCard({
     required this.item,
+    required this.isSaved,
+    required this.onToggleSave,
     required this.onClose,
     required this.onDirections,
     required this.onDetail,
@@ -1139,6 +1171,8 @@ class _SummaryCard extends StatelessWidget {
   });
 
   final _MapItem item;
+  final bool isSaved;
+  final VoidCallback onToggleSave;
   final VoidCallback onClose;
   final VoidCallback onDirections;
   final VoidCallback onDetail;
@@ -1195,6 +1229,19 @@ class _SummaryCard extends StatelessWidget {
                       ],
                     ),
                   ),
+                ),
+                IconButton(
+                  key: const ValueKey('map_summary_favorite'),
+                  icon: Icon(
+                    isSaved ? Icons.favorite : Icons.favorite_border,
+                    size: 21,
+                    color: isSaved
+                        ? AppColors.accentPink
+                        : AppColors.textSecondary(context),
+                  ),
+                  tooltip: isSaved ? 'Bỏ yêu thích' : 'Yêu thích',
+                  visualDensity: VisualDensity.compact,
+                  onPressed: onToggleSave,
                 ),
                 IconButton(
                   key: const ValueKey('map_summary_close'),

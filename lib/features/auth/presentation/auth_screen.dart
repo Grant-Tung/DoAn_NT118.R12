@@ -172,9 +172,26 @@ class AuthScreen extends ConsumerWidget {
                 color: AppColors.textPrimary(context),
               ),
             ),
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 8,
+              runSpacing: 6,
+              children: [
+                for (final acc in const ['tung', 'kimdidau', 'matchaa'])
+                  ActionChip(
+                    label: Text(acc),
+                    onPressed: () {
+                      userCtrl.text = '$acc@demo.local';
+                      passCtrl.text = 'demo1234';
+                    },
+                  ),
+              ],
+            ),
             const SizedBox(height: 12),
             TextField(
               controller: userCtrl,
+              keyboardType: TextInputType.emailAddress,
+              autocorrect: false,
               decoration: const InputDecoration(
                 labelText: 'Tài khoản hoặc email',
               ),
@@ -183,15 +200,18 @@ class AuthScreen extends ConsumerWidget {
             TextField(
               controller: passCtrl,
               obscureText: true,
+              autocorrect: false,
               decoration: const InputDecoration(labelText: 'Mật khẩu'),
             ),
             const SizedBox(height: 16),
             FilledButton(
               onPressed: () async {
+                final email = userCtrl.text.trim();
+                final password = passCtrl.text.trim();
                 Navigator.pop(ctx);
                 final ok = await ref
                     .read(authProvider.notifier)
-                    .login(userCtrl.text.trim(), passCtrl.text);
+                    .login(email, password);
                 if (ok && context.mounted) context.go('/home');
               },
               style: FilledButton.styleFrom(

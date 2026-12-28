@@ -104,6 +104,22 @@ Map<String, dynamic> buildCloneRequestBody(
   };
 }
 
+/// Chuẩn hóa mã mời nhập tay hoặc dán từ link chia sẻ
+/// (vd `https://travelplanner.app/join/DALAT2026`, `hue 2026`, `HUE-2026`).
+String normalizeInviteCode(String raw) {
+  var text = raw.trim();
+  if (text.isEmpty) return '';
+  if (text.contains('/')) {
+    final withoutQuery = text.split('?').first.split('#').first;
+    final parts = withoutQuery
+        .split('/')
+        .where((s) => s.trim().isNotEmpty)
+        .toList();
+    if (parts.isNotEmpty) text = parts.last;
+  }
+  return text.replaceAll(RegExp(r'[\s#-]+'), '').toUpperCase();
+}
+
 class MockTripRepository implements TripRepository {
   MockTripRepository({LocalDemoStore? store})
     : _store = store ?? LocalDemoStore();
@@ -139,6 +155,25 @@ class MockTripRepository implements TripRepository {
         .map(Trip.fromJson)
         .where((t) => !publicSeedTripIds.contains(t.id))
         .toList();
+
+    // Gộp thêm các chuyến dùng chung trên máy mà tài khoản hiện tại là thành viên.
+    final meName = LocalDemoStore.activeUserDisplayName.trim().toLowerCase();
+    final meScope = (LocalDemoStore.activeUserScope ?? '').trim().toLowerCase();
+    final existingIds = {for (final t in trips) t.id};
+    for (final raw in await _store.readList(LocalDemoStore.sharedTripsKey)) {
+      final shared = Trip.fromJson(raw);
+      if (existingIds.contains(shared.id)) continue;
+      final isMember = shared.members.any((m) {
+        final mn = m.name.trim().toLowerCase();
+        final mid = m.id.trim().toLowerCase();
+        return (meName.isNotEmpty && mn == meName) ||
+            (meScope.isNotEmpty && (mn == meScope || mid.contains(meScope)));
+      });
+      if (isMember) {
+        trips.add(shared);
+        existingIds.add(shared.id);
+      }
+    }
     final userTrips = <(int, Trip)>[];
     final seedTrips = <Trip>[];
     for (var i = 0; i < trips.length; i++) {
@@ -177,8 +212,11 @@ class MockTripRepository implements TripRepository {
     return null;
   }
 
-  Future<void> _saveTrip(Trip trip) =>
-      _store.upsert(LocalDemoStore.tripsKey, trip.toJson());
+  Future<void> _saveTrip(Trip trip) async {
+    final json = trip.toJson();
+    await _store.upsert(LocalDemoStore.tripsKey, json);
+    await _store.upsert(LocalDemoStore.sharedTripsKey, json);
+  }
 
   @override
   Future<List<Trip>> getTrips() async {
@@ -192,8 +230,72 @@ class MockTripRepository implements TripRepository {
 
   List<Trip> get offlineSamples => _seedMyTrips();
 
-  /// Chuyến mẫu thuộc "chuyến của tôi".
+  /// Chuyến mẫu thuộc "chuyến của tôi" theo từng tài khoản đang đăng nhập.
   List<Trip> _seedMyTrips() {
+    if (!LocalDemoStore.isDefaultDemoAccount) {
+      final meName = LocalDemoStore.activeUserDisplayName;
+      final scope = LocalDemoStore.activeUserScope ?? 'user';
+      return [
+        Trip(
+          id: 'trip_${scope}_dalat_2026',
+          title: 'Đà Lạt Chill 3N2D ($meName)',
+          dateRangeLabel: '18.12 → 20.12.2026',
+          startDate: DateTime(2026, 12, 18),
+          endDate: DateTime(2026, 12, 20),
+          destinations: const ['Đà Lạt'],
+          dayCount: 3,
+          budgetLimitVnd: 6500000,
+          inviteCode: 'DL${scope.substring(0, scope.length > 4 ? 4 : scope.length).toUpperCase()}26',
+          activities: [
+            TripActivity(
+              id: 'a_${scope}_1',
+              dayIndex: 1,
+              time: '08:00',
+              title: 'Cà phê Túi Mơ To',
+              category: 'Đồ uống',
+              costVnd: 120000,
+            ),
+            TripActivity(
+              id: 'a_${scope}_2',
+              dayIndex: 1,
+              time: '12:00',
+              title: 'Lẩu gà lá é Tao Ngộ',
+              category: 'Nhà hàng',
+              costVnd: 350000,
+            ),
+            TripActivity(
+              id: 'a_${scope}_3',
+              dayIndex: 2,
+              time: '05:30',
+              title: 'Đồi chè Cầu Đất săn mây',
+              category: 'Tham quan',
+              costVnd: 100000,
+            ),
+          ],
+          expenses: const [],
+          members: [
+            TripMember(
+              id: 'm_$scope',
+              name: meName,
+              role: 'owner',
+              avatar: AppImages.woman2,
+            ),
+            const TripMember(
+              id: 'm_congtung',
+              name: 'Công Tùng',
+              role: 'member',
+              avatar: AppImages.profileCongTung,
+            ),
+          ],
+          notes: const [
+            TripNote(id: 'n_1', text: 'Mang áo khoác ấm cho buổi tối Đà Lạt'),
+          ],
+          memoryLabels: const ['Săn mây', 'Cà phê'],
+          coverImage: AppImages.mountainClouds,
+          galleryImages: const [AppImages.mountainClouds],
+        ),
+      ];
+    }
     return [
       Trip(
         id: 'trip_hue_2026',
@@ -767,15 +869,97 @@ class MockTripRepository implements TripRepository {
 
   @override
   Future<Trip?> joinByCode(String code, String userName) async {
-    final normalized = code.trim().toUpperCase();
+    final normalized = normalizeInviteCode(code);
     if (normalized.length < 4) return null;
-    // Đi qua createTrip nên chuyến tham gia cũng được lưu trên máy.
-    return createTrip(
+
+    // 1. Khớp với chuyến đi đã có trong danh sách của tôi -> trả về ngay.
+    final myTrips = await _mergedMyTrips();
+    for (final t in myTrips) {
+      if (normalizeInviteCode(t.inviteCode) == normalized) {
+        final hasMe = t.members.any(
+          (m) => m.name.toLowerCase() == userName.trim().toLowerCase(),
+        );
+        if (hasMe) return t;
+        final updated = t.copyWith(
+          members: [
+            ...t.members,
+            TripMember(
+              id: 'm_join_${DateTime.now().millisecondsSinceEpoch}',
+              name: userName.trim().isEmpty ? 'Bạn' : userName.trim(),
+              role: 'member',
+              avatar: AppImages.profileCongTung,
+            ),
+          ],
+        );
+        await _saveTrip(updated);
+        return updated;
+      }
+    }
+
+    // 1.5. Khớp với chuyến đi do tài khoản khác tạo/chia sẻ trên máy (sharedTripsKey)
+    for (final raw in await _store.readList(LocalDemoStore.sharedTripsKey)) {
+      final shared = Trip.fromJson(raw);
+      if (normalizeInviteCode(shared.inviteCode) == normalized) {
+        final meName = userName.trim().isEmpty ? 'Bạn' : userName.trim();
+        final hasMe = shared.members.any(
+          (m) => m.name.trim().toLowerCase() == meName.toLowerCase(),
+        );
+        final updated = hasMe
+            ? shared
+            : shared.copyWith(
+                members: [
+                  ...shared.members,
+                  TripMember(
+                    id: 'm_join_${DateTime.now().millisecondsSinceEpoch}',
+                    name: meName,
+                    role: 'member',
+                    avatar: AppImages.woman2,
+                  ),
+                ],
+              );
+        await _saveTrip(updated);
+        return updated;
+      }
+    }
+
+    // 2. Khớp với chuyến công khai mẫu (DALAT2026, QTRI2026, HNFOOD26...)
+    // -> tham gia đúng chuyến đó và lưu vào danh sách của tôi.
+    for (final seed in publicSeedTrips()) {
+      if (normalizeInviteCode(seed.inviteCode) == normalized) {
+        final joinedId = 'usr_${DateTime.now().millisecondsSinceEpoch}';
+        final meName = userName.trim().isEmpty ? 'Bạn' : userName.trim();
+        final hasMe = seed.members.any(
+          (m) => m.name.toLowerCase() == meName.toLowerCase(),
+        );
+        final joined = seed.copyWith(
+          id: joinedId,
+          inviteCode: seed.inviteCode,
+          members: [
+            ...seed.members,
+            if (!hasMe)
+              TripMember(
+                id: 'm_join_${DateTime.now().millisecondsSinceEpoch}',
+                name: meName,
+                role: 'member',
+                avatar: AppImages.profileCongTung,
+              ),
+          ],
+        );
+        await _saveTrip(joined);
+        return joined;
+      }
+    }
+
+    // 3. Mã mời tùy chỉnh khác (tối thiểu 4 ký tự) -> tạo chuyến tham gia local.
+    final created = await createTrip(
       title: 'Chuyến đi $normalized',
-      destinations: ['Đà Nẵng', 'Hội An'],
+      destinations: const ['Đà Nẵng', 'Hội An'],
       dayCount: 3,
       budgetLimitVnd: 6000000,
     );
+    final withCode = created.copyWith(inviteCode: normalized);
+    await _saveTrip(withCode);
+    return withCode;
   }
 
   // Thêm/sửa trên chuyến mẫu hay chuyến tự tạo đều lưu toàn bộ bản đã
@@ -886,6 +1070,31 @@ class MockTripRepository implements TripRepository {
         inviteeId: userId,
       ),
     );
+    // Thêm luôn vào danh sách thành viên của chuyến & lưu vào sharedTripsKey
+    // để khi đổi sang tài khoản được mời (vd kimdidau) thấy ngay chuyến đi & nhóm chat.
+    final trip = await _findTrip(tripId);
+    if (trip != null) {
+      final cleanId = userId.trim();
+      final exists = trip.members.any(
+        (m) =>
+            m.id.toLowerCase() == cleanId.toLowerCase() ||
+            m.name.toLowerCase() == cleanId.toLowerCase(),
+      );
+      if (!exists && cleanId.isNotEmpty) {
+        final updated = trip.copyWith(
+          members: [
+            ...trip.members,
+            TripMember(
+              id: cleanId,
+              name: cleanId,
+              role: 'member',
+              avatar: AppImages.woman2,
+            ),
+          ],
+        );
+        await _saveTrip(updated);
+      }
+    }
   }
 
   @override
@@ -1272,24 +1481,39 @@ class RemoteTripRepository implements TripRepository {
 
   @override
   Future<Trip?> joinByCode(String code, String userName) async {
-    final res = await _dioClient.dio.post<Map<String, dynamic>>(
-      ApiConfig.tripsJoinByCode,
-      data: {'code': code.trim().toUpperCase()},
-    );
+    final normalized = normalizeInviteCode(code);
+    if (normalized.length < 4) return null;
+    try {
+      final res = await _dioClient.dio.post<Map<String, dynamic>>(
+        ApiConfig.tripsJoinByCode,
+        data: {'code': normalized},
+      );
 
-    final detail = res.data;
-    if (detail == null) return null;
+      final detail = res.data;
+      if (detail == null) return null;
 
-    final id = detail['id'] as String? ?? '';
-    if (id.isEmpty) return null;
+      final id = detail['id'] as String? ?? '';
+      if (id.isEmpty) return null;
 
-    final names = await _loadUserNames();
-    final expenses = await _fetchAll(
-      ApiConfig.personalExpenses,
-      query: {'tripId': id},
-    );
+      final names = await _loadUserNames();
+      final expenses = await _fetchAll(
+        ApiConfig.personalExpenses,
+        query: {'tripId': id},
+      );
 
-    return _mapApiTrip(detail, expenses, names);
+      return _mapApiTrip(detail, expenses, names);
+    } on DioException catch (e) {
+      // 409: người dùng đã là thành viên trip này -> lấy lại trip đó để mở ngay.
+      if (e.response?.statusCode == 409) {
+        final trips = await getTrips();
+        for (final t in trips) {
+          if (normalizeInviteCode(t.inviteCode) == normalized) {
+            return t;
+          }
+        }
+      }
+      rethrow;
+    }
   }
 
   @override
@@ -1479,8 +1703,8 @@ class RemoteTripRepository implements TripRepository {
 }
 
 final tripRepositoryProvider = Provider<TripRepository>((ref) {
-  if (EnvConfig.useMock) return MockTripRepository();
   final uid = ref.watch(authProvider.select((s) => s.user?.id));
+  if (EnvConfig.useMock) return MockTripRepository();
 
   return RemoteTripRepository(
     ref.watch(dioClientProvider),

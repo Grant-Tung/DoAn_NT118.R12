@@ -31,6 +31,8 @@ void showTripMembersSheet(
 ) {
   showModalBottomSheet<void>(
     context: context,
+    useRootNavigator: true,
+    useSafeArea: true,
     isScrollControlled: true,
     backgroundColor: AppColors.cardBg(context),
     shape: const RoundedRectangleBorder(
