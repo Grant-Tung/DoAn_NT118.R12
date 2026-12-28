@@ -22,9 +22,8 @@ import '../../trip_detail/presentation/add_to_trip_sheet.dart';
 /// Deep link chỉ đường của Google Maps tới một tọa độ: app chỉ gợi ý
 /// và chọn điểm đến, phần dẫn đường bàn giao cho Google Maps mở bên
 /// ngoài, không tự vẽ tuyến trong app.
-Uri mapDirectionsUri(double lat, double lng) => Uri.parse(
-  'https://www.google.com/maps/dir/?api=1&destination=$lat,$lng',
-);
+Uri mapDirectionsUri(double lat, double lng) =>
+    Uri.parse('https://www.google.com/maps/dir/?api=1&destination=$lat,$lng');
 
 /// Bản đồ là chính, app là phụ: bản đồ chiếm toàn màn hình, chọn
 /// thành phố + tìm địa điểm ở header, hàng chip lọc nhanh
@@ -71,6 +70,12 @@ class _MapScreenState extends ConsumerState<MapScreen> {
   // bản đồ hoặc chọn từ danh sách Đã lưu.
   _MapItem? _summaryItem;
 
+  /// Kích thước sheet gợi ý ngay trước khi thẻ địa điểm hiện. Khi thẻ
+  /// đang hiện, sheet được gỡ khỏi cây widget để danh sách gợi ý
+  /// không lộ dở dang phía sau thẻ/thanh điều hướng; đóng thẻ thì
+  /// sheet trở lại đúng kích thước này.
+  double _sheetSizeBeforeSummary = _sheetPeekSize;
+
   // Sheet gợi ý kéo được: mặc định chỉ là dải peek ở đáy để bản đồ
   // chiếm gần hết màn hình, kéo lên xem danh sách gợi ý.
   final _sheetController = DraggableScrollableController();
@@ -90,7 +95,12 @@ class _MapScreenState extends ConsumerState<MapScreen> {
   int _tileKey = 0; // tăng để ép FlutterMap tải lại tile khi bấm Thử lại
 
   static const _cities = ['Hà Nội', 'Đà Lạt', 'Huế', 'Tất cả'];
-  static const _filterLabels = ['Quán ăn', 'Ăn đêm', 'Cà phê', 'Điểm tham quan'];
+  static const _filterLabels = [
+    'Quán ăn',
+    'Ăn đêm',
+    'Cà phê',
+    'Điểm tham quan',
+  ];
   static const _filterIcons = [
     Icons.restaurant_outlined,
     Icons.nightlife_outlined,
@@ -174,21 +184,38 @@ class _MapScreenState extends ConsumerState<MapScreen> {
     _ => const LatLng(21.0285, 105.8542),
   };
 
-  /// Chọn một mục (ghim hoặc đã lưu): bay tới ghim ở zoom gần, thu
-  /// sheet gợi ý xuống peek để ghim không bị che và hiện thẻ nhỏ phía
-  /// trên thanh điều hướng.
+  /// Chọn một mục (ghim hoặc đã lưu): bay tới ghim ở zoom gần và
+  /// hiện thẻ nhỏ phía trên thanh điều hướng. Sheet gợi ý được ẩn
+  /// hẳn trong lúc thẻ hiện (xem [_sheetSizeBeforeSummary]) để
+  /// danh sách gợi ý không bị thẻ/thanh điều hướng che dở dang.
   void _showSummary(_MapItem item, {bool moveCamera = true}) {
+    if (_summaryItem == null && _sheetController.isAttached) {
+      _sheetSizeBeforeSummary = _sheetController.size.clamp(
+        _sheetPeekSize,
+        0.85,
+      );
+    }
     setState(() => _summaryItem = item);
     if (moveCamera) {
       _mapController.move(LatLng(item.lat, item.lng), 15.5);
     }
-    if (_sheetController.isAttached && _sheetController.size > _sheetPeekSize) {
-      _sheetController.animateTo(
-        _sheetPeekSize,
-        duration: const Duration(milliseconds: 300),
-        curve: Curves.easeOutCubic,
-      );
-    }
+  }
+
+  /// Đóng thẻ địa điểm: sheet gợi ý hiện lại ở kích thước trước khi
+  /// thẻ mở (peek nếu trước đó chưa kéo sheet lên).
+  void _closeSummary() {
+    if (_summaryItem == null) return;
+    setState(() => _summaryItem = null);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_sheetController.isAttached) return;
+      if ((_sheetController.size - _sheetSizeBeforeSummary).abs() > 0.01) {
+        _sheetController.animateTo(
+          _sheetSizeBeforeSummary,
+          duration: const Duration(milliseconds: 250),
+          curve: Curves.easeOutCubic,
+        );
+      }
+    });
   }
 
   /// Mở Google Maps bên ngoài để chỉ đường tới mục đang chọn.
@@ -401,7 +428,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
               // Chạm bản đồ chỉ đóng thẻ nhỏ, không ẩn sheet. Nếu sheet
               // lỡ tụt dưới peek thì chạm bản đồ cũng kéo nó về peek.
               onTap: (_, _) {
-                setState(() => _summaryItem = null);
+                _closeSummary();
                 if (_sheetController.isAttached &&
                     _sheetController.size < _sheetPeekSize - 0.01) {
                   _sheetController.animateTo(
@@ -763,49 +790,54 @@ class _MapScreenState extends ConsumerState<MapScreen> {
 
           // Sheet gợi ý kéo được: mặc định chỉ dải peek ở đáy, bản đồ
           // chiếm gần hết màn hình. Kéo lên xem "Gợi ý gần đây".
-          DraggableScrollableSheet(
-            controller: _sheetController,
-            initialChildSize: _sheetPeekSize,
-            // Peek tối thiểu: kéo xuống hết cỡ vẫn còn tay cầm +
-            // tiêu đề phía trên nav pill, không đóng hẳn.
-            minChildSize: _sheetPeekSize,
-            maxChildSize: 0.85,
-            snap: true,
-            snapSizes: _sheetSnapSizes,
-            builder: (context, scrollController) {
-              return Container(
-                decoration: BoxDecoration(
-                  color: AppColors.surfaceBg(context),
-                  borderRadius: const BorderRadius.vertical(
-                    top: Radius.circular(26),
+          // Khi thẻ địa điểm đang hiện thì ẩn sheet hẳn: peek 20%
+          // vẫn đủ lộ vài dòng gợi ý bị thẻ + thanh điều hướng che
+          // dở dang (lỗi đè UI trên máy thật). Đóng thẻ, sheet trở
+          // lại kích thước trước đó qua _closeSummary.
+          if (_summaryItem == null)
+            DraggableScrollableSheet(
+              controller: _sheetController,
+              initialChildSize: _sheetPeekSize,
+              // Peek tối thiểu: kéo xuống hết cỡ vẫn còn tay cầm +
+              // tiêu đề phía trên nav pill, không đóng hẳn.
+              minChildSize: _sheetPeekSize,
+              maxChildSize: 0.85,
+              snap: true,
+              snapSizes: _sheetSnapSizes,
+              builder: (context, scrollController) {
+                return Container(
+                  decoration: BoxDecoration(
+                    color: AppColors.surfaceBg(context),
+                    borderRadius: const BorderRadius.vertical(
+                      top: Radius.circular(26),
+                    ),
+                    boxShadow: AppColors.isDark(context)
+                        ? null
+                        : AppColors.navShadow,
                   ),
-                  boxShadow: AppColors.isDark(context)
-                      ? null
-                      : AppColors.navShadow,
-                ),
-                child: NotificationListener<ScrollEndNotification>(
-                  onNotification: (notification) {
-                    // Kết thúc kéo/cuộn dọc của sheet: nếu sheet lỡ ở
-                    // dưới peek thì kéo về peek ngay.
-                    if (notification.depth == 0 &&
-                        _sheetController.isAttached &&
-                        _sheetController.size < _sheetPeekSize - 0.01) {
-                      _sheetController.animateTo(
-                        _sheetPeekSize,
-                        duration: const Duration(milliseconds: 250),
-                        curve: Curves.easeOutCubic,
-                      );
-                    }
-                    return false;
-                  },
-                  child: SingleChildScrollView(
-                    controller: scrollController,
-                    child: sheetContent,
+                  child: NotificationListener<ScrollEndNotification>(
+                    onNotification: (notification) {
+                      // Kết thúc kéo/cuộn dọc của sheet: nếu sheet lỡ ở
+                      // dưới peek thì kéo về peek ngay.
+                      if (notification.depth == 0 &&
+                          _sheetController.isAttached &&
+                          _sheetController.size < _sheetPeekSize - 0.01) {
+                        _sheetController.animateTo(
+                          _sheetPeekSize,
+                          duration: const Duration(milliseconds: 250),
+                          curve: Curves.easeOutCubic,
+                        );
+                      }
+                      return false;
+                    },
+                    child: SingleChildScrollView(
+                      controller: scrollController,
+                      child: sheetContent,
+                    ),
                   ),
-                ),
-              );
-            },
-          ),
+                );
+              },
+            ),
 
           // Thẻ nhỏ khi chạm ghim, nổi phía trên thanh điều hướng
           // (đệm đáy shell 104 + đệm hệ thống), có nút đóng.
@@ -823,12 +855,10 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                   final item = _summaryItem!;
                   final wasSaved = savedIds.contains(item.id);
                   if (item.isFood) {
-                    final food = explore.foods
-                        .cast<FoodItem?>()
-                        .firstWhere(
-                          (f) => f?.id == item.id,
-                          orElse: () => MockCatalog.foodById(item.id),
-                        );
+                    final food = explore.foods.cast<FoodItem?>().firstWhere(
+                      (f) => f?.id == item.id,
+                      orElse: () => MockCatalog.foodById(item.id),
+                    );
                     if (food != null) {
                       await toggleSavedFood(ref, food);
                     }
@@ -846,7 +876,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                     );
                   }
                 },
-                onClose: () => setState(() => _summaryItem = null),
+                onClose: _closeSummary,
                 onDirections: () => _openDirections(_summaryItem!),
                 onDetail: () => context.push(_summaryItem!.detailRoute),
                 onAddToTrip: () async {
@@ -889,12 +919,7 @@ class _SuggestionRow extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 7),
         child: Row(
           children: [
-            AppImage(
-              path: item.image,
-              width: 52,
-              height: 52,
-              borderRadius: 12,
-            ),
+            AppImage(path: item.image, width: 52, height: 52, borderRadius: 12),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
@@ -1272,27 +1297,48 @@ class _SummaryCard extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 8),
+                  // Hai nút cùng chiều cao cố định, chữ một dòng tự
+                  // co vừa nút (màn 320px "Thêm vào chuyến" từng bị
+                  // xuống 2 dòng, lệch hẳn với nút "Chi tiết").
                   Row(
                     children: [
                       Expanded(
                         child: OutlinedButton(
+                          key: const ValueKey('map_summary_add_to_trip'),
                           onPressed: onAddToTrip,
                           style: OutlinedButton.styleFrom(
-                            minimumSize: const Size(0, 42),
+                            fixedSize: const Size.fromHeight(44),
+                            padding: const EdgeInsets.symmetric(horizontal: 8),
                             tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                           ),
-                          child: const Text('Thêm vào chuyến'),
+                          child: const FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              'Thêm vào chuyến',
+                              maxLines: 1,
+                              softWrap: false,
+                            ),
+                          ),
                         ),
                       ),
                       const SizedBox(width: 10),
                       Expanded(
                         child: OutlinedButton(
+                          key: const ValueKey('map_summary_detail'),
                           onPressed: onDetail,
                           style: OutlinedButton.styleFrom(
-                            minimumSize: const Size(0, 42),
+                            fixedSize: const Size.fromHeight(44),
+                            padding: const EdgeInsets.symmetric(horizontal: 8),
                             tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                           ),
-                          child: const Text('Chi tiết'),
+                          child: const FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              'Chi tiết',
+                              maxLines: 1,
+                              softWrap: false,
+                            ),
+                          ),
                         ),
                       ),
                     ],

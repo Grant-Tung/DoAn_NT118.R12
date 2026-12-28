@@ -182,6 +182,59 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
+    testWidgets(
+      'thẻ địa điểm hiện: sheet gợi ý ẩn hẳn không lộ nội dung bị che, '
+      'hai nút cùng cao một dòng ở 320px, đóng thẻ sheet trở lại',
+      (tester) async {
+        tester.view.physicalSize = const Size(320, 700);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        await _pumpMap(tester);
+        expect(find.byKey(const ValueKey('map_sheet_handle')), findsOneWidget);
+
+        await tester.tap(
+          find.byKey(const ValueKey('map_place_pin_p_hanoi_2')),
+          warnIfMissed: false,
+        );
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 500));
+
+        final card = find.byKey(const ValueKey('map_summary_card'));
+        expect(card, findsOneWidget);
+        // Sheet gợi ý ẩn hẳn: không còn tay cầm, tiêu đề hay dòng
+        // gợi ý nào lộ phía sau thẻ/thanh điều hướng.
+        expect(find.byKey(const ValueKey('map_sheet_handle')), findsNothing);
+        expect(find.text('Gợi ý gần đây'), findsNothing);
+        expect(_suggestion('f_hn_1'), findsNothing);
+        // Thẻ nằm trọn phía trên vùng thanh điều hướng (đệm đáy 104).
+        expect(tester.getRect(card).bottom, lessThanOrEqualTo(700 - 104 + 1));
+
+        // Hai nút cùng chiều cao, chữ một dòng.
+        final addBtn = find.byKey(const ValueKey('map_summary_add_to_trip'));
+        final detailBtn = find.byKey(const ValueKey('map_summary_detail'));
+        expect(
+          tester.getSize(addBtn).height,
+          tester.getSize(detailBtn).height,
+        );
+        expect(
+          tester.getRect(find.text('Thêm vào chuyến')).height,
+          lessThan(24),
+        );
+        expect(tester.takeException(), isNull);
+
+        // Đóng thẻ: sheet gợi ý trở lại ở mức peek.
+        await tester.tap(find.byKey(const ValueKey('map_summary_close')));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 500));
+        expect(card, findsNothing);
+        expect(find.byKey(const ValueKey('map_sheet_handle')), findsOneWidget);
+        expect(find.text('Gợi ý gần đây'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      },
+    );
+
     testWidgets('bấm gợi ý mở chi tiết quán', (tester) async {
       tester.view.physicalSize = const Size(360, 800);
       tester.view.devicePixelRatio = 1.0;
