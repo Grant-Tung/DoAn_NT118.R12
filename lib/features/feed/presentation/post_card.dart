@@ -132,57 +132,57 @@ class PostCard extends StatelessWidget {
             SharedTripCard(post: post, onTap: onTripTap)
           else ...[
             if (post.placeName.isNotEmpty)
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Icon(
-                  Icons.location_on,
-                  size: 16,
-                  color: AppColors.accentPink,
-                ),
-                const SizedBox(width: 4),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Flexible(
-                            child: Text(
-                              post.placeName,
-                              style: TextStyle(
-                                fontSize: 15,
-                                fontWeight: FontWeight.w700,
-                                color: AppColors.textPrimary(context),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Icon(
+                    Icons.location_on,
+                    size: 16,
+                    color: AppColors.accentPink,
+                  ),
+                  const SizedBox(width: 4),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Flexible(
+                              child: Text(
+                                post.placeName,
+                                style: TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColors.textPrimary(context),
+                                ),
                               ),
                             ),
-                          ),
-                          if (post.rating > 0) ...[
-                            const SizedBox(width: 6),
-                            RatingText(
-                              rating: post.rating,
-                              count: post.reviewCount > 0
-                                  ? formatDotCount(post.reviewCount)
-                                  : null,
-                              size: 13,
-                            ),
+                            if (post.rating > 0) ...[
+                              const SizedBox(width: 6),
+                              RatingText(
+                                rating: post.rating,
+                                count: post.reviewCount > 0
+                                    ? formatDotCount(post.reviewCount)
+                                    : null,
+                                size: 13,
+                              ),
+                            ],
                           ],
-                        ],
-                      ),
-                      if (post.address.isNotEmpty)
-                        Text(
-                          post.address,
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontStyle: FontStyle.italic,
-                            color: AppColors.textSecondary(context),
-                          ),
                         ),
-                    ],
+                        if (post.address.isNotEmpty)
+                          Text(
+                            post.address,
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontStyle: FontStyle.italic,
+                              color: AppColors.textSecondary(context),
+                            ),
+                          ),
+                      ],
+                    ),
                   ),
-                ),
-              ],
-            ),
+                ],
+              ),
             if (post.caption.isNotEmpty) ...[
               const SizedBox(height: 6),
               Text(
@@ -595,37 +595,51 @@ class SharedTripCard extends ConsumerWidget {
                         color: AppColors.accentPink,
                       ),
                       const SizedBox(width: 2),
-                      Text(
-                        post.placeName,
-                        style: TextStyle(
-                          fontSize: 13,
-                          color: AppColors.textSecondary(context),
+                      Expanded(
+                        child: Text(
+                          post.placeName,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 13,
+                            color: AppColors.textSecondary(context),
+                          ),
                         ),
                       ),
                     ],
                   ),
                   const SizedBox(height: 10),
+                  // Mỗi stat một ô Expanded + FittedBox: màn hẹp
+                  // 320px không tràn hàng ngang.
                   Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      _Stat(label: 'NGÀY', value: '${post.tripDays ?? 3}'),
-                      const SizedBox(width: 16),
-                      _Stat(
-                        label: 'ĐIỂM DỪNG',
-                        value: '${post.tripStops ?? 27}',
-                      ),
-                      const SizedBox(width: 16),
-                      _Stat(
-                        label: 'NGƯỜI ĐI',
-                        value: '${post.tripMembers ?? 1}',
-                      ),
-                      if (totalLabel != null) ...[
-                        const SizedBox(width: 16),
-                        _Stat(
-                          label: 'TỔNG CHI',
-                          value: totalLabel,
-                          valueFontSize: 15,
+                      Expanded(
+                        child: _Stat(
+                          label: 'NGÀY',
+                          value: '${post.tripDays ?? 3}',
                         ),
-                      ],
+                      ),
+                      Expanded(
+                        child: _Stat(
+                          label: 'ĐIỂM DỪNG',
+                          value: '${post.tripStops ?? 27}',
+                        ),
+                      ),
+                      Expanded(
+                        child: _Stat(
+                          label: 'NGƯỜI ĐI',
+                          value: '${post.tripMembers ?? 1}',
+                        ),
+                      ),
+                      if (totalLabel != null)
+                        Expanded(
+                          child: _Stat(
+                            label: 'TỔNG CHI',
+                            value: totalLabel,
+                            valueFontSize: 15,
+                          ),
+                        ),
                     ],
                   ),
                   if (post.caption.isNotEmpty) ...[
@@ -728,27 +742,33 @@ class _Stat extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          label,
-          style: TextStyle(
-            fontSize: 10,
-            fontWeight: FontWeight.w600,
-            letterSpacing: 0.8,
-            color: AppColors.textSecondary(context),
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: Alignment.centerLeft,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 10,
+              fontWeight: FontWeight.w600,
+              letterSpacing: 0.8,
+              color: AppColors.textSecondary(context),
+            ),
           ),
-        ),
-        Text(
-          value,
-          style: TextStyle(
-            fontSize: valueFontSize,
-            fontWeight: FontWeight.w800,
-            color: AppColors.textPrimary(context),
+          Text(
+            value,
+            maxLines: 1,
+            softWrap: false,
+            style: TextStyle(
+              fontSize: valueFontSize,
+              fontWeight: FontWeight.w800,
+              color: AppColors.textPrimary(context),
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }

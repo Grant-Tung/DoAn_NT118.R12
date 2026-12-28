@@ -205,13 +205,12 @@ class _PostComposerSheetState extends ConsumerState<PostComposerSheet> {
               Flexible(
                 child: GridView.builder(
                   shrinkWrap: true,
-                  gridDelegate:
-                      const SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: 3,
-                        mainAxisSpacing: 8,
-                        crossAxisSpacing: 8,
-                        childAspectRatio: 4 / 5,
-                      ),
+                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: 3,
+                    mainAxisSpacing: 8,
+                    crossAxisSpacing: 8,
+                    childAspectRatio: 4 / 5,
+                  ),
                   itemCount: kRotatingRealPhotos.length,
                   itemBuilder: (ctx, i) {
                     final path = kRotatingRealPhotos[i];
@@ -266,9 +265,7 @@ class _PostComposerSheetState extends ConsumerState<PostComposerSheet> {
                   ),
                 ),
                 child: Text(
-                  selected.isEmpty
-                      ? 'Chọn ảnh'
-                      : 'Thêm ${selected.length} ảnh',
+                  selected.isEmpty ? 'Chọn ảnh' : 'Thêm ${selected.length} ảnh',
                   style: const TextStyle(fontWeight: FontWeight.w700),
                 ),
               ),
@@ -574,12 +571,16 @@ class _PostComposerSheetState extends ConsumerState<PostComposerSheet> {
                               color: AppColors.textSecondary(context),
                             ),
                             const SizedBox(width: 4),
-                            Text(
-                              'Chỉ bạn bè xem được',
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                                color: AppColors.textSecondary(context),
+                            Flexible(
+                              child: Text(
+                                'Chỉ bạn bè xem được',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppColors.textSecondary(context),
+                                ),
                               ),
                             ),
                           ],
@@ -707,8 +708,7 @@ class _PostComposerSheetState extends ConsumerState<PostComposerSheet> {
                                             fit: BoxFit.cover,
                                             errorBuilder: (_, _, _) =>
                                                 const AppImage(
-                                                  path:
-                                                      AppImages.fallbackPhoto,
+                                                  path: AppImages.fallbackPhoto,
                                                   fit: BoxFit.cover,
                                                 ),
                                           ),
@@ -717,9 +717,7 @@ class _PostComposerSheetState extends ConsumerState<PostComposerSheet> {
                                     top: 8,
                                     right: 8,
                                     child: GestureDetector(
-                                      key: ValueKey(
-                                        'composer_remove_image_$i',
-                                      ),
+                                      key: ValueKey('composer_remove_image_$i'),
                                       onTap: () =>
                                           setState(() => _images.removeAt(i)),
                                       child: Container(
@@ -789,10 +787,7 @@ class _PostComposerSheetState extends ConsumerState<PostComposerSheet> {
             SafeArea(
               top: false,
               child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 8,
-                  vertical: 6,
-                ),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
                 child: Row(
                   children: [
                     _ToolButton(
@@ -910,16 +905,18 @@ class _AttachmentChip extends StatelessWidget {
         children: [
           Icon(icon, size: 15, color: AppColors.primaryFilled),
           const SizedBox(width: 5),
-          ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 180),
-            child: Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 12.5,
-                fontWeight: FontWeight.w600,
-                color: AppColors.textPrimary(context),
+          Flexible(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 180),
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.textPrimary(context),
+                ),
               ),
             ),
           ),

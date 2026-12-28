@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -31,9 +33,22 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
   final _gruntTurns = <_GruntTurn>[];
   int _gruntPending = 0;
   String? _gruntCity;
+  Timer? _pollTimer;
+  int _lastMessageCount = -1;
+
+  @override
+  void initState() {
+    super.initState();
+    // Polling nhẹ 5 giây: tin nhắn mới của người khác tự hiện,
+    // không cần realtime. Hủy timer khi rời màn.
+    _pollTimer = Timer.periodic(const Duration(seconds: 5), (_) {
+      if (mounted) ref.read(chatProvider.notifier).load();
+    });
+  }
 
   @override
   void dispose() {
+    _pollTimer?.cancel();
     _ctrl.dispose();
     _scrollCtrl.dispose();
     super.dispose();
@@ -145,6 +160,16 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
         body: const Center(child: Text('Không tìm thấy hội thoại')),
       );
     }
+
+    // Tin mới về qua polling: đang ở gần cuối thì cuộn theo,
+    // đang đọc tin cũ phía trên thì giữ nguyên vị trí.
+    if (_lastMessageCount >= 0 &&
+        conv.messages.length > _lastMessageCount &&
+        _scrollCtrl.hasClients &&
+        _scrollCtrl.position.maxScrollExtent - _scrollCtrl.offset < 160) {
+      _scrollToBottom();
+    }
+    _lastMessageCount = conv.messages.length;
 
     // Chỉ hội thoại Tin nhắn 1-1 mới bấm title/avatar để xem hồ sơ;
     // nhóm, đặt chỗ và trợ lý AI không có hồ sơ người dùng.
@@ -427,9 +452,7 @@ class _GruntTurnBubble extends StatelessWidget {
         decoration: BoxDecoration(
           color: turn.isMe ? AppColors.primary : Theme.of(context).cardColor,
           borderRadius: BorderRadius.circular(16),
-          border: turn.isMe
-              ? null
-              : Border.all(color: AppColors.lightBorder),
+          border: turn.isMe ? null : Border.all(color: AppColors.lightBorder),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,

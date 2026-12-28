@@ -11,8 +11,6 @@ import '../../../shared/widgets/app_image.dart';
 import '../../../shared/widgets/app_toast.dart';
 import '../../../shared/widgets/app_ui_widgets.dart';
 import '../../auth/application/auth_provider.dart';
-import '../../booking/data/booking_models.dart';
-import '../../booking/presentation/booking_confirm_sheet.dart';
 import '../application/events_provider.dart';
 import '../data/events_models.dart';
 import '../data/events_repository.dart';
@@ -20,42 +18,12 @@ import '../data/events_repository.dart';
 String _fmtDateTime(DateTime d) =>
     '${d.day}/${d.month}/${d.year} ${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
 
-/// Giá vé hiển thị: `250.000đ/vé`, 0 = miễn phí.
+/// Giá vé tham khảo hiển thị: `250.000đ/vé`, 0 = miễn phí.
 String _fmtTicketPrice(EventItem event) => event.ticketPriceVnd > 0
     ? '${formatDotCount(event.ticketPriceVnd)}đ/vé'
     : 'Miễn phí';
 
-/// Draft đặt vé sự kiện cho booking core (ngày mặc định = giờ bắt đầu).
-BookingDraft _eventDraft(EventItem event) => BookingDraft(
-  kind: BookingKind.event,
-  itemId: event.id,
-  title: event.title,
-  unitPriceVnd: event.ticketPriceVnd,
-  city: event.city,
-  image: event.image,
-  defaultDate: event.startTime,
-  quantityLabel: 'Số vé',
-  dateLabel: 'Ngày sự kiện',
-  unitLabel: 'vé',
-  partnerName: 'Ban tổ chức sự kiện',
-  note: '${event.category} · ${_fmtDateTime(event.startTime)}',
-);
-
-/// Mở sheet xác nhận đặt vé; đặt thành công thì toast và gọi [onBooked]
-/// (màn chi tiết dùng để đánh dấu "Đã đặt vé", không đụng luồng
-/// Tham gia/Quan tâm hiện có).
-Future<void> _bookEvent(
-  BuildContext context,
-  EventItem event, {
-  VoidCallback? onBooked,
-}) async {
-  final record = await showBookingConfirmSheet(context, _eventDraft(event));
-  if (record == null || !context.mounted) return;
-  onBooked?.call();
-  showTopAppToast(context, 'Đặt vé thành công.');
-}
-
-/// Sự kiện + Gặp gỡ.
+/// Sự kiện + Gặp gỡ. App chỉ gợi ý sự kiện, không hỗ trợ đặt vé.
 /// Backend: `/events` (list/mine/detail/create/attend),
 /// `/meetups` (list/mine/create/context) — xem `events_repository.dart`.
 /// LƯU Ý: backend KHÔNG có endpoint hủy tham gia sự kiện — chỉ đổi
@@ -221,7 +189,6 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
                     isMine: myId != null && e.creatorId == myId,
                     isJoined: myIds.contains(e.id),
                     onTap: () => context.push('/events/${e.id}'),
-                    onBook: () => _bookEvent(context, e),
                   ),
                 )
             else if (state.meetups.isEmpty)
@@ -432,7 +399,6 @@ class _EventCard extends StatelessWidget {
     required this.isMine,
     required this.isJoined,
     required this.onTap,
-    required this.onBook,
   });
 
   final EventItem event;
@@ -443,9 +409,9 @@ class _EventCard extends StatelessWidget {
   /// Tôi đã tham gia (nằm trong `/events/mine` nhưng không phải người tạo).
   final bool isJoined;
 
-  /// Chạm thẻ mở chi tiết; nút Đặt vé mở sheet xác nhận đặt vé.
+  /// Chạm thẻ hoặc nút Xem chi tiết mở chi tiết sự kiện.
+  /// App chỉ gợi ý sự kiện, không hỗ trợ đặt vé.
   final VoidCallback onTap;
-  final VoidCallback onBook;
 
   @override
   Widget build(BuildContext context) {
@@ -526,13 +492,10 @@ class _EventCard extends StatelessWidget {
                           fontWeight: FontWeight.w800,
                         ),
                       ),
-                      FilledButton.icon(
-                        onPressed: onBook,
-                        icon: const Icon(
-                          Icons.confirmation_number_outlined,
-                          size: 18,
-                        ),
-                        label: const Text('Đặt vé'),
+                      OutlinedButton.icon(
+                        onPressed: onTap,
+                        icon: const Icon(Icons.info_outline, size: 18),
+                        label: const Text('Xem chi tiết'),
                       ),
                     ],
                   ),
@@ -598,7 +561,6 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
 
   /// Đã đặt vé thành công trong phiên xem này (chỉ đánh dấu hiển thị,
   /// không thay đổi luồng Tham gia/Quan tâm).
-  bool _booked = false;
 
   Future<void> _attend(String status) async {
     if (_busy) return;
@@ -698,12 +660,6 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
                     label: Text(event.category),
                     visualDensity: VisualDensity.compact,
                   ),
-                  if (_booked)
-                    const Chip(
-                      avatar: Icon(Icons.check_circle_outline, size: 18),
-                      label: Text('Đã đặt vé'),
-                      visualDensity: VisualDensity.compact,
-                    ),
                 ],
               ),
               const SizedBox(height: 8),
@@ -722,7 +678,7 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
               ),
               const SizedBox(height: 4),
               Text(
-                'Giá vé: ${_fmtTicketPrice(event)}',
+                'Giá vé tham khảo: ${_fmtTicketPrice(event)}',
                 softWrap: false,
                 style: const TextStyle(
                   fontSize: 16,
@@ -733,21 +689,6 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
                 const SizedBox(height: 12),
                 Text(event.description),
               ],
-              const SizedBox(height: 20),
-              SizedBox(
-                width: double.infinity,
-                child: FilledButton.icon(
-                  onPressed: () => _bookEvent(
-                    context,
-                    event,
-                    onBooked: () {
-                      if (mounted) setState(() => _booked = true);
-                    },
-                  ),
-                  icon: const Icon(Icons.confirmation_number_outlined),
-                  label: const Text('Đặt vé'),
-                ),
-              ),
               const SizedBox(height: 20),
               Text(
                 AppStrings.of(context, 'attendeesLine')

@@ -493,8 +493,14 @@ Future<void> _runViewport(WidgetTester tester, Size size) async {
     () async {
       await sweep.tapText('Hà Nội');
       await sweep.tapText('Tiếp tục');
-      await sweep.tapText('10');
-      await sweep.tapText('12');
+      // Ngày quá khứ bị khóa trên lịch: chọn ngày tương lai theo
+      // ngày chạy test (cùng tháng; cuối tháng thì đi trong ngày).
+      final now = DateTime.now();
+      final lastDay = DateTime(now.year, now.month + 1, 0).day;
+      final startDay = now.day + 2 <= lastDay ? now.day + 2 : now.day;
+      final endDay = startDay + 2 <= lastDay ? startDay + 2 : startDay;
+      await sweep.tapText('$startDay');
+      await sweep.tapText('$endDay');
       await sweep.tapText('Tiếp tục');
       await sweep.tapText('5.000.000 VND');
       await sweep.tapText('Tiếp tục');

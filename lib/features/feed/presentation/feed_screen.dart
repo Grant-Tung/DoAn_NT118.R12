@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -33,15 +35,28 @@ class FeedScreen extends ConsumerStatefulWidget {
 
 class _FeedScreenState extends ConsumerState<FeedScreen> {
   final _scrollController = ScrollController();
+  Timer? _pollTimer;
 
   @override
   void initState() {
     super.initState();
     feedHomeReselectSignal.addListener(_onHomeReselected);
+    // Polling nhẹ 5 giây: bài/review mới của người khác tự hiện
+    // mà không cần realtime. Chỉ tải khi đang gần đầu danh sách
+    // để không giật vị trí đang đọc dở; kéo xuống vẫn làm mới tay.
+    _pollTimer = Timer.periodic(const Duration(seconds: 5), (_) {
+      if (!mounted) return;
+      final nearTop =
+          !_scrollController.hasClients || _scrollController.offset <= 80;
+      if (nearTop) {
+        ref.read(feedProvider.notifier).load(silent: true);
+      }
+    });
   }
 
   @override
   void dispose() {
+    _pollTimer?.cancel();
     feedHomeReselectSignal.removeListener(_onHomeReselected);
     _scrollController.dispose();
     super.dispose();

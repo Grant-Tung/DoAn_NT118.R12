@@ -266,9 +266,9 @@ void main() {
       expect(find.text('Bạn bè'), findsNothing);
       expect(find.text('Sự kiện sắp tới'), findsNothing);
       expect(find.text('Xem tất cả'), findsNothing);
-      expect(find.text('Chuyến đi'), findsWidgets);
-      expect(find.text('Nhà hàng'), findsOneWidget);
-      expect(find.text('Đồ uống'), findsOneWidget);
+      // Chip lọc đã bỏ: trang chủ chỉ còn dòng hoạt động.
+      expect(find.text('Nhà hàng'), findsNothing);
+      expect(find.text('Đồ uống'), findsNothing);
       expect(find.text('Status tự do không địa điểm'), findsNothing);
       expect(find.byType(PostCard), findsWidgets);
       expect(find.byType(FeedReviewCard), findsWidgets);
@@ -301,7 +301,9 @@ void main() {
       scrollable: find.byType(Scrollable).first,
     );
     await tester.pump(const Duration(milliseconds: 300));
-    await tester.tap(tripButton);
+    await tester.ensureVisible(tripButton);
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(tripButton, warnIfMissed: false);
     await tester.pumpAndSettle();
     expect(find.text('shared-trip:trip_hue_2026'), findsOneWidget);
   });
@@ -327,14 +329,11 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('chip Chuyến đi chỉ hiện lịch trình chia sẻ', (tester) async {
+  testWidgets('không còn chip lọc trên trang chủ', (tester) async {
     await _pumpFeed(tester);
-    await tester.tap(find.text('Chuyến đi').first);
-    await tester.pump(const Duration(milliseconds: 300));
-
-    expect(find.byType(SharedTripCard), findsOneWidget);
-    expect(find.byType(FeedReviewCard), findsNothing);
-    expect(find.text('Airdream Forest Station'), findsNothing);
+    expect(find.byType(ChoiceChip), findsNothing);
+    expect(find.byType(FilterChip), findsNothing);
+    expect(find.byType(PostCard), findsWidgets);
   });
 
   testWidgets('bài usr_ đăng local vẫn đứng đầu Feed', (tester) async {
@@ -351,7 +350,7 @@ void main() {
 
     final firstPost = tester.widget<PostCard>(find.byType(PostCard).first);
     expect(firstPost.post.id, 'usr_local_post');
-    expect(find.text('Bài mới của tôi'), findsWidgets);
+    expect(find.textContaining('Bài mới của tôi'), findsWidgets);
   });
 
   testWidgets('320x700 dark mode: thẻ đánh giá không tràn', (tester) async {

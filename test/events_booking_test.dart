@@ -4,7 +4,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:qr_flutter/qr_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:travelplanner/core/localization/app_strings.dart';
 import 'package:travelplanner/core/storage/prefs_service.dart';
@@ -141,40 +140,6 @@ Future<void> _scrollThrough(WidgetTester tester) async {
     }
     await tester.pump(const Duration(milliseconds: 200));
   }
-}
-
-/// Bấm nút xác nhận trong sheet đặt vé của booking core (nhãn có thể là
-/// "Xác nhận đặt vé"/"Xác nhận"/"Thanh toán"... — thử lần lượt).
-Future<void> _confirmBooking(WidgetTester tester) async {
-  for (final label in ['Xác nhận đặt vé', 'Xác nhận', 'Thanh toán']) {
-    final finder = find.textContaining(label);
-    if (finder.evaluate().isNotEmpty) {
-      await tester.ensureVisible(finder.last);
-      await tester.pumpAndSettle();
-      await tester.tap(finder.last);
-      await tester.pumpAndSettle();
-      return;
-    }
-  }
-  fail('Không tìm thấy nút xác nhận trong sheet đặt vé');
-}
-
-/// Sau khi xác nhận: màn thành công hiện mã TP-EVT-... + QR.
-void _expectBookingSuccess() {
-  final code = find.byKey(const ValueKey('booking_code'));
-  expect(code, findsOneWidget, reason: 'Thiếu mã đơn ở màn thành công');
-  final codeText = (code.evaluate().single.widget as Text).data ?? '';
-  expect(
-    codeText.startsWith('TP-EVT-'),
-    isTrue,
-    reason: 'Mã đơn sự kiện phải bắt đầu TP-EVT-, thực tế: $codeText',
-  );
-  expect(
-    find.byKey(const ValueKey('booking_success_qr')),
-    findsOneWidget,
-    reason: 'Thiếu QR ở màn thành công',
-  );
-  expect(find.byType(QrImageView), findsOneWidget);
 }
 
 void main() {
@@ -338,58 +303,25 @@ void main() {
       await tester.pump(const Duration(seconds: 3));
     });
 
-    testWidgets('Đặt vé trên thẻ mở sheet xác nhận rồi ra mã TP-EVT + QR', (
+    testWidgets('sự kiện chỉ gợi ý: không nút Đặt vé, không QR', (
       tester,
     ) async {
       _setSize(tester, const Size(360, 800));
       final prefs = await _mockPrefs();
       await tester.pumpWidget(_wrap(const EventsScreen(), prefs));
       await tester.pumpAndSettle();
+      expect(find.text('Đặt vé'), findsNothing);
+      expect(find.text('Xem chi tiết'), findsWidgets);
 
-      // Thẻ đầu tiên (gần nhất) là chạy bộ Hồ Gươm.
-      final bookBtn = find.widgetWithText(FilledButton, 'Đặt vé').first;
-      await tester.ensureVisible(bookBtn);
-      await tester.pumpAndSettle();
-      await tester.tap(bookBtn);
-      await tester.pumpAndSettle();
-
-      // Sheet xác nhận của booking core: nhãn số vé/ngày sự kiện.
-      expect(find.textContaining('Số vé'), findsWidgets);
-      expect(find.textContaining('Ngày sự kiện'), findsWidgets);
-
-      await _confirmBooking(tester);
-      _expectBookingSuccess();
-
-      // Xả timer toast (nếu có) trước khi kết thúc.
-      await tester.pump(const Duration(seconds: 3));
-    });
-
-    testWidgets('Đặt vé ở chi tiết ra mã TP-EVT + QR, giữ Tham gia', (
-      tester,
-    ) async {
-      _setSize(tester, const Size(360, 800));
-      final prefs = await _mockPrefs();
       await tester.pumpWidget(
         _wrap(const EventDetailScreen(eventId: 'ev_hue_1'), prefs),
       );
       await tester.pumpAndSettle();
-
       expect(find.text('Nghe ca Huế trên sông Hương'), findsOneWidget);
-      expect(find.text('Giá vé: 250.000đ/vé'), findsOneWidget);
+      expect(find.text('Giá vé tham khảo: 250.000đ/vé'), findsOneWidget);
+      expect(find.text('Đặt vé'), findsNothing);
       expect(find.text('Tham gia'), findsOneWidget);
       expect(find.text('Quan tâm'), findsOneWidget);
-
-      final bookBtn = find.widgetWithText(FilledButton, 'Đặt vé');
-      await tester.ensureVisible(bookBtn);
-      await tester.pumpAndSettle();
-      await tester.tap(bookBtn);
-      await tester.pumpAndSettle();
-      expect(find.textContaining('Số vé'), findsWidgets);
-
-      await _confirmBooking(tester);
-      _expectBookingSuccess();
-
-      await tester.pump(const Duration(seconds: 3));
     });
 
     testWidgets('không tràn ở 320x700 (danh sách + chi tiết + gặp gỡ)', (

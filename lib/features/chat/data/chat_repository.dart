@@ -3,7 +3,6 @@ import '../../../core/config/api_config.dart';
 import '../../../core/config/env_config.dart';
 import '../../../core/network/dio_client.dart';
 import '../../../core/storage/local_demo_store.dart';
-import '../../auth/application/auth_provider.dart';
 import '../../trip_detail/data/trip_repository.dart';
 import 'chat_models.dart';
 import 'trip_group_chat.dart';
@@ -302,7 +301,9 @@ ChatConversation _threadToConversation(Map<String, dynamic> m) {
 }
 
 final chatRepositoryProvider = Provider<ChatRepository>((ref) {
-  ref.watch(authProvider.select((s) => s.user?.id));
+  // Không watch auth ở đây: đổi tài khoản đã invalidate chatProvider
+  // từ AuthNotifier, và watch auth kéo theo prefsServiceProvider
+  // (chưa override là crash màn chat).
   if (EnvConfig.useMock) return MockChatRepository();
   return RemoteChatRepository(ref.watch(dioClientProvider));
 });

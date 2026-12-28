@@ -310,7 +310,8 @@ void main() {
       expect(find.text('Feed'), findsOneWidget);
       expect(find.text('Dành cho bạn'), findsNothing);
       expect(find.text('Bạn bè'), findsNothing);
-      expect(find.text('Chuyến đi'), findsWidgets);
+      // Chip lọc đã bỏ khỏi trang chủ: chỉ còn dòng hoạt động.
+      expect(find.text('Nhà hàng'), findsNothing);
       final allocated = tester.getSize(find.text('Feed')).width;
       expect(
         allocated,

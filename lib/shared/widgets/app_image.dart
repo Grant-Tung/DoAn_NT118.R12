@@ -77,7 +77,10 @@ class AppImage extends StatelessWidget {
   /// hoặc hình chữ nhật dẹt trước khi crop, làm ảnh trên Newsfeed bị mờ.
   /// Chỉ truyền 1 chiều (ưu tiên chiều lớn hơn, tối thiểu 900px cho ảnh rộng)
   /// để Flutter giữ nguyên tỷ lệ gốc sắc nét.
-  ({int? width, int? height}) _resolveMemCache(BuildContext context) {
+  ({int? width, int? height}) _resolveMemCache(
+    BuildContext context,
+    BoxConstraints constraints,
+  ) {
     final dpr = MediaQuery.devicePixelRatioOf(context);
     final screenW = MediaQuery.sizeOf(context).width;
     final screenH = MediaQuery.sizeOf(context).height;
@@ -86,12 +89,18 @@ class AppImage extends StatelessWidget {
       return (width: memCacheWidth, height: memCacheHeight);
     }
 
+    // Ưu tiên kích thước khung thật từ constraints; width/height
+    // tường minh chỉ là dự phòng khi constraints không hữu hạn.
     double? wPx;
-    if (width != null) {
+    if (constraints.hasBoundedWidth && constraints.maxWidth > 0) {
+      wPx = constraints.maxWidth * dpr;
+    } else if (width != null) {
       wPx = width!.isInfinite ? screenW * dpr : width! * dpr;
     }
     double? hPx;
-    if (height != null) {
+    if (constraints.hasBoundedHeight && constraints.maxHeight > 0) {
+      hPx = constraints.maxHeight * dpr;
+    } else if (height != null) {
       hPx = height!.isInfinite ? screenH * dpr : height! * dpr;
     }
 
@@ -126,17 +135,25 @@ class AppImage extends StatelessWidget {
     final radius = borderRadius > 0
         ? BorderRadius.circular(borderRadius)
         : BorderRadius.zero;
-    final memCache = _resolveMemCache(context);
-    final Widget image = _isNetwork
-        ? _networkImage(memCache)
-        : _isLocalMedia
-        ? _localMediaImage(memCache)
-        : _isFilePath
-        ? _fileImage(File(path), memCache)
-        : _assetImage(memCache);
-    return ClipRRect(
-      borderRadius: radius,
-      child: SizedBox(width: width, height: height, child: image),
+    // Đo kích thước hiển thị thật (kể cả khi width/height để trống
+    // hoặc double.infinity trong AspectRatio/Expanded) để decode
+    // đúng cỡ khung: decode nhỏ hơn khung là ảnh bị kéo dãn mờ,
+    // decode thừa thì giật. BoxFit.cover giữ nguyên tỉ lệ gốc.
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final memCache = _resolveMemCache(context, constraints);
+        final Widget image = _isNetwork
+            ? _networkImage(memCache)
+            : _isLocalMedia
+            ? _localMediaImage(memCache)
+            : _isFilePath
+            ? _fileImage(File(path), memCache)
+            : _assetImage(memCache);
+        return ClipRRect(
+          borderRadius: radius,
+          child: SizedBox(width: width, height: height, child: image),
+        );
+      },
     );
   }
 
@@ -147,7 +164,7 @@ class AppImage extends StatelessWidget {
       width: width,
       height: height,
       alignment: alignment,
-      filterQuality: FilterQuality.medium,
+      filterQuality: FilterQuality.high,
       // Decode asset đúng cỡ hiển thị (giữ nguyên tỷ lệ gốc).
       cacheWidth: memCache.width,
       cacheHeight: memCache.height,
@@ -180,7 +197,7 @@ class AppImage extends StatelessWidget {
       width: width,
       height: height,
       alignment: alignment,
-      filterQuality: FilterQuality.medium,
+      filterQuality: FilterQuality.high,
       cacheWidth: memCache.width,
       cacheHeight: memCache.height,
       errorBuilder: (_, _, _) => _fallbackImage(),
@@ -207,7 +224,7 @@ class AppImage extends StatelessWidget {
       width: width,
       height: height,
       alignment: alignment,
-      filterQuality: FilterQuality.medium,
+      filterQuality: FilterQuality.high,
       // Decode ảnh mạng giữ nguyên tỷ lệ gốc, sắc nét.
       memCacheWidth: memCache.width,
       memCacheHeight: memCache.height,

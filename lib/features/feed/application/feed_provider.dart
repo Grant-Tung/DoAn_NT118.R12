@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../../../core/storage/local_demo_store.dart';
 import '../../../shared/widgets/app_images.dart';
 import '../../explore/data/review_repository.dart';
@@ -86,16 +87,12 @@ class FeedNotifier extends Notifier<FeedState> {
     final items = await _store.readList(LocalDemoStore.postsKey);
     return [
       for (final item in items)
-        if ((item['id'] as String? ?? '').isNotEmpty)
-          FeedPost.fromJson(item),
+        if ((item['id'] as String? ?? '').isNotEmpty) FeedPost.fromJson(item),
     ];
   }
 
   /// Bài local đứng trước, bài từ repository theo sau (bỏ trùng id).
-  List<FeedPost> _withLocalFirst(
-    List<FeedPost> local,
-    List<FeedPost> remote,
-  ) {
+  List<FeedPost> _withLocalFirst(List<FeedPost> local, List<FeedPost> remote) {
     if (local.isEmpty) return remote;
     final localIds = {for (final p in local) p.id};
     return [
@@ -117,9 +114,7 @@ class FeedNotifier extends Notifier<FeedState> {
 
   void _replacePost(FeedPost updated) {
     state = state.copyWith(
-      posts: [
-        for (final p in state.posts) p.id == updated.id ? updated : p,
-      ],
+      posts: [for (final p in state.posts) p.id == updated.id ? updated : p],
     );
   }
 
@@ -160,15 +155,19 @@ class FeedNotifier extends Notifier<FeedState> {
     return const FeedState(isLoading: true);
   }
 
-  Future<void> load() async {
+  /// [silent] = tải nền định kỳ (polling): không bật thanh loading,
+  /// không ghi nhận lượt hiển thị, lỗi thì giữ nguyên bài cũ.
+  Future<void> load({bool silent = false}) async {
     final seq = ++_loadSeq;
     final hadPosts = state.posts.isNotEmpty;
-    state = state.copyWith(
-      isLoading: true,
-      // Đã có bài thì đây là refresh: giữ bài cũ, chỉ báo đang tải lại.
-      isRefreshing: hadPosts,
-      clearError: true,
-    );
+    if (!silent) {
+      state = state.copyWith(
+        isLoading: true,
+        // Đã có bài thì đây là refresh: giữ bài cũ, chỉ báo đang tải lại.
+        isRefreshing: hadPosts,
+        clearError: true,
+      );
+    }
     final startedAt = DateTime.now();
     final localFuture = _loadLocalPosts();
     final reviewsFuture = _loadReviews();
@@ -202,9 +201,9 @@ class FeedNotifier extends Notifier<FeedState> {
       // Bài local đã tải song song từ đầu (localFuture) để không cộng
       // thêm thời gian chờ sau khi bài từ repository đã về.
       final postsFuture = loadPosts();
-      final topFuture = repo
-          .getTopActiveUsers()
-          .catchError((_) => <TopActiveUser>[]);
+      final topFuture = repo.getTopActiveUsers().catchError(
+        (_) => <TopActiveUser>[],
+      );
       final results = await Future.wait([
         postsFuture,
         topFuture,
@@ -231,9 +230,9 @@ class FeedNotifier extends Notifier<FeedState> {
       );
       // Ghi nhận lượt hiển thị của các bài vừa tải
       // (fire-and-forget, không chặn UI; lỗi tự bỏ qua).
-      unawaited(
-        recordImpressions(posts.map((p) => p.id).toList()),
-      );
+      if (!silent) {
+        unawaited(recordImpressions(posts.map((p) => p.id).toList()));
+      }
     } catch (_) {
       if (seq != _loadSeq) return;
       // Repository lỗi nhưng bài tự đăng vẫn còn trên máy: hiện chúng
@@ -255,18 +254,19 @@ class FeedNotifier extends Notifier<FeedState> {
       // Trước đây catch nuốt lỗi rồi chỉ tắt isLoading: màn hình rơi vào
       // empty state "Chưa có bài đăng" — màn trống im lặng, không lỗi,
       // không nút thử lại. Nay ghi lỗi để màn hình hiện widget lỗi.
+      if (silent && state.posts.isNotEmpty) return;
       state = state.copyWith(
         isLoading: false,
         isRefreshing: false,
-        error:
-            'Không tải được bài viết. Kiểm tra kết nối mạng rồi thử lại.',
+        error: 'Không tải được bài viết. Kiểm tra kết nối mạng rồi thử lại.',
       );
     }
   }
 
   void selectTab(int index) => state = state.copyWith(selectedTab: index);
 
-  void selectCategory(String cat) => state = state.copyWith(selectedCategory: cat);
+  void selectCategory(String cat) =>
+      state = state.copyWith(selectedCategory: cat);
 
   /// Tải sự kiện (`GET /feed/events`) cho các nơi còn dùng dữ liệu này.
   /// Feed chính không còn hiển thị section sự kiện: danh sách chỉ trộn
@@ -495,7 +495,6 @@ class FeedNotifier extends Notifier<FeedState> {
   }
 }
 
-final feedProvider =
-    NotifierProvider.autoDispose<FeedNotifier, FeedState>(
+final feedProvider = NotifierProvider.autoDispose<FeedNotifier, FeedState>(
   FeedNotifier.new,
 );
