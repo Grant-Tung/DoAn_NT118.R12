@@ -4,10 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/app_colors.dart';
-import '../../../shared/widgets/animated_widgets.dart';
 import '../../../shared/widgets/app_image.dart';
 import '../../../shared/widgets/app_toast.dart';
-import '../../../shared/widgets/grunt_mascot.dart';
 import '../../explore/data/mock_catalog.dart';
 import '../application/itinerary_suggestion.dart';
 import '../application/trip_provider.dart';
@@ -41,7 +39,7 @@ class _AiTripScreenState extends ConsumerState<AiTripScreen> {
   bool _saving = false;
 
   /// Tăng mỗi lần hủy/đổi lượt tạo để kết quả của lượt cũ (đang chờ
-  /// shimmer) không ghi đè lên trạng thái mới.
+  /// qua frame loading) không ghi đè lên trạng thái mới.
   int _generationToken = 0;
 
   ItinerarySuggestion _generate(int variant) => generateItinerarySuggestion(
@@ -55,8 +53,9 @@ class _AiTripScreenState extends ConsumerState<AiTripScreen> {
   Future<void> _onCreate() async {
     final token = ++_generationToken;
     setState(() => _phase = _Phase.loading);
-    // Shimmer ngắn cho cảm giác đang xếp lịch trình, dữ liệu sinh tại chỗ.
-    await Future<void>.delayed(const Duration(milliseconds: 600));
+    // Dữ liệu sinh tại chỗ, không chờ giả: chỉ đợi frame loading vẽ
+    // xong rồi tạo kết quả ngay.
+    await WidgetsBinding.instance.endOfFrame;
     if (!mounted || token != _generationToken) return;
     setState(() {
       _variant = 0;
@@ -148,21 +147,14 @@ class _AiTripScreenState extends ConsumerState<AiTripScreen> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
       children: [
-        Row(
-          children: [
-            const GruntMascot(size: 48),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                'Chọn thành phố, số ngày và gu của bạn, Grunt xếp sẵn '
-                'lịch trình từng ngày để bạn lưu thành chuyến đi.',
-                style: TextStyle(
-                  color: AppColors.textSecondary(context),
-                  height: 1.35,
-                ),
-              ),
-            ),
-          ],
+        Text(
+          'Chọn thành phố, số ngày, sở thích và ngân sách. Lịch trình '
+          'bên dưới là gợi ý theo lựa chọn của bạn, bạn có thể lưu '
+          'thành chuyến đi rồi sửa lại sau.',
+          style: TextStyle(
+            color: AppColors.textSecondary(context),
+            height: 1.35,
+          ),
         ),
         const SizedBox(height: 20),
         _sectionLabel(context, 'Thành phố'),
@@ -480,48 +472,25 @@ class _AiTripScreenState extends ConsumerState<AiTripScreen> {
   }
 
   // -------------------------------------------------------------------
-  // Shimmer lúc đang xếp lịch trình (600ms).
+  // Loading đơn giản trong lúc tạo gợi ý (dữ liệu sinh tại chỗ, chỉ
+  // qua một frame — không skeleton shimmer, không chờ giả).
   // -------------------------------------------------------------------
   Widget _buildLoading(BuildContext context) {
-    final skeletonColor = AppColors.isDark(context)
-        ? const Color(0xFF1E293B)
-        : const Color(0xFFE5E7EB);
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-      children: [
-        Row(
-          children: [
-            const GruntMascot(size: 44),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                'Grunt đang xếp lịch trình $_city $_days ngày cho bạn...',
-                style: TextStyle(
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.textPrimary(context),
-                ),
-              ),
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const CircularProgressIndicator(),
+          const SizedBox(height: 16),
+          Text(
+            'Đang tạo lịch trình gợi ý...',
+            style: TextStyle(
+              fontWeight: FontWeight.w700,
+              color: AppColors.textPrimary(context),
             ),
-          ],
-        ),
-        const SizedBox(height: 18),
-        SkeletonBox(
-          width: double.infinity,
-          height: 72,
-          borderRadius: 16,
-          color: skeletonColor,
-        ),
-        const SizedBox(height: 14),
-        for (var i = 0; i < 4; i++) ...[
-          SkeletonBox(
-            width: double.infinity,
-            height: 84,
-            borderRadius: 16,
-            color: skeletonColor,
           ),
-          const SizedBox(height: 12),
         ],
-      ],
+      ),
     );
   }
 
@@ -766,23 +735,21 @@ class _AiTripScreenState extends ConsumerState<AiTripScreen> {
           border: Border(top: BorderSide(color: AppColors.border(context))),
         ),
         child: switch (_phase) {
-          _Phase.form => FilledButton.icon(
+          _Phase.form => FilledButton(
             key: const ValueKey('ai_trip_generate'),
             onPressed: _onCreate,
             style: FilledButton.styleFrom(
               backgroundColor: AppColors.primaryFilled,
               minimumSize: const Size.fromHeight(52),
             ),
-            icon: const Icon(LucideIcons.sparkles),
-            label: const Text('Tạo lộ trình gợi ý'),
+            child: const Text('Tạo lộ trình gợi ý'),
           ),
-          _Phase.loading => FilledButton.icon(
+          _Phase.loading => FilledButton(
             onPressed: null,
             style: FilledButton.styleFrom(
               minimumSize: const Size.fromHeight(52),
             ),
-            icon: const Icon(LucideIcons.sparkles),
-            label: const Text('Đang tạo lộ trình...'),
+            child: const Text('Đang tạo lịch trình gợi ý...'),
           ),
           _Phase.result => Row(
             children: [

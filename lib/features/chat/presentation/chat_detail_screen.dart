@@ -10,6 +10,7 @@ import '../../../shared/profile_slug.dart';
 import '../../../shared/widgets/app_toast.dart';
 import '../../../shared/widgets/grunt_mascot.dart';
 import '../../assistant/data/assistant_repository.dart';
+import '../../trip_detail/presentation/add_to_trip_sheet.dart';
 import '../application/chat_provider.dart';
 import '../data/chat_models.dart';
 
@@ -34,6 +35,10 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
   int _gruntPending = 0;
   String? _gruntCity;
   Timer? _pollTimer;
+
+  /// Đề xuất đã thêm vào chuyến đi trong phiên này (theo id tin nhắn):
+  /// nút đổi thành "Đã thêm" và khóa lại, tránh thêm trùng.
+  final _appliedProposals = <String>{};
   int _lastMessageCount = -1;
 
   @override
@@ -63,7 +68,7 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
     const style = TextStyle(
       fontWeight: FontWeight.w700,
       fontSize: 11,
-      color: AppColors.primary,
+      color: AppColors.primaryFilled,
     );
     final slug = profileSlugFromName(senderName);
     if (slug == null) return Text(senderName, style: style);
@@ -132,6 +137,30 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
     _scrollToBottom();
   }
 
+  /// Thêm đề xuất vào một chuyến đi thật qua sheet chọn chuyến/ngày
+  /// có sẵn (cùng luồng nút cộng ở màn chuyến chia sẻ).
+  Future<void> _applyProposal(ChatMessage m) async {
+    final title = (m.proposalTitle ?? '')
+        .replaceFirst(RegExp(r'^Đề xuất:\s*'), '')
+        .trim();
+    if (title.isEmpty) return;
+    final lower = title.toLowerCase();
+    final added = await showAddToTripSheet(
+      context,
+      ref,
+      title: title,
+      category:
+          (lower.contains('cơm') ||
+              lower.contains('quán') ||
+              lower.contains('ăn'))
+          ? 'Nhà hàng'
+          : 'Tham quan',
+    );
+    if (!mounted || !added) return;
+    setState(() => _appliedProposals.add(m.id));
+    showTopAppToast(context, 'Đã thêm "$title" vào lịch trình');
+  }
+
   void _scrollToBottom() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!_scrollCtrl.hasClients) return;
@@ -184,10 +213,10 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
         ] else if (titleSlug != null) ...[
           CircleAvatar(
             radius: 15,
-            backgroundColor: AppColors.primary.withValues(alpha: 0.14),
+            backgroundColor: AppColors.primaryBrand.withValues(alpha: 0.14),
             child: const Icon(
               LucideIcons.user,
-              color: AppColors.primary,
+              color: AppColors.primaryBrand,
               size: 16,
             ),
           ),
@@ -237,7 +266,7 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
                     const SizedBox(width: 8),
                     Chip(
                       avatar: CircleAvatar(
-                        backgroundColor: AppColors.primary.withValues(
+                        backgroundColor: AppColors.primaryBrand.withValues(
                           alpha: 0.14,
                         ),
                         child: Text(
@@ -245,7 +274,7 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
                           style: const TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.w700,
-                            color: AppColors.primary,
+                            color: AppColors.primaryFilled,
                           ),
                         ),
                       ),
@@ -299,17 +328,19 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
                       ? Alignment.centerRight
                       : Alignment.centerLeft,
                   child: Container(
-                    constraints: const BoxConstraints(maxWidth: 290),
+                    constraints: BoxConstraints(
+                      maxWidth: MediaQuery.sizeOf(context).width * 0.78,
+                    ),
                     margin: const EdgeInsets.only(bottom: 10),
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
                       color: m.isMe
-                          ? AppColors.primary
+                          ? AppColors.primaryFilled
                           : Theme.of(context).cardColor,
                       borderRadius: BorderRadius.circular(16),
                       border: m.isMe
                           ? null
-                          : Border.all(color: AppColors.lightBorder),
+                          : Border.all(color: AppColors.border(context)),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -335,7 +366,7 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
                                 fontSize: 10,
                                 color: m.isMe
                                     ? Colors.white70
-                                    : AppColors.textMuted,
+                                    : AppColors.textSecondary(context),
                               ),
                             ),
                           ),
@@ -344,7 +375,9 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
                           Container(
                             padding: const EdgeInsets.all(10),
                             decoration: BoxDecoration(
-                              color: AppColors.onboardingLightBlue,
+                              color: AppColors.isDark(context)
+                                  ? AppColors.primarySoftDark
+                                  : AppColors.primarySoft,
                               borderRadius: BorderRadius.circular(12),
                             ),
                             child: Column(
@@ -352,31 +385,41 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
                               children: [
                                 Text(
                                   m.proposalTitle!,
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontWeight: FontWeight.w800,
-                                    color: AppColors.darkBackground,
+                                    color: AppColors.textPrimary(context),
                                     fontSize: 13,
                                   ),
                                 ),
                                 if (m.proposalSubtitle != null)
                                   Text(
                                     m.proposalSubtitle!,
-                                    style: const TextStyle(
-                                      color: AppColors.textMuted,
+                                    style: TextStyle(
+                                      color: AppColors.textSecondary(context),
                                       fontSize: 11,
                                     ),
                                   ),
                                 const SizedBox(height: 6),
-                                FilledButton(
-                                  onPressed: () => showTopAppToast(
-                                    context,
-                                    'Đã áp dụng đề xuất vào lịch trình',
-                                  ),
+                                FilledButton.icon(
+                                  onPressed: _appliedProposals.contains(m.id)
+                                      ? null
+                                      : () => _applyProposal(m),
                                   style: FilledButton.styleFrom(
-                                    backgroundColor: AppColors.accentPink,
+                                    backgroundColor: AppColors.primaryFilled,
+                                    foregroundColor: Colors.white,
                                     visualDensity: VisualDensity.compact,
                                   ),
-                                  child: const Text('Áp dụng'),
+                                  icon: Icon(
+                                    _appliedProposals.contains(m.id)
+                                        ? Icons.check
+                                        : Icons.add,
+                                    size: 16,
+                                  ),
+                                  label: Text(
+                                    _appliedProposals.contains(m.id)
+                                        ? 'Đã thêm'
+                                        : 'Thêm vào chuyến đi',
+                                  ),
                                 ),
                               ],
                             ),
@@ -399,8 +442,12 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
                     child: TextField(
                       controller: _ctrl,
                       onSubmitted: (_) => _send(),
-                      decoration: const InputDecoration(
-                        hintText: 'Nhập tin nhắn...',
+                      decoration: InputDecoration(
+                        hintText: conv.tripId != null
+                            ? 'Nhắn cho cả nhóm...'
+                            : conv.isAi
+                            ? 'Hỏi Grunt...'
+                            : 'Nhập tin nhắn...',
                         isDense: true,
                       ),
                     ),
@@ -408,8 +455,10 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
                   const SizedBox(width: 8),
                   IconButton.filled(
                     onPressed: _send,
+                    tooltip: 'Gửi',
                     style: IconButton.styleFrom(
-                      backgroundColor: AppColors.primary,
+                      backgroundColor: AppColors.primaryFilled,
+                      foregroundColor: Colors.white,
                     ),
                     icon: const Icon(LucideIcons.send, size: 18),
                   ),
@@ -446,13 +495,19 @@ class _GruntTurnBubble extends StatelessWidget {
     return Align(
       alignment: turn.isMe ? Alignment.centerRight : Alignment.centerLeft,
       child: Container(
-        constraints: const BoxConstraints(maxWidth: 310),
+        constraints: BoxConstraints(
+          maxWidth: MediaQuery.sizeOf(context).width * 0.82,
+        ),
         margin: const EdgeInsets.only(bottom: 10),
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color: turn.isMe ? AppColors.primary : Theme.of(context).cardColor,
+          color: turn.isMe
+              ? AppColors.primaryFilled
+              : Theme.of(context).cardColor,
           borderRadius: BorderRadius.circular(16),
-          border: turn.isMe ? null : Border.all(color: AppColors.lightBorder),
+          border: turn.isMe
+              ? null
+              : Border.all(color: AppColors.border(context)),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -463,7 +518,7 @@ class _GruntTurnBubble extends StatelessWidget {
                 style: TextStyle(
                   fontWeight: FontWeight.w700,
                   fontSize: 11,
-                  color: AppColors.primary,
+                  color: AppColors.primaryFilled,
                 ),
               ),
             Text(
@@ -497,7 +552,9 @@ class _GruntSuggestionCard extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 6),
       child: Material(
-        color: AppColors.onboardingLightBlue,
+        color: AppColors.isDark(context)
+            ? AppColors.primarySoftDark
+            : AppColors.primarySoft,
         borderRadius: BorderRadius.circular(12),
         child: InkWell(
           key: ValueKey('grunt-suggestion-${suggestion.id}'),
@@ -519,26 +576,26 @@ class _GruntSuggestionCard extends StatelessWidget {
                     children: [
                       Text(
                         suggestion.title,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontWeight: FontWeight.w800,
-                          color: AppColors.darkBackground,
+                          color: AppColors.textPrimary(context),
                           fontSize: 13,
                         ),
                       ),
                       Text(
                         suggestion.subtitle,
-                        style: const TextStyle(
-                          color: AppColors.textMuted,
+                        style: TextStyle(
+                          color: AppColors.textSecondary(context),
                           fontSize: 11,
                         ),
                       ),
                     ],
                   ),
                 ),
-                const Icon(
+                Icon(
                   Icons.chevron_right,
                   size: 18,
-                  color: AppColors.textMuted,
+                  color: AppColors.textSecondary(context),
                 ),
               ],
             ),
@@ -563,16 +620,23 @@ class _GruntTypingBubble extends StatelessWidget {
         decoration: BoxDecoration(
           color: Theme.of(context).cardColor,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: AppColors.lightBorder),
+          border: Border.all(color: AppColors.border(context)),
         ),
-        child: const Row(
+        child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            GruntMascot(size: 22),
-            SizedBox(width: 8),
+            const Icon(
+              Icons.smart_toy_outlined,
+              size: 18,
+              color: AppColors.primaryBrand,
+            ),
+            const SizedBox(width: 8),
             Text(
               'Grunt đang gõ…',
-              style: TextStyle(color: AppColors.textMuted, fontSize: 13),
+              style: TextStyle(
+                color: AppColors.textSecondary(context),
+                fontSize: 13,
+              ),
             ),
           ],
         ),

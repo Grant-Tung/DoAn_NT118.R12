@@ -11,24 +11,10 @@ import '../../profile/data/profile_repository.dart';
 import '../application/trip_provider.dart';
 import '../data/trip_models.dart';
 
-/// Quản lý thành viên trip — mở từ Chi tiết trip, KHÔNG phải tab
-/// riêng (ảnh có sẵn không có tab Thành viên).
-///
-/// - Mời: tìm user theo username/tên (GET /users/search) rồi
-/// POST /trips/{id}/invitations.
-/// - Mã mời/QR: mã `inviteCode` của trip; tham gia bằng mã qua
-/// POST /trips/join-by-code (màn "Tham gia chuyến đi" đã có).
-/// - Duyệt yêu cầu: GET /trips/access-requests/pending +
-/// POST.../approve|reject.
-/// - Lời mời đang chờ tôi trả lời: GET /trips/invitations/pending.
-/// - Phân quyền: server chỉ có owner/admin/member, KHÔNG có endpoint
-/// đổi quyền — vai trò chỉ hiển thị, không chỉnh sửa được.
-/// - Rời trip: KHÔNG có endpoint — chỉ ghi chú, không có nút giả.
-void showTripMembersSheet(
-  BuildContext context,
-  WidgetRef ref,
-  Trip trip,
-) {
+/// Thành viên của chuyến đi — mở từ chi tiết chuyến, không phải tab
+/// riêng. Mã mời/QR nằm gần đầu để chia sẻ nhanh khi demo; mời theo
+/// tên, duyệt yêu cầu xin vào và xóa chuyến (cuối sheet) ở phía dưới.
+void showTripMembersSheet(BuildContext context, WidgetRef ref, Trip trip) {
   showModalBottomSheet<void>(
     context: context,
     useRootNavigator: true,
@@ -78,8 +64,9 @@ class _TripMembersSheetState extends ConsumerState<_TripMembersSheet> {
     if (!mounted) return;
     setState(() {
       _requests = requests.where((r) => r.tripId == widget.trip.id).toList();
-      _myInvitations =
-          invitations.where((i) => i.tripId == widget.trip.id).toList();
+      _myInvitations = invitations
+          .where((i) => i.tripId == widget.trip.id)
+          .toList();
       _loadingLists = false;
     });
   }
@@ -88,9 +75,7 @@ class _TripMembersSheetState extends ConsumerState<_TripMembersSheet> {
     final q = _searchCtrl.text.trim();
     if (q.isEmpty) return;
     setState(() => _searching = true);
-    final results = await ref
-        .read(profileProvider.notifier)
-        .searchUsers(q);
+    final results = await ref.read(profileProvider.notifier).searchUsers(q);
     if (!mounted) return;
     setState(() {
       _searching = false;
@@ -107,7 +92,7 @@ class _TripMembersSheetState extends ConsumerState<_TripMembersSheet> {
       context,
       ok
           ? 'Đã gửi lời mời cho ${user.displayName.isNotEmpty ? user.displayName : user.username}'
-          : 'Gửi lời mời thất bại — có thể bạn không phải owner/admin hoặc người này đã là thành viên.',
+          : 'Chưa gửi được lời mời. Có thể người này đã ở trong chuyến đi, hoặc bạn không có quyền mời.',
     );
   }
 
@@ -143,11 +128,67 @@ class _TripMembersSheetState extends ConsumerState<_TripMembersSheet> {
               style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18),
             ),
             const SizedBox(height: 4),
-            const Text(
-              'Vai trò chỉ để hiển thị — backend chưa có endpoint đổi quyền.',
-              style: TextStyle(fontSize: 12, color: AppColors.textMuted),
+            Text(
+              'Mời bạn bè bằng mã bên dưới, hoặc tìm theo tên.',
+              style: TextStyle(
+                fontSize: 12.5,
+                color: AppColors.textSecondary(context),
+              ),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 16),
+            const Text(
+              'Mã mời',
+              style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
+            ),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                if (trip.inviteCode.isNotEmpty)
+                  QrImageView(
+                    data: trip.inviteCode,
+                    size: 96,
+                    backgroundColor: Colors.white,
+                  ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        trip.inviteCode.isEmpty
+                            ? 'Chuyến đi này chưa có mã mời.'
+                            : 'Mã mời: ${trip.inviteCode}',
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                      const SizedBox(height: 4),
+                      const Text(
+                        'Bạn bè nhập mã này ở màn "Tham gia chuyến đi" để vào chuyến.',
+                        style: TextStyle(fontSize: 12.5),
+                      ),
+                      if (trip.inviteCode.isNotEmpty) ...[
+                        const SizedBox(height: 8),
+                        OutlinedButton.icon(
+                          onPressed: () {
+                            Clipboard.setData(
+                              ClipboardData(text: trip.inviteCode),
+                            );
+                            showTopAppToast(context, 'Đã sao chép mã mời');
+                          },
+                          icon: const Icon(Icons.copy, size: 16),
+                          label: const Text('Sao chép mã'),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const Divider(height: 24),
+            const Text(
+              'Đang trong chuyến đi',
+              style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
+            ),
+            const SizedBox(height: 4),
             ...trip.members.map(
               (m) => ListTile(
                 contentPadding: EdgeInsets.zero,
@@ -156,16 +197,16 @@ class _TripMembersSheetState extends ConsumerState<_TripMembersSheet> {
                     m.name.isNotEmpty ? m.name[0].toUpperCase() : '?',
                   ),
                 ),
-                title: Text(m.name),
+                title: Text(m.name.replaceAll('(Chủ trip)', '(Chủ chuyến)')),
                 trailing: Chip(
                   label: Text(
                     m.role == 'owner'
-                        ? 'Chủ trip'
+                        ? 'Chủ chuyến'
                         : m.role == 'admin'
-                            ? 'Quản trị'
-                            : m.role == 'editor'
-                                ? 'Biên tập'
-                                : 'Xem',
+                        ? 'Quản trị'
+                        : m.role == 'editor'
+                        ? 'Biên tập'
+                        : 'Xem',
                     style: const TextStyle(fontSize: 11),
                   ),
                   visualDensity: VisualDensity.compact,
@@ -184,7 +225,7 @@ class _TripMembersSheetState extends ConsumerState<_TripMembersSheet> {
                   child: TextField(
                     controller: _searchCtrl,
                     decoration: const InputDecoration(
-                      hintText: 'Tìm theo tên hoặc username...',
+                      hintText: 'Tìm theo tên hoặc tên đăng nhập...',
                       border: OutlineInputBorder(),
                       contentPadding: EdgeInsets.symmetric(
                         horizontal: 12,
@@ -231,54 +272,6 @@ class _TripMembersSheetState extends ConsumerState<_TripMembersSheet> {
                 ),
               ),
             ],
-            const Divider(height: 24),
-            const Text(
-              'Mã mời / QR',
-              style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
-            ),
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                if (trip.inviteCode.isNotEmpty)
-                  QrImageView(
-                    data: trip.inviteCode,
-                    size: 96,
-                    backgroundColor: Colors.white,
-                  ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        trip.inviteCode.isEmpty
-                            ? 'Trip này chưa có mã mời.'
-                            : 'Mã mời: ${trip.inviteCode}',
-                        style: const TextStyle(fontWeight: FontWeight.w700),
-                      ),
-                      const SizedBox(height: 4),
-                      const Text(
-                        'Người khác nhập mã này ở màn "Tham gia chuyến đi" để vào trip.',
-                        style: TextStyle(fontSize: 12.5),
-                      ),
-                      if (trip.inviteCode.isNotEmpty) ...[
-                        const SizedBox(height: 8),
-                        OutlinedButton.icon(
-                          onPressed: () {
-                            Clipboard.setData(
-                              ClipboardData(text: trip.inviteCode),
-                            );
-                            showTopAppToast(context, 'Đã sao chép mã mời');
-                          },
-                          icon: const Icon(Icons.copy, size: 16),
-                          label: const Text('Sao chép mã'),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-              ],
-            ),
             if (_loadingLists)
               const Padding(
                 padding: EdgeInsets.symmetric(vertical: 16),
@@ -288,7 +281,7 @@ class _TripMembersSheetState extends ConsumerState<_TripMembersSheet> {
               if (_requests.isNotEmpty) ...[
                 const Divider(height: 24),
                 const Text(
-                  'Yêu cầu xin vào trip',
+                  'Yêu cầu xin vào chuyến đi',
                   style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
                 ),
                 const SizedBox(height: 8),
@@ -308,13 +301,10 @@ class _TripMembersSheetState extends ConsumerState<_TripMembersSheet> {
                             if (!mounted) return;
                             if (ok) {
                               setState(
-                                () => _requests.removeWhere(
-                                  (x) => x.id == r.id,
-                                ),
+                                () =>
+                                    _requests.removeWhere((x) => x.id == r.id),
                               );
-                              await ref
-                                  .read(tripListProvider.notifier)
-                                  .load();
+                              await ref.read(tripListProvider.notifier).load();
                             }
                             showTopAppToast(
                               context,
@@ -331,9 +321,8 @@ class _TripMembersSheetState extends ConsumerState<_TripMembersSheet> {
                             if (!mounted) return;
                             if (ok) {
                               setState(
-                                () => _requests.removeWhere(
-                                  (x) => x.id == r.id,
-                                ),
+                                () =>
+                                    _requests.removeWhere((x) => x.id == r.id),
                               );
                             }
                             showTopAppToast(
@@ -351,7 +340,7 @@ class _TripMembersSheetState extends ConsumerState<_TripMembersSheet> {
               if (_myInvitations.isNotEmpty) ...[
                 const Divider(height: 24),
                 const Text(
-                  'Lời mời vào trip này đang chờ bạn',
+                  'Lời mời vào chuyến đi này đang chờ bạn',
                   style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
                 ),
                 const SizedBox(height: 8),
@@ -361,7 +350,7 @@ class _TripMembersSheetState extends ConsumerState<_TripMembersSheet> {
                     title: Text(
                       inv.tripTitle.isNotEmpty
                           ? inv.tripTitle
-                          : 'Lời mời vào trip',
+                          : 'Lời mời vào chuyến đi',
                     ),
                     trailing: Row(
                       mainAxisSize: MainAxisSize.min,
@@ -378,16 +367,16 @@ class _TripMembersSheetState extends ConsumerState<_TripMembersSheet> {
                                   (x) => x.id == inv.id,
                                 ),
                               );
-                              await ref
-                                  .read(tripListProvider.notifier)
-                                  .load();
+                              await ref.read(tripListProvider.notifier).load();
                             }
                             showTopAppToast(
                               context,
-                              ok ? 'Đã vào trip' : 'Chấp nhận thất bại.',
+                              ok
+                                  ? 'Đã vào chuyến đi'
+                                  : 'Chưa vào được chuyến đi.',
                             );
                           },
-                          child: const Text('Vào trip'),
+                          child: const Text('Vào chuyến'),
                         ),
                         TextButton(
                           onPressed: () async {
@@ -416,11 +405,6 @@ class _TripMembersSheetState extends ConsumerState<_TripMembersSheet> {
               ],
             ],
             const Divider(height: 24),
-            const Text(
-              'Rời trip: backend chưa có endpoint rời trip nên chưa làm được.',
-              style: TextStyle(fontSize: 12.5, color: AppColors.textMuted),
-            ),
-            const SizedBox(height: 12),
             SizedBox(
               width: double.infinity,
               child: OutlinedButton.icon(
@@ -430,7 +414,7 @@ class _TripMembersSheetState extends ConsumerState<_TripMembersSheet> {
                     builder: (ctx) => AlertDialog(
                       title: const Text('Xóa chuyến đi?'),
                       content: Text(
-                        'Xóa "${trip.title}" vĩnh viễn. Chỉ owner mới xóa được.',
+                        'Xóa "${trip.title}" vĩnh viễn. Chỉ chủ chuyến mới xóa được.',
                       ),
                       actions: [
                         TextButton(
@@ -442,7 +426,7 @@ class _TripMembersSheetState extends ConsumerState<_TripMembersSheet> {
                           style: FilledButton.styleFrom(
                             backgroundColor: AppColors.dangerRed,
                           ),
-                          child: const Text('Xóa trip'),
+                          child: const Text('Xóa chuyến'),
                         ),
                       ],
                     ),
@@ -459,7 +443,7 @@ class _TripMembersSheetState extends ConsumerState<_TripMembersSheet> {
                   } else {
                     showTopAppToast(
                       context,
-                      'Xóa thất bại — chỉ owner mới được xóa trip.',
+                      'Chưa xóa được — chỉ chủ chuyến mới xóa được chuyến đi này.',
                     );
                   }
                 },

@@ -77,7 +77,7 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pumpAndSettle();
-    expect(find.text('Copy'), findsOneWidget);
+    expect(find.text('Sao chép dạng chữ'), findsOneWidget);
     await tester.drag(find.byType(CustomScrollView), const Offset(0, -350));
     await tester.pumpAndSettle();
     // 9 (không phải 27 như trước): màn shared trip nay render số điểm

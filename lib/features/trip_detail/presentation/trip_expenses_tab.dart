@@ -8,12 +8,12 @@ import '../../../shared/widgets/app_image.dart';
 import '../../../shared/widgets/app_ui_widgets.dart';
 import '../data/trip_models.dart';
 
-/// Tab Chi tiêu trong chi tiết chuyến đi, bố cục theo bản tham chiếu:
-/// "Đã chi" + thanh ngân sách, donut theo nhóm chi kèm chú thích,
+/// Tab Chi tiêu trong chi tiết chuyến đi: "Đã chi" + thanh ngân sách,
+/// danh sách thanh ngang theo nhóm chi (tên, số tiền, %, thanh tỉ lệ),
 /// "Công nợ nhóm" từng thành viên và nút "Ai trả ai" mở sheet quyết
 /// toán tối giản. Mọi số liệu tính trực tiếp từ [Trip.expenses] thật.
 
-/// Màu donut/chú thích theo nhóm chi, đồng bộ [AppColors].
+/// Màu thanh/chú thích theo nhóm chi, đồng bộ [AppColors].
 Color expenseCategoryColor(String category) => switch (category) {
   'Ăn uống' => AppColors.catFood,
   'Di chuyển' => AppColors.catTransport,
@@ -299,7 +299,7 @@ class TripExpensesTab extends StatelessWidget {
           ],
           const SizedBox(height: 22),
 
-          // --- Donut theo nhóm chi ----------------------------------
+          // --- Thanh ngang theo nhóm chi ------------------------------
           if (categories.isEmpty)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 12),
@@ -309,87 +309,80 @@ class TripExpensesTab extends StatelessWidget {
               ),
             )
           else
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
+            Column(
+              key: const ValueKey('expense_category_bars'),
               children: [
-                _ExpenseDonut(categories: categories, total: total),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    children: [
-                      for (final entry in categories)
-                        Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 4),
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Padding(
-                                padding: const EdgeInsets.only(top: 4),
-                                child: Container(
-                                  width: 10,
-                                  height: 10,
-                                  decoration: BoxDecoration(
-                                    color: expenseCategoryColor(entry.key),
-                                    shape: BoxShape.circle,
-                                  ),
+                for (final entry in categories)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 14),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Row(
+                          children: [
+                            Container(
+                              width: 10,
+                              height: 10,
+                              decoration: BoxDecoration(
+                                color: expenseCategoryColor(entry.key),
+                                shape: BoxShape.circle,
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                expenseCategoryLabel(context, entry.key),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppColors.textPrimary(context),
                                 ),
                               ),
-                              const SizedBox(width: 8),
-                              // Tên nhóm + số tiền xếp dọc: để ngang
-                              // một hàng thì tên bị số tiền ép thành
-                              // "Hoạt đ..." / "Di chuy..." trên màn hẹp.
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      expenseCategoryLabel(
-                                        context,
-                                        entry.key,
-                                      ),
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(
-                                        fontSize: 13.5,
-                                        fontWeight: FontWeight.w600,
-                                        color: AppColors.textPrimary(context),
-                                      ),
-                                    ),
-                                    FittedBox(
-                                      fit: BoxFit.scaleDown,
-                                      alignment: Alignment.centerLeft,
-                                      child: Text(
-                                        _vnd(entry.value),
-                                        maxLines: 1,
-                                        style: TextStyle(
-                                          fontSize: 12.5,
-                                          fontWeight: FontWeight.w800,
-                                          color: AppColors.textSecondary(
-                                            context,
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
+                            ),
+                            const SizedBox(width: 8),
+                            Text(
+                              _vnd(entry.value),
+                              maxLines: 1,
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w800,
+                                color: AppColors.textPrimary(context),
                               ),
-                              const SizedBox(width: 8),
-                              Text(
+                            ),
+                            const SizedBox(width: 8),
+                            SizedBox(
+                              width: 40,
+                              child: Text(
                                 total > 0
                                     ? '${(entry.value * 100 / total).round()}%'
                                     : '0%',
+                                textAlign: TextAlign.right,
                                 style: TextStyle(
                                   fontSize: 13,
                                   fontWeight: FontWeight.w700,
                                   color: AppColors.textSecondary(context),
                                 ),
                               ),
-                            ],
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 6),
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(999),
+                          child: LinearProgressIndicator(
+                            value: total > 0
+                                ? (entry.value / total).clamp(0.0, 1.0)
+                                : 0,
+                            minHeight: 8,
+                            backgroundColor: AppColors.border(context),
+                            color: expenseCategoryColor(entry.key),
                           ),
                         ),
-                    ],
+                      ],
+                    ),
                   ),
-                ),
               ],
             ),
           const SizedBox(height: 26),
@@ -700,88 +693,4 @@ class _MemberBalanceRow extends StatelessWidget {
       ),
     );
   }
-}
-
-/// Donut theo tỉ lệ nhóm chi, tâm ghi "VND" như bản tham chiếu.
-class _ExpenseDonut extends StatelessWidget {
-  const _ExpenseDonut({required this.categories, required this.total});
-
-  final List<MapEntry<String, int>> categories;
-  final int total;
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      key: const ValueKey('expense_donut'),
-      width: 116,
-      height: 116,
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          CustomPaint(
-            size: const Size(116, 116),
-            painter: _DonutPainter(
-              categories: categories,
-              total: total,
-              trackColor: AppColors.border(context),
-            ),
-          ),
-          Text(
-            'VND',
-            style: TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.w800,
-              color: AppColors.textPrimary(context),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _DonutPainter extends CustomPainter {
-  const _DonutPainter({
-    required this.categories,
-    required this.total,
-    required this.trackColor,
-  });
-
-  final List<MapEntry<String, int>> categories;
-  final int total;
-  final Color trackColor;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    const stroke = 24.0;
-    final rect =
-        Offset(stroke / 2, stroke / 2) &
-        Size(size.width - stroke, size.height - stroke);
-    final track = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = stroke
-      ..color = trackColor;
-    canvas.drawArc(rect, 0, math.pi * 2, false, track);
-    if (total <= 0) return;
-
-    var start = -math.pi / 2;
-    for (final entry in categories) {
-      final sweep = entry.value / total * math.pi * 2;
-      // Khe hở nhỏ giữa các cung cho dễ đọc, trừ cung quá bé.
-      final gap = sweep > 0.06 ? 0.03 : 0.0;
-      final paint = Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = stroke
-        ..strokeCap = StrokeCap.butt
-        ..color = expenseCategoryColor(entry.key);
-      canvas.drawArc(rect, start + gap / 2, sweep - gap, false, paint);
-      start += sweep;
-    }
-  }
-
-  @override
-  bool shouldRepaint(_DonutPainter oldDelegate) =>
-      oldDelegate.categories != categories ||
-      oldDelegate.total != total ||
-      oldDelegate.trackColor != trackColor;
 }

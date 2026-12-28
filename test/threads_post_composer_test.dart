@@ -16,11 +16,11 @@ import 'package:travelplanner/features/feed/presentation/post_card.dart';
 import 'package:travelplanner/features/profile/presentation/profile_blogger_widgets.dart';
 import 'package:travelplanner/features/profile/presentation/profile_screen.dart';
 
-/// Đăng bài kiểu Threads khung ảnh 4:5:
+/// Đăng bài khung ảnh 4:3:
 /// - Mở composer từ "Viết bài" ở Profile: avatar + tên Công Tùng,
 ///   hint đúng, nút Đăng disabled khi chữ và ảnh đều trống.
 /// - Chọn 3 ảnh mẫu, xóa 1 bằng nút ×, gắn địa điểm + cảm xúc,
-///   đăng bài 2 ảnh khung 4:5.
+///   đăng bài 2 ảnh khung 4:3.
 /// - Bài hiện đầu Feed, là ô đầu tiên tab Bài viết ở Profile, lưu
 ///   vào `tp_v1_posts`; tim/lưu/bình luận có phản hồi và được lưu.
 /// - Container mới đọc lại SharedPreferences vẫn thấy bài ở đầu Feed.
@@ -75,7 +75,7 @@ Future<void> _pumpSteps(WidgetTester tester, [int steps = 6]) async {
 
 void main() {
   testWidgets(
-    'đăng bài 2 ảnh mẫu 4:5 từ Profile -> đầu Feed + tab Bài viết, '
+    'đăng bài 2 ảnh mẫu 4:3 từ Profile -> đầu Feed + tab Bài viết, '
     'đọc lại SharedPreferences còn bài',
     (tester) async {
       tester.view.physicalSize = const Size(360, 800);
@@ -144,7 +144,11 @@ void main() {
       await _pumpSteps(tester, 2);
       expect(find.byKey(const ValueKey('composer_image_2')), findsOneWidget);
 
-      // Xóa 1 ảnh bằng nút ×, còn đúng 2 ảnh khung 4:5.
+      // Xóa 1 ảnh bằng nút ×, còn đúng 2 ảnh khung 4:3.
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('composer_remove_image_2')),
+      );
+      await tester.pump();
       await tester.tap(
         find.byKey(const ValueKey('composer_remove_image_2')),
       );
@@ -159,7 +163,7 @@ void main() {
           )
           .map((w) => w.aspectRatio)
           .toList();
-      expect(ratios, containsAll(<double>[4 / 5, 4 / 5]));
+      expect(ratios, containsAll(<double>[4 / 3, 4 / 3]));
 
       // Gắn địa điểm + cảm xúc từ dữ liệu mẫu.
       await tester.tap(find.byKey(const ValueKey('composer_tool_place')));
@@ -209,8 +213,19 @@ void main() {
       );
       expect(grid.tiles.first.postId, storedPost['id']);
       expect(grid.tiles.first.images, hasLength(2));
+      // Lưới bài viết ở Profile cũng dùng khung 4:3 như feed/composer.
+      final gridView = tester.widget<GridView>(
+        find.descendant(
+          of: find.byType(ProfilePhotoGrid),
+          matching: find.byType(GridView),
+        ),
+      );
+      final gridDelegate =
+          gridView.gridDelegate
+              as SliverGridDelegateWithFixedCrossAxisCount;
+      expect(gridDelegate.childAspectRatio, 4 / 3);
 
-      // Thẻ bài trên Feed: khung 4:5 vuốt ngang, tim/lưu/bình luận
+      // Thẻ bài trên Feed: khung 4:3 vuốt ngang, tim/lưu/bình luận
       // đều có phản hồi và ghi lại vào tp_v1_posts.
       await tester.pumpWidget(
         _app(
@@ -243,7 +258,7 @@ void main() {
           matching: find.byType(AspectRatio),
         ),
       );
-      expect(cardRatio.aspectRatio, 4 / 5);
+      expect(cardRatio.aspectRatio, 4 / 3);
       expect(find.text('1/2'), findsOneWidget);
 
       await tester.tap(find.byIcon(Icons.favorite_border));

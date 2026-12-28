@@ -61,7 +61,8 @@ class _EmptyExploreRepository implements ExploreRepository {
 }
 
 /// Repo remote chạy tốt — dữ liệu khác hẳn mock, để kiểm chứng
-/// remote-first (không fallback khi remote trả đủ dữ liệu).
+/// remote đứng đầu danh sách và MockCatalog chỉ bổ sung phía sau
+/// (không fallback toàn bộ khi remote trả dữ liệu).
 class _RemoteOkExploreRepository implements ExploreRepository {
   @override
   Future<List<PlaceSummary>> getPlaces({String? city, String? query}) async =>
@@ -95,6 +96,10 @@ class _RemoteOkExploreRepository implements ExploreRepository {
       howToEat: 'ăn',
       regionalVariant: 'remote',
       accentColor: Colors.blue,
+      // Merge bỏ món remote thiếu tọa độ (lat/lng = 0) nên fixture
+      // remote chạy tốt phải có tọa độ thật như dữ liệu server đủ.
+      lat: 21.0285,
+      lng: 105.8542,
     ),
   ];
 
@@ -165,15 +170,28 @@ void main() {
       expect(state.foods, isNotEmpty);
     });
 
-    test('repo chạy tốt -> giữ dữ liệu remote, không fallback mock', () async {
+    test('repo chạy tốt -> remote đứng đầu, MockCatalog bổ sung phía sau',
+        () async {
       final container = _containerWith(_RemoteOkExploreRepository());
       final notifier = container.read(exploreProvider.notifier);
       await notifier.load();
 
       final state = container.read(exploreProvider);
       expect(state.isLoading, isFalse);
-      expect(state.places.map((p) => p.id), ['remote_1']);
-      expect(state.foods.map((f) => f.id), ['remote_f1']);
+      // ExploreNotifier cố ý trộn: remote trước, catalog Hà Nội nối sau
+      // (khử trùng theo id/tên) để bản đồ/chip lọc luôn đủ gợi ý.
+      expect(state.places.first.id, 'remote_1');
+      expect(state.places.length, greaterThan(1));
+      expect(
+        state.places.skip(1).map((p) => p.id),
+        containsAll(['p_hanoi_1', 'p_hanoi_2', 'p_hanoi_3', 'p_hanoi_4']),
+      );
+      expect(state.foods.first.id, 'remote_f1');
+      expect(state.foods.length, greaterThan(1));
+      expect(
+        state.foods.skip(1).map((f) => f.id),
+        isNot(contains('remote_f1')),
+      );
       expect(state.weather!.tempC, 30);
     });
 

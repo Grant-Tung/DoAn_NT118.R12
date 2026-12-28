@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+
 import '../../../core/theme/app_colors.dart';
 import '../../../shared/widgets/app_toast.dart';
 import '../../auth/application/auth_provider.dart';
@@ -17,8 +18,6 @@ class JoinTripScreen extends ConsumerStatefulWidget {
 class _JoinTripScreenState extends ConsumerState<JoinTripScreen> {
   final _codeCtrl = TextEditingController();
   bool _joining = false;
-
-  static const _sampleCodes = ['DALAT2026', 'QTRI2026', 'HNFOOD26', 'HUE2026'];
 
   @override
   void dispose() {
@@ -44,7 +43,12 @@ class _JoinTripScreenState extends ConsumerState<JoinTripScreen> {
       return;
     }
     showTopAppToast(context, 'Đã tham gia chuyến đi');
-    context.go('/trips');
+    final joined = ref.read(tripListProvider);
+    if (joined.isNotEmpty) {
+      context.go('/trips/${joined.first.id}');
+    } else {
+      context.go('/trips');
+    }
   }
 
   @override
@@ -59,18 +63,26 @@ class _JoinTripScreenState extends ConsumerState<JoinTripScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Icon(LucideIcons.ticket, size: 48, color: AppColors.primary),
+              const Icon(
+                LucideIcons.ticket,
+                size: 48,
+                color: AppColors.primaryFilled,
+              ),
               const SizedBox(height: 12),
-              const Text(
+              Text(
                 'Nhập mã mời chuyến đi',
                 textAlign: TextAlign.center,
                 style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18),
               ),
               const SizedBox(height: 6),
-              const Text(
+              Text(
                 'Nhập mã mời hoặc dán liên kết chia sẻ từ chuyến đi',
                 textAlign: TextAlign.center,
-                style: TextStyle(color: AppColors.textMuted, fontSize: 12),
+                style: TextStyle(
+                  color: AppColors.textSecondary(context),
+                  fontSize: 13,
+                  height: 1.4,
+                ),
               ),
               const SizedBox(height: 20),
               TextField(
@@ -80,33 +92,18 @@ class _JoinTripScreenState extends ConsumerState<JoinTripScreen> {
                 onSubmitted: (_) => _submit(userName),
                 decoration: const InputDecoration(
                   labelText: 'Mã mời',
-                  hintText: 'VD: DALAT2026',
+                  hintText: 'VD: HUE2026',
                   prefixIcon: Icon(LucideIcons.hash),
                 ),
-              ),
-              const SizedBox(height: 12),
-              Wrap(
-                spacing: 8,
-                runSpacing: 6,
-                children: [
-                  for (final sample in _sampleCodes)
-                    ActionChip(
-                      label: Text(sample, style: const TextStyle(fontSize: 12)),
-                      onPressed: () {
-                        _codeCtrl.text = sample;
-                        setState(() {});
-                      },
-                    ),
-                ],
               ),
               const Spacer(),
               FilledButton(
                 onPressed: _joining ? null : () => _submit(userName),
                 style: FilledButton.styleFrom(
-                  backgroundColor: AppColors.primary,
+                  backgroundColor: AppColors.primaryFilled,
                   padding: const EdgeInsets.symmetric(vertical: 15),
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(999),
+                    borderRadius: BorderRadius.circular(12),
                   ),
                 ),
                 child: _joining

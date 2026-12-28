@@ -15,7 +15,7 @@ import 'package:travelplanner/features/map/presentation/map_screen.dart';
 
 /// Bản đồ & Địa điểm đã lưu:
 /// - Pin thường tròn xanh, pin đã lưu giọt nước hồng + tim trắng.
-/// - Cụm nút Vị trí tôi / Đã lưu (badge đếm dữ liệu đã lưu thật:
+/// - Cụm nút Trung tâm / Đã lưu (badge đếm dữ liệu đã lưu thật:
 ///   3 địa điểm mẫu + 2 quán mẫu của savedItemsProvider, cộng quán
 ///   trong `tp_v1_saved`).
 /// - Sheet Đã lưu lọc Tất cả / Địa điểm / Quán ăn; chạm một mục đóng
@@ -141,7 +141,7 @@ void main() {
 
       // Cụm nút góc phải trên + badge 6 (3 địa điểm mẫu + 2 quán
       // mẫu + 1 quán trong tp_v1_saved).
-      expect(find.text('Vị trí tôi'), findsOneWidget);
+      expect(find.text('Trung tâm'), findsOneWidget);
       expect(find.text('Đã lưu'), findsOneWidget);
       expect(
         find.descendant(

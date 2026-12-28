@@ -459,15 +459,15 @@ void _onboardingViewportTests() {
 
       await tester.pumpWidget(_wrap('/onboarding', prefs));
       await _pumpSettled(tester);
-      expect(find.text('Tạo bản đồ du lịch riêng'), findsOneWidget);
+      expect(find.text('Lên kế hoạch cho chuyến đi'), findsOneWidget);
       expect(find.text('Bỏ qua'), findsOneWidget);
 
       // Lướt hết 4 slide, kiểm tra slogan gốc từng slide.
       const titles = [
-        'Tạo bản đồ du lịch riêng',
-        'Xem bạn bè đã đi đâu',
-        'Một kế hoạch, cả nhóm cùng đi',
-        'Tìm được chỗ hay? Chia sẻ ngay',
+        'Lên kế hoạch cho chuyến đi',
+        'Rủ bạn bè cùng tham gia',
+        'Tìm quán hay trên bản đồ',
+        'Chia sẻ và viết đánh giá',
       ];
       for (var i = 1; i < titles.length; i++) {
         await tester.drag(

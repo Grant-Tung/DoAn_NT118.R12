@@ -245,7 +245,7 @@ void main() {
       },
     );
 
-    testWidgets('bấm gợi ý mở chi tiết quán', (tester) async {
+    testWidgets('bấm gợi ý hiện thẻ, Chi tiết mở chi tiết quán', (tester) async {
       tester.view.physicalSize = const Size(360, 800);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
@@ -257,6 +257,10 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
       await tester.tap(_suggestion('f_hn_1'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.byKey(const ValueKey('map_summary_card')), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('map_summary_detail')));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 500));
       expect(find.text('food:f_hn_1'), findsOneWidget);

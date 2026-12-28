@@ -21,7 +21,8 @@ import 'app_images.dart';
 /// - Ảnh chỉ decode đúng kích thước hiển thị: [memCacheWidth]/
 /// [memCacheHeight] (pixel vật lý) giới hạn kích thước decode; không
 /// truyền thì tự suy ra từ [width]/[height] × mật độ điểm ảnh của màn
-/// hình (tối đa 1200px mỗi chiều). Nhờ đó ảnh gốc 2000px+ hiển thị ở
+/// hình, chỉ decode MỘT chiều (chiều lớn hơn, tối đa 1600px) để
+/// `BoxFit.cover` không méo/mờ. Nhờ đó ảnh gốc 2000px+ hiển thị ở
 /// ô 162dp không bị decode full-res gây giật + tốn RAM. Đây chính là
 /// bước "thumbnail": decode ở đúng cỡ hiển thị thay vì cỡ gốc;
 /// ảnh chờ tải vẫn là ảnh fallback thật như trước (không thêm request
@@ -74,49 +75,100 @@ class AppImage extends StatelessWidget {
   ///
   /// Lưu ý quan trọng: KHÔNG truyền đồng thời cả cacheWidth lẫn cacheHeight
   /// khi dùng BoxFit.cover vì ResizeImage sẽ nén/kéo ảnh thành hình vuông
-  /// hoặc hình chữ nhật dẹt trước khi crop, làm ảnh trên Newsfeed bị mờ.
-  /// Chỉ truyền 1 chiều (ưu tiên chiều lớn hơn, tối thiểu 900px cho ảnh rộng)
-  /// để Flutter giữ nguyên tỷ lệ gốc sắc nét.
+  /// hoặc hình chữ nhật dẹt trước khi crop, làm ảnh bị mờ. Chỉ truyền
+  /// 1 chiều (chiều lớn hơn của khung hiển thị) để Flutter giữ nguyên
+  /// tỷ lệ gốc sắc nét; không có sàn tối thiểu nào — ô 162dp decode
+  /// đúng 162px × DPR, hero rộng 800dp decode đúng 800px × DPR.
+  ///
+  /// Cách suy ra cỡ khung theo từng chiều, ưu tiên giảm dần:
+  /// 1. [width]/[height] tường minh hữu hạn — thắng tuyệt đối, KHÔNG
+  ///    lấy `constraints.maxWidth/maxHeight` thay thế (constraints lỏng
+  ///    của Scaffold/ListView là cả màn hình, lấy nó làm cỡ khung thì
+  ///    ô 162×112 bị decode tới 1600px).
+  /// 2. Chiều tường minh `double.infinity` (lấp đầy khung cha): lấy
+  ///    giới hạn trên của constraints nếu bounded, không thì lấy cỡ
+  ///    màn hình.
+  /// 3. Chiều để trống (null): chỉ lấy constraints khi khung bị ép
+  ///    chặt (tight, min == max — vd: `AspectRatio`, `Expanded`,
+  ///    `Positioned.fill`, ô grid) hoặc khi giới hạn trên bounded và
+  ///    không vượt quá màn hình (khung lỏng nhưng vẫn trong viewport,
+  ///    vd: cột trong ListView). Ngoài ra để trống chiều đó.
   ({int? width, int? height}) _resolveMemCache(
     BuildContext context,
-    BoxConstraints constraints,
+    BoxConstraints? constraints,
   ) {
-    final dpr = MediaQuery.devicePixelRatioOf(context);
-    final screenW = MediaQuery.sizeOf(context).width;
-    final screenH = MediaQuery.sizeOf(context).height;
-
     if (memCacheWidth != null || memCacheHeight != null) {
       return (width: memCacheWidth, height: memCacheHeight);
     }
 
-    // Ưu tiên kích thước khung thật từ constraints; width/height
-    // tường minh chỉ là dự phòng khi constraints không hữu hạn.
-    double? wPx;
-    if (constraints.hasBoundedWidth && constraints.maxWidth > 0) {
-      wPx = constraints.maxWidth * dpr;
-    } else if (width != null) {
-      wPx = width!.isInfinite ? screenW * dpr : width! * dpr;
-    }
-    double? hPx;
-    if (constraints.hasBoundedHeight && constraints.maxHeight > 0) {
-      hPx = constraints.maxHeight * dpr;
-    } else if (height != null) {
-      hPx = height!.isInfinite ? screenH * dpr : height! * dpr;
+    final dpr = MediaQuery.devicePixelRatioOf(context);
+    final screen = MediaQuery.sizeOf(context);
+
+    double? logicalSize(
+      double? explicit,
+      double minConstraint,
+      double maxConstraint,
+      double screenSize,
+    ) {
+      if (explicit != null) {
+        if (explicit.isFinite) return explicit > 0 ? explicit : null;
+        // double.infinity: lấp đầy khung cha.
+        if (maxConstraint.isFinite && maxConstraint > 0) {
+          return maxConstraint;
+        }
+        return screenSize;
+      }
+      if (constraints == null) return null;
+      if (!maxConstraint.isFinite || maxConstraint <= 0) return null;
+      final tight = minConstraint == maxConstraint;
+      if (tight || maxConstraint <= screenSize) return maxConstraint;
+      return null;
     }
 
-    if (wPx == null && hPx == null) return (width: null, height: null);
+    final w = logicalSize(
+      width,
+      constraints?.minWidth ?? 0,
+      constraints?.maxWidth ?? double.infinity,
+      screen.width,
+    );
+    final h = logicalSize(
+      height,
+      constraints?.minHeight ?? 0,
+      constraints?.maxHeight ?? double.infinity,
+      screen.height,
+    );
+    if (w == null && h == null) return (width: null, height: null);
 
-    // Chỉ dùng 1 chiều (chiều lớn hơn) để không làm méo/mờ ảnh BoxFit.cover.
-    final target = (wPx ?? 0) >= (hPx ?? 0) ? (wPx ?? hPx!) : hPx!;
-    // Ảnh lớn (chiếm ngang màn hình) đảm bảo tối thiểu 1080px để luôn sắc nét.
-    final isWide = (width != null && (width!.isInfinite || width! >= 240));
-    final minFloor = isWide ? 1080 : 1;
-    final clamped = target.round().clamp(minFloor, _maxMemCacheDimension);
+    // Chỉ decode 1 chiều (chiều lớn hơn), trần 1600px, không sàn.
+    final wPx = (w ?? 0) * dpr;
+    final hPx = (h ?? 0) * dpr;
+    final clamped = (wPx >= hPx ? wPx : hPx).round().clamp(
+      1,
+      _maxMemCacheDimension,
+    );
+    return wPx >= hPx
+        ? (width: clamped, height: null)
+        : (width: null, height: clamped);
+  }
 
-    if ((wPx ?? 0) >= (hPx ?? 0)) {
-      return (width: clamped, height: null);
-    }
-    return (width: null, height: clamped);
+  /// Có cần [LayoutBuilder] để đo khung thật hay không.
+  ///
+  /// Không cần khi cỡ decode đã suy được mà không đo: memCache tường
+  /// minh, hoặc ít nhất một chiều [width]/[height] tường minh hữu hạn
+  /// (chiều còn lại null thì bỏ qua, `double.infinity` thì lấy cỡ màn
+  /// hình — xem [_resolveMemCache]). Tránh LayoutBuilder ở các trường
+  /// hợp này là bắt buộc chứ không chỉ tối ưu: LayoutBuilder không hỗ
+  /// trợ intrinsic dimensions nên [AppImage] nằm trong
+  /// `IntrinsicHeight` (vd: timeline gợi ý lộ trình, ảnh 64×64) sẽ
+  /// crash khi cha hỏi chiều cao nội tại.
+  ///
+  /// Chỉ đo khi cả hai chiều đều null/`double.infinity` (vd: ảnh lấp
+  /// đầy `AspectRatio`/`StackFit.expand`/ô grid) — lúc đó khung thật
+  /// chỉ biết qua constraints.
+  bool get _needsLayoutBuilder {
+    if (memCacheWidth != null || memCacheHeight != null) return false;
+    bool isFiniteExplicit(double? v) => v != null && v.isFinite;
+    return !isFiniteExplicit(width) && !isFiniteExplicit(height);
   }
 
   bool get _isNetwork =>
@@ -135,25 +187,35 @@ class AppImage extends StatelessWidget {
     final radius = borderRadius > 0
         ? BorderRadius.circular(borderRadius)
         : BorderRadius.zero;
-    // Đo kích thước hiển thị thật (kể cả khi width/height để trống
-    // hoặc double.infinity trong AspectRatio/Expanded) để decode
-    // đúng cỡ khung: decode nhỏ hơn khung là ảnh bị kéo dãn mờ,
-    // decode thừa thì giật. BoxFit.cover giữ nguyên tỉ lệ gốc.
+    // Chỉ bọc LayoutBuilder khi phải đo khung thật (width/height đều
+    // trống hoặc double.infinity, vd: trong AspectRatio/Expanded) để
+    // decode đúng cỡ khung. Có chiều tường minh hữu hạn thì suy thẳng
+    // từ đó, không đo — vừa tránh decode thừa theo constraints lỏng
+    // cả màn hình, vừa không crash trong IntrinsicHeight (xem
+    // _needsLayoutBuilder).
+    if (!_needsLayoutBuilder) return _buildImage(context, null, radius);
     return LayoutBuilder(
-      builder: (context, constraints) {
-        final memCache = _resolveMemCache(context, constraints);
-        final Widget image = _isNetwork
-            ? _networkImage(memCache)
-            : _isLocalMedia
-            ? _localMediaImage(memCache)
-            : _isFilePath
-            ? _fileImage(File(path), memCache)
-            : _assetImage(memCache);
-        return ClipRRect(
-          borderRadius: radius,
-          child: SizedBox(width: width, height: height, child: image),
-        );
-      },
+      builder: (context, constraints) =>
+          _buildImage(context, constraints, radius),
+    );
+  }
+
+  Widget _buildImage(
+    BuildContext context,
+    BoxConstraints? constraints,
+    BorderRadius radius,
+  ) {
+    final memCache = _resolveMemCache(context, constraints);
+    final Widget image = _isNetwork
+        ? _networkImage(memCache)
+        : _isLocalMedia
+        ? _localMediaImage(memCache)
+        : _isFilePath
+        ? _fileImage(File(path), memCache)
+        : _assetImage(memCache);
+    return ClipRRect(
+      borderRadius: radius,
+      child: SizedBox(width: width, height: height, child: image),
     );
   }
 

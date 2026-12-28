@@ -198,9 +198,14 @@ void main() {
 
   group('Loading/error/empty — không báo sai khi đang tải', () {
     testWidgets('trip list: spinner trước, danh sách sau', (tester) async {
+      // TripListScreen đọc prefs (qua auth/local trips) nên cần override
+      // sharedPreferencesProvider, không thì ProviderException
+      // UnimplementedError.
+      final prefs = await _mockPrefs();
       await tester.pumpWidget(
-        const ProviderScope(
-          child: MaterialApp(home: TripListScreen()),
+        ProviderScope(
+          overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
+          child: const MaterialApp(home: TripListScreen()),
         ),
       );
       // Lần tải đầu: mock repo delay 160ms nên frame đầu phải là spinner,
@@ -213,8 +218,10 @@ void main() {
     });
 
     testWidgets('trip detail id lạ: spinner trước, lỗi sau', (tester) async {
+      final prefs = await _mockPrefs();
       await tester.pumpWidget(
         ProviderScope(
+          overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
           child: MaterialApp(
             locale: const Locale('vi'),
             supportedLocales: AppStrings.supportedLocales,
@@ -258,10 +265,11 @@ void main() {
     });
 
     testWidgets('tìm kiếm lỗi → câu ngắn + nút Thử lại', (tester) async {
-      SharedPreferences.setMockInitialValues({});
+      final prefs = await _mockPrefs();
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
+            sharedPreferencesProvider.overrideWithValue(prefs),
             searchRepositoryProvider.overrideWithValue(
               _ThrowingSearchRepository(),
             ),

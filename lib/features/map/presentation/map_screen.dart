@@ -94,7 +94,8 @@ class _MapScreenState extends ConsumerState<MapScreen> {
     final view = View.of(context);
     final height = view.physicalSize.height / view.devicePixelRatio;
     final bottomPadding = view.padding.bottom / view.devicePixelRatio;
-    final peekPx = 10.0 + 36.0 + 4.0 + 66.0 + 12.0 + 16.0 + 64.0 + bottomPadding;
+    final peekPx =
+        10.0 + 36.0 + 4.0 + 66.0 + 12.0 + 16.0 + 64.0 + bottomPadding;
     return (peekPx / height).clamp(0.2, 0.5);
   }
 
@@ -253,7 +254,9 @@ class _MapScreenState extends ConsumerState<MapScreen> {
       isScrollControlled: true,
       backgroundColor: AppColors.cardBg(context),
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(AppColors.sheetTopRadius),
+        ),
       ),
       builder: (sheetCtx) => _SavedItemsSheet(
         onSelect: (item) {
@@ -447,14 +450,11 @@ class _MapScreenState extends ConsumerState<MapScreen> {
           else ...[
             _SuggestionRow(
               item: suggestions.first,
-              onTap: () => context.push(suggestions.first.detailRoute),
+              onTap: () => _showSummary(suggestions.first),
             ),
             if (showAllSuggestions)
               for (final item in suggestions.skip(1))
-                _SuggestionRow(
-                  item: item,
-                  onTap: () => context.push(item.detailRoute),
-                ),
+                _SuggestionRow(item: item, onTap: () => _showSummary(item)),
           ],
         ],
       ),
@@ -663,9 +663,10 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                       ),
                       child: TextField(
                         controller: _searchCtrl,
-                        onChanged: (v) => ref
-                            .read(exploreProvider.notifier)
-                            .setSearchQuery(v),
+                        onChanged: (v) {
+                          setState(() {});
+                          ref.read(exploreProvider.notifier).setSearchQuery(v);
+                        },
                         decoration: InputDecoration(
                           hintText: AppStrings.of(context, 'searchPlacesHint'),
                           hintStyle: TextStyle(
@@ -677,6 +678,19 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                             size: 20,
                             color: AppColors.textSecondary(context),
                           ),
+                          suffixIcon: _searchCtrl.text.isEmpty
+                              ? null
+                              : IconButton(
+                                  tooltip: AppStrings.of(context, 'close'),
+                                  icon: const Icon(Icons.close, size: 18),
+                                  onPressed: () {
+                                    _searchCtrl.clear();
+                                    setState(() {});
+                                    ref
+                                        .read(exploreProvider.notifier)
+                                        .setSearchQuery('');
+                                  },
+                                ),
                           filled: false,
                           border: InputBorder.none,
                           enabledBorder: InputBorder.none,
@@ -827,7 +841,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
               ),
             ),
 
-          // Cụm nút góc phải trên bản đồ: Vị trí tôi + Đã lưu kèm
+          // Cụm nút góc phải trên bản đồ: Trung tâm + Đã lưu kèm
           // badge số lượng đếm từ danh sách đã lưu thật.
           Positioned(
             right: 16,
@@ -837,7 +851,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
               children: [
                 _MapActionButton(
                   key: const ValueKey('map_my_location_button'),
-                  icon: Icons.my_location,
+                  icon: Icons.center_focus_strong_outlined,
                   label: AppStrings.of(context, 'myLocation'),
                   onTap: () => _mapController.move(
                     _cityCenter(explore.selectedCity),
@@ -883,7 +897,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                       decoration: BoxDecoration(
                         color: AppColors.surfaceBg(context),
                         borderRadius: const BorderRadius.vertical(
-                          top: Radius.circular(26),
+                          top: Radius.circular(AppColors.sheetTopRadius),
                         ),
                         boxShadow: AppColors.isDark(context)
                             ? null
@@ -912,8 +926,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                                   // Mở rộng quá peek một đoạn mới hiện
                                   // các dòng gợi ý còn lại.
                                   showAllSuggestions:
-                                      sheetConstraints.maxHeight >
-                                      peekPx + 24,
+                                      sheetConstraints.maxHeight > peekPx + 24,
                                 ),
                               ),
                         ),
@@ -1199,7 +1212,7 @@ class _SavedPin extends StatelessWidget {
   }
 }
 
-/// Nút pill góc phải trên bản đồ (Vị trí tôi / Đã lưu + badge).
+/// Nút pill góc phải trên bản đồ (Trung tâm / Đã lưu + badge).
 class _MapActionButton extends StatelessWidget {
   const _MapActionButton({
     super.key,
@@ -1300,7 +1313,9 @@ class _SummaryCard extends StatelessWidget {
       key: const ValueKey('map_summary_card'),
       elevation: 8,
       margin: EdgeInsets.zero,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppColors.cardRadius),
+      ),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(12, 12, 8, 12),
         child: Column(
@@ -1378,38 +1393,47 @@ class _SummaryCard extends StatelessWidget {
                   SizedBox(
                     width: double.infinity,
                     child: FilledButton.icon(
-                      key: const ValueKey('map_directions_button'),
-                      onPressed: onDirections,
-                      icon: const Icon(Icons.directions, size: 18),
-                      label: Text(AppStrings.of(context, 'directions')),
+                      key: const ValueKey('map_summary_add_to_trip'),
+                      onPressed: onAddToTrip,
+                      icon: const Icon(Icons.add, size: 18),
+                      label: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          AppStrings.of(context, 'addToTrip'),
+                          maxLines: 1,
+                          softWrap: false,
+                        ),
+                      ),
                       style: FilledButton.styleFrom(
                         backgroundColor: AppColors.primaryFilled,
-                        minimumSize: const Size(0, 42),
-                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        minimumSize: const Size(0, 44),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
                       ),
                     ),
                   ),
                   const SizedBox(height: 8),
-                  // Hai nút cùng chiều cao cố định, chữ một dòng tự
-                  // co vừa nút (màn 320px "Thêm vào chuyến" từng bị
-                  // xuống 2 dòng, lệch hẳn với nút "Chi tiết").
                   Row(
                     children: [
                       Expanded(
-                        child: OutlinedButton(
-                          key: const ValueKey('map_summary_add_to_trip'),
-                          onPressed: onAddToTrip,
+                        child: OutlinedButton.icon(
+                          key: const ValueKey('map_directions_button'),
+                          onPressed: onDirections,
+                          icon: const Icon(Icons.directions, size: 17),
+                          label: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              AppStrings.of(context, 'directions'),
+                              maxLines: 1,
+                              softWrap: false,
+                            ),
+                          ),
                           style: OutlinedButton.styleFrom(
                             fixedSize: const Size.fromHeight(44),
                             padding: const EdgeInsets.symmetric(horizontal: 8),
-                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                          ),
-                          child: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: Text(
-                              AppStrings.of(context, 'addToTrip'),
-                              maxLines: 1,
-                              softWrap: false,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
                             ),
                           ),
                         ),
@@ -1422,7 +1446,9 @@ class _SummaryCard extends StatelessWidget {
                           style: OutlinedButton.styleFrom(
                             fixedSize: const Size.fromHeight(44),
                             padding: const EdgeInsets.symmetric(horizontal: 8),
-                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
                           ),
                           child: FittedBox(
                             fit: BoxFit.scaleDown,

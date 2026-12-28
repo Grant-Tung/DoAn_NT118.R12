@@ -203,13 +203,16 @@ void main() {
       expect(find.text('Chưa có sản phẩm nào'), findsNothing);
     });
 
-    testWidgets('card hiện rating bằng RatingText + nút Đặt chỗ',
-        (tester) async {
+    testWidgets('card hiện rating bằng RatingText, không nút Đặt chỗ '
+        '(phạm vi gợi ý)', (tester) async {
       final prefs = await _mockPrefs();
       await tester.pumpWidget(_wrap(const MarketplaceScreen(), prefs));
       await tester.pumpAndSettle();
       expect(find.byType(RatingText), findsWidgets);
-      expect(find.text('Đặt chỗ'), findsWidgets);
+      // Marketplace chỉ gợi ý: không còn nút Đặt chỗ trên card; hành
+      // động rõ trên card là Chat người bán (+ thêm vào giỏ).
+      expect(find.text('Đặt chỗ'), findsNothing);
+      expect(find.text('Chat người bán'), findsWidgets);
       // Chuỗi xám cũ "thành phố · 4.5 ★" không còn.
       expect(find.textContaining(' ★'), findsNothing);
     });

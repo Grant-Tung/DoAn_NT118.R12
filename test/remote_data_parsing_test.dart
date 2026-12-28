@@ -428,11 +428,12 @@ void main() {
       expect(find.text('Không tìm thấy trang'), findsOneWidget);
       await tester.tap(find.text('Về trang chủ'));
       await tester.pumpAndSettle();
-      expect(find.text('Dành cho bạn'), findsOneWidget);
+      // Trang chủ nay là Bảng tin (tiêu đề 'Dành cho bạn' đã bỏ).
+      expect(find.text('Feed'), findsWidgets);
 
       router.go('/');
       await tester.pumpAndSettle();
-      expect(find.text('Dành cho bạn'), findsOneWidget);
+      expect(find.text('Feed'), findsWidgets);
     });
   });
 }

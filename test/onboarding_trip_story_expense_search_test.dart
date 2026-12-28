@@ -32,42 +32,54 @@ Future<SharedPreferences> _prefs() async {
 }
 
 void main() {
-  testWidgets('Onboarding: poster full-screen, chữ tiếng Việt khi locale vi',
-      (tester) async {
+  testWidgets('Onboarding: slide giản dị, chữ tiếng Việt khi locale vi', (
+    tester,
+  ) async {
     final prefs = await _prefs();
     await tester.pumpWidget(_wrap(const OnboardingScreen(), prefs));
     await tester.pumpAndSettle();
-    expect(find.textContaining('Tự tạo'), findsOneWidget);
-    expect(find.textContaining('Build your own'), findsNothing);
+    expect(find.text('Lên kế hoạch cho chuyến đi'), findsOneWidget);
+    expect(
+      find.text(
+        'Thêm địa điểm, lịch trình và chi phí vào một chuyến đi '
+        'để dễ theo dõi.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Plan your trip'), findsNothing);
     expect(find.text('Bỏ qua'), findsOneWidget);
     expect(find.text('Tiếp tục'), findsOneWidget);
-    expect(find.text('Tạo bản đồ du lịch riêng'), findsOneWidget);
-    // Tem tỉnh + chip nổi quanh khung iPhone.
-    expect(find.text('Hà Giang'), findsOneWidget);
-    expect(find.text('18/34 tỉnh'), findsOneWidget);
+    // Không còn khẩu hiệu trùng, chip tỉnh hay badge của bản poster cũ.
+    expect(find.textContaining('Tự tạo'), findsNothing);
+    expect(find.text('Hà Giang'), findsNothing);
+    expect(find.text('18/34 tỉnh'), findsNothing);
     expect(find.text('18/34 provinces'), findsNothing);
+    expect(tester.takeException(), isNull);
   });
 
-  testWidgets('Trip detail: chế độ Câu chuyện dùng thẻ Polaroid',
-      (tester) async {
+  testWidgets('Trip detail: lịch trình gọn, không toggle/Polaroid', (
+    tester,
+  ) async {
     final prefs = await _prefs();
     await tester.pumpWidget(
       _wrap(const TripDetailScreen(tripId: 'trip_hue_2026'), prefs),
     );
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pumpAndSettle();
-    // Vẫn đủ 4 tab + toggle Câu chuyện / Lịch trình gọn.
-    expect(find.text('Câu chuyện'), findsOneWidget);
-    expect(find.text('Lịch trình gọn'), findsOneWidget);
-    // Thẻ Polaroid ngày 1: tiêu đề + giờ trong huy hiệu tròn + giá.
+    // Vẫn đủ 4 tab; không còn toggle Câu chuyện / Lịch trình gọn,
+    // mặc định danh sách gọn và FAB có nhãn rõ việc.
+    expect(find.text('Câu chuyện'), findsNothing);
+    expect(find.text('Lịch trình gọn'), findsNothing);
+    expect(find.text('Thêm điểm dừng'), findsOneWidget);
+    // Hàng điểm dừng ngày 1: giờ + tiêu đề rõ ràng.
     expect(find.text('Cảng hàng không Quốc tế Phú Bài'), findsOneWidget);
     expect(find.text('05:30'), findsOneWidget);
     expect(find.text('Cung An Định'), findsOneWidget);
   });
 
-  testWidgets(
-      'AddExpense: nút tiền tệ, chip chia tiền, 2 nút đáy cạnh nhau',
-      (tester) async {
+  testWidgets('AddExpense: nút tiền tệ, chip chia tiền, 2 nút đáy cạnh nhau', (
+    tester,
+  ) async {
     final prefs = await _prefs();
     await tester.pumpWidget(
       _wrap(const AddExpenseScreen(tripId: 'trip_hue_2026'), prefs),
@@ -110,8 +122,9 @@ void main() {
     expect(find.text('Chuyến đi *'), findsNothing);
   });
 
-  testWidgets('Search: có tab Chuyến đi, tìm local theo tên trip',
-      (tester) async {
+  testWidgets('Search: có tab Chuyến đi, tìm local theo tên trip', (
+    tester,
+  ) async {
     final prefs = await _prefs();
     await tester.pumpWidget(_wrap(const SearchScreen(), prefs));
     await tester.pumpAndSettle();

@@ -169,11 +169,14 @@ void main() {
       tester,
     ) async {
       final past = _trip(title: 'Huế 3N2D 2026');
+      // Ngày tương lai tương đối so với hôm nay: mốc cố định
+      // 20–23/12/2026 đã qua nên trip bị coi là đã qua.
+      final futureStart = DateTime.now().add(const Duration(days: 30));
       final future = _trip(
         id: 't3',
         title: 'Đà Lạt sắp tới',
-        startDate: DateTime(2026, 12, 20),
-        endDate: DateTime(2026, 12, 23),
+        startDate: futureStart,
+        endDate: futureStart.add(const Duration(days: 3)),
       );
       await _pumpLookback(
         tester,
@@ -194,12 +197,13 @@ void main() {
     testWidgets('chưa có trip đã qua → empty state AppEmptyState', (
       tester,
     ) async {
+      final futureStart = DateTime.now().add(const Duration(days: 30));
       await _pumpLookback(tester, [
         _trip(
           id: 't3',
           title: 'Đà Lạt sắp tới',
-          startDate: DateTime(2026, 12, 20),
-          endDate: DateTime(2026, 12, 23),
+          startDate: futureStart,
+          endDate: futureStart.add(const Duration(days: 3)),
         ),
       ]);
       expect(find.text('Chưa có chuyến đi nào đã qua'), findsOneWidget);

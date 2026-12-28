@@ -329,9 +329,12 @@ void main() {
       final expectedV1 = _suggest(variant: 1);
 
       await tester.tap(find.byKey(const ValueKey('ai_trip_generate')));
-      await tester.pump(const Duration(milliseconds: 100));
-      expect(find.textContaining('đang xếp lịch trình'), findsOneWidget);
-      await tester.pump(const Duration(milliseconds: 600));
+      await tester.pump();
+      // Loading đơn giản: spinner + chữ, không skeleton/delay giả —
+      // chỉ qua một frame rồi có kết quả ngay.
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      expect(find.text('Đang tạo lịch trình gợi ý...'), findsWidgets);
+      await tester.pump();
       await tester.pump();
 
       // Kết quả: header tổng quan + tab Ngày 1..3 + timeline ngày 1.
@@ -408,7 +411,9 @@ void main() {
       expect(tester.takeException(), isNull);
 
       await tester.tap(find.byKey(const ValueKey('ai_trip_generate')));
-      await tester.pump(const Duration(milliseconds: 600));
+      // Không delay giả: loading qua một frame là có kết quả.
+      await tester.pump();
+      await tester.pump();
       await tester.pump();
       expect(find.textContaining('Đà Lạt · 3 ngày · Ước tính'), findsOneWidget);
       expect(tester.takeException(), isNull);

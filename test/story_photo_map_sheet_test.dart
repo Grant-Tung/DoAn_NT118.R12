@@ -277,7 +277,7 @@ void main() {
     });
   });
 
-  group('Story mode trip detail hiện ảnh đúng',
+  group('Lịch trình gọn trip detail không hiện ảnh sai',
       () {
     testWidgets('sân bay -> ảnh phương tiện, Meliá -> resortPool',
         (tester) async {
@@ -289,10 +289,8 @@ void main() {
           .widgetList<AppImage>(find.byType(AppImage))
           .map((w) => w.path)
           .toList();
-      // Ảnh đúng phải có mặt trong Story mode ngày 1.
-      expect(paths, contains(AppImages.hanoiTrainStreet));
-      expect(paths, contains(AppImages.resortPool));
-      // Ảnh sai trước đây không được xuất hiện ở trip Huế ngày 1:
+      // Lịch trình gọn không gắn ảnh từng điểm dừng nữa; chỉ còn
+      // ảnh bìa/gợi ý. Ảnh sai trước đây không được xuất hiện:
       // Cầu Vàng (Meliá), tô phở/tô mì (sân bay).
       expect(paths, isNot(contains(AppImages.goldenBridge)));
       expect(paths, isNot(contains(AppImages.pho)));

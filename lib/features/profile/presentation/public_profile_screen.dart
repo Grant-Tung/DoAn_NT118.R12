@@ -136,11 +136,8 @@ class _PublicProfileScreenState extends ConsumerState<PublicProfileScreen> {
             value: '${profile.tripCount}',
             onTap: () => selectTab(1),
           ),
-          ProfileStat(
-            label: 'Tỉnh',
-            value: '$provinceCount',
-            onTap: () => context.push('/passport'),
-          ),
+          // Ô tỉnh chỉ hiển thị số, không mở Passport từ hồ sơ nữa.
+          ProfileStat(label: 'Tỉnh', value: '$provinceCount'),
           ProfileStat(
             label: AppStrings.of(context, 'follow'),
             value: profile.followerLabel.isNotEmpty

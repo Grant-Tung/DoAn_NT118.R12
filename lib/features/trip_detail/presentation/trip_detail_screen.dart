@@ -8,13 +8,11 @@ import '../../../shared/widgets/app_image.dart';
 import '../../../shared/widgets/app_images.dart';
 import '../../../shared/widgets/app_toast.dart';
 import '../../../shared/widgets/app_ui_widgets.dart';
-import '../../../shared/widgets/grunt_mascot.dart';
 import '../../../shared/widgets/photo_viewer.dart';
 import '../../chat/application/chat_provider.dart';
 import '../../memories/presentation/memories_screen.dart';
 import '../application/trip_provider.dart';
 import '../data/trip_models.dart';
-import 'stop_photo.dart';
 import 'trip_expenses_tab.dart';
 import 'trip_members_sheet.dart';
 
@@ -79,14 +77,6 @@ String _coverImageForTrip(Trip trip) {
   return pool[_stableHash(trip.id) % pool.length];
 }
 
-/// Ảnh có sẵn cho một hoạt động trong chế độ Câu chuyện: dùng chung
-/// [photoForStop] với màn trip được chia sẻ (xem `stop_photo.dart`)
-/// khớp từ khóa theo tên hoạt động + category thay vì xoay mù theo
-/// hash như trước (dữ liệu server đặt category 'Tham quan' cho mọi
-/// hoạt động nên sân bay/Meliá đều nhận ảnh sai).
-String _storyPhotoFor(TripActivity activity, int index) =>
-    photoForStop(activity.title, index, category: activity.category);
-
 /// Chi tiết trip của chính mình — ĐÚNG 4 tab:
 /// Lịch trình / Chi tiêu / Kỷ niệm / Ghi chú.
 class TripDetailScreen extends ConsumerStatefulWidget {
@@ -130,7 +120,6 @@ class _TripDetailScreenState extends ConsumerState<TripDetailScreen> {
   ];
 
   int _tab = 0;
-  int _mode = 0; // 0 = Câu chuyện, 1 = Lịch trình gọn
   int _selectedDay = 1;
   final _noteCtrl = TextEditingController();
 
@@ -198,31 +187,36 @@ class _TripDetailScreenState extends ConsumerState<TripDetailScreen> {
 
     return Scaffold(
       backgroundColor: AppColors.screenBg(context),
-      floatingActionButton: FloatingActionButton(
-        onPressed: () {
-          if (_tab == 1) {
-            context.push('/budget/add?tripId=${trip.id}');
-            return;
-          }
-          ref
-              .read(tripListProvider.notifier)
-              .addActivity(
-                trip.id,
-                TripActivity(
-                  id: 'a_${DateTime.now().millisecondsSinceEpoch}',
-                  dayIndex: _selectedDay,
-                  time: '19:30',
-                  title: 'Dạo phố & thưởng thức đặc sản',
-                  category: 'Nhà hàng',
-                  costVnd: 150000,
-                ),
-              );
-          showTopAppToast(context, 'Đã thêm');
-        },
-        backgroundColor: AppColors.accentPink,
-        shape: const CircleBorder(),
-        child: const Icon(Icons.add, color: Colors.white, size: 30),
-      ),
+      // FAB theo tab, luôn có nhãn chữ rõ việc sẽ làm:
+      // - Lịch trình: mở sheet chọn gợi ý có sẵn để thêm điểm dừng
+      //   (không tự thêm hoạt động giả).
+      // - Chi tiêu: thêm chi tiêu.
+      // - Kỷ niệm / Ghi chú: không hiện FAB (đã có nút riêng trong tab).
+      floatingActionButton: switch (_tab) {
+        0 => FloatingActionButton.extended(
+          onPressed: () => _showAddStopSheet(context, trip),
+          tooltip: 'Thêm điểm dừng vào ngày $_selectedDay',
+          backgroundColor: AppColors.primaryFilled,
+          foregroundColor: Colors.white,
+          icon: const Icon(Icons.add_location_alt_outlined),
+          label: const Text(
+            'Thêm điểm dừng',
+            style: TextStyle(fontWeight: FontWeight.w700),
+          ),
+        ),
+        1 => FloatingActionButton.extended(
+          onPressed: () => context.push('/budget/add?tripId=${trip.id}'),
+          tooltip: 'Thêm chi tiêu',
+          backgroundColor: AppColors.primaryFilled,
+          foregroundColor: Colors.white,
+          icon: const Icon(Icons.add),
+          label: const Text(
+            'Thêm chi tiêu',
+            style: TextStyle(fontWeight: FontWeight.w700),
+          ),
+        ),
+        _ => null,
+      },
       // Chip chọn ngày (tab Lịch trình) là SliverPersistentHeader ghim:
       // khi cuộn, hàng chip dừng ngay dưới status bar (có đệm trên bằng
       // chiều cao status bar + nền đặc) thay vì trượt lên dính sát
@@ -255,7 +249,6 @@ class _TripDetailScreenState extends ConsumerState<TripDetailScreen> {
           ),
           const SliverToBoxAdapter(child: SizedBox(height: 16)),
           if (_tab == 0) ...[
-            SliverToBoxAdapter(child: _buildItineraryHead(context, trip)),
             SliverPersistentHeader(
               pinned: true,
               delegate: _DayChipsHeaderDelegate(
@@ -278,33 +271,100 @@ class _TripDetailScreenState extends ConsumerState<TripDetailScreen> {
     );
   }
 
-  /// Đầu tab Lịch trình: toggle chế độ + bảng ngân sách (chế độ Câu chuyện).
-  /// Hàng chip chọn ngày nằm riêng ở [_DayChipsHeaderDelegate] (ghim).
-  Widget _buildItineraryHead(BuildContext context, Trip trip) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: SegmentedToggle(
-            options: [
-              AppStrings.of(context, 'storyMode'),
-              AppStrings.of(context, 'compactMode'),
-            ],
-            selectedIndex: _mode,
-            onSelected: (i) => setState(() => _mode = i),
+  /// Sheet chọn gợi ý có sẵn để thêm điểm dừng vào ngày đang chọn.
+  /// Chỉ thêm khi người dùng bấm dấu cộng của một gợi ý cụ thể —
+  /// không tự tạo hoạt động mẫu.
+  void _showAddStopSheet(BuildContext context, Trip trip) {
+    showModalBottomSheet<void>(
+      context: context,
+      useRootNavigator: true,
+      useSafeArea: true,
+      showDragHandle: true,
+      backgroundColor: AppColors.cardBg(context),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (sheetContext) => StatefulBuilder(
+        builder: (sheetContext, setSheetState) => SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  'Thêm điểm dừng vào ngày $_selectedDay',
+                  style: TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.textPrimary(sheetContext),
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Chọn một gợi ý gần đây để thêm vào lịch trình.',
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: AppColors.textSecondary(sheetContext),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                for (var i = 0; i < _nearbyPopular.length; i++)
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(
+                      Icons.place_outlined,
+                      color: AppColors.primaryBrand,
+                    ),
+                    title: Text(
+                      _nearbyPopular[i].$2,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                    subtitle: Text(
+                      '${_nearbyPopular[i].$3} · ${_nearbyPopular[i].$5}',
+                    ),
+                    trailing: _addedPopular.contains(i)
+                        ? const Icon(
+                            Icons.check_circle,
+                            color: AppColors.success,
+                          )
+                        : IconButton(
+                            tooltip: 'Thêm ${_nearbyPopular[i].$2}',
+                            onPressed: () async {
+                              await ref
+                                  .read(tripListProvider.notifier)
+                                  .addActivity(
+                                    trip.id,
+                                    TripActivity(
+                                      id: 'a_${DateTime.now().millisecondsSinceEpoch}',
+                                      dayIndex: _selectedDay,
+                                      time: '09:00',
+                                      title: _nearbyPopular[i].$2,
+                                      category: 'Tham quan',
+                                      costVnd: 0,
+                                    ),
+                                  );
+                              if (!mounted) return;
+                              setState(() => _addedPopular.add(i));
+                              if (sheetContext.mounted) {
+                                setSheetState(() {});
+                                showTopAppToast(
+                                  sheetContext,
+                                  'Đã thêm vào ngày $_selectedDay',
+                                );
+                              }
+                            },
+                            icon: const Icon(Icons.add_circle_outline),
+                            color: AppColors.primaryFilled,
+                          ),
+                  ),
+              ],
+            ),
           ),
         ),
-        const SizedBox(height: 16),
-        // Bảng phân bổ ngân sách nằm ở ĐẦU tab Lịch trình, chế độ Câu chuyện
-        if (_mode == 0) ...[
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: _BudgetCard(trip: trip),
-          ),
-          const SizedBox(height: 16),
-        ],
-      ],
+      ),
     );
   }
 
@@ -351,32 +411,51 @@ class _TripDetailScreenState extends ConsumerState<TripDetailScreen> {
                   ],
                 ),
               ),
-              if (_mode == 0)
-                Transform.rotate(
-                  angle: -0.21,
-                  child: Container(
-                    width: 58,
-                    height: 58,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      border: Border.all(color: AppColors.primary, width: 2),
-                    ),
-                    child: Text(
-                      'DAY\n${_selectedDay.toString().padLeft(2, '0')}',
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w800,
-                        color: AppColors.primary,
-                        height: 1.2,
-                      ),
-                    ),
-                  ),
-                ),
             ],
           ),
         ),
+        if (trip.expenses.isNotEmpty) ...[
+          const SizedBox(height: 6),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: InkWell(
+              onTap: () => setState(() => _tab = 1),
+              borderRadius: BorderRadius.circular(8),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      Icons.account_balance_wallet_outlined,
+                      size: 16,
+                      color: AppColors.primaryFilled,
+                    ),
+                    const SizedBox(width: 6),
+                    Flexible(
+                      child: Text(
+                        'Đã chi ${formatVndShort(trip.totalExpenseVnd)} · '
+                        'xem ở tab Chi tiêu',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.primaryFilled,
+                        ),
+                      ),
+                    ),
+                    const Icon(
+                      Icons.chevron_right,
+                      size: 16,
+                      color: AppColors.primaryFilled,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
         const SizedBox(height: 12),
         if (dayActivities.isEmpty) ...[
           Padding(
@@ -384,7 +463,11 @@ class _TripDetailScreenState extends ConsumerState<TripDetailScreen> {
             child: Center(
               child: Column(
                 children: [
-                  const GruntMascot(size: 88),
+                  Icon(
+                    Icons.route_outlined,
+                    size: 44,
+                    color: AppColors.textSecondary(context),
+                  ),
                   const SizedBox(height: 10),
                   Text(
                     AppStrings.of(
@@ -399,7 +482,7 @@ class _TripDetailScreenState extends ConsumerState<TripDetailScreen> {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    AppStrings.of(context, 'tapPlusHint'),
+                    'Bấm "Thêm điểm dừng" hoặc chọn gợi ý bên dưới.',
                     style: TextStyle(
                       fontSize: 13.5,
                       color: AppColors.textSecondary(context),
@@ -409,27 +492,13 @@ class _TripDetailScreenState extends ConsumerState<TripDetailScreen> {
               ),
             ),
           ),
-        ] else if (_mode == 0) ...[
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Column(
-              children: dayActivities
-                  .asMap()
-                  .entries
-                  .map(
-                    (e) => _StoryActivityCard(activity: e.value, index: e.key),
-                  )
-                  .toList(),
-            ),
-          ),
         ] else ...[
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: Column(
+              // Danh sách gọn mặc định: giờ / điểm / chi phí rõ ràng.
               // Hàng hoạt động của CHÍNH chuyến này không có nút ⊕:
-              // điểm đã nằm trong lịch trình rồi, thêm nữa chỉ tạo
-              // bản trùng (nút ⊕ chỉ có nghĩa ở Shared trip / "Mọi
-              // người hay đến", nơi điểm được thêm VÀO chuyến này).
+              // điểm đã nằm trong lịch trình rồi.
               children: dayActivities
                   .map((a) => _CompactStopRow(activity: a))
                   .toList(),
@@ -476,7 +545,7 @@ class _TripDetailScreenState extends ConsumerState<TripDetailScreen> {
                             path: p.$7,
                             width: 196,
                             height: 126,
-                            borderRadius: 16,
+                            borderRadius: 12,
                           ),
                           // Điểm đã thêm vào chuyến này thì không còn
                           // nút ⊕.
@@ -484,37 +553,41 @@ class _TripDetailScreenState extends ConsumerState<TripDetailScreen> {
                             Positioned(
                               top: 8,
                               right: 8,
-                              child: GestureDetector(
-                                onTap: () async {
-                                  await ref
-                                      .read(tripListProvider.notifier)
-                                      .addActivity(
-                                        trip.id,
-                                        TripActivity(
-                                          id: 'a_${DateTime.now().millisecondsSinceEpoch}',
-                                          dayIndex: _selectedDay,
-                                          time: '09:00',
-                                          title: p.$2,
-                                          category: 'Tham quan',
-                                          costVnd: 0,
-                                        ),
-                                      );
-                                  if (!context.mounted) return;
-                                  setState(() => _addedPopular.add(i));
-                                  showTopAppToast(context, 'Đã thêm');
-                                },
-                                child: Container(
-                                  width: 32,
-                                  height: 32,
-                                  decoration: BoxDecoration(
-                                    color: AppColors.cardBg(context),
-                                    shape: BoxShape.circle,
-                                    boxShadow: AppColors.cardShadow,
-                                  ),
-                                  child: Icon(
-                                    Icons.add,
-                                    size: 20,
-                                    color: AppColors.textPrimary(context),
+                              child: Semantics(
+                                button: true,
+                                label: 'Thêm ${p.$2} vào ngày $_selectedDay',
+                                child: GestureDetector(
+                                  onTap: () async {
+                                    await ref
+                                        .read(tripListProvider.notifier)
+                                        .addActivity(
+                                          trip.id,
+                                          TripActivity(
+                                            id: 'a_${DateTime.now().millisecondsSinceEpoch}',
+                                            dayIndex: _selectedDay,
+                                            time: '09:00',
+                                            title: p.$2,
+                                            category: 'Tham quan',
+                                            costVnd: 0,
+                                          ),
+                                        );
+                                    if (!context.mounted) return;
+                                    setState(() => _addedPopular.add(i));
+                                    showTopAppToast(context, 'Đã thêm');
+                                  },
+                                  child: Container(
+                                    width: 36,
+                                    height: 36,
+                                    decoration: BoxDecoration(
+                                      color: AppColors.cardBg(context),
+                                      shape: BoxShape.circle,
+                                      boxShadow: AppColors.cardShadow,
+                                    ),
+                                    child: Icon(
+                                      Icons.add,
+                                      size: 20,
+                                      color: AppColors.textPrimary(context),
+                                    ),
                                   ),
                                 ),
                               ),
@@ -608,7 +681,7 @@ class _TripDetailScreenState extends ConsumerState<TripDetailScreen> {
                 backgroundColor: AppColors.primaryFilled,
                 padding: const EdgeInsets.symmetric(vertical: 13),
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(24),
+                  borderRadius: BorderRadius.circular(12),
                 ),
               ),
               icon: const Icon(Icons.photo_library_outlined, size: 18),
@@ -745,7 +818,8 @@ class _TripDetailScreenState extends ConsumerState<TripDetailScreen> {
                   _noteCtrl.clear();
                 },
                 style: FilledButton.styleFrom(
-                  backgroundColor: AppColors.primary,
+                  backgroundColor: AppColors.primaryFilled,
+                  foregroundColor: Colors.white,
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                 ),
                 child: Text(AppStrings.of(context, 'add')),
@@ -847,7 +921,7 @@ class _HeroHeader extends StatelessWidget {
                       button: true,
                       label: 'Chat nhóm chuyến đi',
                       child: Tooltip(
-                        message: 'Chat nhóm',
+                        message: 'Chat nhóm chuyến đi',
                         child: CircleIconButton(
                           icon: Icons.chat_bubble_outline,
                           onTap: onChatTap,
@@ -855,16 +929,27 @@ class _HeroHeader extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: 8),
-                    CircleIconButton(
-                      icon: Icons.picture_as_pdf_outlined,
-                      onTap: () => context.push('/trips/${trip.id}/export'),
+                    Semantics(
+                      button: true,
+                      label: 'Xuất lịch trình',
+                      child: Tooltip(
+                        message: 'Xuất lịch trình',
+                        child: CircleIconButton(
+                          icon: Icons.picture_as_pdf_outlined,
+                          onTap: () => context.push('/trips/${trip.id}/export'),
+                        ),
+                      ),
                     ),
                     const SizedBox(width: 8),
-                    CircleIconButton(
-                      icon: Icons.more_vert,
-                      onTap: () => showTopAppToast(
-                        context,
-                        'Mã mời: ${trip.inviteCode}',
+                    Semantics(
+                      button: true,
+                      label: 'Mời thành viên',
+                      child: Tooltip(
+                        message: 'Mời thành viên',
+                        child: CircleIconButton(
+                          icon: Icons.person_add_alt_1_outlined,
+                          onTap: onMembersTap,
+                        ),
                       ),
                     ),
                   ],
@@ -881,6 +966,8 @@ class _HeroHeader extends StatelessWidget {
               children: [
                 Text(
                   trip.title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     fontSize: 26,
                     fontWeight: FontWeight.w800,
@@ -911,25 +998,50 @@ class _HeroHeader extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: 12),
-                    GestureDetector(
-                      onTap: onMembersTap,
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Icon(
-                            Icons.people_outline,
-                            size: 15,
-                            color: Colors.white,
+                    Semantics(
+                      button: true,
+                      label:
+                          'Thành viên: ${trip.members.length} người. '
+                          'Bấm để xem và mời thêm',
+                      child: GestureDetector(
+                        onTap: onMembersTap,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 6,
                           ),
-                          const SizedBox(width: 4),
-                          Text(
-                            '${trip.members.length}',
-                            style: const TextStyle(
-                              fontSize: 13,
-                              color: Colors.white,
+                          decoration: BoxDecoration(
+                            color: Colors.black.withValues(alpha: 0.35),
+                            borderRadius: BorderRadius.circular(999),
+                            border: Border.all(
+                              color: Colors.white.withValues(alpha: 0.45),
                             ),
                           ),
-                        ],
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(
+                                Icons.people_outline,
+                                size: 15,
+                                color: Colors.white,
+                              ),
+                              const SizedBox(width: 4),
+                              Text(
+                                '${trip.members.length} thành viên',
+                                style: const TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w700,
+                                  color: Colors.white,
+                                ),
+                              ),
+                              const Icon(
+                                Icons.chevron_right,
+                                size: 15,
+                                color: Colors.white,
+                              ),
+                            ],
+                          ),
+                        ),
                       ),
                     ),
                     const SizedBox(width: 12),
@@ -972,10 +1084,12 @@ class _HeroHeader extends StatelessWidget {
                           color: selected
                               ? AppColors.accentPink
                               : Colors.transparent,
-                          borderRadius: BorderRadius.circular(20),
+                          borderRadius: BorderRadius.circular(999),
                         ),
                         child: Text(
                           tabs[i],
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             fontSize: 13.5,
                             fontWeight: selected
@@ -997,288 +1111,8 @@ class _HeroHeader extends StatelessWidget {
   }
 }
 
-class _BudgetCard extends StatelessWidget {
-  const _BudgetCard({required this.trip});
-
-  final Trip trip;
-
-  @override
-  Widget build(BuildContext context) {
-    final byCat = <String, int>{
-      'Ăn uống': 0,
-      'Di chuyển': 0,
-      'Hoạt động': 0,
-      'Khác': 0,
-    };
-    for (final e in trip.expenses) {
-      final k = byCat.containsKey(e.category) ? e.category : 'Khác';
-      byCat[k] = (byCat[k] ?? 0) + e.amountVnd;
-    }
-
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppColors.cardBg(context),
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: AppColors.isDark(context) ? null : AppColors.cardShadow,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: RichText(
-              text: TextSpan(
-                style: TextStyle(
-                  fontSize: 13.5,
-                  color: AppColors.textSecondary(context),
-                  fontFamily: 'BeVietnamPro',
-                ),
-                children: [
-                  TextSpan(
-                    text: '${formatVndShort(trip.totalExpenseVnd)} ',
-                    style: TextStyle(
-                      fontSize: 21,
-                      fontWeight: FontWeight.w800,
-                      color: AppColors.textPrimary(context),
-                    ),
-                  ),
-                  TextSpan(
-                    text:
-                        '${AppStrings.of(context, 'totalLabel')} · ${formatDotCount(trip.perPersonVnd)} VND ${AppStrings.of(context, 'perPersonSuffix')}',
-                  ),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 14),
-          Row(
-            children: [
-              Expanded(
-                child: Column(
-                  children: [
-                    _SplitRow(
-                      AppStrings.of(context, 'catFood'),
-                      formatVndShort(byCat['Ăn uống'] ?? 0),
-                      AppColors.catFood,
-                    ),
-                    const SizedBox(height: 10),
-                    _SplitRow(
-                      AppStrings.of(context, 'catActivity'),
-                      formatVndShort(byCat['Hoạt động'] ?? 0),
-                      AppColors.catActivity,
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  children: [
-                    _SplitRow(
-                      AppStrings.of(context, 'catTransport'),
-                      formatVndShort(byCat['Di chuyển'] ?? 0),
-                      AppColors.catTransport,
-                    ),
-                    const SizedBox(height: 10),
-                    _SplitRow(
-                      AppStrings.of(context, 'catOther'),
-                      formatVndShort(byCat['Khác'] ?? 0),
-                      AppColors.catOther,
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _SplitRow extends StatelessWidget {
-  const _SplitRow(this.label, this.value, this.dot);
-
-  final String label;
-  final String value;
-  final Color dot;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Container(
-          width: 9,
-          height: 9,
-          decoration: BoxDecoration(color: dot, shape: BoxShape.circle),
-        ),
-        const SizedBox(width: 6),
-        Expanded(
-          child: Text(
-            label,
-            maxLines: 1,
-            softWrap: false,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontSize: 12.5,
-              color: AppColors.textPrimary(context),
-            ),
-          ),
-        ),
-        const SizedBox(width: 4),
-        Text(
-          value,
-          maxLines: 1,
-          softWrap: false,
-          style: TextStyle(
-            fontSize: 12.5,
-            fontWeight: FontWeight.w700,
-            color: AppColors.textPrimary(context),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-/// Thẻ ảnh kiểu Polaroid nghiêng: ảnh có sẵn, viền
-/// trắng dày, caption + chip giá, huy hiệu giờ tròn chồng lên góc phải,
-/// xoay nhẹ xen kẽ trái/phải.
-class _StoryActivityCard extends StatelessWidget {
-  const _StoryActivityCard({required this.activity, required this.index});
-
-  final TripActivity activity;
-  final int index;
-
-  @override
-  Widget build(BuildContext context) {
-    final tilt = index.isEven ? -0.018 : 0.018;
-    return Transform.rotate(
-      angle: tilt,
-      child: Container(
-        margin: const EdgeInsets.only(bottom: 22),
-        padding: const EdgeInsets.fromLTRB(10, 10, 10, 12),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(6),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.16),
-              blurRadius: 12,
-              offset: const Offset(0, 5),
-            ),
-          ],
-        ),
-        child: Stack(
-          clipBehavior: Clip.none,
-          children: [
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(4),
-                  child: AppImage(
-                    path: _storyPhotoFor(activity, index),
-                    width: double.infinity,
-                    height: 190,
-                  ),
-                ),
-                const SizedBox(height: 10),
-                Text(
-                  activity.title,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w800,
-                    fontSize: 16,
-                    color: Colors.black87,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  activity.note?.trim().isNotEmpty == true
-                      ? activity.note!
-                      : activity.category,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 13, color: Colors.grey.shade600),
-                ),
-                if (activity.costVnd > 0) ...[
-                  const SizedBox(height: 8),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 5,
-                    ),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFF1F5F9),
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(
-                          Icons.account_balance_wallet_outlined,
-                          size: 15,
-                          color: Colors.black54,
-                        ),
-                        const SizedBox(width: 5),
-                        Text(
-                          formatVndShort(activity.costVnd),
-                          style: const TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w700,
-                            color: Colors.black87,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ],
-            ),
-            // Huy hiệu giờ tròn chồng lên góc phải.
-            Positioned(
-              top: -16,
-              right: 2,
-              child: Transform.rotate(
-                angle: -0.12,
-                child: Container(
-                  width: 56,
-                  height: 56,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    shape: BoxShape.circle,
-                    border: Border.all(color: AppColors.accentPink, width: 2),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.14),
-                        blurRadius: 8,
-                        offset: const Offset(0, 3),
-                      ),
-                    ],
-                  ),
-                  child: Text(
-                    activity.time,
-                    style: const TextStyle(
-                      color: AppColors.accentPink,
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
+/// Một điểm dừng trong danh sách gọn: giờ bên trái, tên điểm +
+/// loại/ghi chú ở giữa, chi phí bên phải (nếu có).
 class _CompactStopRow extends StatelessWidget {
   const _CompactStopRow({required this.activity});
 
@@ -1286,6 +1120,9 @@ class _CompactStopRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final subtitle = activity.note?.trim().isNotEmpty == true
+        ? activity.note!
+        : activity.category;
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(12),
@@ -1295,28 +1132,17 @@ class _CompactStopRow extends StatelessWidget {
         boxShadow: AppColors.isDark(context) ? null : AppColors.cardShadow,
       ),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           SizedBox(
-            width: 52,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  activity.time,
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w800,
-                    fontSize: 13,
-                    color: AppColors.primary,
-                  ),
-                ),
-                Text(
-                  '${activity.distanceKm} km',
-                  style: TextStyle(
-                    fontSize: 10.5,
-                    color: AppColors.textSecondary(context),
-                  ),
-                ),
-              ],
+            width: 48,
+            child: Text(
+              activity.time,
+              style: const TextStyle(
+                fontWeight: FontWeight.w800,
+                fontSize: 13.5,
+                color: AppColors.primaryFilled,
+              ),
             ),
           ),
           const SizedBox(width: 8),
@@ -1326,7 +1152,7 @@ class _CompactStopRow extends StatelessWidget {
               children: [
                 Text(
                   activity.title,
-                  maxLines: 1,
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontWeight: FontWeight.w700,
@@ -1334,10 +1160,11 @@ class _CompactStopRow extends StatelessWidget {
                     color: AppColors.textPrimary(context),
                   ),
                 ),
+                const SizedBox(height: 2),
                 Text(
-                  activity.costVnd > 0
-                      ? '${activity.category} · ${formatVndShort(activity.costVnd)}'
-                      : activity.category,
+                  subtitle,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontSize: 12.5,
                     color: AppColors.textSecondary(context),
@@ -1346,6 +1173,17 @@ class _CompactStopRow extends StatelessWidget {
               ],
             ),
           ),
+          if (activity.costVnd > 0) ...[
+            const SizedBox(width: 8),
+            Text(
+              formatVndShort(activity.costVnd),
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w800,
+                color: AppColors.textPrimary(context),
+              ),
+            ),
+          ],
         ],
       ),
     );
@@ -1357,7 +1195,7 @@ class _CompactStopRow extends StatelessWidget {
 /// đệm dưới (14): khi cuộn tới, hàng chip dừng ngay dưới status bar với
 /// nền đặc, không trượt lên dính sát/che bởi status bar.
 ///
-/// Đánh đổi nhỏ: khi chưa cuộn, khoảng cách từ bảng ngân sách xuống hàng
+/// Đánh đổi nhỏ: khi chưa cuộn, khoảng cách từ phần trên xuống hàng
 /// chip cũng tăng thêm bằng chiều cao status bar (đệm luôn nằm trong
 /// header) — chấp nhận để chip không bao giờ bị status bar che.
 class _DayChipsHeaderDelegate extends SliverPersistentHeaderDelegate {
@@ -1402,15 +1240,6 @@ class _DayChipsHeaderDelegate extends SliverPersistentHeaderDelegate {
                 selected: selectedDay == i + 1,
                 onTap: () => onSelected(i + 1),
               ),
-              if (i == 0)
-                Padding(
-                  padding: const EdgeInsets.only(right: 6),
-                  child: Icon(
-                    Icons.more_vert,
-                    size: 20,
-                    color: AppColors.textSecondary(context),
-                  ),
-                ),
             ],
           ],
         ),
@@ -1447,22 +1276,21 @@ class _DayChip extends StatelessWidget {
         alignment: Alignment.center,
         decoration: BoxDecoration(
           color: selected
-              ? AppColors.cardBg(context)
+              ? AppColors.primaryFilled
               : AppColors.surfaceBg(context).withValues(alpha: 0.7),
-          borderRadius: BorderRadius.circular(18),
-          boxShadow: selected && !AppColors.isDark(context)
-              ? AppColors.cardShadow
-              : null,
-          border: Border.all(color: AppColors.border(context)),
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(
+            color: selected
+                ? AppColors.primaryFilled
+                : AppColors.border(context),
+          ),
         ),
         child: Text(
           label,
           style: TextStyle(
             fontSize: 14,
             fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-            color: selected
-                ? AppColors.textPrimary(context)
-                : AppColors.textSecondary(context),
+            color: selected ? Colors.white : AppColors.textSecondary(context),
           ),
         ),
       ),
@@ -1482,7 +1310,11 @@ class _TabEmptyState extends StatelessWidget {
       child: Center(
         child: Column(
           children: [
-            const GruntMascot(size: 88),
+            Icon(
+              Icons.inbox_outlined,
+              size: 44,
+              color: AppColors.textSecondary(context),
+            ),
             const SizedBox(height: 12),
             Text(
               message,

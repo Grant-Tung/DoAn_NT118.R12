@@ -251,10 +251,25 @@ Future<List<Object>> _collectUncaughtErrors(
   Future<void> Function() body,
 ) async {
   final errors = <Object>[];
+  Object? bodyError;
+  StackTrace? bodyStack;
   await runZonedGuarded(
-    () async => body(),
+    () async {
+      try {
+        await body();
+      } catch (e, s) {
+        // Lỗi của chính body (expect fail) phải ném ra ngoài ngay;
+        // nếu để zone guard nuốt, future không bao giờ hoàn thành
+        // và test treo tới timeout 10 phút.
+        bodyError = e;
+        bodyStack = s;
+      }
+    },
     (Object e, StackTrace s) => errors.add(e),
   );
+  if (bodyError != null) {
+    Error.throwWithStackTrace(bodyError!, bodyStack ?? StackTrace.current);
+  }
   return errors;
 }
 
@@ -472,8 +487,9 @@ void main() {
       }
     });
 
-    testWidgets('AppImage mạng: memCacheWidth/Height = cỡ hiển thị × DPR',
-        (tester) async {
+    testWidgets(
+        'AppImage mạng 162×112: decode một chiều memCacheWidth = 162, '
+        'memCacheHeight null', (tester) async {
       // DPR mặc định của test là 3.0 → ép về 1.0 để số đo literal:
       // 162dp hiển thị = 162px decode.
       tester.view.devicePixelRatio = 1.0;
@@ -501,14 +517,21 @@ void main() {
       final image = tester.widget<CachedNetworkImage>(
         find.byType(CachedNetworkImage),
       );
-      // TRƯỚC ĐÂY: memCacheWidth/Height đều null → decode ảnh gốc
-      // (vd: 2000px) dù ô hiển thị chỉ 162×112.
+      // Kích thước tường minh 162×112 thắng constraints lỏng cả màn
+      // hình của Scaffold (trước đây lấy constraints.maxWidth làm cỡ
+      // khung nên decode tới trần 1600px). Chỉ decode MỘT chiều lớn
+      // hơn: truyền cả hai chiều sẽ nén/kéo ảnh trước khi BoxFit.cover
+      // crop, làm ảnh méo/mờ.
       expect(
         image.memCacheWidth,
         162,
         reason: 'ảnh 162dp phải decode đúng 162px (DPR 1.0), không full-res',
       );
-      expect(image.memCacheHeight, 112);
+      expect(
+        image.memCacheHeight,
+        isNull,
+        reason: 'decode một chiều lớn hơn, chiều còn lại để null giữ tỉ lệ gốc',
+      );
       expect(
         await _waitFor(
           tester,
@@ -519,7 +542,9 @@ void main() {
       await _drainCleanupTimer(tester);
     });
 
-    testWidgets('AppImage mạng: width double.infinity → lấy rộng màn hình',
+    testWidgets(
+        'AppImage mạng hero width double.infinity × 260: decode một '
+        'chiều memCacheWidth = rộng màn hình 800, memCacheHeight null',
         (tester) async {
       tester.view.physicalSize = const Size(800, 600);
       tester.view.devicePixelRatio = 1.0;
@@ -547,9 +572,15 @@ void main() {
       final image = tester.widget<CachedNetworkImage>(
         find.byType(CachedNetworkImage),
       );
-      // Viewport test mặc định rộng 800 logical px, DPR 1.0.
+      // Viewport test rộng 800 logical px, DPR 1.0: chiều infinity lấy
+      // rộng màn hình, decode một chiều lớn hơn (800 > 260), không sàn
+      // tối thiểu 1080 như trước.
       expect(image.memCacheWidth, 800);
-      expect(image.memCacheHeight, 260);
+      expect(
+        image.memCacheHeight,
+        isNull,
+        reason: 'decode một chiều lớn hơn, chiều còn lại để null giữ tỉ lệ gốc',
+      );
       await _drainCleanupTimer(tester);
     });
 
@@ -584,8 +615,9 @@ void main() {
       await _drainCleanupTimer(tester);
     });
 
-    testWidgets('AppImage asset: cacheWidth/cacheHeight = cỡ hiển thị',
-        (tester) async {
+    testWidgets(
+        'AppImage asset 162×112: ResizeImage decode một chiều '
+        'width 162, height null', (tester) async {
       // DPR mặc định của test là 3.0 → ép về 1.0 để số đo literal
       // (162dp = 162px decode, giống test mạng bên trên).
       tester.view.devicePixelRatio = 1.0;
@@ -608,16 +640,16 @@ void main() {
         EnginePhase.sendSemanticsUpdate,
         const Duration(seconds: 10),
       );
-      // Ảnh asset cũng phải decode đúng cỡ (trước đây: cacheWidth null
-      // → Image.asset không bọc ResizeImage). Image.asset áp dụng
-      // cacheWidth bằng cách bọc provider trong ResizeImage.
+      // Ảnh asset cũng phải decode đúng cỡ một chiều lớn hơn (162 > 112)
+      // như ảnh mạng. Image.asset áp dụng cacheWidth bằng cách bọc
+      // provider trong ResizeImage; height null để giữ tỉ lệ gốc.
       expect(
         find.byWidgetPredicate(
           (w) =>
               w is Image &&
               w.image is ResizeImage &&
               (w.image as ResizeImage).width == 162 &&
-              (w.image as ResizeImage).height == 112,
+              (w.image as ResizeImage).height == null,
         ),
         findsWidgets,
       );
@@ -665,7 +697,7 @@ void main() {
       );
 
       // Cuộn xuống: ảnh phía dưới xuất hiện thêm. Chỉ kéo ListView
-      // dọc của feed (FilterChipRow cũng là ListView ngang).
+      // dọc của feed.
       await tester.drag(
         find.byWidgetPredicate(
           (w) => w is ListView && w.scrollDirection == Axis.vertical,
@@ -774,9 +806,10 @@ void main() {
     });
   });
 
-  group('feed không tải lại khi lọc chip/quay lại', () {
-    testWidgets('lọc chip + chuyển nhánh shell đều không reload',
-        (tester) async {
+  group('feed không tải lại khi chuyển nhánh shell', () {
+    testWidgets(
+        'chuyển nhánh shell rồi quay lại không reload, '
+        'refresh tường minh mới reload', (tester) async {
       // Viewport điện thoại thật + theme/locale như harness của
       // test/overflow_sweep_test.dart (theme mặc định của test dùng
       // font Ahem → tràn giả 2px ở thẻ Top tích cực của tab Bạn bè).
@@ -810,23 +843,12 @@ void main() {
       expect(repo.getForYouCalls, 1);
       expect(find.text('Địa điểm 0'), findsOneWidget);
 
-      // Feed chỉ một dòng, không tab Bạn bè/Dành cho bạn; lọc chip
-      // là lọc local, không gọi lại API.
+      // Feed chỉ một dòng, không tab Bạn bè/Dành cho bạn và không còn
+      // chip lọc để bấm.
       // Locale vi: tiêu đề là 'Bảng tin'.
       expect(find.text('Bảng tin'), findsOneWidget);
       expect(find.text('Bạn bè'), findsNothing);
       expect(find.text('Dành cho bạn'), findsNothing);
-      await tester.tap(find.text('Tham quan').first);
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 300));
-      await tester.tap(find.text('Tham quan').first);
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 300));
-      expect(
-        repo.getForYouCalls,
-        1,
-        reason: 'lọc chip không được gọi lại API feed',
-      );
 
       // Chuyển nhánh shell (Feed dispose hẳn) rồi quay lại: provider
       // phải sống (keepAlive) nên không tải lại, bài cũ còn nguyên.
@@ -1087,7 +1109,7 @@ void main() {
           isTrue,
           reason: 'tile lỗi phải hiện banner "Không tải được bản đồ"',
         );
-        expect(find.text('Thử lại'), findsOneWidget);
+        expect(find.text('Retry'), findsOneWidget);
         final requestsBeforeRetry = fakeHttp.requestCount;
         expect(
           requestsBeforeRetry,
@@ -1097,7 +1119,7 @@ void main() {
 
         // Bật mạng lại rồi bấm Thử lại: tile được tải lại thật.
         fakeHttp.failAll = false;
-        await tester.tap(find.text('Thử lại'));
+        await tester.tap(find.text('Retry'));
         await tester.pump();
         final retried = await _waitFor(
           tester,

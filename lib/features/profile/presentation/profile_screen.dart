@@ -9,7 +9,6 @@ import '../../../core/localization/app_strings.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../shared/widgets/app_images.dart';
 import '../../../shared/widgets/app_toast.dart';
-import '../../../shared/widgets/grunt_mascot.dart';
 import '../../auth/application/auth_provider.dart';
 import '../../feed/application/feed_provider.dart';
 import '../../explore/application/review_provider.dart';
@@ -40,7 +39,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   /// Nhóm đang chọn trong tab Đã lưu: 0 Địa điểm · 1 Quán ăn.
   int _savedGroup = 0;
 
-  /// Mở màn soạn bài kiểu Threads (khung ảnh 4:5): đăng xong bài hiện
+  /// Mở màn soạn bài (khung ảnh 4:3): đăng xong bài hiện
   /// ngay đầu Feed và trong tab Bài viết, lưu local ở `tp_v1_posts`.
   Future<void> _openWritePostSheet(
     String userName,
@@ -92,13 +91,17 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             const SizedBox(height: 12),
             TextField(
               controller: nameCtrl,
-              decoration: InputDecoration(labelText: AppStrings.of(context, 'displayName')),
+              decoration: InputDecoration(
+                labelText: AppStrings.of(context, 'displayName'),
+              ),
             ),
             const SizedBox(height: 10),
             TextField(
               controller: bioCtrl,
               maxLines: 3,
-              decoration: InputDecoration(labelText: AppStrings.of(context, 'bioLabel')),
+              decoration: InputDecoration(
+                labelText: AppStrings.of(context, 'bioLabel'),
+              ),
             ),
             const SizedBox(height: 16),
             FilledButton(
@@ -270,12 +273,16 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               value: '$tripCount',
               onTap: () => selectTab(1),
             ),
+            // Ô tỉnh đã đi chỉ hiển thị số, không mở Passport nữa
+            // (route/màn Passport vẫn giữ nguyên bên trong).
             ProfileStat(
               label: AppStrings.of(context, 'provincesStat'),
               value: '$provinceCount',
-              onTap: () => context.push('/passport'),
             ),
-            ProfileStat(label: AppStrings.of(context, 'follow'), value: followerLabel),
+            ProfileStat(
+              label: AppStrings.of(context, 'follow'),
+              value: followerLabel,
+            ),
           ],
         ),
         headerExtra: Align(
@@ -285,7 +292,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             borderRadius: BorderRadius.circular(999),
             child: InkWell(
               borderRadius: BorderRadius.circular(999),
-              onTap: () => _openWritePostSheet(displayName, username, avatarPath),
+              onTap: () =>
+                  _openWritePostSheet(displayName, username, avatarPath),
               child: Container(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 16,
@@ -330,52 +338,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           _buildSavedTab(),
           _buildReviewsTab(),
         ],
-        // Đệm đáy tránh thanh điều hướng nổi + bong bóng Grunt.
+        // Đệm đáy chỉ tránh thanh điều hướng nổi của shell.
         bottomPadding:
-            AppColors.shellBottomPadding +
-            MediaQuery.paddingOf(context).bottom +
-            72,
-        floatingBubble: GestureDetector(
-          onTap: () => context.go('/chat'),
-          child: Stack(
-            clipBehavior: Clip.none,
-            children: [
-              Container(
-                width: 64,
-                height: 64,
-                decoration: BoxDecoration(
-                  color: AppColors.cardBg(context),
-                  shape: BoxShape.circle,
-                  boxShadow: AppColors.isDark(context)
-                      ? null
-                      : AppColors.cardShadow,
-                ),
-                child: const Center(child: GruntMascot(size: 44)),
-              ),
-              Positioned(
-                right: -2,
-                top: -2,
-                child: Container(
-                  width: 22,
-                  height: 22,
-                  decoration: BoxDecoration(
-                    color: AppColors.primaryBrand,
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                      color: AppColors.cardBg(context),
-                      width: 2,
-                    ),
-                  ),
-                  child: const Icon(
-                    Icons.chat_bubble,
-                    size: 11,
-                    color: Colors.white,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
+            AppColors.shellBottomPadding + MediaQuery.paddingOf(context).bottom,
       ),
     );
   }
@@ -443,8 +408,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             children: [
               Expanded(
                 child: Text(
-                  AppStrings.of(context, 'yourTripsCount')
-                      .replaceFirst('{n}', '${trips.length}'),
+                  AppStrings.of(
+                    context,
+                    'yourTripsCount',
+                  ).replaceFirst('{n}', '${trips.length}'),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(

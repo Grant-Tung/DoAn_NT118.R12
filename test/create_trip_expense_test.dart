@@ -464,15 +464,57 @@ void main() {
       await tester.pumpWidget(_wrap(const AddExpenseScreen(), prefs));
       await tester.pumpAndSettle();
       await _loadTrips(tester);
-      // Mock có 2 trip: Huế (đã qua) và Đà Nẵng – Hội An (20–23/12, sắp tới).
+      // Kỳ vọng tính theo ngày chạy test từ 3 trip mock cố định, theo
+      // đúng luật chọn mặc định của app: đang diễn ra trước, rồi sắp tới
+      // gần nhất, cuối cùng mới tới chuyến đã qua kết thúc gần nhất.
+      // Nhờ vậy test còn đúng sau khi chuyến Sa Pa 09–11/01/2027 qua đi
+      // (khi đó nó là chuyến đã qua gần nhất), không cứng một trip nào.
+      final now = DateTime.now();
+      final today = DateTime(now.year, now.month, now.day);
+      final mockTrips =
+          <({String id, String label, DateTime start, DateTime end})>[
+            (
+              id: 'trip_hue_2026',
+              label: 'Huế 3N2D 2026 · 13.11 → 15.11.2026',
+              start: DateTime(2026, 11, 13),
+              end: DateTime(2026, 11, 15),
+            ),
+            (
+              id: 'trip_danang_hoian_2026',
+              label: 'Đà Nẵng – Hội An 4N3Đ · 20.12 → 23.12.2026',
+              start: DateTime(2026, 12, 20),
+              end: DateTime(2026, 12, 23),
+            ),
+            (
+              id: 'trip_sapa_2026',
+              label: 'Sa Pa săn mây 3N2Đ · 09.01 → 11.01.2027',
+              start: DateTime(2027, 1, 9),
+              end: DateTime(2027, 1, 11),
+            ),
+          ];
+      int rankOf(({String id, String label, DateTime start, DateTime end}) t) {
+        if (!today.isBefore(t.start) && !today.isAfter(t.end)) return 0;
+        if (t.start.isAfter(today)) return 1;
+        return 2;
+      }
+
+      int distanceOf(
+        ({String id, String label, DateTime start, DateTime end}) t,
+      ) => switch (rankOf(t)) {
+        0 => today.difference(t.start).inDays,
+        1 => t.start.difference(today).inDays,
+        _ => today.difference(t.end).inDays,
+      };
+      mockTrips.sort((a, b) {
+        final byRank = rankOf(a).compareTo(rankOf(b));
+        return byRank != 0 ? byRank : distanceOf(a).compareTo(distanceOf(b));
+      });
+      final expected = mockTrips.first;
       final dropdown = tester.widget<DropdownButtonFormField<String>>(
         find.byType(DropdownButtonFormField<String>),
       );
-      expect(dropdown.initialValue, 'trip_danang_hoian_2026');
-      expect(
-        find.text('Đà Nẵng – Hội An 4N3Đ · 20.12 → 23.12.2026'),
-        findsOneWidget,
-      );
+      expect(dropdown.initialValue, expected.id);
+      expect(find.text(expected.label), findsOneWidget);
       // Mở từ trong trip thì cố định trip đó, không có picker.
       await tester.pumpWidget(
         _wrap(const AddExpenseScreen(tripId: 'trip_hue_2026'), prefs),

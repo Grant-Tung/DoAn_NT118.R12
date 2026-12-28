@@ -87,7 +87,7 @@ void _setSize(WidgetTester tester, Size size) {
 }
 
 /// Nạp font thật của app: không nạp thì TextPainter/render dùng font
-/// fallback của test (rộng hơn hẳn BeVietnamPro) và nhãn chú thích bị
+/// fallback của test (rộng hơn hẳn BeVietnamPro) và nhãn nhóm chi bị
 /// đo oan là ellipsis ở 320px.
 Future<void> _loadAppFonts() async {
   final loader = FontLoader('BeVietnamPro')
@@ -127,7 +127,7 @@ void main() {
   });
 
   for (final size in [const Size(360, 800), const Size(320, 700)]) {
-    testWidgets('tab Chi tiêu hiện donut, chú thích, công nợ ở $size', (
+    testWidgets('tab Chi tiêu hiện thanh nhóm chi, công nợ ở $size', (
       tester,
     ) async {
       _setSize(tester, size);
@@ -145,12 +145,14 @@ void main() {
         findsOneWidget,
       );
       expect(find.textContaining('822.342 VND/người'), findsOneWidget);
-      expect(find.byKey(const ValueKey('expense_donut')), findsOneWidget);
-      expect(find.text('VND'), findsOneWidget);
+      expect(find.byKey(const ValueKey('expense_category_bars')),
+          findsOneWidget);
+      // Mỗi nhóm có thanh tỉ lệ riêng (cộng thanh ngân sách ở trên).
+      expect(find.byType(LinearProgressIndicator), findsWidgets);
       for (final label in ['Khác', 'Ăn uống', 'Hoạt động', 'Di chuyển']) {
         expect(find.text(label), findsWidgets);
       }
-      // Chú thích biểu đồ không bị cắt ("Hoạt đ..."/"Di chuy..."):
+      // Nhãn nhóm chi không bị cắt ("Hoạt đ..."/"Di chuy..."):
       // bề rộng nhãn render phải đủ cho trọn chữ ở cỡ 13.5 w600.
       for (final label in ['Hoạt động', 'Di chuyển']) {
         final painter = TextPainter(
@@ -167,7 +169,7 @@ void main() {
         expect(
           tester.getRect(find.text(label).first).width,
           greaterThanOrEqualTo(painter.width - 1),
-          reason: 'Nhãn chú thích "$label" phải hiện trọn, không ellipsis',
+          reason: 'Nhãn nhóm chi "$label" phải hiện trọn, không ellipsis',
         );
       }
       expect(find.textContaining('4.130.104 VND'), findsWidgets);
@@ -199,8 +201,9 @@ void main() {
     await tester.pumpWidget(_wrap(_hueTrip(budgetLimitVnd: 9000000)));
     await tester.pumpAndSettle();
     expect(find.text('Vượt 868.104 VND'), findsOneWidget);
+    // Thanh đầu tiên là thanh ngân sách; các thanh sau là nhóm chi.
     final bar = tester.widget<LinearProgressIndicator>(
-      find.byType(LinearProgressIndicator),
+      find.byType(LinearProgressIndicator).first,
     );
     expect(bar.value, 1.0);
     expect(tester.takeException(), isNull);
@@ -227,6 +230,7 @@ void main() {
     await tester.pumpWidget(_wrap(_hueTrip(), theme: AppTheme.darkTheme));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
-    expect(find.byKey(const ValueKey('expense_donut')), findsOneWidget);
+    expect(find.byKey(const ValueKey('expense_category_bars')),
+        findsOneWidget);
   });
 }

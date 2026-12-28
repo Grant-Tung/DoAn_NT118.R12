@@ -247,7 +247,7 @@ void main() {
   });
 
   group('Detail đổi label theo locale', () {
-    testWidgets('trip detail: 4 tab + Story toggle + popular đổi en/vi',
+    testWidgets('trip detail: 4 tab + lịch trình gọn + popular đổi en/vi',
         (tester) async {
       final prefs = await _mockPrefs();
 
@@ -260,8 +260,10 @@ void main() {
       for (final tab in ['Itinerary', 'Expenses', 'Memories', 'Notes']) {
         expect(find.text(tab), findsOneWidget);
       }
-      expect(find.text('Story'), findsOneWidget);
-      expect(find.text('Compact itinerary'), findsOneWidget);
+      // Không còn toggle Câu chuyện/Lịch trình gọn: mặc định danh
+      // sách gọn.
+      expect(find.text('Story'), findsNothing);
+      expect(find.text('Compact itinerary'), findsNothing);
       expect(find.text('DAY 1'), findsOneWidget);
       expect(find.text('Popular nearby'), findsOneWidget);
       expect(find.text('Lịch trình'), findsNothing);
@@ -275,8 +277,9 @@ void main() {
       for (final tab in ['Lịch trình', 'Chi tiêu', 'Kỷ niệm', 'Ghi chú']) {
         expect(find.text(tab), findsOneWidget);
       }
-      expect(find.text('Câu chuyện'), findsOneWidget);
-      expect(find.text('Lịch trình gọn'), findsOneWidget);
+      expect(find.text('Câu chuyện'), findsNothing);
+      expect(find.text('Lịch trình gọn'), findsNothing);
+      expect(find.text('Thêm điểm dừng'), findsOneWidget);
       expect(find.text('NGÀY 1'), findsOneWidget);
       expect(find.text('Mọi người hay đến'), findsOneWidget);
       expect(find.text('Itinerary'), findsNothing);

@@ -9,14 +9,13 @@ import 'package:travelplanner/features/feed/application/feed_provider.dart';
 import 'package:travelplanner/features/feed/data/feed_models.dart';
 import 'package:travelplanner/features/feed/data/feed_repository.dart';
 import 'package:travelplanner/features/feed/presentation/feed_screen.dart';
-import 'package:travelplanner/shared/widgets/animated_widgets.dart';
 import 'package:travelplanner/shared/widgets/app_images.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Loading của Feed (vòng sửa: skeleton phải hiện rõ khi đang
-/// tải (kể cả khi repo trả ngay như cache), lỗi tải phải hiện màn lỗi có
-/// nút thử lại thay vì màn trống im lặng, refresh phải hiện indicator
-/// trong khi vẫn giữ bài cũ.
+/// Loading của Feed: đang tải lần đầu hiện spinner + chữ đơn giản,
+/// không skeleton và không chờ tối thiểu giả — repo trả ngay là bài
+/// hiện ngay. Lỗi tải hiện màn lỗi có nút thử lại; refresh hiện
+/// indicator trong khi vẫn giữ bài cũ.
 
 const _post1 = FeedPost(
   id: 'post_test_1',
@@ -176,42 +175,35 @@ void main() {
     await loader.load();
   });
 
-  testWidgets('repo chậm → skeleton hiện cho tới khi có bài', (tester) async {
+  testWidgets('repo chậm → spinner + chữ cho tới khi có bài', (tester) async {
     final repo = _FakeFeedRepository()
       ..postsCompleter = Completer<List<FeedPost>>();
     await _pumpFeed(tester, repo);
     await tester.pump();
 
-    expect(find.byType(SkeletonBox), findsWidgets);
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(find.text('Đang tải bảng tin...'), findsOneWidget);
     expect(find.text('Quán Test Một'), findsNothing);
 
     repo.postsCompleter!.complete([_post1]);
-    await tester.pump(const Duration(milliseconds: 700));
+    await tester.pump();
+    await tester.pump();
 
-    expect(find.byType(SkeletonBox), findsNothing);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
     expect(find.text('Quán Test Một'), findsWidgets);
+    await tester.pump(const Duration(milliseconds: 200));
   });
 
-  testWidgets(
-    'repo trả ngay (như cache) → skeleton vẫn hiện tối thiểu 600ms',
-    (tester) async {
-      final repo = _FakeFeedRepository();
-      await _pumpFeed(tester, repo);
-      await tester.pump();
+  testWidgets('repo trả ngay → bài hiện ngay, không chờ giả', (tester) async {
+    final repo = _FakeFeedRepository();
+    await _pumpFeed(tester, repo);
+    await tester.pump();
+    await tester.pump();
 
-      // Repo trả ngay nhưng skeleton vẫn phải thấy rõ, không tắt tức thì.
-      expect(find.byType(SkeletonBox), findsWidgets);
-      expect(find.text('Quán Test Một'), findsNothing);
-
-      await tester.pump(const Duration(milliseconds: 300));
-      expect(find.byType(SkeletonBox), findsWidgets);
-      expect(find.text('Quán Test Một'), findsNothing);
-
-      await tester.pump(const Duration(milliseconds: 400));
-      expect(find.byType(SkeletonBox), findsNothing);
-      expect(find.text('Quán Test Một'), findsWidgets);
-    },
-  );
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(find.text('Quán Test Một'), findsWidgets);
+    await tester.pump(const Duration(milliseconds: 200));
+  });
 
   testWidgets(
     'repo lỗi → hiện màn lỗi có nút thử lại, không hiện màn trống',
@@ -223,7 +215,7 @@ void main() {
 
       expect(find.text(_loadErrorText), findsOneWidget);
       expect(find.text('Retry'), findsOneWidget);
-      expect(find.byType(SkeletonBox), findsNothing);
+      expect(find.byType(CircularProgressIndicator), findsNothing);
       // Không hiện màn trống im lặng "Chưa có bài đăng trong mục này".
       expect(find.text('Chưa có bài đăng trong mục này'), findsNothing);
 
@@ -253,7 +245,7 @@ void main() {
 
     expect(find.byType(LinearProgressIndicator), findsOneWidget);
     expect(find.text('Quán Test Một'), findsWidgets);
-    expect(find.byType(SkeletonBox), findsNothing);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
 
     repo.postsCompleter!.complete([_post2]);
     await tester.pump();
@@ -280,7 +272,7 @@ void main() {
     expect(find.text(_loadErrorText), findsOneWidget);
     expect(find.text('Retry'), findsOneWidget);
     expect(find.text('Chưa có bài đăng trong mục này'), findsNothing);
-    expect(find.byType(SkeletonBox), findsNothing);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
   });
 
   testWidgets('header Feed không tab Bạn bè, không bị cắt ở 360×800 và 320×700',

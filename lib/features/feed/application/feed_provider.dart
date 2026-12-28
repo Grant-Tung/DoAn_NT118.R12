@@ -35,8 +35,7 @@ class FeedState {
   final bool isLoading;
 
   /// Đang tải lại trong khi đã có bài hiển thị (kéo refresh / gọi load()
-  /// lần nữa): màn hình giữ bài cũ + hiện thanh loading, KHÔNG hiện
-  /// skeleton đè lên danh sách.
+  /// lần nữa): màn hình giữ bài cũ + hiện thanh loading mảnh.
   final bool isRefreshing;
 
   /// Lỗi của lần tải bài gần nhất (null = không lỗi). Màn hình hiện widget
@@ -68,15 +67,8 @@ class FeedState {
 }
 
 class FeedNotifier extends Notifier<FeedState> {
-  /// Skeleton phải hiện tối thiểu chừng này khi chưa có bài: backend local
-  /// trả trong ~30ms (kiểm chứng live: for-your ~7ms,
-  /// top-active ~8ms, users/places ~6ms) nên không có mức sàn thì
-  /// `isLoading` tắt trước khi skeleton kịp vẽ 1 frame — user báo
-  /// "không còn phần loading" trên tài khoản chính.
-  static const minSkeletonTime = Duration(milliseconds: 600);
-
-  /// Số thứ tự lần load — chỉ lần load mới nhất mới được ghi state, tránh
-  /// lần load cũ (đang chờ đủ 600ms) ghi đè dữ liệu mới hơn của lần sau.
+  /// Số thứ tự lần load — chỉ lần load mới nhất mới được ghi state,
+  /// tránh lần load cũ ghi đè dữ liệu mới hơn của lần sau.
   int _loadSeq = 0;
 
   /// Bài người dùng tự đăng lưu local ở `tp_v1_posts` (mới nhất trước),
@@ -235,7 +227,6 @@ class FeedNotifier extends Notifier<FeedState> {
         clearError: true,
       );
     }
-    final startedAt = DateTime.now();
     final localFuture = _loadLocalPosts();
     final reviewsFuture = _loadReviews();
     try {
@@ -278,12 +269,6 @@ class FeedNotifier extends Notifier<FeedState> {
       ]);
       final posts = results[0] as List<FeedPost>;
       final reviews = results[2] as List<PlaceReview>;
-      if (!hadPosts) {
-        final elapsed = DateTime.now().difference(startedAt);
-        if (elapsed < minSkeletonTime) {
-          await Future.delayed(minSkeletonTime - elapsed);
-        }
-      }
       // Đã có lần load mới hơn chen vào thì bỏ kết quả cũ này.
       if (seq != _loadSeq) return;
       final merged = _withLocalFirst(await localFuture, posts);

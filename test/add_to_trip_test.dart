@@ -161,6 +161,8 @@ void main() {
     final before =
         container.read(tripListProvider).first.activities.length;
     await tester.tap(find.text('Ngày 1'));
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.text('Thêm vào Ngày 1'));
     await _pumpSettled(tester);
 
     // Sheet đóng lại sau khi thêm.
@@ -227,14 +229,7 @@ void main() {
     );
     await _pumpSettled(tester);
 
-    // Toggle nằm trong CustomScrollView (sliver build lười): cuộn tới
-    // khi nó hiện ra rồi mới bấm.
-    await _scrollTo(tester, find.text('Lịch trình gọn'));
-    await tester.tap(find.text('Lịch trình gọn'));
-    await _pumpSettled(tester);
-
-    // Sau khi bấm toggle, danh sách gọn nằm dưới toggle (ngoài
-    // viewport): cuộn xuống để các hàng được build.
+    // Danh sách gọn là mặc định: cuộn xuống để các hàng được build.
     await _scrollTo(tester, find.textContaining('Cảng hàng không'));
 
     // Danh sách gọn build lười (chỉ các hàng trong viewport mới có
@@ -257,6 +252,8 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 300));
     await tester.tap(find.text('Ngày 1'));
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.text('Thêm vào Ngày 1'));
     await _pumpSettled(tester);
 
     // Nút ⊕ của điểm vừa thêm biến mất:
@@ -303,10 +300,6 @@ void main() {
       _wrap(const TripDetailScreen(tripId: 'trip_hue_2026'), prefs,
           container),
     );
-    await _pumpSettled(tester);
-
-    await _scrollTo(tester, find.text('Lịch trình gọn'));
-    await tester.tap(find.text('Lịch trình gọn'));
     await _pumpSettled(tester);
 
     await _scrollTo(tester, find.text('Mọi người hay đến'));

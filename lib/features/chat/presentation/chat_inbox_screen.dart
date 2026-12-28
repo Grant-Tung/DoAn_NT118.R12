@@ -5,7 +5,6 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../shared/profile_slug.dart';
-import '../../../shared/widgets/grunt_mascot.dart';
 import '../application/chat_provider.dart';
 
 /// Trò chuyện: tab Tất cả / Chưa đọc / Nhóm / Tin nhắn.
@@ -52,30 +51,25 @@ class _ChatInboxScreenState extends ConsumerState<ChatInboxScreen> {
     }).toList();
 
     return Scaffold(
+      backgroundColor: AppColors.screenBg(context),
       body: SafeArea(
         child: Column(
           children: [
             Container(
               width: double.infinity,
               padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-              decoration: const BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [AppColors.onboardingLightBlue, Colors.transparent],
-                ),
-              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
                     children: [
-                      const Expanded(
+                      Expanded(
                         child: Text(
                           'Trò chuyện',
                           style: TextStyle(
                             fontSize: 22,
                             fontWeight: FontWeight.w800,
+                            color: AppColors.textPrimary(context),
                           ),
                         ),
                       ),
@@ -100,7 +94,13 @@ class _ChatInboxScreenState extends ConsumerState<ChatInboxScreen> {
                         return ChoiceChip(
                           label: Text(t),
                           selected: selected,
-                          selectedColor: AppColors.primary,
+                          selectedColor: AppColors.primaryFilled,
+                          checkmarkColor: Colors.white,
+                          side: BorderSide(
+                            color: selected
+                                ? AppColors.primaryFilled
+                                : AppColors.border(context),
+                          ),
                           labelStyle: TextStyle(
                             color: selected ? Colors.white : null,
                             fontWeight: FontWeight.w600,
@@ -134,21 +134,21 @@ class _ChatInboxScreenState extends ConsumerState<ChatInboxScreen> {
                     return _buildEmptyState(context, conversations.isEmpty);
                   }
                   final conv = filtered[i];
-                  final avatar = conv.isAi
-                      ? const GruntMascot(size: 44)
-                      : CircleAvatar(
-                          radius: 22,
-                          backgroundColor: AppColors.primary.withValues(
-                            alpha: 0.14,
-                          ),
-                          child: Icon(
-                            conv.category == 'Nhóm'
-                                ? LucideIcons.users
-                                : LucideIcons.user,
-                            color: AppColors.primary,
-                            size: 20,
-                          ),
-                        );
+                  final avatar = CircleAvatar(
+                    radius: 22,
+                    backgroundColor: AppColors.primaryBrand.withValues(
+                      alpha: 0.14,
+                    ),
+                    child: Icon(
+                      conv.isAi
+                          ? Icons.smart_toy_outlined
+                          : conv.category == 'Nhóm'
+                          ? LucideIcons.users
+                          : LucideIcons.user,
+                      color: AppColors.primaryBrand,
+                      size: 20,
+                    ),
+                  );
                   // Chỉ hội thoại Tin nhắn 1-1 mới có hồ sơ người dùng:
                   // bấm avatar mở hồ sơ, bấm phần còn lại vẫn mở hội
                   // thoại. Nhóm/AI giữ nguyên hành vi cũ.
@@ -183,9 +183,9 @@ class _ChatInboxScreenState extends ConsumerState<ChatInboxScreen> {
                         ),
                         Text(
                           conv.timeLabel,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 11,
-                            color: AppColors.textMuted,
+                            color: AppColors.textSecondary(context),
                           ),
                         ),
                       ],
@@ -202,9 +202,9 @@ class _ChatInboxScreenState extends ConsumerState<ChatInboxScreen> {
                                 : conv.lastMessage,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 13,
-                              color: AppColors.textMuted,
+                              color: AppColors.textSecondary(context),
                             ),
                           ),
                         ),
@@ -244,18 +244,32 @@ class _ChatInboxScreenState extends ConsumerState<ChatInboxScreen> {
     // Column (không phải ListView lồng) vì đây là 1 item trong
     // ListView.separated của inbox.
     return Padding(
-      padding: const EdgeInsets.fromLTRB(24, 48, 24, 24),
+      padding: const EdgeInsets.fromLTRB(24, 32, 24, 24),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Center(child: GruntMascot(size: 116)),
-          const SizedBox(height: 16),
+          Center(
+            child: CircleAvatar(
+              radius: 28,
+              backgroundColor: AppColors.primaryBrand.withValues(alpha: 0.14),
+              child: const Icon(
+                Icons.chat_bubble_outline,
+                size: 26,
+                color: AppColors.primaryBrand,
+              ),
+            ),
+          ),
+          const SizedBox(height: 14),
           Text(
             noConversations
                 ? 'Chưa có cuộc trò chuyện nào'
                 : 'Không có hội thoại trong mục này',
             textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+            style: TextStyle(
+              fontSize: 17,
+              fontWeight: FontWeight.w800,
+              color: AppColors.textPrimary(context),
+            ),
           ),
           const SizedBox(height: 8),
           Text(
@@ -263,13 +277,20 @@ class _ChatInboxScreenState extends ConsumerState<ChatInboxScreen> {
                 ? 'Chat với Grunt để được gợi ý quán ăn, lịch trình và điểm đến cho chuyến đi của bạn.'
                 : 'Thử chọn tab khác để xem các cuộc trò chuyện còn lại.',
             textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 13, color: AppColors.textMuted),
+            style: TextStyle(
+              fontSize: 13,
+              color: AppColors.textSecondary(context),
+            ),
           ),
           if (noConversations) ...[
             const SizedBox(height: 20),
             Center(
               child: FilledButton.icon(
                 onPressed: _startingGrunt ? null : _openGruntChat,
+                style: FilledButton.styleFrom(
+                  backgroundColor: AppColors.primaryFilled,
+                  foregroundColor: Colors.white,
+                ),
                 icon: _startingGrunt
                     ? const SizedBox(
                         width: 16,

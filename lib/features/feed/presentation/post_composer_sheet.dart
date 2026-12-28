@@ -15,7 +15,7 @@ import '../../trip_detail/application/trip_provider.dart';
 import '../application/feed_provider.dart';
 import '../data/feed_models.dart';
 
-/// Mở màn soạn bài kiểu Threads (khung ảnh 4:5) dạng sheet gần toàn màn.
+/// Mở màn soạn bài (khung ảnh 4:3) dạng sheet gần toàn màn.
 ///
 /// Trả về `true` khi đã đăng bài. Đi từ nút "Viết bài" ở Profile; menu
 /// `+` không có mục đăng bài nên không gắn thêm lối vào ở đó.
@@ -195,7 +195,7 @@ class _PostComposerSheetState extends ConsumerState<PostComposerSheet> {
               ),
               const SizedBox(height: 4),
               Text(
-                'Chạm để chọn nhiều ảnh, khung hiển thị 4:5',
+                'Chạm để chọn nhiều ảnh, khung hiển thị 4:3',
                 style: TextStyle(
                   fontSize: 13,
                   color: AppColors.textSecondary(ctx),
@@ -209,7 +209,7 @@ class _PostComposerSheetState extends ConsumerState<PostComposerSheet> {
                     crossAxisCount: 3,
                     mainAxisSpacing: 8,
                     crossAxisSpacing: 8,
-                    childAspectRatio: 4 / 5,
+                    childAspectRatio: 4 / 3,
                   ),
                   itemCount: kRotatingRealPhotos.length,
                   itemBuilder: (ctx, i) {
@@ -679,7 +679,7 @@ class _PostComposerSheetState extends ConsumerState<PostComposerSheet> {
                   if (_images.isNotEmpty) ...[
                     const SizedBox(height: 12),
                     SizedBox(
-                      height: 200,
+                      height: 135,
                       child: ListView.separated(
                         scrollDirection: Axis.horizontal,
                         // Ít ảnh: dựng sẵn để vuốt mượt và nút xóa luôn sẵn sàng.
@@ -690,9 +690,9 @@ class _PostComposerSheetState extends ConsumerState<PostComposerSheet> {
                           final image = _images[i];
                           return SizedBox(
                             key: ValueKey('composer_image_$i'),
-                            width: 160,
+                            width: 180,
                             child: AspectRatio(
-                              aspectRatio: 4 / 5,
+                              aspectRatio: 4 / 3,
                               child: Stack(
                                 fit: StackFit.expand,
                                 children: [

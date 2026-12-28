@@ -224,6 +224,8 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 300));
     await tester.tap(find.text('Ngày 1'));
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.text('Thêm vào Ngày 1'));
     await _pumpSettled(tester);
 
     expect(find.byType(BottomSheet), findsNothing);

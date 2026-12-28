@@ -59,7 +59,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 ///
 /// Hai danh sách: [found] (màn chính — fail khi còn tràn) và
 /// [noted] (màn thuộc file của agent khác: Splash/loader, Auth, Feed,
-/// TripDetail chế độ Câu chuyện + header chip ngày, SharedTrip Story,
+/// TripDetail lịch trình gọn + header chip ngày, SharedTrip Story,
 /// Map sheet — chỉ GHI RA LOG, không fail, chỉ ghi log).
 
 class _FakeAuthNotifier extends AuthNotifier {
@@ -382,15 +382,13 @@ Future<void> _runViewport(WidgetTester tester, Size size) async {
     prefs,
   );
 
-  // Chi tiết trip: tab Lịch trình cả 2 chế độ + header chip ngày
+  // Chi tiết trip: tab Lịch trình danh sách gọn + header chip ngày
   // (đã rà sạch ở cả 3 viewport — fail khi còn tràn).
   await sweep.screenWith(
-    'TripDetail Lich trinh (Cau chuyen)',
+    'TripDetail Lich trinh gon',
     const TripDetailScreen(tripId: 'trip_hue_2026'),
     prefs,
     () async {
-      await sweep.tapText('Lịch trình gọn');
-      await sweep.tapText('Câu chuyện');
       await sweep.tapText('Ngày 2');
       await sweep.tapText('Ngày 3');
       await sweep.tapText('Ngày 1');
@@ -415,13 +413,12 @@ Future<void> _runViewport(WidgetTester tester, Size size) async {
     () async => sweep.tapText('Ghi chú'),
   );
 
-  // Shared trip Story mode (đã sửa tràn hàng thống kê + 3 pill hành động
-  // ở 320px — fail khi còn tràn).
-  await sweep.screenWith(
-    'SharedTrip Story mode',
+  // Shared trip danh sách gọn mặc định (đã sửa tràn hàng thống kê +
+  // pill hành động ở 320px — fail khi còn tràn).
+  await sweep.screen(
+    'SharedTrip',
     const SharedTripDetailScreen(tripId: 'trip_hue_2026'),
     prefs,
-    () async => sweep.tapText('Lịch trình gọn'),
   );
 
   // Tìm kiếm: gõ từ khóa để hiện đủ 6 chip, bấm từng chip.

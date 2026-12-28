@@ -9,8 +9,8 @@ import 'package:travelplanner/shared/widgets/app_ui_widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Kiểm tra:
-/// - badge phải '18/34 provinces' (và 3 badge phải ở các slide còn
-/// lại) không còn đè lên chip trái trên màn hẹp.
+/// - onboarding giản dị (ảnh + tiêu đề + mô tả) không tràn ở
+/// 320x700 qua đủ 4 slide và không còn badge/chip nổi.
 /// - hàng chip tab Tìm kiếm hiện đủ 6 chip (Wrap), bấm được
 /// chip 'Chuyến đi'.
 Future<SharedPreferences> _mockPrefs() async {
@@ -26,8 +26,10 @@ Widget _wrap(Widget child, SharedPreferences prefs) {
 }
 
 void main() {
-  group('badge phải không đè chip trái (màn hẹp 320x700)', () {
-    testWidgets('slide 1: 18/34 provinces không giao Hà Giang', (tester) async {
+  group('onboarding giản dị không tràn (màn hẹp 320x700)', () {
+    testWidgets('qua 4 slide: không tràn, không badge/chip nổi', (
+      tester,
+    ) async {
       final prefs = await _mockPrefs();
       tester.view.physicalSize = const Size(320, 700);
       tester.view.devicePixelRatio = 1.0;
@@ -37,66 +39,56 @@ void main() {
       await tester.pumpWidget(_wrap(const OnboardingScreen(), prefs));
       await tester.pumpAndSettle();
 
-      final badge = tester.getRect(find.text('18/34 provinces'));
-      // Badge phải nằm trong màn hình và nằm dưới khung điện thoại:
-      // đáy của chip trái thấp nhất (Phú Quốc, top 258) vẫn ở trên badge.
-      final phuQuoc = tester.getRect(find.text('Phú Quốc'));
-      expect(badge.top, greaterThan(phuQuoc.bottom));
-      expect(badge.bottom, lessThanOrEqualTo(700));
-      expect(badge.right, lessThanOrEqualTo(320));
-      for (final left in ['Hà Giang', 'Hội An', 'Đà Lạt', 'Phú Quốc']) {
-        final leftRect = tester.getRect(find.text(left));
+      // Locale mặc định của test là tiếng Anh.
+      const titles = [
+        'Plan your trip',
+        'Bring friends along',
+        'Find good places on the map',
+        'Share and review places',
+      ];
+      // Badge/chip nổi của bản poster cũ và thanh trạng thái giả
+      // trong khung điện thoại đều đã gỡ.
+      const removed = [
+        '18/34 provinces',
+        '18/34 tỉnh',
+        'Hà Giang',
+        'Hội An',
+        'Friends map',
+        "Everyone's in",
+        'Your friends',
+        '9:41',
+      ];
+
+      for (var i = 0; i < titles.length; i++) {
         expect(
-          badge.overlaps(leftRect),
-          isFalse,
-          reason: 'badge 18/34 provinces đè lên chip trái $left',
+          find.text(titles[i]),
+          findsOneWidget,
+          reason: 'không thấy tiêu đề slide ${i + 1}',
         );
-      }
-    });
-
-    testWidgets('slide 2–4: badge phải không giao chip trái', (tester) async {
-      final prefs = await _mockPrefs();
-      tester.view.physicalSize = const Size(320, 700);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
-
-      await tester.pumpWidget(_wrap(const OnboardingScreen(), prefs));
-      await tester.pumpAndSettle();
-
-      // Slide 2: 'Friends map' vs 'Cafe' / 'Beach' / 'Hidden gem'.
-      await tester.drag(find.byType(PageView), const Offset(-320, 0));
-      await tester.pumpAndSettle();
-      var badge = tester.getRect(find.text('Friends map'));
-      for (final left in ['Cafe', 'Beach', 'Hidden gem']) {
+        final rect = tester.getRect(find.text(titles[i]));
+        expect(rect.left, greaterThanOrEqualTo(0));
+        expect(rect.right, lessThanOrEqualTo(320));
+        for (final label in removed) {
+          expect(
+            find.text(label),
+            findsNothing,
+            reason: 'slide ${i + 1} còn badge/chip nổi "$label"',
+          );
+        }
         expect(
-          badge.overlaps(tester.getRect(find.text(left))),
-          isFalse,
-          reason: 'badge Friends map đè lên chip trái $left',
+          tester.takeException(),
+          isNull,
+          reason: 'slide ${i + 1} tràn ở 320x700',
         );
+        if (i < titles.length - 1) {
+          expect(find.text('Continue'), findsOneWidget);
+          await tester.drag(find.byType(PageView), const Offset(-320, 0));
+          await tester.pumpAndSettle();
+        }
       }
-
-      // Slide 3: "Everyone's in" vs 'Itinerary' / 'Split bills'.
-      await tester.drag(find.byType(PageView), const Offset(-320, 0));
-      await tester.pumpAndSettle();
-      badge = tester.getRect(find.text("Everyone's in"));
-      for (final left in ['Itinerary', 'Split bills', 'Save memory']) {
-        expect(
-          badge.overlaps(tester.getRect(find.text(left))),
-          isFalse,
-          reason: "badge Everyone's in đè lên chip trái $left",
-        );
-      }
-
-      // Slide 4: 'Your friends' vs 'Rừng Tràm Trà Sư'.
-      await tester.drag(find.byType(PageView), const Offset(-320, 0));
-      await tester.pumpAndSettle();
-      badge = tester.getRect(find.text('Your friends'));
-      expect(
-        badge.overlaps(tester.getRect(find.text('Rừng Tràm Trà Sư'))),
-        isFalse,
-        reason: 'badge Your friends đè lên chip Rừng Tràm Trà Sư',
-      );
+      expect(find.text('Skip'), findsOneWidget);
+      expect(find.text('Get started'), findsOneWidget);
+      expect(tester.takeException(), isNull);
     });
   });
 

@@ -386,7 +386,7 @@ class _PostImages extends StatelessWidget {
         ),
       );
     }
-    // Khung ảnh 4:5 kiểu Threads: một ảnh chiếm trọn khung, nhiều ảnh
+    // Khung ảnh 4:3: một ảnh chiếm trọn khung, nhiều ảnh
     // vuốt ngang trong cùng khung, có chấm chỉ báo + bộ đếm góc phải.
     return _PostImagePager(
       images: images,
@@ -435,7 +435,7 @@ class _PostMetaChip extends StatelessWidget {
   }
 }
 
-/// Ảnh bài đăng trong khung 4:5, vuốt ngang khi có nhiều ảnh.
+/// Ảnh bài đăng trong khung 4:3, vuốt ngang khi có nhiều ảnh.
 class _PostImagePager extends StatefulWidget {
   const _PostImagePager({required this.images, required this.onImageTap});
 
@@ -455,7 +455,7 @@ class _PostImagePagerState extends State<_PostImagePager> {
     return Column(
       children: [
         AspectRatio(
-          aspectRatio: 4 / 5,
+          aspectRatio: 4 / 3,
           child: Stack(
             children: [
               PageView.builder(
@@ -659,8 +659,10 @@ class SharedTripCard extends ConsumerWidget {
                         child: OutlinedButton.icon(
                           onPressed: onTap,
                           style: OutlinedButton.styleFrom(
-                            foregroundColor: AppColors.primary,
-                            side: const BorderSide(color: AppColors.primary),
+                            foregroundColor: AppColors.primaryFilled,
+                            side: const BorderSide(
+                              color: AppColors.primaryFilled,
+                            ),
                             minimumSize: const Size.fromHeight(44),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(12),
@@ -688,30 +690,41 @@ class SharedTripCard extends ConsumerWidget {
                                 if (!context.mounted) return;
                                 showTopAppToast(
                                   context,
-                                  'Đã copy "${cloned.title}" vào Chuyến của tôi',
+                                  'Đã tạo "${cloned.title}" trong Chuyến '
+                                  'của tôi. Mở tab Chuyến đi để xem.',
                                 );
                               } catch (_) {
                                 if (!context.mounted) return;
                                 showTopAppToast(
                                   context,
-                                  'Không thể copy lịch trình lúc này',
+                                  'Chưa tạo được lịch trình, thử lại sau',
                                 );
                               }
                             },
                             style: FilledButton.styleFrom(
-                              backgroundColor: AppColors.primary,
+                              backgroundColor: AppColors.primaryFilled,
                               foregroundColor: Colors.white,
                               minimumSize: const Size.fromHeight(44),
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(12),
                               ),
                             ),
-                            icon: const Icon(Icons.copy_all_outlined, size: 17),
-                            label: const Text(
-                              'Copy lịch trình',
-                              style: TextStyle(
-                                fontSize: 13.5,
-                                fontWeight: FontWeight.w700,
+                            icon: const Icon(
+                              Icons.playlist_add_check,
+                              size: 17,
+                            ),
+                            // Nhãn dài: co chữ vừa nút ở màn 320 thay
+                            // vì tràn/cắt chữ.
+                            label: const FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                'Dùng lịch trình này',
+                                maxLines: 1,
+                                softWrap: false,
+                                style: TextStyle(
+                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.w700,
+                                ),
                               ),
                             ),
                           ),

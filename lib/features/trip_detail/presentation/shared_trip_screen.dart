@@ -89,10 +89,9 @@ class _SharedTripDetailScreenState
   final _scrollCtrl = ScrollController();
   final _commentCtrl = TextEditingController();
   bool _collapsed = false;
-  int _mode = 0; // 0 = Câu chuyện, 1 = Lịch trình gọn
   bool _following = false;
   bool _cloning = false;
-  // Các điểm đã thêm vào trip của mình ở chế độ Lịch trình gọn
+  // Các điểm đã thêm vào trip của mình
   // ('ngày:id') — nút ⊕ của điểm đó biến mất sau khi thêm, khớp ảnh
   // thật (điểm đầu tiên trong ảnh cũng không còn ⊕).
   final _addedStops = <String>{};
@@ -180,8 +179,7 @@ class _SharedTripDetailScreenState
           return _buildMessageScreen(
             context,
             title: 'Không tìm thấy chuyến đi',
-            message:
-                'Chuyến đi này không tồn tại hoặc không còn công khai.',
+            message: 'Chuyến đi này không tồn tại hoặc không còn công khai.',
             onRetry: null,
           );
         }
@@ -203,10 +201,7 @@ class _SharedTripDetailScreenState
         backgroundColor: AppColors.surfaceBg(context),
         elevation: 0,
         leading: IconButton(
-          icon: Icon(
-            Icons.arrow_back,
-            color: AppColors.textPrimary(context),
-          ),
+          icon: Icon(Icons.arrow_back, color: AppColors.textPrimary(context)),
           onPressed: () => context.pop(),
         ),
       ),
@@ -245,7 +240,8 @@ class _SharedTripDetailScreenState
                 FilledButton(
                   onPressed: onRetry,
                   style: FilledButton.styleFrom(
-                    backgroundColor: AppColors.primary,
+                    backgroundColor: AppColors.primaryFilled,
+                    foregroundColor: Colors.white,
                   ),
                   child: const Text('Thử lại'),
                 ),
@@ -262,8 +258,7 @@ class _SharedTripDetailScreenState
   }
 
   Widget _buildTripView(BuildContext context, Trip trip) {
-    final userName =
-        ref.watch(authProvider).user?.displayName ?? 'Công Tùng';
+    final userName = ref.watch(authProvider).user?.displayName ?? 'Công Tùng';
     final days = _groupByDay(trip);
     final dayIndexes = days.keys.toList()..sort();
     // Thanh bình luận nổi: cao 54, cách đáy màn 16 + safe area (thanh
@@ -297,9 +292,7 @@ class _SharedTripDetailScreenState
                     // Trước đây chỉ toast "Đã sao chép liên kết" mà
                     // không sao chép gì — nay sao chép link thật.
                     onTap: () {
-                      Clipboard.setData(
-                        ClipboardData(text: _shareLink),
-                      );
+                      Clipboard.setData(ClipboardData(text: _shareLink));
                       showTopAppToast(context, 'Đã sao chép liên kết');
                     },
                   ),
@@ -349,11 +342,8 @@ class _SharedTripDetailScreenState
                     child: _buildStopsHeader(context, trip),
                   ),
                 ),
-                // Bảng phân bổ ngân sách chỉ hiện ở chế độ Câu chuyện
-                // và chỉ khi có số liệu tiền.
-                if (_mode == 0 &&
-                    (trip.totalExpenseVnd > 0 ||
-                        trip.budgetLimitVnd > 0))
+                // Bảng phân bổ ngân sách, chỉ khi có số liệu tiền.
+                if (trip.totalExpenseVnd > 0 || trip.budgetLimitVnd > 0)
                   SliverToBoxAdapter(
                     child: Padding(
                       padding: const EdgeInsets.fromLTRB(16, 24, 16, 0),
@@ -362,20 +352,8 @@ class _SharedTripDetailScreenState
                   ),
                 SliverToBoxAdapter(
                   child: Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 20, 16, 0),
-                    child: SegmentedToggle(
-                      options: const ['Câu chuyện', 'Lịch trình gọn'],
-                      selectedIndex: _mode,
-                      onSelected: (i) => setState(() => _mode = i),
-                    ),
-                  ),
-                ),
-                SliverToBoxAdapter(
-                  child: Padding(
                     padding: const EdgeInsets.fromLTRB(16, 24, 16, 0),
-                    child: _mode == 0
-                        ? _buildStoryView(context, trip, days, dayIndexes)
-                        : _buildCompactView(context, trip, days, dayIndexes),
+                    child: _buildCompactView(context, trip, days, dayIndexes),
                   ),
                 ),
               ] else
@@ -419,7 +397,7 @@ class _SharedTripDetailScreenState
                   AppAvatar(
                     imagePath: AppImages.profileCongTung,
                     name: userName,
-                    color: AppColors.primary,
+                    color: AppColors.primaryBrand,
                     radius: 19,
                   ),
                   const SizedBox(width: 10),
@@ -532,10 +510,7 @@ class _SharedTripDetailScreenState
             children: [
               _StatCell(label: 'NGÀY', value: '${trip.dayCount}'),
               _StatCell(label: 'ĐIỂM', value: '${trip.activities.length}'),
-              _StatCell(
-                label: 'NGƯỜI',
-                value: '${trip.members.length}',
-              ),
+              _StatCell(label: 'NGƯỜI', value: '${trip.members.length}'),
               // Cột tiền rộng gấp đôi: '822.342đ' không bị rớt chữ
               // 'đ' xuống dòng hai ở màn hẹp.
               _StatCell(
@@ -569,7 +544,7 @@ class _SharedTripDetailScreenState
                 AppAvatar(
                   imagePath: owner.avatar.isNotEmpty ? owner.avatar : null,
                   name: owner.name,
-                  color: AppColors.primary,
+                  color: AppColors.primaryBrand,
                   radius: 20,
                 ),
                 const SizedBox(width: 10),
@@ -609,7 +584,7 @@ class _SharedTripDetailScreenState
                     ),
                     decoration: BoxDecoration(
                       color: _following
-                          ? AppColors.primary
+                          ? AppColors.primaryFilled
                           : AppColors.surfaceBg(context),
                       borderRadius: BorderRadius.circular(18),
                       border: Border.all(color: AppColors.border(context)),
@@ -656,10 +631,9 @@ class _SharedTripDetailScreenState
   /// Link chia sẻ trip công khai (deep link của app, đã chuẩn hoá ở
   /// deep_link_parser: travelplanner:// và https://travelplanner.app/
   /// đều về đường dẫn nội bộ).
-  String get _shareLink =>
-      'https://travelplanner.app/trip/${widget.tripId}';
+  String get _shareLink => 'https://travelplanner.app/trip/${widget.tripId}';
 
-  /// Toàn bộ lịch trình dạng text cho nút "Copy":
+  /// Toàn bộ lịch trình dạng chữ cho nút "Sao chép dạng chữ":
   /// tiêu đề + từng ngày (giờ + tên điểm).
   String _itineraryText(Trip trip) {
     final days = _groupByDay(trip);
@@ -688,7 +662,7 @@ class _SharedTripDetailScreenState
       useSafeArea: true,
       backgroundColor: AppColors.cardBg(context),
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       builder: (ctx) => SafeArea(
         child: Column(
@@ -747,43 +721,95 @@ class _SharedTripDetailScreenState
     }
   }
 
+  /// Hàng hành động: "Dùng lịch trình này" là nút chính rõ nhất
+  /// (nền primaryFilled, trọn chiều ngang); hai việc phụ nằm dưới.
   Widget _buildActionButtons(BuildContext context, Trip trip) {
-    return Wrap(
-      spacing: 8,
-      runSpacing: 8,
+    final placeLabel = trip.destinations.isNotEmpty
+        ? trip.destinations.first
+        : trip.title;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _ActionPill(
-          icon: Icons.play_circle_outline,
-          label: 'Video',
-          onTap: () => showTopAppToast(
-            context,
-            'Video kỷ niệm chưa khả dụng trong bản này',
+        FilledButton.icon(
+          onPressed: _cloning ? null : () => _openCloneSheet(context, trip),
+          style: FilledButton.styleFrom(
+            backgroundColor: AppColors.primaryFilled,
+            foregroundColor: Colors.white,
+            minimumSize: const Size.fromHeight(48),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
+          ),
+          icon: const Icon(Icons.playlist_add_check, size: 19),
+          label: const Text(
+            'Dùng lịch trình này',
+            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
           ),
         ),
-        _ActionPill(
-          icon: Icons.map_outlined,
-          label: 'Map',
-          onTap: () => context.go('/map'),
-        ),
-        // Nút "Copy" cạnh Video / Map:
-        // sao chép toàn bộ lịch trình thành text. Giữ nguyên pill
-        // "Dùng lịch trình này" (nhân bản trip, có endpoint riêng)
-        // hai nút làm hai việc khác nhau.
-        _ActionPill(
-          icon: Icons.copy,
-          label: 'Copy',
-          onTap: () {
-            Clipboard.setData(
-              ClipboardData(text: _itineraryText(trip)),
-            );
-            showTopAppToast(context, 'Đã sao chép lịch trình');
-          },
-        ),
-        _ActionPill(
-          icon: Icons.copy,
-          label: 'Dùng lịch trình này',
-          pink: true,
-          onTap: _cloning ? null : () => _openCloneSheet(context, trip),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            Expanded(
+              child: OutlinedButton.icon(
+                // Route bản đồ nhận label ngữ cảnh (điểm đến của
+                // chuyến); tọa độ focus chỉ có khi biết lat/lng.
+                onPressed: () => context.go(
+                  '/map?label=${Uri.encodeQueryComponent(placeLabel)}',
+                ),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: AppColors.primaryFilled,
+                  side: const BorderSide(color: AppColors.primaryFilled),
+                  minimumSize: const Size.fromHeight(44),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+                icon: const Icon(Icons.map_outlined, size: 17),
+                label: const FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    'Xem trên bản đồ',
+                    maxLines: 1,
+                    softWrap: false,
+                    style: TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: OutlinedButton.icon(
+                onPressed: () {
+                  Clipboard.setData(ClipboardData(text: _itineraryText(trip)));
+                  showTopAppToast(context, 'Đã sao chép lịch trình dạng chữ');
+                },
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: AppColors.primaryFilled,
+                  side: const BorderSide(color: AppColors.primaryFilled),
+                  minimumSize: const Size.fromHeight(44),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+                icon: const Icon(Icons.text_snippet_outlined, size: 17),
+                label: const FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    'Sao chép dạng chữ',
+                    maxLines: 1,
+                    softWrap: false,
+                    style: TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
         ),
       ],
     );
@@ -792,9 +818,7 @@ class _SharedTripDetailScreenState
   /// Sheet xác nhận nhân bản: cho sửa tên bản sao, hiện rõ số điểm đến,
   /// ngày và phí 10 sao trước khi tạo.
   Future<void> _openCloneSheet(BuildContext context, Trip trip) async {
-    final titleCtrl = TextEditingController(
-      text: 'Bản sao của ${trip.title}',
-    );
+    final titleCtrl = TextEditingController(text: 'Bản sao của ${trip.title}');
     final confirmedTitle = await showModalBottomSheet<String>(
       context: context,
       useRootNavigator: true,
@@ -802,7 +826,7 @@ class _SharedTripDetailScreenState
       isScrollControlled: true,
       backgroundColor: AppColors.cardBg(context),
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       builder: (ctx) => Padding(
         padding: EdgeInsets.only(
@@ -843,8 +867,8 @@ class _SharedTripDetailScreenState
             ),
             const SizedBox(height: 12),
             Text(
-              'Tạo bản sao tốn 10 sao (phí mở trip mới). Bản sao là chuyến '
-              'đi riêng tư của bạn — bạn có thể sửa ngày, điểm đến sau.',
+              'Tạo bản sao tốn 10 sao. Đây là chuyến đi riêng của bạn, '
+              'bạn sửa ngày và điểm đến sau cũng được.',
               style: TextStyle(
                 fontSize: 13,
                 color: AppColors.textSecondary(context),
@@ -864,7 +888,8 @@ class _SharedTripDetailScreenState
                   child: FilledButton(
                     onPressed: () => Navigator.pop(ctx, titleCtrl.text),
                     style: FilledButton.styleFrom(
-                      backgroundColor: AppColors.accentPink,
+                      backgroundColor: AppColors.primaryFilled,
+                      foregroundColor: Colors.white,
                     ),
                     child: const Text('Tạo bản sao (10 sao)'),
                   ),
@@ -887,7 +912,10 @@ class _SharedTripDetailScreenState
           .read(tripListProvider.notifier)
           .cloneTrip(trip.id, title: title);
       if (!mounted) return;
-      showTopAppToast(context, 'Đã tạo bản sao chuyến đi');
+      showTopAppToast(
+        context,
+        'Đã tạo "${created.title}" trong Chuyến của tôi',
+      );
       context.push('/trips/${created.id}');
     } on DioException catch (e) {
       if (!mounted) return;
@@ -930,10 +958,7 @@ class _SharedTripDetailScreenState
           runSpacing: 8,
           children: counts.entries.map((e) {
             return Container(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 12,
-                vertical: 8,
-              ),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               decoration: BoxDecoration(
                 color: AppColors.cardBg(context),
                 borderRadius: BorderRadius.circular(18),
@@ -957,9 +982,7 @@ class _SharedTripDetailScreenState
                       children: [
                         TextSpan(
                           text: '${e.value} ',
-                          style: const TextStyle(
-                            fontWeight: FontWeight.w800,
-                          ),
+                          style: const TextStyle(fontWeight: FontWeight.w800),
                         ),
                         TextSpan(text: e.key),
                       ],
@@ -1015,9 +1038,7 @@ class _SharedTripDetailScreenState
                       color: AppColors.textPrimary(context),
                     ),
                   ),
-                  TextSpan(
-                    text: 'tổng · ${_perPersonLabel(trip)} / người',
-                  ),
+                  TextSpan(text: 'tổng · ${_perPersonLabel(trip)} / người'),
                 ],
               ),
             ),
@@ -1061,10 +1082,7 @@ class _SharedTripDetailScreenState
     );
   }
 
-  Widget _budgetRow(
-    BuildContext context,
-    (String, String, Color) entry,
-  ) {
+  Widget _budgetRow(BuildContext context, (String, String, Color) entry) {
     return Row(
       children: [
         Container(
@@ -1097,222 +1115,6 @@ class _SharedTripDetailScreenState
           ),
         ),
       ],
-    );
-  }
-
-  Widget _buildStoryView(
-    BuildContext context,
-    Trip trip,
-    Map<int, List<TripActivity>> days,
-    List<int> dayIndexes,
-  ) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        for (var di = 0; di < dayIndexes.length; di++) ...[
-          if (di > 0) const SizedBox(height: 28),
-          _buildDayStory(
-            context,
-            trip,
-            dayIndexes[di],
-            days[dayIndexes[di]]!,
-          ),
-        ],
-      ],
-    );
-  }
-
-  Widget _buildDayStory(
-    BuildContext context,
-    Trip trip,
-    int dayIndex,
-    List<TripActivity> stops,
-  ) {
-    final dayDate = _dayDate(trip, dayIndex);
-    final dateLabel = dayDate == null
-        ? ''
-        : ' · ${_vnWeekday(dayDate)} ${_ddMm(dayDate)}';
-    final timeRange = stops.isEmpty
-        ? ''
-        : '${stops.first.time} – ${stops.last.time}';
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'NGÀY $dayIndex$dateLabel',
-                    style: TextStyle(
-                      fontSize: 12,
-                      letterSpacing: 1.5,
-                      color: AppColors.textSecondary(context),
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    'Ngày $dayIndex',
-                    style: TextStyle(
-                      fontSize: 24,
-                      fontWeight: FontWeight.w800,
-                      color: AppColors.textPrimary(context),
-                    ),
-                  ),
-                  Text(
-                    '${stops.length} điểm · $timeRange',
-                    style: TextStyle(
-                      fontSize: 14,
-                      color: AppColors.textSecondary(context),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            Transform.rotate(
-              angle: -0.21,
-              child: Container(
-                width: 64,
-                height: 64,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  border: Border.all(color: AppColors.primary, width: 2),
-                ),
-                child: Text(
-                  'DAY\n${dayIndex.toString().padLeft(2, '0')}',
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.primary,
-                    height: 1.2,
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 16),
-        ...stops.indexed.map((entry) {
-          final i = entry.$1;
-          final stop = entry.$2;
-          return Padding(
-            padding: EdgeInsets.only(
-              bottom: i == stops.length - 1 ? 0 : 14,
-            ),
-            child: _storyPolaroid(
-              context,
-              photoForStop(stop.title, i),
-              stop,
-            ),
-          );
-        }),
-      ],
-    );
-  }
-
-  Widget _storyPolaroid(
-    BuildContext context,
-    String img,
-    TripActivity stop,
-  ) {
-    // Chạm ảnh polaroid -> xem ảnh toàn màn hình.
-    return GestureDetector(
-      onTap: () => openPhotoViewer(
-        context,
-        PhotoViewerArgs(
-          images: [img],
-          title: stop.title,
-          subtitle: stop.note ?? stop.category,
-        ),
-      ),
-      child: Container(
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          color: AppColors.cardBg(context),
-          borderRadius: BorderRadius.circular(16),
-          boxShadow: AppColors.isDark(context) ? null : AppColors.cardShadow,
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Stack(
-              clipBehavior: Clip.none,
-              children: [
-                AppImage(
-                  path: img,
-                  width: double.infinity,
-                  height: 176,
-                  borderRadius: 10,
-                ),
-                Positioned(
-                  top: -10,
-                  right: -6,
-                  child: Container(
-                    width: 54,
-                    height: 54,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFE8590C),
-                      shape: BoxShape.circle,
-                      border: Border.all(color: Colors.white, width: 2),
-                    ),
-                    child: Text(
-                      stop.time,
-                      style: const TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w800,
-                        color: Colors.white,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 10),
-            Text(
-              stop.title,
-              style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w800,
-                color: AppColors.textPrimary(context),
-              ),
-            ),
-            const SizedBox(height: 2),
-            Text(
-              stop.note ?? stop.category,
-              style: TextStyle(
-                fontSize: 13,
-                color: AppColors.textSecondary(context),
-              ),
-            ),
-            if (stop.costVnd > 0) ...[
-              const SizedBox(height: 8),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 4,
-                ),
-                decoration: BoxDecoration(
-                  color: AppColors.screenBg(context),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Text(
-                  formatVndShort(stop.costVnd),
-                  style: TextStyle(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.textPrimary(context),
-                  ),
-                ),
-              ),
-            ],
-          ],
-        ),
-      ),
     );
   }
 
@@ -1377,86 +1179,83 @@ class _SharedTripDetailScreenState
           ],
         ),
         const SizedBox(height: 14),
-        ...stops.asMap().entries.map(
-          (entry) {
-            final stop = entry.value;
-            final key = '$dayIndex:${stop.id}';
-            final added = _addedStops.contains(key);
-            return Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: Row(
-                children: [
-                  SizedBox(
-                    width: 46,
-                    child: Text(
-                      stop.time,
-                      style: const TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w800,
-                        color: AppColors.primary,
-                      ),
+        ...stops.asMap().entries.map((entry) {
+          final stop = entry.value;
+          final key = '$dayIndex:${stop.id}';
+          final added = _addedStops.contains(key);
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: Row(
+              children: [
+                SizedBox(
+                  width: 46,
+                  child: Text(
+                    stop.time,
+                    style: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.primaryFilled,
                     ),
                   ),
-                  Container(
-                    width: 34,
-                    height: 34,
-                    decoration: BoxDecoration(
-                      color: AppColors.cardBg(context),
-                      shape: BoxShape.circle,
-                    ),
+                ),
+                Container(
+                  width: 34,
+                  height: 34,
+                  decoration: BoxDecoration(
+                    color: AppColors.cardBg(context),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(
+                    _categoryIcon(stop.category),
+                    size: 17,
+                    color: AppColors.textPrimary(context),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        stop.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 14.5,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.textPrimary(context),
+                        ),
+                      ),
+                      Text(
+                        stop.costVnd > 0
+                            ? '${stop.note ?? stop.category} · ${formatVndShort(stop.costVnd)}'
+                            : (stop.note ?? stop.category),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: AppColors.textSecondary(context),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                // ⊕ thêm điểm này vào trip của mình; sau
+                // khi thêm thì nút biến mất (điểm đầu tiên trong ảnh
+                // thật cũng không còn ⊕).
+                if (!added)
+                  GestureDetector(
+                    onTap: () => _addStopToMyTrip(context, dayIndex, stop),
                     child: Icon(
-                      _categoryIcon(stop.category),
-                      size: 17,
-                      color: AppColors.textPrimary(context),
+                      Icons.add_circle_outline,
+                      size: 24,
+                      color: AppColors.primaryFilled,
                     ),
                   ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          stop.title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 14.5,
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.textPrimary(context),
-                          ),
-                        ),
-                        Text(
-                          stop.costVnd > 0
-                              ? '${stop.note ?? stop.category} · ${formatVndShort(stop.costVnd)}'
-                              : (stop.note ?? stop.category),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: AppColors.textSecondary(context),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  // ⊕ thêm điểm này vào trip của mình; sau
-                  // khi thêm thì nút biến mất (điểm đầu tiên trong ảnh
-                  // thật cũng không còn ⊕).
-                  if (!added)
-                    GestureDetector(
-                      onTap: () =>
-                          _addStopToMyTrip(context, dayIndex, stop),
-                      child: Icon(
-                        Icons.add_circle_outline,
-                        size: 24,
-                        color: AppColors.primary,
-                      ),
-                    ),
-                ],
-              ),
-            );
-          },
-        ),
+              ],
+            ),
+          );
+        }),
       ],
     );
   }
@@ -1510,67 +1309,6 @@ class _StatCell extends StatelessWidget {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _ActionPill extends StatelessWidget {
-  const _ActionPill({
-    required this.icon,
-    required this.label,
-    required this.onTap,
-    this.pink = false,
-  });
-
-  final IconData icon;
-  final String label;
-  final VoidCallback? onTap;
-  final bool pink;
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        height: 44,
-        padding: const EdgeInsets.symmetric(horizontal: 18),
-        decoration: BoxDecoration(
-          color: pink ? AppColors.accentPink : AppColors.cardBg(context),
-          borderRadius: BorderRadius.circular(22),
-          border: pink ? null : Border.all(color: AppColors.border(context)),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              icon,
-              size: 20,
-              color: pink ? Colors.white : AppColors.textPrimary(context),
-            ),
-            const SizedBox(width: 6),
-            // Nhãn dài ("Dùng lịch trình này") tự thu nhỏ vừa pill ở
-            // màn hẹp/cỡ chữ lớn thay vì tràn RenderFlex.
-            Flexible(
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  softWrap: false,
-                  style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w700,
-                    color: pink
-                        ? Colors.white
-                        : AppColors.textPrimary(context),
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
       ),
     );
   }

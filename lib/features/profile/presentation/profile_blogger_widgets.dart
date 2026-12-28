@@ -43,7 +43,6 @@ class BloggerProfileView extends StatefulWidget {
     this.onAvatarTap,
     this.headerExtra,
     this.bottomPadding = 24,
-    this.floatingBubble,
   });
 
   final String displayName;
@@ -79,9 +78,6 @@ class BloggerProfileView extends StatefulWidget {
   /// Đệm đáy nội dung tab (trang trong Shell: 104 + inset hệ thống).
   final double bottomPadding;
 
-  /// Bong bóng nổi góc dưới phải (chat Grunt ở trang của mình).
-  final Widget? floatingBubble;
-
   @override
   State<BloggerProfileView> createState() => _BloggerProfileViewState();
 }
@@ -97,36 +93,26 @@ class _BloggerProfileViewState extends State<BloggerProfileView> {
   @override
   Widget build(BuildContext context) {
     final bg = AppColors.screenBg(context);
-    return Stack(
-      children: [
-        NestedScrollView(
-          headerSliverBuilder: (context, innerBoxIsScrolled) => [
-            SliverToBoxAdapter(child: _buildHeader(context)),
-            // Thanh tab dính đầu trang khi cuộn qua header.
-            SliverAppBar(
-              pinned: true,
-              automaticallyImplyLeading: false,
-              toolbarHeight: 54,
-              titleSpacing: 0,
-              elevation: 0,
-              scrolledUnderElevation: 0,
-              backgroundColor: bg,
-              surfaceTintColor: Colors.transparent,
-              title: _buildTabBar(context),
-            ),
-          ],
-          body: SingleChildScrollView(
-            padding: EdgeInsets.only(bottom: widget.bottomPadding),
-            child: widget.tabBodies[_tab],
-          ),
+    return NestedScrollView(
+      headerSliverBuilder: (context, innerBoxIsScrolled) => [
+        SliverToBoxAdapter(child: _buildHeader(context)),
+        // Thanh tab dính đầu trang khi cuộn qua header.
+        SliverAppBar(
+          pinned: true,
+          automaticallyImplyLeading: false,
+          toolbarHeight: 54,
+          titleSpacing: 0,
+          elevation: 0,
+          scrolledUnderElevation: 0,
+          backgroundColor: bg,
+          surfaceTintColor: Colors.transparent,
+          title: _buildTabBar(context),
         ),
-        if (widget.floatingBubble != null)
-          Positioned(
-            right: 16,
-            bottom: AppColors.shellBottomPadding + 8,
-            child: widget.floatingBubble!,
-          ),
       ],
+      body: SingleChildScrollView(
+        padding: EdgeInsets.only(bottom: widget.bottomPadding),
+        child: widget.tabBodies[_tab],
+      ),
     );
   }
 
@@ -590,7 +576,7 @@ class ProfileStatsCard extends StatelessWidget {
   }
 }
 
-/// Lưới Bài viết 3 cột tỉ lệ 4:5, khoảng hở 2px, badge khi nhiều ảnh.
+/// Lưới Bài viết 3 cột tỉ lệ 4:3, khoảng hở 2px, badge khi nhiều ảnh.
 class ProfilePhotoGrid extends StatelessWidget {
   const ProfilePhotoGrid({super.key, required this.tiles, this.authorName});
 
@@ -607,7 +593,7 @@ class ProfilePhotoGrid extends StatelessWidget {
         crossAxisCount: 3,
         mainAxisSpacing: 2,
         crossAxisSpacing: 2,
-        childAspectRatio: 4 / 5,
+        childAspectRatio: 4 / 3,
       ),
       itemCount: tiles.length,
       itemBuilder: (context, i) {

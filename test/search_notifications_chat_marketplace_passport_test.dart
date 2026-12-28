@@ -222,7 +222,7 @@ void main() {
     guard.check();
   });
 
-  testWidgets('ChatInbox: render + loc tab Chua doc / Nhom / Dat cho',
+  testWidgets('ChatInbox: render + loc tab Nhom / Chua doc / Tin nhan',
       (tester) async {
     await _setViewport(tester);
     final prefs = await _mockPrefs();
@@ -234,46 +234,41 @@ void main() {
     for (final tab in ['Tất cả', 'Chưa đọc', 'Nhóm', 'Tin nhắn']) {
       expect(find.text(tab), findsWidgets);
     }
-    // Chip "Đặt chỗ" nằm ngoài màn hình 360px (dải tab cuộn ngang,
-    // ListView.builder chỉ build chip đã hiện) — cuộn tới rồi mới assert.
-    await tester.scrollUntilVisible(
-      find.text('Đặt chỗ'),
-      200,
-      scrollable: find.byType(Scrollable).first,
-    );
-    await tester.pump(const Duration(milliseconds: 300));
-    expect(find.text('Đặt chỗ'), findsWidgets);
-    // Mock chat: Grunt (AI) + nhóm Huế + đặt chỗ Meliá + bạn Matchaa.
+    // Phạm vi gợi ý: không còn tab/hội thoại Đặt chỗ (Meliá) nữa.
+    expect(find.text('Đặt chỗ'), findsNothing);
+    expect(find.text('Meliá Vinpearl Hue'), findsNothing);
+    // Mock chat: Grunt (AI) + nhóm theo chuyến + bạn Matchaa.
     expect(find.text('Grunt'), findsOneWidget);
     expect(find.text('Nhóm Huế 3N2D 2026'), findsOneWidget);
-    expect(find.text('Meliá Vinpearl Hue'), findsOneWidget);
     expect(find.text('Matchaa'), findsOneWidget);
     // Badge chưa đọc: nhóm Huế có 2 tin chưa đọc.
     expect(find.text('2'), findsWidgets);
 
-    // Tab Nhóm: chỉ còn hội thoại nhóm, Grunt biến mất.
+    // Tab Nhóm: chỉ còn hội thoại nhóm theo chuyến, Grunt/Matchaa biến mất.
     await _tapText(tester, 'Nhóm');
     await _pumpSettled(tester);
     expect(find.text('Nhóm Huế 3N2D 2026'), findsOneWidget);
     expect(find.text('Grunt'), findsNothing);
+    expect(find.text('Matchaa'), findsNothing);
 
-    // Tab Chưa đọc: chỉ hội thoại có unread > 0 (nhóm Huế + Matchaa).
+    // Tab Chưa đọc: chỉ hội thoại có unread > 0 (nhóm Huế + Đà Nẵng +
+    // Matchaa); Grunt và nhóm Sa Pa (0 chưa đọc) biến mất.
     await _tapText(tester, 'Chưa đọc');
     await _pumpSettled(tester);
-    expect(find.text('Meliá Vinpearl Hue'), findsNothing);
+    expect(find.text('Nhóm Huế 3N2D 2026'), findsOneWidget);
     expect(find.text('Matchaa'), findsOneWidget);
+    expect(find.text('Grunt'), findsNothing);
+    expect(find.text('Nhóm Sa Pa săn mây 3N2Đ'), findsNothing);
+    expect(find.text('Đặt chỗ'), findsNothing);
 
-    // Tab Đặt chỗ: chỉ còn Meliá (cuộn chip vào khung hình trước khi bấm).
-    await tester.scrollUntilVisible(
-      find.text('Đặt chỗ'),
-      200,
-      scrollable: find.byType(Scrollable).first,
-    );
-    await tester.pump(const Duration(milliseconds: 300));
-    await _tapText(tester, 'Đặt chỗ');
+    // Tab Tin nhắn: hội thoại 1-1 + Grunt (AI), không còn nhóm chuyến.
+    await _tapText(tester, 'Tin nhắn');
     await _pumpSettled(tester);
-    expect(find.text('Meliá Vinpearl Hue'), findsOneWidget);
-    expect(find.text('Matchaa'), findsNothing);
+    expect(find.text('Grunt'), findsOneWidget);
+    expect(find.text('Matchaa'), findsOneWidget);
+    expect(find.text('Nhóm Huế 3N2D 2026'), findsNothing);
+    expect(find.text('Đặt chỗ'), findsNothing);
+    expect(find.text('Meliá Vinpearl Hue'), findsNothing);
 
     await _scrollThrough(tester);
     await _pumpSettled(tester);

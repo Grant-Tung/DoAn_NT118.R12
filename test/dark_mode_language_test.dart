@@ -207,33 +207,32 @@ void main() {
 
       await tester.pumpWidget(wrap(const Locale('vi')));
       await _settle(tester);
-      // Khẩu hiệu + mô tả đều chứa 'Tự tạo' nên phải khớp nguyên văn
-      // từng dòng, không dùng textContaining (trùng 2 widget).
-      expect(find.text('Tự tạo\nbản đồ du lịch'), findsOneWidget);
+      expect(find.text('Lên kế hoạch cho chuyến đi'), findsOneWidget);
       expect(
         find.text(
-          'Tự tạo bản đồ du lịch của riêng bạn cho chuyến đi tiếp theo',
+          'Thêm địa điểm, lịch trình và chi phí vào một chuyến đi '
+          'để dễ theo dõi.',
         ),
         findsOneWidget,
       );
-      expect(find.text('18/34 tỉnh'), findsOneWidget);
-      expect(find.text('Build your own\ntravel map'), findsNothing);
-      expect(
-        find.text('Build your own travel map for your next trip'),
-        findsNothing,
-      );
+      expect(find.text('Plan your trip'), findsNothing);
+      expect(find.text('18/34 tỉnh'), findsNothing);
       expect(find.text('18/34 provinces'), findsNothing);
       expect(find.text('Bỏ qua'), findsOneWidget);
+      expect(find.text('Tiếp tục'), findsOneWidget);
 
       await tester.pumpWidget(wrap(const Locale('en')));
       await _settle(tester);
-      expect(find.text('Build your own\ntravel map'), findsOneWidget);
+      expect(find.text('Plan your trip'), findsOneWidget);
       expect(
-        find.text('Build your own travel map for your next trip'),
+        find.text(
+          'Put places, your itinerary and costs in one trip so '
+          'everything is easy to follow.',
+        ),
         findsOneWidget,
       );
-      expect(find.text('Tự tạo\nbản đồ du lịch'), findsNothing);
-      expect(find.text('18/34 provinces'), findsOneWidget);
+      expect(find.text('Lên kế hoạch cho chuyến đi'), findsNothing);
+      expect(find.text('18/34 provinces'), findsNothing);
       expect(find.text('Skip'), findsOneWidget);
       expect(find.text('Continue'), findsOneWidget);
       expect(tester.takeException(), isNull);

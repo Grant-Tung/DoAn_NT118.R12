@@ -6,7 +6,6 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/localization/app_strings.dart';
 import '../../../core/theme/app_colors.dart';
-import '../../../shared/widgets/animated_widgets.dart';
 import '../../../shared/widgets/app_image.dart';
 import '../../../shared/widgets/app_images.dart';
 import '../../../shared/widgets/app_toast.dart';
@@ -184,18 +183,18 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
 
   /// Chọn nội dung vùng bài viết theo trạng thái tải.
   ///
-  /// Dùng `feedState.posts` để quyết định skeleton / màn lỗi, giữ nguyên
-  /// hành vi tải và thử lại như trước.
+  /// Dùng `feedState.posts` để quyết định màn đang tải / màn lỗi, giữ
+  /// nguyên hành vi tải và thử lại như trước.
   Widget _buildFeedBody(
     BuildContext context,
     FeedState feedState,
     List<FeedPost> posts,
     List<PlaceReview> reviews,
   ) {
-    // Đang tải lần đầu (chưa có bài): skeleton — provider giữ tối thiểu
-    // 600ms để skeleton kịp hiện rõ thay vì tắt ngay khi mạng nhanh.
+    // Đang tải lần đầu (chưa có bài): spinner + chữ đơn giản, không
+    // skeleton shimmer và không chờ giả — có bài là hiện ngay.
     if (feedState.isLoading && feedState.posts.isEmpty) {
-      return _buildFeedSkeleton(context);
+      return _buildFeedLoading(context);
     }
     // Tải lỗi mà chưa có bài nào: màn lỗi có nút thử lại — không hiện
     // màn trống im lặng ("Chưa có bài đăng") như trước.
@@ -252,7 +251,9 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
       margin: const EdgeInsets.fromLTRB(16, 8, 16, 0),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
       decoration: BoxDecoration(
-        color: AppColors.accentSoft,
+        color: AppColors.isDark(context)
+            ? AppColors.darkCard
+            : AppColors.accentSoft,
         borderRadius: BorderRadius.circular(12),
       ),
       child: Row(
@@ -278,38 +279,30 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
     );
   }
 
-  Widget _buildFeedSkeleton(BuildContext context) {
-    return ListView.separated(
+  /// Đang tải lần đầu: vòng quay + một dòng chữ, cuộn được để kéo
+  /// refresh vẫn hoạt động.
+  Widget _buildFeedLoading(BuildContext context) {
+    return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
       padding: EdgeInsets.fromLTRB(
-        16,
-        0,
-        16,
+        24,
+        96,
+        24,
         AppColors.shellBottomPadding + MediaQuery.paddingOf(context).bottom,
       ),
-      itemCount: 3,
-      separatorBuilder: (_, _) => const SizedBox(height: 28),
-      itemBuilder: (_, _) => Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              SkeletonBox(width: 40, height: 40, borderRadius: 20),
-              const SizedBox(width: 10),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  SkeletonBox(width: 120, height: 14, borderRadius: 7),
-                  const SizedBox(height: 6),
-                  SkeletonBox(width: 80, height: 11, borderRadius: 6),
-                ],
-              ),
-            ],
+      children: [
+        const Center(child: CircularProgressIndicator()),
+        const SizedBox(height: 14),
+        Center(
+          child: Text(
+            'Đang tải bảng tin...',
+            style: TextStyle(
+              fontSize: 14,
+              color: AppColors.textSecondary(context),
+            ),
           ),
-          const SizedBox(height: 10),
-          SkeletonBox(width: double.infinity, height: 220, borderRadius: 16),
-        ],
-      ),
+        ),
+      ],
     );
   }
 
@@ -416,33 +409,27 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
       itemBuilder: (_, i) {
         final item = items[i];
         if (item is PlaceReview) {
-          return FadeSlideIn(
-            delay: Duration(milliseconds: i == 0 ? 0 : 60),
-            child: FeedReviewCard(
-              review: item,
-              onTap: item.placeId.isEmpty
-                  ? null
-                  : () => context.push('/place/${item.placeId}'),
-            ),
+          return FeedReviewCard(
+            review: item,
+            onTap: item.placeId.isEmpty
+                ? null
+                : () => context.push('/place/${item.placeId}'),
           );
         }
         final post = item as FeedPost;
-        return FadeSlideIn(
-          delay: Duration(milliseconds: i == 0 ? 0 : 60),
-          child: PostCard(
-            post: post,
-            onTap: () => context.push('/home/post/${post.id}'),
-            onTripTap: post.tripId == null
-                ? null
-                : () => context.push('/shared-trip/${post.tripId}'),
-            onLike: () => ref.read(feedProvider.notifier).toggleLike(post.id),
-            onComment: () => context.push('/home/post/${post.id}'),
-            onHide: () => ref.read(feedProvider.notifier).hidePost(post.id),
-            onBookmark: () {
-              ref.read(feedProvider.notifier).toggleSave(post.id);
-              showTopAppToast(context, post.isSaved ? 'Đã bỏ lưu' : 'Đã thêm');
-            },
-          ),
+        return PostCard(
+          post: post,
+          onTap: () => context.push('/home/post/${post.id}'),
+          onTripTap: post.tripId == null
+              ? null
+              : () => context.push('/shared-trip/${post.tripId}'),
+          onLike: () => ref.read(feedProvider.notifier).toggleLike(post.id),
+          onComment: () => context.push('/home/post/${post.id}'),
+          onHide: () => ref.read(feedProvider.notifier).hidePost(post.id),
+          onBookmark: () {
+            ref.read(feedProvider.notifier).toggleSave(post.id);
+            showTopAppToast(context, post.isSaved ? 'Đã bỏ lưu' : 'Đã thêm');
+          },
         );
       },
     );
