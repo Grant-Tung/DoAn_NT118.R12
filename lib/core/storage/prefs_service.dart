@@ -8,8 +8,6 @@ class PrefsService {
   final SharedPreferences _prefs;
 
   static const _onboardingDoneKey = 'onboarding_done';
-  static const _legalAcceptedKey = 'legal_accepted';
-  static const _analyticsOptInKey = 'analytics_opt_in';
   static const _skippedLoginKey = 'skipped_login';
   static const _themeModeKey = 'theme_mode';
   static const _localeCodeKey = 'locale_code';
@@ -43,14 +41,6 @@ class PrefsService {
   bool get onboardingDone => _prefs.getBool(_onboardingDoneKey) ?? false;
   Future<void> setOnboardingDone(bool value) =>
       _prefs.setBool(_onboardingDoneKey, value);
-
-  bool get legalAccepted => _prefs.getBool(_legalAcceptedKey) ?? false;
-  Future<void> setLegalAccepted(bool value) =>
-      _prefs.setBool(_legalAcceptedKey, value);
-
-  bool get analyticsOptIn => _prefs.getBool(_analyticsOptInKey) ?? false;
-  Future<void> setAnalyticsOptIn(bool value) =>
-      _prefs.setBool(_analyticsOptInKey, value);
 
   bool get skippedLogin => _prefs.getBool(_skippedLoginKey) ?? false;
   Future<void> setSkippedLogin(bool value) =>

@@ -118,8 +118,8 @@ void main() {
     second.dispose();
   });
 
-  test('phiên bền tự vá cờ onboarding/legal ở splash', () async {
-    // Có phiên nhưng cờ onboarding/legal bị mất: splash phải vào thẳng
+  test('phiên bền tự vá cờ onboarding ở splash', () async {
+    // Có phiên nhưng cờ onboarding bị mất: splash phải vào thẳng
     // /home (logic tự vá nằm trong SplashScreen._bootstrap, ở đây kiểm
     // tra tiền điều kiện: auth có user ngay từ build()).
     SharedPreferences.setMockInitialValues({

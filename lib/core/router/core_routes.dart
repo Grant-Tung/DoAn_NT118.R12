@@ -1,6 +1,5 @@
 import 'package:go_router/go_router.dart';
 import '../../features/auth/presentation/auth_screen.dart';
-import '../../features/onboarding/presentation/legal_consent_screen.dart';
 import '../../features/onboarding/presentation/onboarding_screen.dart';
 import '../../features/onboarding/presentation/splash_screen.dart';
 
@@ -15,11 +14,6 @@ List<RouteBase> buildCoreRoutes() => [
     path: '/onboarding',
     name: 'onboarding',
     builder: (context, state) => const OnboardingScreen(),
-  ),
-  GoRoute(
-    path: '/legal',
-    name: 'legal',
-    builder: (context, state) => const LegalConsentScreen(),
   ),
   GoRoute(
     path: '/auth',

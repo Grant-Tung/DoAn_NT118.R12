@@ -38,17 +38,14 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
     final auth = ref.read(authProvider);
 
     // Đã có phiên đăng nhập bền thì vào thẳng màn chính và tự vá cờ
-    // onboarding/legal: người dùng cũ không bao giờ bị bắt xem lại
+    // onboarding: người dùng cũ không bao giờ bị bắt xem lại
     // onboarding hay đăng nhập lại chỉ vì cờ bị mất.
     if (auth.user != null) {
       if (!prefs.onboardingDone) await prefs.setOnboardingDone(true);
-      if (!prefs.legalAccepted) await prefs.setLegalAccepted(true);
       if (!mounted) return;
       context.go('/home');
     } else if (!prefs.onboardingDone) {
       context.go('/onboarding');
-    } else if (!prefs.legalAccepted) {
-      context.go('/legal');
     } else if (!auth.isAuthenticated) {
       context.go('/auth');
     } else {

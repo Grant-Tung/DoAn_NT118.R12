@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -142,11 +143,6 @@ GoRouter _router(String initialLocation) => GoRouter(
           const Scaffold(body: Center(child: Text('Home'))),
     ),
     GoRoute(
-      path: '/legal',
-      builder: (_, _) =>
-          const Scaffold(body: Center(child: Text('Legal'))),
-    ),
-    GoRoute(
       path: '/camera',
       builder: (_, _) =>
           const Scaffold(body: Center(child: Text('Camera'))),
@@ -173,6 +169,9 @@ Widget _wrap(
       ...extraOverrides,
     ],
     child: MaterialApp.router(
+      locale: const Locale('vi'),
+      supportedLocales: const [Locale('vi'), Locale('en')],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
       theme: AppTheme.lightTheme,
       routerConfig: _router(location),
     ),
@@ -492,17 +491,20 @@ void _onboardingViewportTests() {
     });
   }
 
-  testWidgets('onboarding Bo qua di toi Legal', (tester) async {
+  testWidgets('onboarding Bo qua di thang toi dang nhap, khong dieu khoan', (tester) async {
     await _setViewport(tester, const Size(360, 800));
     final prefs = await _mockPrefs();
     await tester.pumpWidget(_wrap('/onboarding', prefs));
     await _pumpSettled(tester);
     await tester.tap(find.text('Bỏ qua'));
     await tester.pump(const Duration(milliseconds: 300));
-    expect(find.text('Legal'), findsOneWidget);
+    expect(find.text('Tiếp tục với Google'), findsOneWidget);
+    expect(find.textContaining('Điều khoản'), findsNothing);
+    expect(find.byType(Checkbox), findsNothing);
+    expect(find.byType(CheckboxListTile), findsNothing);
   });
 
-  testWidgets('onboarding Bat dau o slide cuoi di toi Legal', (tester) async {
+  testWidgets('onboarding Bat dau o slide cuoi di thang toi dang nhap', (tester) async {
     await _setViewport(tester, const Size(360, 800));
     final prefs = await _mockPrefs();
     await tester.pumpWidget(_wrap('/onboarding', prefs));
@@ -515,7 +517,9 @@ void _onboardingViewportTests() {
     expect(find.text('Bắt đầu'), findsOneWidget);
     await tester.tap(find.text('Bắt đầu'));
     await tester.pump(const Duration(milliseconds: 300));
-    expect(find.text('Legal'), findsOneWidget);
+    expect(find.text('Tiếp tục với Google'), findsOneWidget);
+    expect(find.textContaining('Điều khoản'), findsNothing);
+    expect(find.byType(Checkbox), findsNothing);
   });
 }
 

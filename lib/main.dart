@@ -22,7 +22,7 @@ Future<void> main() async {
   // tải bằng Future.microtask trong provider build, deep link gắn sau
   // frame đầu (xem _TravelPlannerAppState). Vì vậy KHÔNG dời việc đọc
   // prefs này đi — nó là dữ liệu PrefsService cần ngay để quyết định
-  // route khởi động (onboarding/legal/auth/home).
+  // route khởi động (onboarding/auth/home).
   final prefs = await SharedPreferences.getInstance();
   // Dùng chung instance này cho mọi LocalDemoStore trong app: dữ liệu
   // local (chuyến/bài/tin nhắn) đọc/ghi ngay từ frame đầu, không chờ

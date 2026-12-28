@@ -172,7 +172,7 @@ Nhóm route chính:
 
 | Nhóm | Route tiêu biểu | Nội dung |
 |---|---|---|
-| Khởi động, tài khoản | `/splash`, `/onboarding`, `/legal`, `/auth` | Màn chào, giới thiệu, điều khoản, đăng nhập |
+| Khởi động, tài khoản | `/splash`, `/onboarding`, `/auth` | Màn chào, giới thiệu, đăng nhập |
 | Trang chủ, bảng tin | `/home`, `/home/post/:id` | Bảng tin, chi tiết bài đăng |
 | Bản đồ, khám phá | `/map`, `/map/explore`, `/place/:id`, `/food/:id`, `/foods` | Bản đồ, khám phá theo thành phố, chi tiết địa điểm và quán ăn, danh sách quán |
 | Chuyến đi | `/trips`, `/trips/create`, `/trips/join`, `/trips/:id`, `/shared-trip/:id`, `/ai-trip` | Danh sách, tạo 4 bước, tham gia bằng mã, chi tiết, chuyến công khai, gợi ý lộ trình |
@@ -189,7 +189,7 @@ Nhóm route chính:
 
 **Khởi động và tài khoản**
 
-- `onboarding` — màn chào, giới thiệu app, điều khoản.
+- `onboarding` — màn chào, giới thiệu app.
 - `auth` — đăng nhập, đăng nhập demo một chạm.
 
 **Bảng tin và khám phá**

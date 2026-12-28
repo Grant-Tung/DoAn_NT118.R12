@@ -1130,7 +1130,6 @@ void main() {
         (tester) async {
       SharedPreferences.setMockInitialValues({
         'onboarding_done': true,
-        'legal_accepted': true,
         'skipped_login': true,
       });
       final prefs = await SharedPreferences.getInstance();

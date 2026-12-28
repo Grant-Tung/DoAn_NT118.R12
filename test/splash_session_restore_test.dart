@@ -142,7 +142,6 @@ void main() {
     setUp(() async {
       SharedPreferences.setMockInitialValues({
         'onboarding_done': true,
-        'legal_accepted': true,
       });
       prefs = await SharedPreferences.getInstance();
     });
@@ -157,10 +156,6 @@ void main() {
             GoRoute(
               path: '/onboarding',
               builder: (_, __) => const _Dummy('ONBOARDING SCREEN'),
-            ),
-            GoRoute(
-              path: '/legal',
-              builder: (_, __) => const _Dummy('LEGAL SCREEN'),
             ),
             GoRoute(
               path: '/auth',

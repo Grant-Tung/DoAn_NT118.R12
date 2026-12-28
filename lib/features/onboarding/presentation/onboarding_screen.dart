@@ -277,7 +277,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   Future<void> _finish() async {
     await ref.read(prefsServiceProvider).setOnboardingDone(true);
     if (!mounted) return;
-    context.go('/legal');
+    context.go('/auth');
   }
 
   @override
