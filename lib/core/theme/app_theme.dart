@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'app_colors.dart';
 
 class AppTheme {
@@ -113,6 +114,14 @@ class AppTheme {
         labelSmall: style(12, FontWeight.w500, 1.35, color: textSecondary),
       ),
       appBarTheme: AppBarTheme(
+        // Icon status bar phải tương phản với nền: nền sáng -> icon
+        // tối, nền tối -> icon sáng. (SystemUiOverlayStyle.dark là
+        // bộ icon TỐI dùng trên nền sáng, .light là icon SÁNG trên
+        // nền tối — tên gọi theo màu icon, dễ nhầm ngược.)
+        systemOverlayStyle: (dark
+                ? SystemUiOverlayStyle.light
+                : SystemUiOverlayStyle.dark)
+            .copyWith(statusBarColor: Colors.transparent),
         backgroundColor: dark ? AppColors.darkBackground : Colors.transparent,
         foregroundColor: textPrimary,
         elevation: 0,

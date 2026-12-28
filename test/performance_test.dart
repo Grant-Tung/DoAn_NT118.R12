@@ -812,7 +812,8 @@ void main() {
 
       // Feed chỉ một dòng, không tab Bạn bè/Dành cho bạn; lọc chip
       // là lọc local, không gọi lại API.
-      expect(find.text('Feed'), findsOneWidget);
+      // Locale vi: tiêu đề là 'Bảng tin'.
+      expect(find.text('Bảng tin'), findsOneWidget);
       expect(find.text('Bạn bè'), findsNothing);
       expect(find.text('Dành cho bạn'), findsNothing);
       await tester.tap(find.text('Tham quan').first);

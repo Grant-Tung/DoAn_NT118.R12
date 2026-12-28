@@ -13,7 +13,6 @@ import '../../explore/application/review_provider.dart';
 import '../../feed/application/feed_provider.dart';
 import '../../notifications/application/device_provider.dart';
 import '../../notifications/application/notifications_provider.dart';
-import '../../profile/application/profile_provider.dart';
 import '../../saved_items/application/saved_items_provider.dart';
 import '../../trip_detail/application/trip_provider.dart';
 import '../data/auth_repository.dart';
@@ -185,14 +184,20 @@ class AuthNotifier extends Notifier<AuthState> {
   }
 
   /// Làm mới các provider phụ thuộc tài khoản khi đăng nhập / đăng xuất
-  /// để không bị dính dữ liệu (chuyến đi, tin nhắn, hồ sơ, cache) của
-  /// tài khoản trước đó.
+  /// để không bị dính dữ liệu (tin nhắn, cache...) của tài khoản trước.
+  ///
+  /// KHÔNG invalidate `tripListProvider` / `profileProvider` ở đây:
+  /// cả hai đều (trực tiếp hoặc qua `tripRepositoryProvider`) `ref.watch`
+  /// chính `authProvider`, nên AuthNotifier invalidate chúng tạo vòng
+  /// phụ thuộc và crash `CircularDependencyError` khi đăng xuất (nút
+  /// Đăng xuất không chuyển được về màn Đăng nhập). Chúng tự rebuild
+  /// khi user id đổi: profile về state rỗng rồi tải lại, danh sách trip
+  /// về rỗng rồi tải lại theo repository của tài khoản mới — dữ liệu
+  /// người dùng cũ vẫn được dọn, đổi tài khoản vẫn sạch.
   void _invalidateUserScopedProviders() {
     unawaited(OfflineCache.instance.clearAll());
-    ref.invalidate(tripListProvider);
     ref.invalidate(walletProvider);
     ref.invalidate(chatProvider);
-    ref.invalidate(profileProvider);
     ref.invalidate(feedProvider);
     ref.invalidate(myReviewsProvider);
     ref.invalidate(savedItemsProvider);

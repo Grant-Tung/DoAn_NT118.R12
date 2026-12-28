@@ -35,8 +35,7 @@ int _stableHash(String value) {
 /// ảnh hồ như trước).
 String _coverImageForTrip(Trip trip) {
   if (trip.coverImage.isNotEmpty) return trip.coverImage;
-  final haystack =
-      '${trip.title} ${trip.destinations.join(' ')}'.toLowerCase();
+  final haystack = '${trip.title} ${trip.destinations.join(' ')}'.toLowerCase();
   const byDestination = <String, List<String>>{
     'huế': [AppImages.hueCitadel, AppImages.hueTemple],
     'hue': [AppImages.hueCitadel, AppImages.hueTemple],
@@ -52,8 +51,16 @@ String _coverImageForTrip(Trip trip) {
     'ha giang': [AppImages.haGiang, AppImages.mountainClouds],
     'ninh bình': [AppImages.ninhBinh, AppImages.banGioc],
     'ninh binh': [AppImages.ninhBinh, AppImages.banGioc],
-    'hà nội': [AppImages.hanoiLake, AppImages.hanoiCathedral, AppImages.hanoiOld],
-    'ha noi': [AppImages.hanoiLake, AppImages.hanoiCathedral, AppImages.hanoiOld],
+    'hà nội': [
+      AppImages.hanoiLake,
+      AppImages.hanoiCathedral,
+      AppImages.hanoiOld,
+    ],
+    'ha noi': [
+      AppImages.hanoiLake,
+      AppImages.hanoiCathedral,
+      AppImages.hanoiOld,
+    ],
     'hồ': [AppImages.hanoiLake, AppImages.hanoiCathedral],
   };
   for (final entry in byDestination.entries) {
@@ -96,11 +103,11 @@ class _TripDetailScreenState extends ConsumerState<TripDetailScreen> {
   /// Ghi chú' ở vi, dài hơn ở en/de — pill tab đã dùng Expanded + text
   /// co theo pill nên không tràn (kiểm chứng ở test detail_screens_i18n).
   List<String> _tabsFor(BuildContext context) => [
-        AppStrings.of(context, 'tabItinerary'),
-        AppStrings.of(context, 'tabExpenses'),
-        AppStrings.of(context, 'tabMemories'),
-        AppStrings.of(context, 'tabNotes'),
-      ];
+    AppStrings.of(context, 'tabItinerary'),
+    AppStrings.of(context, 'tabExpenses'),
+    AppStrings.of(context, 'tabMemories'),
+    AppStrings.of(context, 'tabNotes'),
+  ];
   static const _nearbyPopular = [
     (
       'p_hanoi_1',
@@ -172,8 +179,7 @@ class _TripDetailScreenState extends ConsumerState<TripDetailScreen> {
                 Text(AppStrings.of(context, 'tripLoadError')),
                 const SizedBox(height: 12),
                 OutlinedButton(
-                  onPressed: () =>
-                      ref.read(tripListProvider.notifier).load(),
+                  onPressed: () => ref.read(tripListProvider.notifier).load(),
                   child: Text(AppStrings.of(context, 'retry')),
                 ),
               ],
@@ -249,9 +255,7 @@ class _TripDetailScreenState extends ConsumerState<TripDetailScreen> {
           ),
           const SliverToBoxAdapter(child: SizedBox(height: 16)),
           if (_tab == 0) ...[
-            SliverToBoxAdapter(
-              child: _buildItineraryHead(context, trip),
-            ),
+            SliverToBoxAdapter(child: _buildItineraryHead(context, trip)),
             SliverPersistentHeader(
               pinned: true,
               delegate: _DayChipsHeaderDelegate(
@@ -261,9 +265,7 @@ class _TripDetailScreenState extends ConsumerState<TripDetailScreen> {
                 onSelected: (d) => setState(() => _selectedDay = d),
               ),
             ),
-            SliverToBoxAdapter(
-              child: _buildItineraryBody(context, trip),
-            ),
+            SliverToBoxAdapter(child: _buildItineraryBody(context, trip)),
           ],
           if (_tab == 1)
             SliverToBoxAdapter(child: _buildExpensesTab(context, trip)),
@@ -327,7 +329,10 @@ class _TripDetailScreenState extends ConsumerState<TripDetailScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      AppStrings.of(context, 'dayNumber').replaceFirst('{n}', '$_selectedDay'),
+                      AppStrings.of(
+                        context,
+                        'dayNumber',
+                      ).replaceFirst('{n}', '$_selectedDay'),
                       style: TextStyle(
                         fontSize: 12,
                         letterSpacing: 1.4,
@@ -382,7 +387,10 @@ class _TripDetailScreenState extends ConsumerState<TripDetailScreen> {
                   const GruntMascot(size: 88),
                   const SizedBox(height: 10),
                   Text(
-                    AppStrings.of(context, 'addActivityToDay').replaceFirst('{n}', '$_selectedDay'),
+                    AppStrings.of(
+                      context,
+                      'addActivityToDay',
+                    ).replaceFirst('{n}', '$_selectedDay'),
                     style: TextStyle(
                       fontSize: 17,
                       fontWeight: FontWeight.w800,
@@ -409,10 +417,7 @@ class _TripDetailScreenState extends ConsumerState<TripDetailScreen> {
                   .asMap()
                   .entries
                   .map(
-                    (e) => _StoryActivityCard(
-                      activity: e.value,
-                      index: e.key,
-                    ),
+                    (e) => _StoryActivityCard(activity: e.value, index: e.key),
                   )
                   .toList(),
             ),
@@ -486,8 +491,7 @@ class _TripDetailScreenState extends ConsumerState<TripDetailScreen> {
                                       .addActivity(
                                         trip.id,
                                         TripActivity(
-                                          id:
-                                              'a_${DateTime.now().millisecondsSinceEpoch}',
+                                          id: 'a_${DateTime.now().millisecondsSinceEpoch}',
                                           dayIndex: _selectedDay,
                                           time: '09:00',
                                           title: p.$2,
@@ -637,8 +641,8 @@ class _TripDetailScreenState extends ConsumerState<TripDetailScreen> {
     // padding ngang 16×2, khoảng giữa 10, ô vuông (childAspectRatio
     // mặc định 1.0).
     final dpr = MediaQuery.devicePixelRatioOf(context);
-    final cellSize =
-        ((MediaQuery.sizeOf(context).width - 32 - 10) / 2 * dpr).round();
+    final cellSize = ((MediaQuery.sizeOf(context).width - 32 - 10) / 2 * dpr)
+        .round();
     return [
       head,
       SliverPadding(
@@ -717,9 +721,18 @@ class _TripDetailScreenState extends ConsumerState<TripDetailScreen> {
               Expanded(
                 child: TextField(
                   controller: _noteCtrl,
+                  style: const TextStyle(fontSize: 14),
                   decoration: InputDecoration(
                     hintText: AppStrings.of(context, 'addNoteHint'),
+                    // Placeholder nhỏ + đệm gọn để hiện trọn câu,
+                    // không bị cắt "..." cạnh nút Thêm trên màn hẹp.
+                    hintStyle: const TextStyle(fontSize: 13),
+                    hintMaxLines: 1,
                     isDense: true,
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 10,
+                    ),
                   ),
                 ),
               ),
@@ -733,6 +746,7 @@ class _TripDetailScreenState extends ConsumerState<TripDetailScreen> {
                 },
                 style: FilledButton.styleFrom(
                   backgroundColor: AppColors.primary,
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
                 ),
                 child: Text(AppStrings.of(context, 'add')),
               ),
@@ -747,11 +761,12 @@ class _TripDetailScreenState extends ConsumerState<TripDetailScreen> {
                 margin: const EdgeInsets.only(bottom: 8),
                 child: CheckboxListTile(
                   value: n.done,
-                  onChanged: n.isTodo
-                      ? (_) => ref
-                            .read(tripListProvider.notifier)
-                            .toggleNote(trip.id, n.id)
-                      : null,
+                  // Mọi ghi chú đều tick được, kể cả ghi chú mẫu
+                  // không gắn cờ isTodo (trước đây mục đó bị mờ và
+                  // khóa tick vì onChanged null).
+                  onChanged: (_) => ref
+                      .read(tripListProvider.notifier)
+                      .toggleNote(trip.id, n.id),
                   title: Text(
                     n.text,
                     style: TextStyle(
@@ -881,9 +896,19 @@ class _HeroHeader extends StatelessWidget {
                       color: Colors.white,
                     ),
                     const SizedBox(width: 4),
-                    Text(
-                      trip.dateRangeLabel,
-                      style: const TextStyle(fontSize: 13, color: Colors.white),
+                    // Flexible + ellipsis: hàng meta (ngày + thành viên +
+                    // hoạt động) không được tràn ngang trên màn hẹp /
+                    // font lớn; phần ngày co lại trước.
+                    Flexible(
+                      child: Text(
+                        trip.dateRangeLabel,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 13,
+                          color: Colors.white,
+                        ),
+                      ),
                     ),
                     const SizedBox(width: 12),
                     GestureDetector(
@@ -908,9 +933,16 @@ class _HeroHeader extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: 12),
-                    Text(
-                      '${trip.activities.length} ${AppStrings.of(context, 'activities')}',
-                      style: const TextStyle(fontSize: 13, color: Colors.white),
+                    Flexible(
+                      child: Text(
+                        '${trip.activities.length} ${AppStrings.of(context, 'activities')}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 13,
+                          color: Colors.white,
+                        ),
+                      ),
                     ),
                   ],
                 ),
@@ -1171,10 +1203,7 @@ class _StoryActivityCard extends StatelessWidget {
                       : activity.category,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 13,
-                    color: Colors.grey.shade600,
-                  ),
+                  style: TextStyle(fontSize: 13, color: Colors.grey.shade600),
                 ),
                 if (activity.costVnd > 0) ...[
                   const SizedBox(height: 8),
@@ -1223,10 +1252,7 @@ class _StoryActivityCard extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: Colors.white,
                     shape: BoxShape.circle,
-                    border: Border.all(
-                      color: AppColors.accentPink,
-                      width: 2,
-                    ),
+                    border: Border.all(color: AppColors.accentPink, width: 2),
                     boxShadow: [
                       BoxShadow(
                         color: Colors.black.withValues(alpha: 0.14),
@@ -1369,8 +1395,10 @@ class _DayChipsHeaderDelegate extends SliverPersistentHeaderDelegate {
           children: [
             for (var i = 0; i < dayCount; i++) ...[
               _DayChip(
-                label: AppStrings.of(context, 'dayChip')
-                    .replaceFirst('{n}', '${i + 1}'),
+                label: AppStrings.of(
+                  context,
+                  'dayChip',
+                ).replaceFirst('{n}', '${i + 1}'),
                 selected: selectedDay == i + 1,
                 onTap: () => onSelected(i + 1),
               ),

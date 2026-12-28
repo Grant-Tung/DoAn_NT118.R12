@@ -32,18 +32,20 @@ Future<SharedPreferences> _prefs() async {
 }
 
 void main() {
-  testWidgets('Onboarding: poster full-screen, khẩu hiệu tiếng Anh',
+  testWidgets('Onboarding: poster full-screen, chữ tiếng Việt khi locale vi',
       (tester) async {
     final prefs = await _prefs();
     await tester.pumpWidget(_wrap(const OnboardingScreen(), prefs));
     await tester.pumpAndSettle();
-    expect(find.textContaining('Build your own'), findsOneWidget);
+    expect(find.textContaining('Tự tạo'), findsOneWidget);
+    expect(find.textContaining('Build your own'), findsNothing);
     expect(find.text('Bỏ qua'), findsOneWidget);
     expect(find.text('Tiếp tục'), findsOneWidget);
     expect(find.text('Tạo bản đồ du lịch riêng'), findsOneWidget);
     // Tem tỉnh + chip nổi quanh khung iPhone.
     expect(find.text('Hà Giang'), findsOneWidget);
-    expect(find.text('18/34 provinces'), findsOneWidget);
+    expect(find.text('18/34 tỉnh'), findsOneWidget);
+    expect(find.text('18/34 provinces'), findsNothing);
   });
 
   testWidgets('Trip detail: chế độ Câu chuyện dùng thẻ Polaroid',

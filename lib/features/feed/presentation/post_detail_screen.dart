@@ -56,6 +56,15 @@ class _PostDetailScreenState extends ConsumerState<PostDetailScreen> {
       );
     }
 
+    // Thanh nav nổi của shell (pill cao 64, cách đáy 16 + safe area)
+    // vẽ đè lên màn này vì chi tiết bài viết nằm trong shell. Ô nhập
+    // bình luận phải nằm TRÊN pill đó: đáy ô cách đáy màn
+    // 16 (lề pill) + 64 (cao pill) + 16 (khoảng hở) + safe area.
+    // Khi bàn phím mở, cả shell lẫn màn này cùng co lại theo
+    // viewInsets nên khoảng cách tương đối với pill giữ nguyên,
+    // ô nhập + nút gửi không bị pill che ở cả hai trạng thái.
+    final commentBarBottom = 96 + MediaQuery.paddingOf(context).bottom;
+
     return Scaffold(
       backgroundColor: AppColors.screenBg(context),
       body: SafeArea(
@@ -63,7 +72,9 @@ class _PostDetailScreenState extends ConsumerState<PostDetailScreen> {
         child: Stack(
           children: [
             SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 120),
+              // Đệm đáy đủ để bình luận cuối cuộn lên trên ô nhập
+              // (cao 52) + khoảng hở, không bị ô nhập/nav che.
+              padding: EdgeInsets.fromLTRB(16, 8, 16, commentBarBottom + 68),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -219,7 +230,7 @@ class _PostDetailScreenState extends ConsumerState<PostDetailScreen> {
             Positioned(
               left: 16,
               right: 16,
-              bottom: 24,
+              bottom: commentBarBottom,
               child: Container(
                 height: 52,
                 padding: const EdgeInsets.only(left: 8, right: 6),

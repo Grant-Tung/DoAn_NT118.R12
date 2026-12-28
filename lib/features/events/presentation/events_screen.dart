@@ -559,9 +559,6 @@ class EventDetailScreen extends ConsumerStatefulWidget {
 class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
   bool _busy = false;
 
-  /// Đã đặt vé thành công trong phiên xem này (chỉ đánh dấu hiển thị,
-  /// không thay đổi luồng Tham gia/Quan tâm).
-
   Future<void> _attend(String status) async {
     if (_busy) return;
     setState(() => _busy = true);

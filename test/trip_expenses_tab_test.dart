@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:travelplanner/core/localization/app_strings.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -85,7 +86,23 @@ void _setSize(WidgetTester tester, Size size) {
   addTearDown(tester.view.reset);
 }
 
+/// Nạp font thật của app: không nạp thì TextPainter/render dùng font
+/// fallback của test (rộng hơn hẳn BeVietnamPro) và nhãn chú thích bị
+/// đo oan là ellipsis ở 320px.
+Future<void> _loadAppFonts() async {
+  final loader = FontLoader('BeVietnamPro')
+    ..addFont(rootBundle.load('assets/fonts/BeVietnamPro-Regular.ttf'))
+    ..addFont(rootBundle.load('assets/fonts/BeVietnamPro-Medium.ttf'))
+    ..addFont(rootBundle.load('assets/fonts/BeVietnamPro-SemiBold.ttf'))
+    ..addFont(rootBundle.load('assets/fonts/BeVietnamPro-Bold.ttf'))
+    ..addFont(rootBundle.load('assets/fonts/BeVietnamPro-ExtraBold.ttf'))
+    ..addFont(rootBundle.load('assets/fonts/BeVietnamPro-Black.ttf'));
+  await loader.load();
+}
+
 void main() {
+  setUpAll(_loadAppFonts);
+
   test('tính nhóm chi, cân đối và quyết toán khớp số seed Huế', () {
     final trip = _hueTrip();
     expect(trip.totalExpenseVnd, 9868104);
@@ -119,13 +136,39 @@ void main() {
 
       expect(tester.takeException(), isNull);
       expect(find.text('Đã chi'), findsOneWidget);
-      expect(find.textContaining('9.868.104 VND', findRichText: true), findsWidgets);
-      expect(find.textContaining('12.000.000 VND', findRichText: true), findsOneWidget);
+      expect(
+        find.textContaining('9.868.104 VND', findRichText: true),
+        findsWidgets,
+      );
+      expect(
+        find.textContaining('12.000.000 VND', findRichText: true),
+        findsOneWidget,
+      );
       expect(find.textContaining('822.342 VND/người'), findsOneWidget);
       expect(find.byKey(const ValueKey('expense_donut')), findsOneWidget);
       expect(find.text('VND'), findsOneWidget);
       for (final label in ['Khác', 'Ăn uống', 'Hoạt động', 'Di chuyển']) {
         expect(find.text(label), findsWidgets);
+      }
+      // Chú thích biểu đồ không bị cắt ("Hoạt đ..."/"Di chuy..."):
+      // bề rộng nhãn render phải đủ cho trọn chữ ở cỡ 13.5 w600.
+      for (final label in ['Hoạt động', 'Di chuyển']) {
+        final painter = TextPainter(
+          text: TextSpan(
+            text: label,
+            style: const TextStyle(
+              fontFamily: 'BeVietnamPro',
+              fontSize: 13.5,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          textDirection: TextDirection.ltr,
+        )..layout();
+        expect(
+          tester.getRect(find.text(label).first).width,
+          greaterThanOrEqualTo(painter.width - 1),
+          reason: 'Nhãn chú thích "$label" phải hiện trọn, không ellipsis',
+        );
       }
       expect(find.textContaining('4.130.104 VND'), findsWidgets);
 
@@ -136,7 +179,14 @@ void main() {
       );
       expect(find.text('Ai trả ai'), findsOneWidget);
       expect(find.text('Kim (Chủ trip)'), findsOneWidget);
-      expect(find.textContaining('Đã trả 5.580.000 VND'), findsOneWidget);
+      // Dòng Đã trả trọn một dòng, VND không lẻ xuống dòng dưới.
+      final paidLine = find.textContaining('Đã trả 5.580.000 VND');
+      expect(paidLine, findsOneWidget);
+      expect(
+        tester.getRect(paidLine).height,
+        lessThanOrEqualTo(20),
+        reason: 'Dòng Đã trả phải nằm trên một dòng',
+      );
       expect(find.textContaining('Phần chia 822.342 VND'), findsWidgets);
       expect(find.text('Được nhận'), findsWidgets);
       expect(find.text('Còn nợ'), findsWidgets);
@@ -174,9 +224,7 @@ void main() {
 
   testWidgets('dark mode 320x700 không tràn', (tester) async {
     _setSize(tester, const Size(320, 700));
-    await tester.pumpWidget(
-      _wrap(_hueTrip(), theme: AppTheme.darkTheme),
-    );
+    await tester.pumpWidget(_wrap(_hueTrip(), theme: AppTheme.darkTheme));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
     expect(find.byKey(const ValueKey('expense_donut')), findsOneWidget);

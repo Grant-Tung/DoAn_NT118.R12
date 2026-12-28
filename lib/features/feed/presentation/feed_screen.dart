@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/localization/app_strings.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../shared/widgets/animated_widgets.dart';
 import '../../../shared/widgets/app_image.dart';
@@ -159,7 +160,7 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
         children: [
           Expanded(
             child: Text(
-              'Feed',
+              AppStrings.of(context, 'feed'),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
@@ -237,7 +238,7 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
         Center(
           child: FilledButton(
             onPressed: () => ref.read(feedProvider.notifier).load(),
-            child: const Text('Thử lại'),
+            child: Text(AppStrings.of(context, 'retry')),
           ),
         ),
       ],
@@ -270,7 +271,7 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
           ),
           TextButton(
             onPressed: () => ref.read(feedProvider.notifier).load(),
-            child: const Text('Thử lại'),
+            child: Text(AppStrings.of(context, 'retry')),
           ),
         ],
       ),
@@ -378,7 +379,7 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
           const SizedBox(height: 16),
           Center(
             child: Text(
-              'Chưa có review hoặc lịch trình chia sẻ',
+              AppStrings.of(context, 'emptyFeed'),
               style: TextStyle(
                 fontWeight: FontWeight.w700,
                 fontSize: 15,
@@ -389,7 +390,7 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
           const SizedBox(height: 6),
           Center(
             child: Text(
-              'Kéo xuống hoặc bấm lại nút Home để tải lại.',
+              AppStrings.of(context, 'emptyFeedSub'),
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 13,

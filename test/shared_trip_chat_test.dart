@@ -36,9 +36,10 @@ void main() {
     expect(hue.id, tripChatConversationId('trip_hue_2026'));
     expect(hue.title, 'Nhóm Huế 3N2D 2026');
     expect(hue.category, 'Nhóm');
-    // Công Tùng + 12 thành viên của chuyến Huế, tên đã bỏ "(Chủ trip)".
-    expect(hue.memberNames, hasLength(13));
-    expect(hue.memberNames.first, 'Công Tùng');
+    // Đúng 12 thành viên thật của chuyến Huế (khớp chi tiết chuyến),
+    // không tự cộng thêm mình; tên đã bỏ "(Chủ trip)".
+    expect(hue.memberNames, hasLength(12));
+    expect(hue.memberNames.first, 'Kim');
     expect(hue.memberNames, contains('Kim'));
     expect(hue.memberNames.any((n) => n.contains('Chủ trip')), isFalse);
     // Tin mẫu tự nhiên theo chuyến: nhắc Huế, người gửi là thành viên,
@@ -178,7 +179,7 @@ void main() {
     }
 
     expect(find.text('Nhóm Huế 3N2D 2026'), findsOneWidget);
-    expect(find.text('13 thành viên'), findsOneWidget);
+    expect(find.text('12 thành viên'), findsOneWidget);
     expect(find.text('Kim'), findsWidgets);
     expect(find.textContaining('lịch trình Huế đã chốt'), findsOneWidget);
 
@@ -223,7 +224,7 @@ void main() {
     }
 
     expect(find.text('Nhóm Huế 3N2D 2026'), findsOneWidget);
-    expect(find.textContaining('13 thành viên'), findsOneWidget);
+    expect(find.textContaining('12 thành viên'), findsOneWidget);
     expect(find.text('Nhóm Đà Nẵng – Hội An 4N3Đ'), findsOneWidget);
   });
 }

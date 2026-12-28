@@ -6,7 +6,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../shared/widgets/app_toast.dart';
 import '../../../shared/widgets/app_ui_widgets.dart';
-import '../../auth/application/auth_provider.dart';
 import '../../booking/application/booking_provider.dart';
 import '../../booking/data/booking_models.dart';
 import '../../trip_detail/application/trip_provider.dart';
@@ -128,6 +127,36 @@ const List<WalletCategoryTotal> kWalletSampleBreakdown = [
   WalletCategoryTotal('Khác', 4130104, AppColors.catOther),
 ];
 
+/// Dữ liệu biểu đồ phân bổ: chuyến Huế mẫu (ưu tiên) hoặc chuyến chi
+/// nhiều nhất; chưa tải được chuyến thì phân bổ mẫu Huế. Đây là
+/// nguồn số DUY NHẤT cho thẻ "Tổng chi" trên cùng, thẻ quy đổi và
+/// biểu đồ bên dưới — trước đây thẻ tổng đọc `totalExpenseVnd` từ
+/// server nên thêm chi tiêu local 120.000đ thì biểu đồ lên
+/// 9.988.104đ mà thẻ tổng vẫn đứng ở 9,87 Tr đ. Hàm thuần để test.
+({String title, List<WalletCategoryTotal> breakdown}) walletChartData(
+  List<Trip> trips,
+) {
+  Trip? trip;
+  for (final t in trips) {
+    if (t.id == 'trip_hue_2026' && t.expenses.isNotEmpty) {
+      trip = t;
+      break;
+    }
+    if (t.expenses.isNotEmpty &&
+        (trip == null || t.totalExpenseVnd > trip.totalExpenseVnd)) {
+      trip = t;
+    }
+  }
+  if (trip == null) {
+    return (title: 'Huế 3N2D 2026', breakdown: kWalletSampleBreakdown);
+  }
+  return (title: trip.title, breakdown: walletExpenseBreakdown(trip.expenses));
+}
+
+/// Tổng của phân bổ — thẻ tổng trên cùng tính từ chính số này.
+int walletBreakdownTotal(List<WalletCategoryTotal> breakdown) =>
+    breakdown.fold<int>(0, (s, g) => s + g.amountVnd);
+
 /// Một dòng lịch sử giao dịch của Ví.
 class WalletTransaction {
   const WalletTransaction({
@@ -144,8 +173,7 @@ class WalletTransaction {
   final String subtitle;
   final DateTime date;
 
-  /// Số tiền đã định dạng kèm dấu, vd '+822.342đ', '−2.400.000đ',
-  /// '+200 ★' cho giao dịch sao.
+  /// Số tiền đã định dạng kèm dấu, vd '+822.342đ', '−2.400.000đ'.
   final String amountLabel;
   final bool isCredit;
   final IconData icon;
@@ -165,9 +193,10 @@ DateTime? _parseExpenseDate(String label) {
   return DateTime(y, m, d);
 }
 
-/// Giao dịch mẫu (nạp sao, hoàn tiền, nhận quyết toán, đặt vé...) —
-/// phần ví chưa có nguồn local thật. Ngày cố định quanh chuyến Huế
-/// mẫu 11/2026 để thứ tự lịch sử ổn định khi demo.
+/// Giao dịch mẫu (hoàn tiền, nhận quyết toán...) — phần ví chưa có
+/// nguồn local thật. Không còn mẫu đặt phòng/nạp sao/AI credits.
+/// Ngày cố định quanh chuyến Huế mẫu 11/2026 để thứ tự lịch sử ổn
+/// định khi demo.
 List<WalletTransaction> _sampleTransactions() => [
   WalletTransaction(
     title: 'Hoàn tiền vé Bà Nà Hills',
@@ -179,15 +208,6 @@ List<WalletTransaction> _sampleTransactions() => [
     color: AppColors.success,
   ),
   WalletTransaction(
-    title: 'Nạp sao — gói 200 sao',
-    subtitle: 'Thanh toán qua ví điện tử',
-    date: DateTime(2026, 12, 8),
-    amountLabel: '+200 ★',
-    isCredit: true,
-    icon: LucideIcons.star,
-    color: AppColors.starAmber,
-  ),
-  WalletTransaction(
     title: 'Nhận quyết toán từ Minh Anh',
     subtitle: 'Huế 3N2D 2026 · phần chia 12 người',
     date: DateTime(2026, 12, 5),
@@ -195,15 +215,6 @@ List<WalletTransaction> _sampleTransactions() => [
     isCredit: true,
     icon: LucideIcons.arrow_down_left,
     color: AppColors.success,
-  ),
-  WalletTransaction(
-    title: 'Đặt phòng Meliá Vinpearl Hue',
-    subtitle: '2 đêm · phòng đôi hướng sông',
-    date: DateTime(2026, 12, 2),
-    amountLabel: _signedVnd(2400000, credit: false),
-    isCredit: false,
-    icon: LucideIcons.bed_double,
-    color: AppColors.catStay,
   ),
   WalletTransaction(
     title: 'Vé máy bay Hà Nội → Đà Nẵng',
@@ -215,15 +226,6 @@ List<WalletTransaction> _sampleTransactions() => [
     color: AppColors.catTransport,
   ),
   WalletTransaction(
-    title: 'Thưởng sao check-in Đại Nội Huế',
-    subtitle: 'Hoàn thành nhiệm vụ khám phá',
-    date: DateTime(2026, 11, 20),
-    amountLabel: '+50 ★',
-    isCredit: true,
-    icon: LucideIcons.map_pin_check,
-    color: AppColors.starAmber,
-  ),
-  WalletTransaction(
     title: 'Hoàn tiền cọc thuê xe',
     subtitle: 'Huế 3N2D 2026 · trả xe đúng hẹn',
     date: DateTime(2026, 11, 16),
@@ -231,15 +233,6 @@ List<WalletTransaction> _sampleTransactions() => [
     isCredit: true,
     icon: LucideIcons.undo_2,
     color: AppColors.success,
-  ),
-  WalletTransaction(
-    title: 'Nạp AI Credits',
-    subtitle: 'Gói dùng thử cho Grunt AI',
-    date: DateTime(2026, 11, 12),
-    amountLabel: '+100 ✨',
-    isCredit: true,
-    icon: LucideIcons.sparkles,
-    color: AppColors.catActivity,
   ),
 ];
 
@@ -312,18 +305,19 @@ List<WalletTransaction> buildWalletTransactions({
   return out;
 }
 
-/// Ví, Sao, AI Credits & Quyết toán Splitwise.
+/// Ví & Quyết toán Splitwise.
 class WalletScreen extends ConsumerWidget {
   const WalletScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final user = ref.watch(authProvider).user;
     final trips = ref.watch(tripListProvider);
     final walletAsync = ref.watch(walletProvider);
     // Quyết toán gộp qua mọi trip — xem provider ở đầu file.
     final allSettlementsAsync = ref.watch(_walletAllSettlementsProvider);
-    final fallbackTotal = trips.fold<int>(0, (s, t) => s + t.totalExpenseVnd);
+    // Một nguồn số cho thẻ tổng + quy đổi + biểu đồ phân bổ.
+    final chart = walletChartData(trips);
+    final chartTotal = walletBreakdownTotal(chart.breakdown);
 
     return Scaffold(
       appBar: AppBar(title: const Text('Ví & Quyết toán')),
@@ -344,38 +338,22 @@ class WalletScreen extends ConsumerWidget {
             AppColors.shellBottomPadding + MediaQuery.paddingOf(context).bottom,
           ),
           children: [
+            // Thẻ tổng: tính từ chính phân bổ bên dưới (chartTotal),
+            // không đọc tổng server nữa; không còn ô Sao/AI Credits.
             Card(
               child: Padding(
                 padding: const EdgeInsets.all(16),
-                child: walletAsync.when(
-                  // Ô giữa là số dư AI credits — đọc từ
-                  // GET /me/ai-credits (xem RemoteTripRepository
-                  // .getWallet) nên đặt tên đúng là 'AI Credits'
-                  // thay vì chuỗi thô '(chưa rõ tên)'.
-                  data: (w) => _WalletStatsRow(
-                    stars: user?.stars ?? w.stars,
-                    aiCredits: user?.aiCredits ?? w.aiCredits,
-                    totalLabel: formatVndShort(w.totalExpenseVnd),
-                  ),
-                  loading: () => _WalletStatsRow(
-                    stars: user?.stars ?? 0,
-                    aiCredits: user?.aiCredits ?? 500,
-                    totalLabel: formatVndShort(fallbackTotal),
-                  ),
-                  error: (_, _) => _WalletStatsRow(
-                    stars: user?.stars ?? 0,
-                    aiCredits: user?.aiCredits ?? 500,
-                    totalLabel: formatVndShort(fallbackTotal),
-                  ),
+                child: Center(
+                  child: _WalletStat('Tổng chi', formatVndShort(chartTotal)),
                 ),
               ),
             ),
             const SizedBox(height: 16),
             // Tổng chi quy đổi sang ngoại tệ (GET /wallet/converted)
             // tỷ giá là bảng mock cố định phía server, UI ghi rõ minh họa.
-            const _ConvertedTotalCard(),
+            _ConvertedTotalCard(totalVnd: chartTotal),
             const SizedBox(height: 16),
-            _ExpenseChartCard(trips: trips),
+            _ExpenseChartCard(title: chart.title, breakdown: chart.breakdown),
             const SizedBox(height: 16),
             _TransactionHistoryCard(trips: trips),
             const SizedBox(height: 16),
@@ -563,7 +541,7 @@ class WalletScreen extends ConsumerWidget {
                   ),
                 ),
                 subtitle: const Text(
-                  'Video kỷ niệm, chọn địa điểm check-in, thêm AI credits',
+                  'Video kỷ niệm, chọn địa điểm check-in',
                   style: TextStyle(fontSize: 12, color: AppColors.textMuted),
                 ),
                 trailing: FilledButton(
@@ -581,31 +559,6 @@ class WalletScreen extends ConsumerWidget {
           ],
         ),
       ),
-    );
-  }
-}
-
-/// Hàng Sao / AI Credits / Tổng chi: mỗi ô một phần bằng nhau, chữ
-/// tự thu nhỏ ở màn hẹp thay vì tràn ngang.
-class _WalletStatsRow extends StatelessWidget {
-  const _WalletStatsRow({
-    required this.stars,
-    required this.aiCredits,
-    required this.totalLabel,
-  });
-
-  final int stars;
-  final int aiCredits;
-  final String totalLabel;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Expanded(child: _WalletStat('Sao', '$stars ★')),
-        Expanded(child: _WalletStat('AI Credits', '✨ $aiCredits')),
-        Expanded(child: _WalletStat('Tổng chi', totalLabel)),
-      ],
     );
   }
 }
@@ -654,7 +607,10 @@ class _WalletStat extends StatelessWidget {
 /// Tỷ giá là bảng MOCK cố định phía server — thẻ ghi rõ "tỷ giá minh
 /// họa" để user không tưởng là tỷ giá thật.
 class _ConvertedTotalCard extends ConsumerStatefulWidget {
-  const _ConvertedTotalCard();
+  const _ConvertedTotalCard({required this.totalVnd});
+
+  /// Tổng chi cùng nguồn với thẻ tổng/biểu đồ; server chỉ cho tỷ giá.
+  final int totalVnd;
 
   @override
   ConsumerState<_ConvertedTotalCard> createState() =>
@@ -730,7 +686,17 @@ class _ConvertedTotalCardState extends ConsumerState<_ConvertedTotalCard> {
                     style: TextStyle(color: AppColors.textSecondary(context)),
                   );
                 }
-                final converted = snap.data!;
+                final server = snap.data!;
+                // Quy đổi từ tổng local (cùng nguồn thẻ tổng/biểu đồ)
+                // bằng tỷ giá server trả, thay vì tổng cũ phía server.
+                final converted = WalletConverted(
+                  currency: server.currency,
+                  totalVnd: widget.totalVnd,
+                  convertedAmount: server.rate > 0
+                      ? widget.totalVnd / server.rate
+                      : server.convertedAmount,
+                  rate: server.rate,
+                );
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -774,31 +740,17 @@ String _formatDate(DateTime date) =>
 
 /// Biểu đồ thanh ngang phân bổ chi tiêu theo nhóm của một chuyến.
 ///
-/// Nguồn số: chi tiêu thật của chuyến Huế mẫu (ưu tiên) hoặc chuyến
-/// chi nhiều nhất trong `tp_v1_trips`; chưa tải được chuyến thì dùng
-/// phân bổ mẫu khớp tổng Huế 9.868.104đ. Vẽ bằng widget thuần.
+/// Nguồn số: [walletChartData] — cùng dữ liệu với thẻ "Tổng chi"
+/// trên cùng. Vẽ bằng widget thuần.
 class _ExpenseChartCard extends StatelessWidget {
-  const _ExpenseChartCard({required this.trips});
+  const _ExpenseChartCard({required this.title, required this.breakdown});
 
-  final List<Trip> trips;
+  final String title;
+  final List<WalletCategoryTotal> breakdown;
 
   @override
   Widget build(BuildContext context) {
-    Trip? trip;
-    for (final t in trips) {
-      if (t.id == 'trip_hue_2026' && t.expenses.isNotEmpty) {
-        trip = t;
-        break;
-      }
-      if (t.expenses.isNotEmpty &&
-          (trip == null || t.totalExpenseVnd > trip.totalExpenseVnd)) {
-        trip = t;
-      }
-    }
-    final breakdown = trip == null
-        ? kWalletSampleBreakdown
-        : walletExpenseBreakdown(trip.expenses);
-    final total = breakdown.fold<int>(0, (s, g) => s + g.amountVnd);
+    final total = walletBreakdownTotal(breakdown);
     final maxAmount = breakdown.fold<int>(
       0,
       (m, g) => g.amountVnd > m ? g.amountVnd : m,
@@ -816,8 +768,7 @@ class _ExpenseChartCard extends StatelessWidget {
             ),
             const SizedBox(height: 4),
             Text(
-              '${trip?.title ?? 'Huế 3N2D 2026'} · Tổng '
-              '${formatDotCount(total)}đ',
+              '$title · Tổng ${formatDotCount(total)}đ',
               style: TextStyle(
                 fontSize: 12.5,
                 color: AppColors.textSecondary(context),
@@ -962,7 +913,7 @@ class _TransactionHistoryCardState
             ),
             const SizedBox(height: 4),
             Text(
-              'Nạp sao, chi tiêu chuyến, đặt chỗ và hoàn tiền',
+              'Chi tiêu chuyến, quyết toán và hoàn tiền',
               style: TextStyle(
                 fontSize: 12.5,
                 color: AppColors.textSecondary(context),

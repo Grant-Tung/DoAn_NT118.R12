@@ -8,8 +8,8 @@ final bookingRepositoryProvider = Provider<BookingRepository>(
   (ref) => BookingRepository(),
 );
 
-/// Danh sách đơn đặt của tôi, mới nhất trước. Tạo đơn xong sheet xác
-/// nhận `invalidate` provider này để màn "Đơn đặt của tôi" thấy đơn mới.
+/// Đơn đặt đã lưu local, mới nhất trước — lịch sử giao dịch Ví đọc
+/// từ đây (giao diện đặt chỗ đã gỡ).
 final bookingsProvider = FutureProvider<List<BookingRecord>>(
   (ref) => ref.watch(bookingRepositoryProvider).listBookings(),
 );

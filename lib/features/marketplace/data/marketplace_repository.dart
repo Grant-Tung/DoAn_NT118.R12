@@ -14,15 +14,7 @@ abstract interface class MarketplaceRepository {
   Future<List<MarketplaceOrder>> getOrders();
   Future<MarketplaceOrder> checkout(List<CartEntry> currentCart);
 
-  // đặt thật (khách sạn / hoạt động), chat đối tác.
-  Future<List<HotelBooking>> getHotelBookings();
-  Future<HotelBooking> bookHotel({
-    required String hotelId,
-    required String checkIn,
-    required String checkOut,
-    int rooms = 1,
-    int guests = 2,
-  });
+  // đặt hoạt động, chat đối tác.
   Future<List<ActivityBooking>> getActivityBookings();
   Future<ActivityBooking> bookActivity({
     required String activityId,
@@ -76,7 +68,6 @@ class MockMarketplaceRepository implements MarketplaceRepository {
 
   // --- đặt chỗ lưu local (dữ liệu mẫu) ---
 
-  final List<HotelBooking> _hotelBookings = [];
   final List<ActivityBooking> _activityBookings = [];
   final List<PartnerConversation> _conversations = [
     const PartnerConversation(
@@ -87,43 +78,6 @@ class MockMarketplaceRepository implements MarketplaceRepository {
     ),
   ];
   final Map<String, List<PartnerMessage>> _messages = {};
-
-  @override
-  Future<List<HotelBooking>> getHotelBookings() async {
-    await Future<void>.delayed(const Duration(milliseconds: 120));
-    return List.of(_hotelBookings);
-  }
-
-  @override
-  Future<HotelBooking> bookHotel({
-    required String hotelId,
-    required String checkIn,
-    required String checkOut,
-    int rooms = 1,
-    int guests = 2,
-  }) async {
-    await Future<void>.delayed(const Duration(milliseconds: 150));
-    final item = MockCatalog.marketplaceItems.firstWhere(
-      (i) => i.id == hotelId,
-      orElse: () => MockCatalog.marketplaceItems.first,
-    );
-    final nights = DateTime.parse(checkOut)
-        .difference(DateTime.parse(checkIn))
-        .inDays;
-    final booking = HotelBooking(
-      id: 'HB-${DateTime.now().millisecondsSinceEpoch}',
-      hotelId: hotelId,
-      hotelName: item.title,
-      checkIn: checkIn,
-      checkOut: checkOut,
-      rooms: rooms,
-      guests: guests,
-      totalVnd: item.priceVnd * (nights > 0 ? nights : 1) * rooms,
-      status: 'pending',
-    );
-    _hotelBookings.insert(0, booking);
-    return booking;
-  }
 
   @override
   Future<List<ActivityBooking>> getActivityBookings() async {
@@ -293,40 +247,7 @@ class RemoteMarketplaceRepository implements MarketplaceRepository {
     );
   }
 
-  // --- đặt thật + chat đối tác ---
-
-  @override
-  Future<List<HotelBooking>> getHotelBookings() async {
-    final res = await _dioClient.dio.get<List<dynamic>>(
-      ApiConfig.hotelBookings,
-      queryParameters: const {'limit': 50},
-    );
-    return (res.data ?? const [])
-        .whereType<Map<String, dynamic>>()
-        .map(HotelBooking.fromJson)
-        .toList();
-  }
-
-  @override
-  Future<HotelBooking> bookHotel({
-    required String hotelId,
-    required String checkIn,
-    required String checkOut,
-    int rooms = 1,
-    int guests = 2,
-  }) async {
-    final res = await _dioClient.dio.post<Map<String, dynamic>>(
-      ApiConfig.hotelBookings,
-      data: {
-        'hotelId': hotelId,
-        'checkIn': checkIn,
-        'checkOut': checkOut,
-        'rooms': rooms,
-        'guests': guests,
-      },
-    );
-    return HotelBooking.fromJson(res.data ?? const {});
-  }
+  // --- đặt hoạt động + chat đối tác ---
 
   @override
   Future<List<ActivityBooking>> getActivityBookings() async {

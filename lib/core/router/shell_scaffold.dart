@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:go_router/go_router.dart';
 import '../../features/feed/presentation/feed_screen.dart';
+import '../localization/app_strings.dart';
 import '../offline/offline_banner.dart';
 import '../theme/app_colors.dart';
 
@@ -37,8 +39,27 @@ class _ShellScaffoldState extends State<ShellScaffold> {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final currentIndex = widget.navigationShell.currentIndex;
+    // Xoay ngang: chiều cao màn thấp nên pill nổi đè giữa nội dung
+    // (vd giữa ảnh Feed) và không cuộn tránh được. Khi ngang, chừa
+    // hẳn vùng đáy cho pill (cách đáy 16 + pill 64 + safe area +
+    // 8 khoảng thở) để nội dung nằm trọn phía trên pill; dọc giữ
+    // nguyên pill nổi trên nội dung như thiết kế.
+    final mediaSize = MediaQuery.sizeOf(context);
+    final isLandscape = mediaSize.width > mediaSize.height;
+    final contentBottomReserve = isLandscape
+        ? 16.0 + 64.0 + MediaQuery.paddingOf(context).bottom + 8.0
+        : 0.0;
 
-    return Scaffold(
+    // Icon status bar: theo độ sáng nền màn đang xem (sáng -> icon
+    // tối, tối -> icon sáng), riêng tab Bản đồ luôn icon tối vì tile
+    // bản đồ sáng kể cả khi app đang dark mode.
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: currentIndex == 1
+          ? SystemUiOverlayStyle.dark
+          : (isDark
+                ? SystemUiOverlayStyle.light
+                : SystemUiOverlayStyle.dark),
+      child: Scaffold(
       // Banner offline nằm trên cùng mọi màn trong shell; khi có
       // mạng và không có thao tác chờ thì banner tự ẩn (SizedBox.shrink).
       body: Column(
@@ -47,7 +68,10 @@ class _ShellScaffoldState extends State<ShellScaffold> {
           Expanded(
             child: Stack(
               children: [
-                widget.navigationShell,
+                Padding(
+                  padding: EdgeInsets.only(bottom: contentBottomReserve),
+                  child: widget.navigationShell,
+                ),
                 // Lớp mờ phủ toàn bộ vùng body, mờ dần khi mở/đóng menu.
                 Positioned.fill(
                   child: AnimatedOpacity(
@@ -132,11 +156,13 @@ class _ShellScaffoldState extends State<ShellScaffold> {
                           mainAxisAlignment: MainAxisAlignment.spaceAround,
                           children: [
                             _NavItem(
+                              label: AppStrings.of(context, 'navHome'),
                               icon: LucideIcons.house,
                               selected: currentIndex == 0,
                               onTap: () => _goBranch(0),
                             ),
                             _NavItem(
+                              label: AppStrings.of(context, 'navMap'),
                               icon: LucideIcons.map,
                               selected: currentIndex == 1,
                               onTap: () => _goBranch(1),
@@ -183,11 +209,13 @@ class _ShellScaffoldState extends State<ShellScaffold> {
                               ),
                             ),
                             _NavItem(
+                              label: AppStrings.of(context, 'navChat'),
                               icon: LucideIcons.message_circle,
                               selected: currentIndex == 2,
                               onTap: () => _goBranch(2),
                             ),
                             _NavItem(
+                              label: AppStrings.of(context, 'navProfile'),
                               icon: LucideIcons.user,
                               selected: currentIndex == 3,
                               onTap: () => _goBranch(3),
@@ -203,6 +231,7 @@ class _ShellScaffoldState extends State<ShellScaffold> {
           ),
         ],
       ),
+      ),
     );
   }
 }
@@ -210,11 +239,15 @@ class _ShellScaffoldState extends State<ShellScaffold> {
 /// Icon điều hướng trong pill: chỉ icon, không chữ.
 class _NavItem extends StatelessWidget {
   const _NavItem({
+    required this.label,
     required this.icon,
     required this.selected,
     required this.onTap,
   });
 
+  /// Tên tab theo ngôn ngữ đã chọn (thanh chỉ hiện icon nên nhãn này
+  /// dùng cho trình đọc màn hình / semantics).
+  final String label;
   final IconData icon;
   final bool selected;
   final VoidCallback onTap;
@@ -222,12 +255,17 @@ class _NavItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = selected ? AppColors.accentPink : AppColors.textMuted;
-    return InkWell(
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: label,
+      child: InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(999),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         child: Icon(icon, color: color, size: 24),
+      ),
       ),
     );
   }
@@ -265,25 +303,25 @@ class _PlusActionMenuState extends State<_PlusActionMenu>
       _MenuRow(
         icon: LucideIcons.camera,
         color: AppColors.accentPink,
-        title: 'Check-in',
+        title: AppStrings.of(context, 'checkIn'),
         onTap: () => widget.onSelect('/checkin'),
       ),
       _MenuRow(
         icon: LucideIcons.receipt,
         color: AppColors.primary,
-        title: 'Thêm chi tiêu',
+        title: AppStrings.of(context, 'addExpense'),
         onTap: () => widget.onSelect('/budget/add'),
       ),
       _MenuRow(
         icon: LucideIcons.user_plus,
         color: AppColors.greenPin,
-        title: 'Tham gia chuyến đi',
+        title: AppStrings.of(context, 'joinTrip'),
         onTap: () => widget.onSelect('/trips/join'),
       ),
       _MenuRow(
         icon: LucideIcons.calendar_plus,
         color: const Color(0xFFF59E0B),
-        title: 'Tạo lịch trình',
+        title: AppStrings.of(context, 'createTrip'),
         onTap: () => widget.onSelect('/trips/create'),
       ),
     ];

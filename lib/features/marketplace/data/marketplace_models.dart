@@ -128,46 +128,6 @@ class MarketplaceOrder {
       );
 }
 
-/// Đặt khách sạn — khớp HotelBookingOut.
-class HotelBooking {
-  const HotelBooking({
-    required this.id,
-    required this.hotelId,
-    this.hotelName = '',
-    this.checkIn = '',
-    this.checkOut = '',
-    this.rooms = 1,
-    this.guests = 2,
-    this.totalVnd = 0,
-    this.status = 'pending',
-  });
-
-  factory HotelBooking.fromJson(Map<String, dynamic> json) => HotelBooking(
-    id: (json['id'] as Object?)?.toString() ?? '',
-    hotelId: (json['hotelId'] as Object?)?.toString() ?? '',
-    hotelName: (json['hotelName'] as String?) ?? '',
-    checkIn: (json['checkIn'] as String?) ?? '',
-    checkOut: (json['checkOut'] as String?) ?? '',
-    rooms: (json['rooms'] as num?)?.toInt() ?? 1,
-    guests: (json['guests'] as num?)?.toInt() ?? 2,
-    totalVnd:
-        (json['totalMinor'] as num?)?.toInt() ??
-        (json['totalVnd'] as num?)?.toInt() ??
-        0,
-    status: (json['status'] as String?) ?? 'pending',
-  );
-
-  final String id;
-  final String hotelId;
-  final String hotelName;
-  final String checkIn;
-  final String checkOut;
-  final int rooms;
-  final int guests;
-  final int totalVnd;
-  final String status;
-}
-
 /// Đặt hoạt động — khớp ActivityOrderOut.
 class ActivityBooking {
   const ActivityBooking({

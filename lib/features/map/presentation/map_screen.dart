@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../core/localization/app_strings.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../shared/widgets/app_toast.dart';
 import '../../../shared/widgets/app_image.dart';
@@ -74,17 +75,28 @@ class _MapScreenState extends ConsumerState<MapScreen> {
   /// đang hiện, sheet được gỡ khỏi cây widget để danh sách gợi ý
   /// không lộ dở dang phía sau thẻ/thanh điều hướng; đóng thẻ thì
   /// sheet trở lại đúng kích thước này.
-  double _sheetSizeBeforeSummary = _sheetPeekSize;
+  double _sheetSizeBeforeSummary = 0.2;
 
   // Sheet gợi ý kéo được: mặc định chỉ là dải peek ở đáy để bản đồ
   // chiếm gần hết màn hình, kéo lên xem danh sách gợi ý.
   final _sheetController = DraggableScrollableController();
 
-  /// Nấc thấp nhất của sheet (peek): tay cầm + tiêu đề vẫn hiện rõ
-  /// phía trên thanh điều hướng nổi để kéo/chạm mở lại. Sheet không
-  /// bao giờ được ở dưới nấc này — kéo xuống hết cỡ cũng chỉ về peek.
-  static const _sheetPeekSize = 0.2;
-  static const _sheetSnapSizes = [_sheetPeekSize, 0.5, 0.85];
+  /// Nấc thấp nhất của sheet (peek), tính theo chiều cao màn: đủ
+  /// cho tay cầm + tiêu đề + trọn dòng gợi ý đầu tiên nằm phía trên
+  /// thanh điều hướng nổi (pill cách đáy 16, cao 64, cộng safe
+  /// area), không lộ mô tả dòng gợi ý bị pill che dở dang. Sheet
+  /// không bao giờ ở dưới nấc này — kéo xuống hết cỡ cũng chỉ về
+  /// peek. 10 đệm trên + 36 tay cầm + 4 khoảng + 66 dòng gợi ý
+  /// (ảnh 52 + đệm dọc 14) + 12 khoảng thở + vùng pill.
+  double get _sheetPeekSize {
+    // View thay vì MediaQuery: getter còn được gọi từ listener/
+    // timer của sheet, ngoài pha build.
+    final view = View.of(context);
+    final height = view.physicalSize.height / view.devicePixelRatio;
+    final bottomPadding = view.padding.bottom / view.devicePixelRatio;
+    final peekPx = 10.0 + 36.0 + 4.0 + 66.0 + 12.0 + 16.0 + 64.0 + bottomPadding;
+    return (peekPx / height).clamp(0.2, 0.5);
+  }
 
   /// Hẹn giờ kéo sheet về peek nếu nó lỡ tụt dưới nấc thấp nhất
   /// (vuốt mạnh/chạm liên tục trên máy thật từng làm sheet biến mất
@@ -95,11 +107,12 @@ class _MapScreenState extends ConsumerState<MapScreen> {
   int _tileKey = 0; // tăng để ép FlutterMap tải lại tile khi bấm Thử lại
 
   static const _cities = ['Hà Nội', 'Đà Lạt', 'Huế', 'Tất cả'];
-  static const _filterLabels = [
-    'Quán ăn',
-    'Ăn đêm',
-    'Cà phê',
-    'Điểm tham quan',
+  // Key dịch cho 4 chip lọc (thứ tự khớp logic lọc theo index).
+  static const _filterLabelKeys = [
+    'restaurants',
+    'nightFood',
+    'coffeeLabel',
+    'sightsLabel',
   ];
   static const _filterIcons = [
     Icons.restaurant_outlined,
@@ -142,9 +155,10 @@ class _MapScreenState extends ConsumerState<MapScreen> {
   void _toggleSheet() {
     if (!_sheetController.isAttached) return;
     final size = _sheetController.size;
+    final peek = _sheetPeekSize;
     final target = size > 0.7
-        ? _sheetPeekSize
-        : (size <= _sheetPeekSize + 0.01 ? 0.5 : 0.85);
+        ? peek
+        : (size <= peek + 0.01 ? (peek < 0.45 ? 0.5 : 0.85) : 0.85);
     _sheetController.animateTo(
       target,
       duration: const Duration(milliseconds: 250),
@@ -264,9 +278,18 @@ class _MapScreenState extends ConsumerState<MapScreen> {
           f.tags.any((t) => t.toLowerCase().contains(q));
     }
 
+    bool matchesPlace(PlaceSummary p) {
+      if (q.isEmpty) return true;
+      return p.name.toLowerCase().contains(q) ||
+          (p.originalName?.toLowerCase().contains(q) ?? false) ||
+          p.address.toLowerCase().contains(q) ||
+          p.category.toLowerCase().contains(q);
+    }
+
     final places = <_MapItem>[];
     final seenPlaceIds = <String>{};
     for (final p in explore.places) {
+      if (!matchesPlace(p)) continue;
       if (seenPlaceIds.add(p.id)) places.add(_MapItem.fromPlace(p));
     }
     final foods = <_MapItem>[];
@@ -289,6 +312,27 @@ class _MapScreenState extends ConsumerState<MapScreen> {
       2 => byTag('Cà phê'),
       3 => places,
       _ => [...foods, ...places],
+    };
+  }
+
+  /// Ghim đã lưu nằm ngoài danh sách đang lọc (khác thành phố) chỉ
+  /// hiện khi khớp chip lọc + từ khóa tìm kiếm như danh sách gợi
+  /// ý: đang lọc Điểm tham quan / tìm từ không khớp thì ghim quán
+  /// yêu thích không được lộ trên bản đồ.
+  bool _savedPinMatchesFilter(_MapItem item, ExploreState explore) {
+    final q = explore.searchQuery.trim().toLowerCase();
+    final matchesQuery =
+        q.isEmpty ||
+        item.name.toLowerCase().contains(q) ||
+        item.subtitle.toLowerCase().contains(q) ||
+        item.tags.any((t) => t.toLowerCase().contains(q));
+    if (!matchesQuery) return false;
+    return switch (_filterChip) {
+      0 => item.isFood,
+      1 => item.isFood && item.tags.contains('Ăn đêm'),
+      2 => item.isFood && item.tags.contains('Cà phê'),
+      3 => !item.isFood,
+      _ => true,
     };
   }
 
@@ -315,7 +359,10 @@ class _MapScreenState extends ConsumerState<MapScreen> {
     // khoảng thở) — nếu không gợi ý cuối bị che dưới pill.
     final sheetBottomPadding =
         16.0 + 64.0 + MediaQuery.of(context).padding.bottom + 24.0;
-    final sheetContent = Padding(
+    // Nội dung sheet theo trạng thái mở: ở peek chỉ hiện dòng gợi ý
+    // đầu tiên (nằm trọn trên pill nav), các dòng còn lại hiện khi
+    // sheet mở rộng để không lộ chữ bị pill che dở dang.
+    Widget buildSheetContent({required bool showAllSuggestions}) => Padding(
       padding: EdgeInsets.fromLTRB(16, 10, 16, sheetBottomPadding),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -340,7 +387,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                     child: Align(
                       alignment: Alignment.centerLeft,
                       child: Text(
-                        'Gợi ý gần đây',
+                        AppStrings.of(context, 'nearbySuggestions'),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
@@ -397,12 +444,18 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                 ),
               ),
             )
-          else
-            for (final item in suggestions)
-              _SuggestionRow(
-                item: item,
-                onTap: () => context.push(item.detailRoute),
-              ),
+          else ...[
+            _SuggestionRow(
+              item: suggestions.first,
+              onTap: () => context.push(suggestions.first.detailRoute),
+            ),
+            if (showAllSuggestions)
+              for (final item in suggestions.skip(1))
+                _SuggestionRow(
+                  item: item,
+                  onTap: () => context.push(item.detailRoute),
+                ),
+          ],
         ],
       ),
     );
@@ -514,9 +567,14 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                   }),
                   // Ghim hồng cho mục đã lưu không nằm trong danh sách
                   // đang lọc (quán/địa điểm thành phố khác) để chạm
-                  // Đã lưu bay tới là thấy ghim ngay.
+                  // Đã lưu bay tới là thấy ghim ngay — nhưng vẫn phải
+                  // khớp chip lọc + từ khóa như danh sách gợi ý.
                   ...savedItems
-                      .where((e) => !itemIds.contains(e.id))
+                      .where(
+                        (e) =>
+                            !itemIds.contains(e.id) &&
+                            _savedPinMatchesFilter(e, explore),
+                      )
                       .map(
                         (e) => Marker(
                           point: LatLng(e.lat, e.lng),
@@ -548,7 +606,16 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                       _mapController.move(_cityCenter(city), 12.2);
                     },
                     itemBuilder: (_) => _cities
-                        .map((c) => PopupMenuItem(value: c, child: Text(c)))
+                        .map(
+                          (c) => PopupMenuItem(
+                            value: c,
+                            child: Text(
+                              c == 'Tất cả'
+                                  ? AppStrings.of(context, 'allLabel')
+                                  : c,
+                            ),
+                          ),
+                        )
                         .toList(),
                     child: Container(
                       height: 44,
@@ -564,7 +631,9 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Text(
-                            explore.selectedCity,
+                            explore.selectedCity == 'Tất cả'
+                                ? AppStrings.of(context, 'allLabel')
+                                : explore.selectedCity,
                             style: TextStyle(
                               fontWeight: FontWeight.w700,
                               fontSize: 14,
@@ -598,7 +667,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                             .read(exploreProvider.notifier)
                             .setSearchQuery(v),
                         decoration: InputDecoration(
-                          hintText: 'Tìm địa điểm',
+                          hintText: AppStrings.of(context, 'searchPlacesHint'),
                           hintStyle: TextStyle(
                             fontSize: 14,
                             color: AppColors.textSecondary(context),
@@ -640,12 +709,12 @@ class _MapScreenState extends ConsumerState<MapScreen> {
               scrollDirection: Axis.horizontal,
               child: Row(
                 children: [
-                  for (var i = 0; i < _filterLabels.length; i++) ...[
+                  for (var i = 0; i < _filterLabelKeys.length; i++) ...[
                     if (i > 0) const SizedBox(width: 8),
                     AppFilterChip(
                       key: ValueKey('map_filter_chip_$i'),
                       icon: _filterIcons[i],
-                      label: _filterLabels[i],
+                      label: AppStrings.of(context, _filterLabelKeys[i]),
                       selected: _filterChip == i,
                       onTap: () => setState(
                         () => _filterChip = _filterChip == i ? null : i,
@@ -705,7 +774,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                             vertical: 8,
                           ),
                         ),
-                        child: const Text('Thử lại'),
+                        child: Text(AppStrings.of(context, 'retry')),
                       ),
                     ],
                   ),
@@ -736,10 +805,10 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(fontWeight: FontWeight.w800),
                   ),
-                  subtitle: const Text('Đang xem vị trí quán trên bản đồ'),
+                  subtitle: Text(AppStrings.of(context, 'viewingPlaceOnMap')),
                   trailing: IconButton(
                     key: const ValueKey('map_focus_directions_button'),
-                    tooltip: 'Chỉ đường',
+                    tooltip: AppStrings.of(context, 'directions'),
                     icon: const Icon(
                       Icons.directions,
                       color: AppColors.primaryFilled,
@@ -769,7 +838,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                 _MapActionButton(
                   key: const ValueKey('map_my_location_button'),
                   icon: Icons.my_location,
-                  label: 'Vị trí tôi',
+                  label: AppStrings.of(context, 'myLocation'),
                   onTap: () => _mapController.move(
                     _cityCenter(explore.selectedCity),
                     12.5,
@@ -780,7 +849,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                   key: const ValueKey('map_saved_button'),
                   icon: Icons.favorite,
                   iconColor: AppColors.accentPink,
-                  label: 'Đã lưu',
+                  label: AppStrings.of(context, 'savedTab'),
                   badgeCount: savedItems.length,
                   onTap: _openSavedSheet,
                 ),
@@ -790,51 +859,67 @@ class _MapScreenState extends ConsumerState<MapScreen> {
 
           // Sheet gợi ý kéo được: mặc định chỉ dải peek ở đáy, bản đồ
           // chiếm gần hết màn hình. Kéo lên xem "Gợi ý gần đây".
-          // Khi thẻ địa điểm đang hiện thì ẩn sheet hẳn: peek 20%
-          // vẫn đủ lộ vài dòng gợi ý bị thẻ + thanh điều hướng che
-          // dở dang (lỗi đè UI trên máy thật). Đóng thẻ, sheet trở
-          // lại kích thước trước đó qua _closeSummary.
+          // Khi thẻ địa điểm đang hiện thì ẩn sheet hẳn để dòng gợi
+          // ý không lộ phía sau thẻ + thanh điều hướng (lỗi đè UI
+          // trên máy thật). Đóng thẻ, sheet trở lại kích thước
+          // trước đó qua _closeSummary.
           if (_summaryItem == null)
-            DraggableScrollableSheet(
-              controller: _sheetController,
-              initialChildSize: _sheetPeekSize,
-              // Peek tối thiểu: kéo xuống hết cỡ vẫn còn tay cầm +
-              // tiêu đề phía trên nav pill, không đóng hẳn.
-              minChildSize: _sheetPeekSize,
-              maxChildSize: 0.85,
-              snap: true,
-              snapSizes: _sheetSnapSizes,
-              builder: (context, scrollController) {
-                return Container(
-                  decoration: BoxDecoration(
-                    color: AppColors.surfaceBg(context),
-                    borderRadius: const BorderRadius.vertical(
-                      top: Radius.circular(26),
-                    ),
-                    boxShadow: AppColors.isDark(context)
-                        ? null
-                        : AppColors.navShadow,
-                  ),
-                  child: NotificationListener<ScrollEndNotification>(
-                    onNotification: (notification) {
-                      // Kết thúc kéo/cuộn dọc của sheet: nếu sheet lỡ ở
-                      // dưới peek thì kéo về peek ngay.
-                      if (notification.depth == 0 &&
-                          _sheetController.isAttached &&
-                          _sheetController.size < _sheetPeekSize - 0.01) {
-                        _sheetController.animateTo(
-                          _sheetPeekSize,
-                          duration: const Duration(milliseconds: 250),
-                          curve: Curves.easeOutCubic,
-                        );
-                      }
-                      return false;
-                    },
-                    child: SingleChildScrollView(
-                      controller: scrollController,
-                      child: sheetContent,
-                    ),
-                  ),
+            LayoutBuilder(
+              builder: (context, parentConstraints) {
+                final peek = _sheetPeekSize;
+                final peekPx = peek * parentConstraints.maxHeight;
+                return DraggableScrollableSheet(
+                  controller: _sheetController,
+                  initialChildSize: peek,
+                  // Peek tối thiểu: kéo xuống hết cỡ vẫn còn tay cầm +
+                  // tiêu đề + dòng gợi ý đầu phía trên nav pill,
+                  // không đóng hẳn.
+                  minChildSize: peek,
+                  maxChildSize: 0.85,
+                  snap: true,
+                  snapSizes: [peek, if (peek < 0.45) 0.5, 0.85],
+                  builder: (context, scrollController) {
+                    return Container(
+                      decoration: BoxDecoration(
+                        color: AppColors.surfaceBg(context),
+                        borderRadius: const BorderRadius.vertical(
+                          top: Radius.circular(26),
+                        ),
+                        boxShadow: AppColors.isDark(context)
+                            ? null
+                            : AppColors.navShadow,
+                      ),
+                      child: NotificationListener<ScrollEndNotification>(
+                        onNotification: (notification) {
+                          // Kết thúc kéo/cuộn dọc của sheet: nếu sheet
+                          // lỡ ở dưới peek thì kéo về peek ngay.
+                          if (notification.depth == 0 &&
+                              _sheetController.isAttached &&
+                              _sheetController.size < peek - 0.01) {
+                            _sheetController.animateTo(
+                              peek,
+                              duration: const Duration(milliseconds: 250),
+                              curve: Curves.easeOutCubic,
+                            );
+                          }
+                          return false;
+                        },
+                        child: LayoutBuilder(
+                          builder: (context, sheetConstraints) =>
+                              SingleChildScrollView(
+                                controller: scrollController,
+                                child: buildSheetContent(
+                                  // Mở rộng quá peek một đoạn mới hiện
+                                  // các dòng gợi ý còn lại.
+                                  showAllSuggestions:
+                                      sheetConstraints.maxHeight >
+                                      peekPx + 24,
+                                ),
+                              ),
+                        ),
+                      ),
+                    );
+                  },
                 );
               },
             ),
@@ -975,6 +1060,7 @@ class _MapItem {
     required this.tripCategory,
     this.costVnd = 0,
     this.tripTime = '09:00',
+    this.tags = const [],
   });
 
   factory _MapItem.fromPlace(PlaceSummary place) => _MapItem(
@@ -1015,6 +1101,7 @@ class _MapItem {
           : food.tags.contains('Cà phê')
           ? '08:30'
           : '12:00',
+      tags: food.tags,
     );
   }
 
@@ -1028,6 +1115,10 @@ class _MapItem {
   final String tripCategory;
   final int costVnd;
   final String tripTime;
+
+  /// Nhãn quán (Ăn đêm/Cà phê...) để ghim đã lưu lọc theo chip
+  /// giống danh sách gợi ý; địa điểm để rỗng.
+  final List<String> tags;
 
   String get detailRoute => isFood ? '/food/$id' : '/place/$id';
 }
@@ -1264,14 +1355,16 @@ class _SummaryCard extends StatelessWidget {
                         ? AppColors.accentPink
                         : AppColors.textSecondary(context),
                   ),
-                  tooltip: isSaved ? 'Bỏ yêu thích' : 'Yêu thích',
+                  tooltip: isSaved
+                      ? AppStrings.of(context, 'unfavoriteLabel')
+                      : AppStrings.of(context, 'favoriteLabel'),
                   visualDensity: VisualDensity.compact,
                   onPressed: onToggleSave,
                 ),
                 IconButton(
                   key: const ValueKey('map_summary_close'),
                   icon: const Icon(Icons.close, size: 20),
-                  tooltip: 'Đóng',
+                  tooltip: AppStrings.of(context, 'close'),
                   visualDensity: VisualDensity.compact,
                   onPressed: onClose,
                 ),
@@ -1288,7 +1381,7 @@ class _SummaryCard extends StatelessWidget {
                       key: const ValueKey('map_directions_button'),
                       onPressed: onDirections,
                       icon: const Icon(Icons.directions, size: 18),
-                      label: const Text('Chỉ đường'),
+                      label: Text(AppStrings.of(context, 'directions')),
                       style: FilledButton.styleFrom(
                         backgroundColor: AppColors.primaryFilled,
                         minimumSize: const Size(0, 42),
@@ -1311,10 +1404,10 @@ class _SummaryCard extends StatelessWidget {
                             padding: const EdgeInsets.symmetric(horizontal: 8),
                             tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                           ),
-                          child: const FittedBox(
+                          child: FittedBox(
                             fit: BoxFit.scaleDown,
                             child: Text(
-                              'Thêm vào chuyến',
+                              AppStrings.of(context, 'addToTrip'),
                               maxLines: 1,
                               softWrap: false,
                             ),
@@ -1331,10 +1424,10 @@ class _SummaryCard extends StatelessWidget {
                             padding: const EdgeInsets.symmetric(horizontal: 8),
                             tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                           ),
-                          child: const FittedBox(
+                          child: FittedBox(
                             fit: BoxFit.scaleDown,
                             child: Text(
-                              'Chi tiết',
+                              AppStrings.of(context, 'detailsLabel'),
                               maxLines: 1,
                               softWrap: false,
                             ),
@@ -1367,7 +1460,7 @@ class _SavedItemsSheet extends ConsumerStatefulWidget {
 class _SavedItemsSheetState extends ConsumerState<_SavedItemsSheet> {
   // 0 = Tất cả, 1 = Địa điểm, 2 = Quán ăn.
   int _filter = 0;
-  static const _labels = ['Tất cả', 'Địa điểm', 'Quán ăn'];
+  static const _labelKeys = ['allLabel', 'places', 'restaurants'];
 
   @override
   Widget build(BuildContext context) {
@@ -1417,7 +1510,7 @@ class _SavedItemsSheetState extends ConsumerState<_SavedItemsSheet> {
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      'Đã lưu (${items.length})',
+                      '${AppStrings.of(context, 'savedTab')} (${items.length})',
                       style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.w800,
@@ -1432,10 +1525,10 @@ class _SavedItemsSheetState extends ConsumerState<_SavedItemsSheet> {
                 scrollDirection: Axis.horizontal,
                 child: Row(
                   children: [
-                    for (var i = 0; i < _labels.length; i++) ...[
+                    for (var i = 0; i < _labelKeys.length; i++) ...[
                       if (i > 0) const SizedBox(width: 8),
                       AppFilterChip(
-                        label: _labels[i],
+                        label: AppStrings.of(context, _labelKeys[i]),
                         selected: _filter == i,
                         onTap: () => setState(() => _filter = i),
                       ),

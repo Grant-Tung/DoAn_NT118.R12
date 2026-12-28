@@ -1,7 +1,9 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:travelplanner/core/localization/app_strings.dart';
 import 'package:travelplanner/core/network/dio_client.dart';
 import 'package:travelplanner/core/storage/prefs_service.dart';
 import 'package:travelplanner/core/storage/secure_storage_service.dart';
@@ -291,7 +293,7 @@ void main() {
           () => _FakeAuthNotifier(AuthState(user: user)),
         ),
       ],
-      child: const MaterialApp(home: SettingsScreen()),
+      child: MaterialApp(locale: const Locale('vi'), supportedLocales: AppStrings.supportedLocales, localizationsDelegates: GlobalMaterialLocalizations.delegates, home: const SettingsScreen()),
     );
 
     testWidgets('admin thấy mục Quản trị', (tester) async {

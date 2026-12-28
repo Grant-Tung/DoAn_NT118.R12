@@ -18,11 +18,12 @@ String tripChatConversationId(String tripId) => 'tripchat_$tripId';
 String cleanMemberName(String name) =>
     name.replaceAll(RegExp(r'\s*\([^)]*\)\s*$'), '').trim();
 
-/// Danh sách thành viên hiển thị trong phòng: Công Tùng (mình) đứng đầu,
-/// rồi tới thành viên của chuyến, không trùng tên.
+/// Danh sách thành viên hiển thị trong phòng: đúng danh sách thành
+/// viên thật của chuyến ([Trip.members]), không tự cộng thêm mình —
+/// trước đây cộng "Công Tùng" lên đầu nên chuyến Huế chi tiết hiện
+/// 12 mà header chat hiện 13. Bỏ hậu tố vai trò, không trùng tên.
 List<String> tripChatMemberNames(Trip trip) {
-  final me = LocalDemoStore.activeUserDisplayName;
-  final names = <String>[me];
+  final names = <String>[];
   for (final member in trip.members) {
     final name = cleanMemberName(member.name);
     if (name.isNotEmpty && !names.contains(name)) names.add(name);

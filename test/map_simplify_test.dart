@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:travelplanner/core/localization/app_strings.dart';
 import 'package:travelplanner/core/storage/prefs_service.dart';
 import 'package:travelplanner/core/theme/app_theme.dart';
 import 'package:travelplanner/features/map/presentation/map_screen.dart';
@@ -40,6 +42,9 @@ Future<void> _pumpMap(WidgetTester tester) async {
       overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
       child: MaterialApp.router(
         theme: AppTheme.lightTheme,
+        locale: const Locale('vi'),
+        supportedLocales: AppStrings.supportedLocales,
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
         routerConfig: router,
       ),
     ),
@@ -50,8 +55,15 @@ Future<void> _pumpMap(WidgetTester tester) async {
   await tester.pump();
 }
 
-Finder _suggestion(String id) =>
-    find.byKey(ValueKey('map_suggestion_$id'));
+Finder _suggestion(String id) => find.byKey(ValueKey('map_suggestion_$id'));
+
+/// Ở peek sheet chỉ build dòng gợi ý đầu tiên; muốn kiểm tra các dòng
+/// còn lại phải mở sheet lên trước.
+Future<void> _expandSheet(WidgetTester tester) async {
+  await tester.tap(find.byKey(const ValueKey('map_sheet_toggle')));
+  await tester.pump(const Duration(milliseconds: 300));
+  await tester.pump(const Duration(milliseconds: 300));
+}
 
 void main() {
   test('mapDirectionsUri là deep link Google Maps theo tọa độ', () {
@@ -115,10 +127,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
       expect(_suggestion('f_hn_5'), findsOneWidget);
       expect(_suggestion('f_hn_1'), findsNothing);
-      expect(
-        find.byKey(const ValueKey('map_food_pin_f_hn_5')),
-        findsOneWidget,
-      );
+      expect(find.byKey(const ValueKey('map_food_pin_f_hn_5')), findsOneWidget);
       expect(
         find.byKey(const ValueKey('map_place_pin_p_hanoi_2')),
         findsNothing,
@@ -133,9 +142,11 @@ void main() {
       expect(_suggestion('f_hn_3'), findsOneWidget);
       expect(_suggestion('f_hn_5'), findsNothing);
 
-      // Bấm lại chip đang chọn: hiện tất cả trở lại.
+      // Bấm lại chip đang chọn: hiện tất cả trở lại (mở sheet vì ở
+      // peek chỉ dòng gợi ý đầu tiên được build).
       await tester.tap(nightChip);
       await tester.pump(const Duration(milliseconds: 300));
+      await _expandSheet(tester);
       expect(_suggestion('f_hn_1'), findsOneWidget);
       expect(_suggestion('f_hn_5'), findsOneWidget);
       expect(tester.takeException(), isNull);
@@ -148,6 +159,8 @@ void main() {
       addTearDown(tester.view.resetDevicePixelRatio);
 
       await _pumpMap(tester);
+      // Mở sheet để thấy cả gợi ý không phải dòng đầu ở peek.
+      await _expandSheet(tester);
       expect(_suggestion('f_hn_1'), findsOneWidget);
       expect(_suggestion('f_hn_5'), findsOneWidget);
 
@@ -214,12 +227,9 @@ void main() {
         // Hai nút cùng chiều cao, chữ một dòng.
         final addBtn = find.byKey(const ValueKey('map_summary_add_to_trip'));
         final detailBtn = find.byKey(const ValueKey('map_summary_detail'));
+        expect(tester.getSize(addBtn).height, tester.getSize(detailBtn).height);
         expect(
-          tester.getSize(addBtn).height,
-          tester.getSize(detailBtn).height,
-        );
-        expect(
-          tester.getRect(find.text('Thêm vào chuyến')).height,
+          tester.getRect(find.text('Thêm vào chuyến đi')).height,
           lessThan(24),
         );
         expect(tester.takeException(), isNull);

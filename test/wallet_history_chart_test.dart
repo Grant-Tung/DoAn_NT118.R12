@@ -170,8 +170,10 @@ void main() {
       expect(txns.first.title, 'Tour thuyền rồng sông Hương');
       expect(txns.first.amountLabel, '−700.000đ');
       expect(txns.first.isCredit, isFalse);
-      // Mẫu có nạp sao (+), hoàn tiền (+) và đặt phòng (−).
-      expect(txns.any((t) => t.amountLabel == '+200 ★'), isTrue);
+      // Mẫu còn hoàn tiền (+); không còn nạp sao/đặt phòng/AI credits.
+      expect(txns.any((t) => t.amountLabel == '+200 ★'), isFalse);
+      expect(txns.any((t) => t.title.contains('Đặt phòng')), isFalse);
+      expect(txns.any((t) => t.title.contains('AI Credits')), isFalse);
       expect(txns.any((t) => t.title.contains('Hoàn tiền')), isTrue);
       for (var i = 1; i < txns.length; i++) {
         expect(

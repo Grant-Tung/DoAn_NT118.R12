@@ -1,14 +1,17 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:travelplanner/core/localization/app_strings.dart';
 import 'package:travelplanner/core/storage/prefs_service.dart';
 import 'package:travelplanner/core/theme/app_theme.dart';
 import 'package:travelplanner/features/map/presentation/map_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Sheet gợi ý dưới bản đồ kéo được (DraggableScrollableSheet): mặc
-/// định chỉ là dải peek (0.2) ở đáy để bản đồ chiếm gần hết màn
+/// định chỉ là dải peek ở đáy (208px ở màn cao 800: tay cầm +
+/// tiêu đề + trọn dòng gợi ý đầu trên pill nav) để bản đồ chiếm gần hết màn
 /// hình; kéo lên xem "Gợi ý gần đây" (0.5 rồi 0.85), kéo xuống chỉ
 /// về peek, không biến mất.
 Future<void> _pumpMap(WidgetTester tester) async {
@@ -17,7 +20,7 @@ Future<void> _pumpMap(WidgetTester tester) async {
   await tester.pumpWidget(
     ProviderScope(
       overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
-      child: MaterialApp(theme: AppTheme.lightTheme, home: const MapScreen()),
+      child: MaterialApp(theme: AppTheme.lightTheme, locale: const Locale('vi'), supportedLocales: AppStrings.supportedLocales, localizationsDelegates: GlobalMaterialLocalizations.delegates, home: const MapScreen()),
     ),
   );
   // Chờ mock provider tải xong (places/foods).
@@ -54,7 +57,7 @@ Future<void> _tapSheetToggle(WidgetTester tester) async {
 
 void main() {
   group('Map sheet kéo được — bản đồ là chính, sheet peek', () {
-    testWidgets('mặc định peek 0.2: bản đồ toàn màn, tay cầm + tiêu đề gợi ý',
+    testWidgets('mặc định peek 208/800: bản đồ toàn màn, tay cầm + tiêu đề gợi ý',
         (tester) async {
       tester.view.physicalSize = const Size(360, 800);
       tester.view.devicePixelRatio = 1.0;
@@ -65,7 +68,7 @@ void main() {
 
       final controller = _sheetController(tester);
       expect(controller.isAttached, isTrue);
-      expect(controller.size, closeTo(0.2, 0.01));
+      expect(controller.size, closeTo(208 / 800, 0.01));
 
       expect(find.byType(FlutterMap), findsOneWidget);
       expect(find.byType(DraggableScrollableSheet), findsOneWidget);
@@ -82,8 +85,9 @@ void main() {
       addTearDown(tester.view.resetDevicePixelRatio);
 
       await _pumpMap(tester);
-      // Tay cầm ở đỉnh sheet peek (y ~ 640), kéo lên 400px.
-      await tester.dragFrom(const Offset(180, 652), const Offset(0, -400));
+      // Tay cầm ở đỉnh sheet peek (sheet cao 208, tay cầm y ~ 620),
+      // kéo lên 400px.
+      await tester.dragFrom(const Offset(180, 620), const Offset(0, -400));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 500));
 
@@ -101,7 +105,7 @@ void main() {
       addTearDown(tester.view.resetDevicePixelRatio);
 
       await _pumpMap(tester);
-      expect(_sheetController(tester).size, closeTo(0.2, 0.01));
+      expect(_sheetController(tester).size, closeTo(208 / 800, 0.01));
 
       await _tapSheetToggle(tester);
       expect(_sheetController(tester).size, closeTo(0.5, 0.01));
@@ -111,7 +115,7 @@ void main() {
       expect(_sheetArrowIcon(tester), Icons.keyboard_arrow_down);
 
       await _tapSheetToggle(tester);
-      expect(_sheetController(tester).size, closeTo(0.2, 0.01));
+      expect(_sheetController(tester).size, closeTo(208 / 800, 0.01));
       expect(_sheetArrowIcon(tester), Icons.keyboard_arrow_up);
     });
 

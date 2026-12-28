@@ -11,9 +11,11 @@ import 'package:travelplanner/features/auth/application/auth_provider.dart';
 import 'package:travelplanner/features/auth/data/user_model.dart';
 import 'package:travelplanner/features/profile/presentation/settings_screen.dart';
 
-/// Đệm đáy màn Cài đặt: cuộn hết phải thấy trọn nút "Xóa tài khoản"
-/// nằm trên vùng thanh điều hướng nổi (nav pill), không bị pill đè chữ.
-/// Chuẩn shell: đệm đáy 104 + safe area.
+/// Đệm đáy màn Cài đặt: cuộn hết phải thấy trọn nút "Đăng xuất" /
+/// "Xóa tài khoản" nằm trên vùng thanh điều hướng nổi (nav pill)
+/// với khoảng thở đủ bấm thoải mái, không bị pill đè/sát mép.
+/// Chuẩn shell: đệm đáy 104 + safe area + 24 khoảng thở.
+/// Mô tả "Đặt lại dữ liệu mẫu" dài phải xuống dòng hết, không cắt.
 class _FakeAuthNotifier extends AuthNotifier {
   @override
   AuthState build() => const AuthState(
@@ -75,18 +77,38 @@ void main() {
         expect(tester.takeException(), isNull);
         final deleteButton = find.text('Xóa tài khoản');
         expect(deleteButton, findsOneWidget);
+        expect(find.text('Đăng xuất'), findsOneWidget);
 
-        // Đáy nút phải nằm trên vùng nav pill (104px cuối màn hình,
-        // safe area trong test bằng 0 nên đáy nút <= height - 104).
+        // Đáy nút phải nằm trên vùng nav pill với khoảng thở 24
+        // (đệm đáy 104 + 24, safe area trong test bằng 0 nên đáy
+        // nút <= height - 128; mép trên pill ở height - 80).
         final rect = tester.getRect(deleteButton);
         expect(
           rect.bottom,
-          lessThanOrEqualTo(size.height - AppColors.shellBottomPadding + 0.5),
+          lessThanOrEqualTo(
+            size.height - AppColors.shellBottomPadding - 24 + 0.5,
+          ),
           reason:
               'Đáy nút Xóa tài khoản (${rect.bottom}) phải nằm trên '
-              'vùng nav pill (<= ${size.height - AppColors.shellBottomPadding})',
+              'vùng nav pill với khoảng thở 24 '
+              '(<= ${size.height - AppColors.shellBottomPadding - 24})',
         );
         expect(rect.top, greaterThanOrEqualTo(0));
+        // Nút Đăng xuất cũng trọn trên pill.
+        expect(
+          tester.getRect(find.text('Đăng xuất')).bottom,
+          lessThanOrEqualTo(size.height - 80),
+        );
+
+        // Mô tả đặt lại dữ liệu xuống dòng hết (không ellipsis 1
+        // dòng): chiều cao chữ lớn hơn một dòng 12.5px.
+        final resetSub = find.textContaining('Xóa chuyến đi');
+        expect(resetSub, findsOneWidget);
+        expect(
+          tester.getRect(resetSub).height,
+          greaterThan(20),
+          reason: 'Mô tả đặt lại dữ liệu phải xuống dòng, không bị cắt',
+        );
       },
     );
   }

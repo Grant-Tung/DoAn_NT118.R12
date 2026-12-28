@@ -1,38 +1,53 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:smooth_page_indicator/smooth_page_indicator.dart';
 
+import '../../../core/localization/app_strings.dart';
 import '../../../core/storage/prefs_service.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../shared/widgets/app_image.dart';
 import '../../../shared/widgets/app_images.dart';
 
-/// Slide giới thiệu: nền trời xanh tràn màn hình, khẩu hiệu tiếng Anh
-/// lớn, tem bưu chính các tỉnh / chip nổi xung quanh và khung điện thoại
-/// nghiêng chứa màn hình app.
+/// Slide giới thiệu: nền trời xanh tràn màn hình, khẩu hiệu lớn,
+/// tem bưu chính các tỉnh / chip nổi xung quanh và khung điện thoại
+/// nghiêng chứa màn hình app. Mọi chữ hiển thị có cặp Việt/Anh và
+/// chọn theo ngôn ngữ đã chọn (locale khác tiếng Việt dùng tiếng Anh,
+/// cùng cách fallback của AppStrings) — không trộn hai ngôn ngữ.
 class _OnboardingSlide {
   const _OnboardingSlide({
+    required this.headlineVi,
     required this.headlineEn,
-    required this.title,
-    required this.description,
+    required this.titleVi,
+    required this.titleEn,
+    required this.descriptionVi,
+    required this.descriptionEn,
     required this.image,
     required this.chips,
   });
 
+  final String headlineVi;
   final String headlineEn;
-  final String title;
-  final String description;
+  final String titleVi;
+  final String titleEn;
+  final String descriptionVi;
+  final String descriptionEn;
   final String image;
   final List<_FloatChip> chips;
+
+  String headline(bool isVi) => isVi ? headlineVi : headlineEn;
+  String title(bool isVi) => isVi ? titleVi : titleEn;
+  String description(bool isVi) => isVi ? descriptionVi : descriptionEn;
 }
 
 class _FloatChip {
   const _FloatChip({
-    required this.label,
+    required this.labelVi,
+    required this.labelEn,
     required this.icon,
     required this.color,
     this.top,
@@ -41,8 +56,11 @@ class _FloatChip {
     required this.angle,
   });
 
-  final String label;
+  final String labelVi;
+  final String labelEn;
   final IconData icon;
+
+  String label(bool isVi) => isVi ? labelVi : labelEn;
   final Color color;
   final double? top;
   final double? bottom;
@@ -61,19 +79,20 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   final _controller = PageController();
   int _index = 0;
 
-  // Đúng 4 slide với khẩu hiệu:
-  // "Build your own travel map" /
-  // "See where your friends went" / "One plan, the whole crew" /
-  // "Found a good spot? Share it".
+  // Đúng 4 slide, khẩu hiệu theo ngôn ngữ đã chọn (Việt/Anh).
   static const _slides = [
     _OnboardingSlide(
+      headlineVi: 'Tự tạo\nbản đồ du lịch',
       headlineEn: 'Build your own\ntravel map',
-      title: 'Tạo bản đồ du lịch riêng',
-      description: 'Tự tạo bản đồ du lịch của riêng bạn cho chuyến đi tiếp theo',
+      titleVi: 'Tạo bản đồ du lịch riêng',
+      titleEn: 'Create your own travel map',
+      descriptionVi: 'Tự tạo bản đồ du lịch của riêng bạn cho chuyến đi tiếp theo',
+      descriptionEn: 'Build your own travel map for your next trip',
       image: AppImages.travelPlan,
       chips: [
         _FloatChip(
-          label: 'Hà Giang',
+          labelVi: 'Hà Giang',
+          labelEn: 'Hà Giang',
           icon: LucideIcons.map_pin,
           color: Color(0xFF2563EB),
           top: 18,
@@ -81,7 +100,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           angle: -0.12,
         ),
         _FloatChip(
-          label: 'Hội An',
+          labelVi: 'Hội An',
+          labelEn: 'Hội An',
           icon: LucideIcons.map_pin,
           color: Color(0xFFD97706),
           top: 96,
@@ -89,7 +109,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           angle: 0.08,
         ),
         _FloatChip(
-          label: 'Đà Lạt',
+          labelVi: 'Đà Lạt',
+          labelEn: 'Đà Lạt',
           icon: LucideIcons.map_pin,
           color: Color(0xFF7C3AED),
           top: 178,
@@ -97,7 +118,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           angle: -0.06,
         ),
         _FloatChip(
-          label: 'Phú Quốc',
+          labelVi: 'Phú Quốc',
+          labelEn: 'Phú Quốc',
           icon: LucideIcons.map_pin,
           color: Color(0xFFDC2626),
           top: 258,
@@ -105,7 +127,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           angle: 0.1,
         ),
         _FloatChip(
-          label: '18/34 provinces',
+          labelVi: '18/34 tỉnh',
+          labelEn: '18/34 provinces',
           icon: LucideIcons.map_pin,
           color: Color(0xFFDC2626),
           bottom: 0,
@@ -115,13 +138,17 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       ],
     ),
     _OnboardingSlide(
+      headlineVi: 'Xem bạn bè\nđã đi đâu',
       headlineEn: 'See where\nyour friends went',
-      title: 'Xem bạn bè đã đi đâu',
-      description: 'Cùng bạn bè lên kế hoạch, chia tiền và chia sẻ ảnh',
+      titleVi: 'Xem bạn bè đã đi đâu',
+      titleEn: 'See where your friends went',
+      descriptionVi: 'Cùng bạn bè lên kế hoạch, chia tiền và chia sẻ ảnh',
+      descriptionEn: 'Plan together, split costs and share photos with friends',
       image: AppImages.friendsSea,
       chips: [
         _FloatChip(
-          label: 'Cafe',
+          labelVi: 'Cà phê',
+          labelEn: 'Cafe',
           icon: LucideIcons.coffee,
           color: Color(0xFF92400E),
           top: 60,
@@ -129,7 +156,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           angle: -0.1,
         ),
         _FloatChip(
-          label: 'Beach',
+          labelVi: 'Bãi biển',
+          labelEn: 'Beach',
           icon: LucideIcons.tree_palm,
           color: Color(0xFF2563EB),
           top: 140,
@@ -137,7 +165,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           angle: 0.08,
         ),
         _FloatChip(
-          label: 'Hidden gem',
+          labelVi: 'Chỗ hay ít người biết',
+          labelEn: 'Hidden gem',
           icon: LucideIcons.gem,
           color: Color(0xFFDC2626),
           top: 220,
@@ -145,7 +174,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           angle: -0.08,
         ),
         _FloatChip(
-          label: 'Friends map',
+          labelVi: 'Bản đồ bạn bè',
+          labelEn: 'Friends map',
           icon: LucideIcons.users,
           color: Color(0xFF0F766E),
           bottom: 0,
@@ -155,13 +185,17 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       ],
     ),
     _OnboardingSlide(
+      headlineVi: 'Một kế hoạch,\ncả nhóm cùng đi',
       headlineEn: 'One plan,\nthe whole crew',
-      title: 'Một kế hoạch, cả nhóm cùng đi',
-      description: 'Tìm những địa điểm hot và check-in khi bạn đến nơi',
+      titleVi: 'Một kế hoạch, cả nhóm cùng đi',
+      titleEn: 'One plan, the whole crew',
+      descriptionVi: 'Tìm những địa điểm hot và check-in khi bạn đến nơi',
+      descriptionEn: 'Find hot places and check in when you arrive',
       image: AppImages.halong,
       chips: [
         _FloatChip(
-          label: 'Itinerary',
+          labelVi: 'Lịch trình',
+          labelEn: 'Itinerary',
           icon: LucideIcons.calendar_days,
           color: Color(0xFFDC2626),
           top: 40,
@@ -169,7 +203,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           angle: -0.08,
         ),
         _FloatChip(
-          label: 'Split bills',
+          labelVi: 'Chia tiền',
+          labelEn: 'Split bills',
           icon: LucideIcons.wallet,
           color: Color(0xFF92400E),
           top: 120,
@@ -177,7 +212,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           angle: 0.06,
         ),
         _FloatChip(
-          label: 'Save memory',
+          labelVi: 'Lưu kỷ niệm',
+          labelEn: 'Save memory',
           icon: LucideIcons.image,
           color: Color(0xFF7C3AED),
           top: 200,
@@ -185,7 +221,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           angle: -0.06,
         ),
         _FloatChip(
-          label: "Everyone's in",
+          labelVi: 'Cả nhóm cùng đi',
+          labelEn: 'Everyone\'s in',
           icon: LucideIcons.users,
           color: Color(0xFF0F766E),
           bottom: 0,
@@ -195,16 +232,20 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       ],
     ),
     _OnboardingSlide(
+      headlineVi: 'Tìm được chỗ hay?\nChia sẻ ngay',
       headlineEn: 'Found a good spot?\nShare it',
-      title: 'Tìm được chỗ hay? Chia sẻ ngay',
-      description: 'Chia sẻ địa điểm hay lên bản đồ bạn bè',
+      titleVi: 'Tìm được chỗ hay? Chia sẻ ngay',
+      titleEn: 'Found a good spot? Share it',
+      descriptionVi: 'Chia sẻ địa điểm hay lên bản đồ bạn bè',
+      descriptionEn: 'Share great places on your friends map',
       image: AppImages.hanoiLake,
       chips: [
         // Chip phải (top: 70, right: 0) đè lên khung ảnh trên màn hẹp
         // chuyển sang trái như các chip trái ở slide 1–3 (đã sửa tương
         // tự cho 4 badge phải).
         _FloatChip(
-          label: 'You have to go here!',
+          labelVi: 'Bạn phải đến đây!',
+          labelEn: 'You have to go here!',
           icon: LucideIcons.message_circle,
           color: Color(0xFF2563EB),
           top: 70,
@@ -212,7 +253,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           angle: 0.06,
         ),
         _FloatChip(
-          label: 'Your friends',
+          labelVi: 'Bạn bè của bạn',
+          labelEn: 'Your friends',
           icon: LucideIcons.heart,
           color: Color(0xFFDC2626),
           bottom: 0,
@@ -220,7 +262,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           angle: 0,
         ),
         _FloatChip(
-          label: 'Rừng Tràm Trà Sư',
+          labelVi: 'Rừng Tràm Trà Sư',
+          labelEn: 'Rừng Tràm Trà Sư',
           icon: LucideIcons.trees,
           color: Color(0xFF15803D),
           top: 210,
@@ -246,7 +289,11 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   @override
   Widget build(BuildContext context) {
     final isLast = _index == _slides.length - 1;
-    return Scaffold(
+    final isVi = Localizations.localeOf(context).languageCode == 'vi';
+    // Nền trời xanh đậm: icon status bar sáng cho dễ đọc.
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: Scaffold(
       body: Container(
         decoration: const BoxDecoration(
           gradient: LinearGradient(
@@ -280,8 +327,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                     alignment: Alignment.centerRight,
                     child: TextButton(
                       onPressed: _finish,
-                      child: const Text(
-                        'Bỏ qua',
+                      child: Text(
+                        AppStrings.of(context, 'skipLabel'),
                         style: TextStyle(
                           color: Colors.white,
                           fontWeight: FontWeight.w700,
@@ -296,7 +343,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                       itemCount: _slides.length,
                       onPageChanged: (i) => setState(() => _index = i),
                       itemBuilder: (context, i) =>
-                          _PosterSlide(slide: _slides[i]),
+                          _PosterSlide(slide: _slides[i], isVi: isVi),
                     ),
                   ),
                   Padding(
@@ -338,7 +385,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                             ),
                           ),
                           child: Text(
-                            isLast ? 'Bắt đầu' : 'Tiếp tục',
+                            isLast
+                              ? AppStrings.of(context, 'getStarted')
+                              : AppStrings.of(context, 'continueLabel'),
                             style: const TextStyle(
                               fontWeight: FontWeight.w800,
                             ),
@@ -352,6 +401,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
             ],
           ),
         ),
+      ),
       ),
     );
   }
@@ -376,12 +426,13 @@ class _Cloud extends StatelessWidget {
   }
 }
 
-/// Một poster: khẩu hiệu tiếng Anh lớn + khung iPhone chứa ảnh + chip
-/// nổi + tiêu đề/mô tả tiếng Việt bên dưới.
+/// Một poster: khẩu hiệu lớn + khung iPhone chứa ảnh + chip nổi +
+/// tiêu đề/mô tả bên dưới, tất cả cùng ngôn ngữ đã chọn.
 class _PosterSlide extends StatelessWidget {
-  const _PosterSlide({required this.slide});
+  const _PosterSlide({required this.slide, required this.isVi});
 
   final _OnboardingSlide slide;
+  final bool isVi;
 
   @override
   Widget build(BuildContext context) {
@@ -399,7 +450,7 @@ class _PosterSlide extends StatelessWidget {
                 Align(
                   alignment: Alignment.centerLeft,
                   child: Text(
-                    slide.headlineEn,
+                    slide.headline(isVi),
                     style: const TextStyle(
                       fontSize: 34,
                       height: 1.05,
@@ -597,7 +648,7 @@ class _PosterSlide extends StatelessWidget {
                                   Icon(chip.icon, size: 15, color: chip.color),
                                   const SizedBox(width: 5),
                                   Text(
-                                    chip.label,
+                                    chip.label(isVi),
                                     style: TextStyle(
                                       fontSize: 12.5,
                                       fontWeight: FontWeight.w800,
@@ -614,7 +665,7 @@ class _PosterSlide extends StatelessWidget {
                 ),
                 const SizedBox(height: 12),
                 Text(
-                  slide.title,
+                  slide.title(isVi),
                   textAlign: TextAlign.center,
                   style: const TextStyle(
                     fontSize: 21,
@@ -624,7 +675,7 @@ class _PosterSlide extends StatelessWidget {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  slide.description,
+                  slide.description(isVi),
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontSize: 14,

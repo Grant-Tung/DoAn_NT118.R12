@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../../core/config/env_config.dart';
+import '../../../core/localization/app_strings.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../shared/widgets/app_images.dart';
 import '../../../shared/widgets/app_toast.dart';
@@ -19,6 +20,10 @@ import '../../trip_detail/data/trip_models.dart';
 import '../application/profile_provider.dart';
 import '../data/profile_sample_data.dart';
 import 'profile_blogger_widgets.dart';
+
+/// Số chuyến ở ô thống kê hồ sơ: đúng độ dài danh sách chuyến hiển
+/// thị trong tab Chuyến đi. Hàm thuần để test hồi quy.
+int profileTripCount(List<Trip> trips) => trips.length;
 
 /// Tab Profile của mình theo bố cục travel blogger: ảnh bìa, avatar
 /// chồng mép bìa, card thống kê 4 cột và 4 tab dính đầu trang
@@ -77,7 +82,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              'Chỉnh sửa hồ sơ',
+              AppStrings.of(context, 'editProfile'),
               style: TextStyle(
                 fontWeight: FontWeight.w800,
                 fontSize: 18,
@@ -87,13 +92,13 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             const SizedBox(height: 12),
             TextField(
               controller: nameCtrl,
-              decoration: const InputDecoration(labelText: 'Tên hiển thị'),
+              decoration: InputDecoration(labelText: AppStrings.of(context, 'displayName')),
             ),
             const SizedBox(height: 10),
             TextField(
               controller: bioCtrl,
               maxLines: 3,
-              decoration: const InputDecoration(labelText: 'Giới thiệu'),
+              decoration: InputDecoration(labelText: AppStrings.of(context, 'bioLabel')),
             ),
             const SizedBox(height: 16),
             FilledButton(
@@ -116,7 +121,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 backgroundColor: AppColors.primaryFilled,
                 padding: const EdgeInsets.symmetric(vertical: 14),
               ),
-              child: const Text('Lưu'),
+              child: Text(AppStrings.of(context, 'save')),
             ),
           ],
         ),
@@ -177,11 +182,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       myPosts.length,
       24,
     ].reduce((a, b) => a > b ? a : b);
-    final tripCount = [
-      profile?.tripCount ?? 0,
-      trips.length,
-      6,
-    ].reduce((a, b) => a > b ? a : b);
+    // Ô "Chuyến đi" phải khớp danh sách "Chuyến đi của bạn" bên
+    // dưới: cùng một nguồn tripListProvider, không lấy max với số
+    // mẫu 6/profile server nữa (trước đây ô hiện 6, danh sách 4).
+    final tripCount = profileTripCount(trips);
     final provinceCount = (profile?.provinceCount ?? 0) > 0
         ? profile!.provinceCount
         : 14;
@@ -221,19 +225,20 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         handle: '@$username',
         avatarPath: avatarPath,
         coverPath: coverPath,
-        locationLine: '$location · $provinceCount tỉnh đã đi',
+        locationLine:
+            '$location · ${AppStrings.of(context, 'provincesVisited').replaceFirst('{n}', '$provinceCount')}',
         bio: bio,
         isVerified: profile?.isVerified ?? true,
         onAvatarTap: _pickAvatar,
         coverActions: [
           ProfileCoverButton(
             icon: Icons.account_balance_wallet_outlined,
-            tooltip: 'Ví',
+            tooltip: AppStrings.of(context, 'wallet'),
             onTap: () => context.push('/wallet'),
           ),
           ProfileCoverButton(
             icon: Icons.settings_outlined,
-            tooltip: 'Cài đặt',
+            tooltip: AppStrings.of(context, 'settings'),
             onTap: () => context.push('/profile/settings'),
           ),
         ],
@@ -241,14 +246,14 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           mainAxisSize: MainAxisSize.min,
           children: [
             ProfileActionButton(
-              label: 'Chỉnh sửa',
+              label: AppStrings.of(context, 'editProfileShort'),
               icon: Icons.edit_outlined,
               onTap: () => _openEditProfileSheet(displayName, rawBio),
             ),
             const SizedBox(width: 8),
             ProfileActionIconButton(
               icon: Icons.share_outlined,
-              tooltip: 'Chia sẻ',
+              tooltip: AppStrings.of(context, 'share'),
               onTap: () => _shareProfile(username),
             ),
           ],
@@ -256,21 +261,21 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         statsBuilder: (selectTab) => ProfileStatsCard(
           stats: [
             ProfileStat(
-              label: 'Bài viết',
+              label: AppStrings.of(context, 'postsSection'),
               value: '$postCount',
               onTap: () => selectTab(0),
             ),
             ProfileStat(
-              label: 'Chuyến đi',
+              label: AppStrings.of(context, 'trips'),
               value: '$tripCount',
               onTap: () => selectTab(1),
             ),
             ProfileStat(
-              label: 'Tỉnh',
+              label: AppStrings.of(context, 'provincesStat'),
               value: '$provinceCount',
               onTap: () => context.push('/passport'),
             ),
-            ProfileStat(label: 'Theo dõi', value: followerLabel),
+            ProfileStat(label: AppStrings.of(context, 'follow'), value: followerLabel),
           ],
         ),
         headerExtra: Align(
@@ -300,7 +305,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                     ),
                     const SizedBox(width: 6),
                     Text(
-                      'Viết bài',
+                      AppStrings.of(context, 'writePost'),
                       style: TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.w600,
@@ -313,7 +318,12 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             ),
           ),
         ),
-        tabLabels: const ['Bài viết', 'Chuyến đi', 'Đã lưu', 'Đánh giá'],
+        tabLabels: [
+          AppStrings.of(context, 'postsSection'),
+          AppStrings.of(context, 'trips'),
+          AppStrings.of(context, 'savedTab'),
+          AppStrings.of(context, 'reviews'),
+        ],
         tabBodies: [
           _buildPostsTab(myPosts, displayName),
           _buildTripsTab(trips),
@@ -433,7 +443,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             children: [
               Expanded(
                 child: Text(
-                  'Chuyến đi của bạn (${trips.length})',
+                  AppStrings.of(context, 'yourTripsCount')
+                      .replaceFirst('{n}', '${trips.length}'),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
@@ -445,7 +456,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               ),
               TextButton(
                 onPressed: () => context.push('/trips'),
-                child: const Text('Xem tất cả'),
+                child: Text(AppStrings.of(context, 'seeAll')),
               ),
             ],
           ),
@@ -454,7 +465,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             child: TextButton.icon(
               onPressed: () => context.push('/lookback'),
               icon: const Icon(Icons.history_outlined, size: 18),
-              label: const Text('Nhìn lại chuyến đi đã qua'),
+              label: Text(AppStrings.of(context, 'lookbackTrips')),
             ),
           ),
           const SizedBox(height: 8),
@@ -513,19 +524,19 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               ProfileGroupChip(
-                label: 'Địa điểm',
+                label: AppStrings.of(context, 'places'),
                 selected: _savedGroup == 0,
                 onTap: () => setState(() => _savedGroup = 0),
               ),
               ProfileGroupChip(
-                label: 'Quán ăn',
+                label: AppStrings.of(context, 'restaurants'),
                 selected: _savedGroup == 1,
                 onTap: () => setState(() => _savedGroup = 1),
               ),
               TextButton.icon(
                 onPressed: () => context.push('/saved-collections'),
                 icon: const Icon(Icons.collections_bookmark_outlined, size: 18),
-                label: const Text('Bộ sưu tập'),
+                label: Text(AppStrings.of(context, 'collections')),
               ),
             ],
           ),

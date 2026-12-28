@@ -11,7 +11,6 @@ class MarketplaceState {
     this.orders = const [],
     this.filterType = 'Tất cả',
     this.filterCity = 'Tất cả',
-    this.hotelBookings = const [],
     this.activityBookings = const [],
     this.conversations = const [],
     this.isBooking = false,
@@ -30,8 +29,7 @@ class MarketplaceState {
   /// Hội An). Kết hợp với [filterType] khi hiển thị danh mục.
   final String filterCity;
 
-  /// đơn đặt thật (khách sạn / hoạt động) + hội thoại đối tác.
-  final List<HotelBooking> hotelBookings;
+  /// đơn đặt hoạt động + hội thoại đối tác.
   final List<ActivityBooking> activityBookings;
   final List<PartnerConversation> conversations;
   final bool isBooking;
@@ -54,7 +52,6 @@ class MarketplaceState {
     List<MarketplaceOrder>? orders,
     String? filterType,
     String? filterCity,
-    List<HotelBooking>? hotelBookings,
     List<ActivityBooking>? activityBookings,
     List<PartnerConversation>? conversations,
     bool? isBooking,
@@ -67,7 +64,6 @@ class MarketplaceState {
     orders: orders ?? this.orders,
     filterType: filterType ?? this.filterType,
     filterCity: filterCity ?? this.filterCity,
-    hotelBookings: hotelBookings ?? this.hotelBookings,
     activityBookings: activityBookings ?? this.activityBookings,
     conversations: conversations ?? this.conversations,
     isBooking: isBooking ?? this.isBooking,
@@ -124,8 +120,7 @@ class MarketplaceNotifier extends Notifier<MarketplaceState> {
   void clearFilters() =>
       state = state.copyWith(filterType: 'Tất cả', filterCity: 'Tất cả');
 
-  /// Xóa sạch giỏ — gọi sau khi thanh toán giỏ tạo đơn thành công
-  /// (onCreated của BookingConfirmSheet kind order).
+  /// Xóa sạch giỏ hàng.
   void clearCart() => state = state.copyWith(cart: const []);
 
   Future<void> addToCart(MarketplaceItem item) async {
@@ -185,17 +180,13 @@ class MarketplaceNotifier extends Notifier<MarketplaceState> {
     } catch (_) {}
   }
 
-  // --- đặt thật + chat đối tác ---
+  // --- đặt hoạt động + chat đối tác ---
 
   Future<void> loadBookings() async {
     try {
       final repo = ref.read(marketplaceRepositoryProvider);
-      final hotels = await repo.getHotelBookings();
       final activities = await repo.getActivityBookings();
-      state = state.copyWith(
-        hotelBookings: hotels,
-        activityBookings: activities,
-      );
+      state = state.copyWith(activityBookings: activities);
     } catch (_) {}
   }
 
@@ -215,36 +206,6 @@ class MarketplaceNotifier extends Notifier<MarketplaceState> {
           .toList();
       state = state.copyWith(conversations: [...sellerConvs, ...convs]);
     } catch (_) {}
-  }
-
-  /// Trả về true nếu đặt thành công; false + bookingError nếu lỗi.
-  Future<bool> bookHotel({
-    required String hotelId,
-    required String checkIn,
-    required String checkOut,
-    int rooms = 1,
-    int guests = 2,
-  }) async {
-    state = state.copyWith(isBooking: true, bookingError: null);
-    try {
-      final booking = await ref
-          .read(marketplaceRepositoryProvider)
-          .bookHotel(
-            hotelId: hotelId,
-            checkIn: checkIn,
-            checkOut: checkOut,
-            rooms: rooms,
-            guests: guests,
-          );
-      state = state.copyWith(
-        isBooking: false,
-        hotelBookings: [booking, ...state.hotelBookings],
-      );
-      return true;
-    } catch (e) {
-      state = state.copyWith(isBooking: false, bookingError: e.toString());
-      return false;
-    }
   }
 
   Future<bool> bookActivity({

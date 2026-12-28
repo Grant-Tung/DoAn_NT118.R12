@@ -1,9 +1,7 @@
-/// Mô hình đặt chỗ / thanh toán dùng chung cho sự kiện, khách sạn, tour
-/// và đơn hàng Marketplace.
+/// Mô hình đơn đặt cũ (sự kiện, khách sạn, tour, đơn Marketplace).
 ///
-/// Luồng: màn chi tiết tạo [BookingDraft] → sheet xác nhận cho chọn ngày
-/// + số lượng → [BookingRecord] được lưu local (`tp_v1_bookings`) và hiện
-/// ở màn thành công (kèm QR) + danh sách "Đơn đặt của tôi".
+/// Giao diện đặt chỗ đã gỡ (không còn lối vào); model/repository còn
+/// lại chỉ để đọc lịch sử đơn đã lưu local (`tp_v1_bookings`) trong Ví.
 library;
 
 /// Loại đơn đặt.

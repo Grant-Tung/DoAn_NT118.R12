@@ -313,58 +313,75 @@ class TripExpensesTab extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 _ExpenseDonut(categories: categories, total: total),
-                const SizedBox(width: 18),
+                const SizedBox(width: 14),
                 Expanded(
                   child: Column(
                     children: [
                       for (final entry in categories)
                         Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 5),
+                          padding: const EdgeInsets.symmetric(vertical: 4),
                           child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Container(
-                                width: 10,
-                                height: 10,
-                                decoration: BoxDecoration(
-                                  color: expenseCategoryColor(entry.key),
-                                  shape: BoxShape.circle,
-                                ),
-                              ),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: Text(
-                                  expenseCategoryLabel(context, entry.key),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    fontSize: 14,
-                                    color: AppColors.textPrimary(context),
+                              Padding(
+                                padding: const EdgeInsets.only(top: 4),
+                                child: Container(
+                                  width: 10,
+                                  height: 10,
+                                  decoration: BoxDecoration(
+                                    color: expenseCategoryColor(entry.key),
+                                    shape: BoxShape.circle,
                                   ),
                                 ),
                               ),
+                              const SizedBox(width: 8),
+                              // Tên nhóm + số tiền xếp dọc: để ngang
+                              // một hàng thì tên bị số tiền ép thành
+                              // "Hoạt đ..." / "Di chuy..." trên màn hẹp.
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      expenseCategoryLabel(
+                                        context,
+                                        entry.key,
+                                      ),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontSize: 13.5,
+                                        fontWeight: FontWeight.w600,
+                                        color: AppColors.textPrimary(context),
+                                      ),
+                                    ),
+                                    FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      alignment: Alignment.centerLeft,
+                                      child: Text(
+                                        _vnd(entry.value),
+                                        maxLines: 1,
+                                        style: TextStyle(
+                                          fontSize: 12.5,
+                                          fontWeight: FontWeight.w800,
+                                          color: AppColors.textSecondary(
+                                            context,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(width: 8),
                               Text(
                                 total > 0
                                     ? '${(entry.value * 100 / total).round()}%'
                                     : '0%',
                                 style: TextStyle(
                                   fontSize: 13,
+                                  fontWeight: FontWeight.w700,
                                   color: AppColors.textSecondary(context),
-                                ),
-                              ),
-                              const SizedBox(width: 10),
-                              Flexible(
-                                child: FittedBox(
-                                  fit: BoxFit.scaleDown,
-                                  alignment: Alignment.centerRight,
-                                  child: Text(
-                                    _vnd(entry.value),
-                                    maxLines: 1,
-                                    style: TextStyle(
-                                      fontSize: 14,
-                                      fontWeight: FontWeight.w800,
-                                      color: AppColors.textPrimary(context),
-                                    ),
-                                  ),
                                 ),
                               ),
                             ],
@@ -621,18 +638,32 @@ class _MemberBalanceRow extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 2),
-                Text(
-                  '${AppStrings.of(context, 'paidLabel')} ${_vnd(balance.paidVnd)}',
-                  style: TextStyle(
-                    fontSize: 13,
-                    color: AppColors.textSecondary(context),
+                // Một dòng trọn vẹn, co chữ nhẹ khi hẹp: không để
+                // "VND" bị đẩy lẻ xuống dòng dưới.
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    '${AppStrings.of(context, 'paidLabel')} '
+                    '${_vnd(balance.paidVnd)}',
+                    maxLines: 1,
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      color: AppColors.textSecondary(context),
+                    ),
                   ),
                 ),
-                Text(
-                  '${AppStrings.of(context, 'shareLabel')} ${_vnd(balance.shareVnd)}',
-                  style: TextStyle(
-                    fontSize: 13,
-                    color: AppColors.textSecondary(context),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    '${AppStrings.of(context, 'shareLabel')} '
+                    '${_vnd(balance.shareVnd)}',
+                    maxLines: 1,
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      color: AppColors.textSecondary(context),
+                    ),
                   ),
                 ),
               ],
@@ -649,7 +680,7 @@ class _MemberBalanceRow extends StatelessWidget {
                   _vnd(net.abs()),
                   maxLines: 1,
                   style: TextStyle(
-                    fontSize: 15,
+                    fontSize: 14,
                     fontWeight: FontWeight.w800,
                     color: amountColor,
                   ),
@@ -682,13 +713,13 @@ class _ExpenseDonut extends StatelessWidget {
   Widget build(BuildContext context) {
     return SizedBox(
       key: const ValueKey('expense_donut'),
-      width: 132,
-      height: 132,
+      width: 116,
+      height: 116,
       child: Stack(
         alignment: Alignment.center,
         children: [
           CustomPaint(
-            size: const Size(132, 132),
+            size: const Size(116, 116),
             painter: _DonutPainter(
               categories: categories,
               total: total,

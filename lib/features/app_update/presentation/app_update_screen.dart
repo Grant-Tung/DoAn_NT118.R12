@@ -24,7 +24,16 @@ class AppUpdateScreen extends ConsumerWidget {
       body: RefreshIndicator(
         onRefresh: () => ref.read(appUpdateProvider.notifier).check(),
         child: ListView(
-          padding: const EdgeInsets.all(16),
+          // Luôn cuộn được (kể cả khi nội dung vừa khít màn ngang)
+          // và đệm đáy gồm safe area + khoảng thở để nút "Kiểm tra
+          // lại" không bị cắt sát đáy khi xoay ngang.
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: EdgeInsets.fromLTRB(
+            16,
+            16,
+            16,
+            24 + MediaQuery.paddingOf(context).bottom,
+          ),
           children: [
             if (state.isLoading && check == null)
               const Center(child: CircularProgressIndicator())
@@ -163,10 +172,16 @@ class _VersionRow extends StatelessWidget {
         borderRadius: BorderRadius.circular(12),
       ),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(label),
-          Text(value, style: const TextStyle(fontWeight: FontWeight.w700)),
+          Expanded(child: Text(label)),
+          const SizedBox(width: 12),
+          Flexible(
+            child: Text(
+              value,
+              textAlign: TextAlign.right,
+              style: const TextStyle(fontWeight: FontWeight.w700),
+            ),
+          ),
         ],
       ),
     );

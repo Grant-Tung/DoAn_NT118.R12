@@ -3,25 +3,22 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
-import 'package:qr_flutter/qr_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:travelplanner/core/localization/app_strings.dart';
-import 'package:travelplanner/core/storage/local_demo_store.dart';
 import 'package:travelplanner/core/storage/prefs_service.dart';
 import 'package:travelplanner/core/theme/app_theme.dart';
 import 'package:travelplanner/features/marketplace/presentation/marketplace_chat_screen.dart';
 import 'package:travelplanner/features/marketplace/presentation/marketplace_screen.dart';
 
-/// Marketplace:
+/// Marketplace (chỉ gợi ý + chat người bán + giỏ xem lại; giao diện
+/// đặt chỗ đã gỡ — không còn nút Đặt chỗ/thanh toán/"Đơn đặt của tôi"):
 /// - Lọc kết hợp thành phố (Tất cả/Hà Nội/Huế/Đà Lạt/Khác) × loại
 ///   (Tất cả/Khách sạn/Hoạt động); combo rỗng có nút 'Xóa bộ lọc'.
 /// - Thẻ item: Chat người bán mở hội thoại thật + gửi được tin,
-///   thêm vào giỏ tăng badge, Đặt chỗ qua BookingConfirmSheet.
-/// - Đặt khách sạn ra mã TP-HTL + QR; thanh toán giỏ ra TP-ORD + QR
-///   và xóa giỏ; đơn lưu local `tp_v1_bookings`.
+///   thêm vào giỏ tăng badge.
 /// - Không tràn ở 320×700.
 ///
-/// Lưu ý timer: mock repository delay 120ms (bookings/conversations),
+/// Lưu ý timer: mock repository delay 120ms (conversations),
 /// FadeSlideIn 350ms, toast tự tắt sau 2s — các helper pump đủ lâu
 /// thay vì pumpAndSettle (toast/sheet animation dễ treo settle).
 
@@ -46,11 +43,6 @@ Future<SharedPreferences> _pumpMarketplace(
       GoRoute(
         path: '/marketplace/chat',
         builder: (_, _) => const MarketplaceChatListScreen(),
-      ),
-      GoRoute(
-        path: '/bookings',
-        builder: (_, _) =>
-            const Scaffold(body: Center(child: Text('bookings-stub'))),
       ),
     ],
   );
@@ -97,19 +89,8 @@ Future<void> _tap(WidgetTester tester, Finder finder) async {
 Finder _cityChip(String city) => find.byKey(ValueKey('marketplace_city_$city'));
 Finder _typeChip(String type) => find.byKey(ValueKey('marketplace_type_$type'));
 
-/// Bấm nút xác nhận trong BookingConfirmSheet (key của booking core)
-/// rồi chờ sheet đóng + màn thành công (QR) mở.
-Future<void> _confirmBooking(WidgetTester tester) async {
-  final confirm = find.byKey(const ValueKey('booking_confirm_button'));
-  expect(confirm, findsOneWidget);
-  await tester.ensureVisible(confirm);
-  await tester.pump(const Duration(milliseconds: 300));
-  await tester.tap(confirm);
-  await _pumpFrames(tester, 5);
-}
-
 void main() {
-  group('Marketplace lọc + giỏ + chat + đặt chỗ', () {
+  group('Marketplace lọc + giỏ + chat, không đặt chỗ', () {
     testWidgets('lọc Huế + Khách sạn chỉ còn khách sạn Huế; combo rỗng '
         'Khác + Khách sạn có nút Xóa bộ lọc', (tester) async {
       await _pumpMarketplace(tester);
@@ -193,61 +174,23 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('đặt khách sạn qua sheet ra mã TP-HTL + QR, lưu local', (
+    testWidgets('không còn lối vào đặt chỗ/thanh toán/đơn đặt', (
       tester,
     ) async {
-      final prefs = await _pumpMarketplace(tester);
+      await _pumpMarketplace(tester);
+      expect(find.text('Đặt chỗ'), findsNothing);
+      expect(find.byKey(const ValueKey('book_mk_1')), findsNothing);
+      expect(find.text('Đơn đặt của tôi'), findsNothing);
 
-      await _tap(tester, _cityChip('Huế'));
-      await _tap(tester, _typeChip('Khách sạn'));
-      await _tap(tester, find.byKey(const ValueKey('book_mk_1')));
-      await _pumpFrames(tester, 3);
-
-      // Sheet đặt phòng: nhãn ngày/số phòng đúng cho khách sạn.
-      expect(find.text('Ngày nhận phòng'), findsOneWidget);
-      expect(find.text('Số phòng'), findsOneWidget);
-
-      await _confirmBooking(tester);
-
-      expect(find.textContaining('TP-HTL'), findsWidgets);
-      expect(find.byType(QrImageView), findsOneWidget);
-      final saved = prefs.getString(LocalDemoStore.bookingsKey) ?? '';
-      expect(saved, contains('TP-HTL'));
-      expect(saved, contains('mk_1'));
-      expect(tester.takeException(), isNull);
-    });
-
-    testWidgets('thanh toán giỏ ra mã TP-ORD + QR và xóa giỏ', (tester) async {
-      final prefs = await _pumpMarketplace(tester);
-
+      // Giỏ chỉ để xem lại: có tổng giỏ + nút Đóng, không thanh toán.
       await _tap(tester, find.byKey(const ValueKey('add_to_cart_mk_1')));
       await tester.pump(const Duration(seconds: 2, milliseconds: 200));
       await tester.pump();
-      expect(find.text('1'), findsOneWidget);
-
-      // Mở giỏ từ AppBar rồi thanh toán.
       await _tap(tester, find.byTooltip('Giỏ hàng'));
       await _pumpFrames(tester, 3);
       expect(find.text('Giỏ hàng'), findsOneWidget);
-      await _tap(tester, find.textContaining('Thanh toán'));
-      await _pumpFrames(tester, 3);
-
-      // BookingConfirmSheet kind order với dòng chi tiết giỏ.
-      expect(find.text('Đơn hàng Marketplace'), findsWidgets);
-      await _confirmBooking(tester);
-
-      expect(find.textContaining('TP-ORD'), findsWidgets);
-      expect(find.byType(QrImageView), findsOneWidget);
-      final saved = prefs.getString(LocalDemoStore.bookingsKey) ?? '';
-      expect(saved, contains('TP-ORD'));
-
-      // Quay lại Marketplace: giỏ đã xóa nên badge biến mất.
-      await tester.ensureVisible(find.text('Hoàn tất'));
-      await tester.pump(const Duration(milliseconds: 300));
-      await tester.tap(find.text('Hoàn tất'));
-      await _pumpFrames(tester, 4);
-      expect(find.text('Marketplace'), findsOneWidget);
-      expect(find.text('1'), findsNothing);
+      expect(find.textContaining('Tổng giỏ:'), findsOneWidget);
+      expect(find.textContaining('Thanh toán'), findsNothing);
       expect(tester.takeException(), isNull);
     });
 
@@ -265,9 +208,9 @@ void main() {
           reason: 'tràn layout sau lần cuộn ${i + 1}',
         );
       }
-      // Cuộn tới mục đơn đặt ở cuối danh sách.
-      expect(find.text('Đơn đặt của tôi'), findsWidgets);
-      expect(find.text('Xem tất cả'), findsWidgets);
+      // Cuộn hết danh sách: không còn mục đơn đặt ở cuối.
+      expect(find.text('Đơn đặt của tôi'), findsNothing);
+      expect(find.text('Đặt chỗ'), findsNothing);
     });
   });
 }

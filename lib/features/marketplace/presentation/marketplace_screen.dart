@@ -8,10 +8,6 @@ import '../../../shared/widgets/animated_widgets.dart';
 import '../../../shared/widgets/app_image.dart';
 import '../../../shared/widgets/app_toast.dart';
 import '../../../shared/widgets/app_ui_widgets.dart';
-import '../../booking/application/booking_provider.dart';
-import '../../booking/data/booking_models.dart';
-import '../../booking/presentation/booking_confirm_sheet.dart';
-import '../../explore/data/review_repository.dart';
 import '../../feed/data/feed_models.dart' show rotatingPhotoFor;
 import '../../trip_detail/data/trip_models.dart';
 import '../application/marketplace_provider.dart';
@@ -30,21 +26,12 @@ bool _matchesCity(MarketplaceItem item, String filterCity) {
   return item.city == filterCity;
 }
 
-DateTime _tomorrow() {
-  final now = DateTime.now();
-  return DateTime(now.year, now.month, now.day + 1);
-}
-
 class MarketplaceScreen extends ConsumerWidget {
   const MarketplaceScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(marketplaceProvider);
-    // Đơn đặt local (tp_v1_bookings) — nguồn duy nhất cho mục
-    // 'Đơn đặt của tôi', thay hotelBookings/activityBookings/orders cũ.
-    final bookingsAsync = ref.watch(bookingsProvider);
-    final bookings = bookingsAsync.value ?? const <BookingRecord>[];
     final filtered = state.catalog.where((i) {
       final matchesType =
           state.filterType == 'Tất cả' || i.type == state.filterType;
@@ -263,15 +250,6 @@ class MarketplaceScreen extends ConsumerWidget {
                                         _addToCart(context, ref, item),
                                     icon: const Icon(Icons.add_shopping_cart),
                                   ),
-                                  FilledButton(
-                                    key: ValueKey('book_${item.id}'),
-                                    onPressed: () =>
-                                        _openBooking(context, item),
-                                    style: FilledButton.styleFrom(
-                                      backgroundColor: AppColors.accentPink,
-                                    ),
-                                    child: const Text('Đặt chỗ'),
-                                  ),
                                 ],
                               ),
                             ],
@@ -284,84 +262,6 @@ class MarketplaceScreen extends ConsumerWidget {
               ),
             );
           }),
-          const SizedBox(height: 16),
-          Row(
-            children: [
-              const Expanded(
-                child: Text(
-                  'Đơn đặt của tôi',
-                  style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
-                ),
-              ),
-              TextButton(
-                onPressed: () => context.push('/bookings'),
-                child: const Text('Xem tất cả'),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          if (bookingsAsync.isLoading && bookings.isEmpty)
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 24),
-              child: Center(child: CircularProgressIndicator()),
-            )
-          else if (bookingsAsync.hasError && bookings.isEmpty)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 24),
-              child: Center(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Text('Không tải được đơn đặt.'),
-                    const SizedBox(height: 12),
-                    OutlinedButton(
-                      onPressed: () => ref.invalidate(bookingsProvider),
-                      child: const Text('Thử lại'),
-                    ),
-                  ],
-                ),
-              ),
-            )
-          else if (bookings.isEmpty)
-            const AppEmptyState(
-              icon: Icons.receipt_long_outlined,
-              title: 'Chưa có đơn đặt nào',
-              subtitle:
-                  'Chọn "Đặt chỗ" ở một khách sạn hoặc tour, '
-                  'hoặc thanh toán giỏ hàng để tạo đơn đầu tiên.',
-            ),
-          // Chỉ hiện vài đơn gần nhất; toàn bộ ở màn /bookings.
-          ...bookings
-              .take(3)
-              .map(
-                (b) => Card(
-                  child: ListTile(
-                    leading: Icon(
-                      b.kind == BookingKind.hotel
-                          ? LucideIcons.bed_double
-                          : b.kind == BookingKind.tour
-                          ? LucideIcons.ticket
-                          : LucideIcons.receipt,
-                    ),
-                    title: Text(
-                      b.title,
-                      style: const TextStyle(fontWeight: FontWeight.w700),
-                    ),
-                    subtitle: Text(
-                      '${b.code} · ${formatBookingDate(b.date)} · '
-                      '${b.status}\n'
-                      'Tổng: ${formatVndShort(b.totalVnd)}',
-                    ),
-                    isThreeLine: true,
-                    trailing: b.kind == BookingKind.tour
-                        ? TextButton(
-                            onPressed: () => _openReviewSheet(context, ref, b),
-                            child: const Text('Đánh giá'),
-                          )
-                        : null,
-                  ),
-                ),
-              ),
         ],
       ),
     );
@@ -394,119 +294,6 @@ class MarketplaceScreen extends ConsumerWidget {
     showTopAppToast(context, 'Đã thêm vào giỏ hàng');
   }
 
-  /// Đặt chỗ qua BookingConfirmSheet dùng chung: khách sạn tính theo
-  /// phòng/đêm, tour tính theo người; ngày mặc định là ngày mai.
-  void _openBooking(BuildContext context, MarketplaceItem item) {
-    final isHotel = item.type == 'Khách sạn';
-    showBookingConfirmSheet(
-      context,
-      BookingDraft(
-        kind: isHotel ? BookingKind.hotel : BookingKind.tour,
-        itemId: item.id,
-        title: item.title,
-        unitPriceVnd: item.priceVnd,
-        city: item.city,
-        image: item.image.isNotEmpty ? item.image : rotatingPhotoFor(item.id),
-        defaultDate: _tomorrow(),
-        quantityLabel: isHotel ? 'Số phòng' : 'Số người',
-        dateLabel: isHotel ? 'Ngày nhận phòng' : 'Ngày tham gia',
-        unitLabel: isHotel ? 'phòng' : 'người',
-        partnerName: item.partnerName,
-        note: isHotel
-            ? '1 đêm'
-            : 'Vé điện tử kèm mã QR sau khi đặt thành công.',
-        lines: const [],
-      ),
-    );
-  }
-
-  /// Đánh giá sau khi đi tour (targetType 'activity'), gắn với đơn
-  /// đặt local kind tour.
-  void _openReviewSheet(
-    BuildContext context,
-    WidgetRef ref,
-    BookingRecord booking,
-  ) {
-    var stars = 5;
-    final textCtrl = TextEditingController();
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setSheetState) => Padding(
-          padding: EdgeInsets.only(
-            left: 16,
-            right: 16,
-            top: 16,
-            bottom: MediaQuery.of(ctx).viewInsets.bottom + 16,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                'Đánh giá: ${booking.title}',
-                style: const TextStyle(
-                  fontWeight: FontWeight.w800,
-                  fontSize: 17,
-                ),
-              ),
-              const SizedBox(height: 12),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: List.generate(5, (i) {
-                  final filled = i < stars;
-                  return IconButton(
-                    onPressed: () => setSheetState(() => stars = i + 1),
-                    icon: Icon(
-                      LucideIcons.star,
-                      color: filled ? Colors.amber : Colors.grey,
-                    ),
-                  );
-                }),
-              ),
-              TextField(
-                controller: textCtrl,
-                maxLines: 3,
-                decoration: const InputDecoration(
-                  hintText: 'Chia sẻ trải nghiệm của bạn...',
-                  border: OutlineInputBorder(),
-                ),
-              ),
-              const SizedBox(height: 12),
-              FilledButton(
-                onPressed: () async {
-                  try {
-                    await ref
-                        .read(reviewRepositoryProvider)
-                        .createReview(
-                          placeId: booking.itemId,
-                          scores: {
-                            'service': stars,
-                            'space': stars,
-                            'food': stars,
-                            'price': stars,
-                          },
-                          text: textCtrl.text.trim(),
-                          targetType: 'activity',
-                        );
-                    if (!ctx.mounted) return;
-                    Navigator.pop(ctx);
-                    showTopAppToast(context, 'Cảm ơn bạn đã đánh giá!');
-                  } catch (_) {
-                    if (!ctx.mounted) return;
-                    showTopAppToast(context, 'Gửi đánh giá thất bại.');
-                  }
-                },
-                child: const Text('Gửi đánh giá'),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
   void _openCartSheet(BuildContext context, WidgetRef ref) {
     showModalBottomSheet<void>(
       context: context,
@@ -531,7 +318,7 @@ class MarketplaceScreen extends ConsumerWidget {
                     title: 'Giỏ hàng đang trống',
                     subtitle:
                         'Thêm khách sạn hoặc tour vào giỏ '
-                        'để đặt chỗ.',
+                        'để xem lại sau.',
                     actionLabel: 'Đóng',
                     onAction: () => Navigator.pop(ctx),
                   )
@@ -568,54 +355,20 @@ class MarketplaceScreen extends ConsumerWidget {
                     ),
                   ),
                   const SizedBox(height: 10),
+                  Text(
+                    'Tổng giỏ: ${formatVndShort(state.cartTotalVnd)}',
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w800,
+                      fontSize: 15,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
                   FilledButton(
-                    onPressed: () {
-                      // Chốt dữ liệu giỏ, đóng sheet giỏ trước rồi mở
-                      // BookingConfirmSheet bằng context màn hình;
-                      // đơn tạo xong (onCreated) thì xóa giỏ.
-                      final entries = state.cart;
-                      final total = state.cartTotalVnd;
-                      Navigator.pop(ctx);
-                      showBookingConfirmSheet(
-                        context,
-                        BookingDraft(
-                          kind: BookingKind.order,
-                          itemId: 'cart',
-                          title: 'Đơn hàng Marketplace',
-                          unitPriceVnd: total,
-                          city: entries.first.item.city,
-                          image: entries.first.item.image.isNotEmpty
-                              ? entries.first.item.image
-                              : rotatingPhotoFor(entries.first.item.id),
-                          defaultDate: _tomorrow(),
-                          quantityLabel: 'Số đơn',
-                          dateLabel: 'Ngày đặt',
-                          unitLabel: 'đơn',
-                          partnerName: 'Marketplace',
-                          note: '${entries.length} sản phẩm trong giỏ hàng.',
-                          lines: [
-                            for (final e in entries)
-                              BookingLine(
-                                itemId: e.item.id,
-                                title: e.item.title,
-                                quantity: e.quantity,
-                                unitPriceVnd: e.item.priceVnd,
-                                image: e.item.image.isNotEmpty
-                                    ? e.item.image
-                                    : rotatingPhotoFor(e.item.id),
-                              ),
-                          ],
-                        ),
-                        onCreated: (_) =>
-                            ref.read(marketplaceProvider.notifier).clearCart(),
-                      );
-                    },
+                    onPressed: () => Navigator.pop(ctx),
                     style: FilledButton.styleFrom(
                       backgroundColor: AppColors.primary,
                     ),
-                    child: Text(
-                      'Thanh toán ${formatVndShort(state.cartTotalVnd)}',
-                    ),
+                    child: const Text('Đóng'),
                   ),
                 ],
               ],

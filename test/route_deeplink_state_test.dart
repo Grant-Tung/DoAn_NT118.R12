@@ -416,7 +416,7 @@ void main() {
       expect(merged.first.amountVnd, 664348);
     });
 
-    testWidgets('wallet: ô giữa là AI Credits (mock 500)', (tester) async {
+    testWidgets('wallet: thẻ tổng khớp phân bổ, không Sao/AI Credits', (tester) async {
       // WalletScreen đọc authProvider nên cần mock SharedPreferences.
       final prefs = await _mockPrefs();
       await tester.pumpWidget(
@@ -431,10 +431,10 @@ void main() {
       // framework báo timer còn pending.
       await tester.pump(const Duration(seconds: 1));
       await tester.pumpAndSettle();
-      expect(find.text('AI Credits'), findsOneWidget);
-      expect(find.text('✨ 500'), findsOneWidget);
-      // Tổng chi mock 9.868.104đ hiển thị rút gọn + quyết toán tổng hợp
-      // qua mọi trip: 11 người nợ tung, mỗi người 822.342đ.
+      expect(find.text('AI Credits'), findsNothing);
+      expect(find.text('Sao'), findsNothing);
+      // Thẻ tổng tính từ phân bổ Huế 9.868.104đ (cùng nguồn biểu đồ)
+      // + quyết toán tổng hợp qua mọi trip: 11 người nợ tung.
       expect(find.text('9,87 Tr đ'), findsOneWidget);
       // biểu đồ + lịch sử giao dịch đẩy quyết toán xuống dưới
       // viewport — cuộn tới trước khi assert (finder bỏ qua offstage).

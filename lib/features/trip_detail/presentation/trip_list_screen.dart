@@ -3,6 +3,7 @@ import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/localization/app_strings.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../shared/widgets/app_image.dart';
 import '../../../shared/widgets/app_images.dart';
@@ -27,10 +28,10 @@ class TripListScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Chuyến đi của bạn'),
+        title: Text(AppStrings.of(context, 'yourTrips')),
         actions: [
           IconButton(
-            tooltip: 'Làm mới',
+            tooltip: AppStrings.of(context, 'refreshLabel'),
             icon: const Icon(Icons.refresh),
             onPressed: isLoading
                 ? null
@@ -41,7 +42,7 @@ class TripListScreen extends ConsumerWidget {
     ? null
     : () => context.push('/trips/join'),
             icon: const Icon(LucideIcons.ticket, size: 16),
-            label: const Text('Nhập mã'),
+            label: Text(AppStrings.of(context, 'enterCode')),
           ),
         ],
       ),
@@ -52,7 +53,7 @@ class TripListScreen extends ConsumerWidget {
         backgroundColor: AppColors.accentPink,
         foregroundColor: Colors.white,
         icon: const Icon(LucideIcons.route),
-        label: const Text('Tạo lịch trình'),
+        label: Text(AppStrings.of(context, 'createTrip')),
       ),
       body: showingSamples
           ? _buildOfflineSamples(ref)
@@ -139,7 +140,7 @@ class TripListScreen extends ConsumerWidget {
               const SizedBox(height: 12),
               OutlinedButton(
                 onPressed: () => ref.read(tripListProvider.notifier).load(),
-                child: const Text('Thử lại'),
+                child: Text(AppStrings.of(context, 'retry')),
               ),
             ],
           ),
@@ -158,13 +159,13 @@ class TripListScreen extends ConsumerWidget {
                   borderRadius: 16,
                 ),
                 const SizedBox(height: 16),
-                const Text(
-                  'Chưa có chuyến đi nào',
+                Text(
+                  AppStrings.of(context, 'noTripsYet'),
                   style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  'Tạo lịch trình đầu tiên của bạn để bắt đầu khám phá.',
+                  AppStrings.of(context, 'createFirstTripSub'),
                   style: TextStyle(
                     color: AppColors.textSecondary(context),
                     fontSize: 13,

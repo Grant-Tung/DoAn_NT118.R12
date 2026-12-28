@@ -222,14 +222,14 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
 
       expect(find.text(_loadErrorText), findsOneWidget);
-      expect(find.text('Thử lại'), findsOneWidget);
+      expect(find.text('Retry'), findsOneWidget);
       expect(find.byType(SkeletonBox), findsNothing);
       // Không hiện màn trống im lặng "Chưa có bài đăng trong mục này".
       expect(find.text('Chưa có bài đăng trong mục này'), findsNothing);
 
       // Bấm thử lại khi mạng đã khỏi → hiện bài, hết lỗi.
       repo.throwPosts = false;
-      await tester.tap(find.text('Thử lại'));
+      await tester.tap(find.text('Retry'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 700));
       expect(find.text('Quán Test Một'), findsWidgets);
@@ -278,7 +278,7 @@ void main() {
     // Bài cũ vẫn hiện, có banner lỗi + nút thử lại, không màn trống.
     expect(find.text('Quán Test Một'), findsWidgets);
     expect(find.text(_loadErrorText), findsOneWidget);
-    expect(find.text('Thử lại'), findsOneWidget);
+    expect(find.text('Retry'), findsOneWidget);
     expect(find.text('Chưa có bài đăng trong mục này'), findsNothing);
     expect(find.byType(SkeletonBox), findsNothing);
   });

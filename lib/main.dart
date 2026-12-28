@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -74,6 +75,25 @@ class _TravelPlannerAppState extends ConsumerState<TravelPlannerApp> {
       darkTheme: AppTheme.darkTheme,
       themeMode: themeMode,
       routerConfig: router,
+      // Mặc định toàn app cho icon status bar theo độ sáng theme:
+      // nền sáng -> icon tối, nền tối -> icon sáng. Phủ cả các màn
+      // không có AppBar (Đăng nhập, Bảng tin, Thông báo...). Màn có
+      // nền đặc biệt tự ghi đè bằng AnnotatedRegion riêng (Bản đồ
+      // luôn icon tối vì tile sáng, onboarding/splash icon sáng).
+      builder: (context, child) {
+        final brightness = switch (themeMode) {
+          ThemeMode.light => Brightness.light,
+          ThemeMode.dark => Brightness.dark,
+          ThemeMode.system => MediaQuery.platformBrightnessOf(context),
+        };
+        return AnnotatedRegion<SystemUiOverlayStyle>(
+          value: (brightness == Brightness.dark
+                  ? SystemUiOverlayStyle.light
+                  : SystemUiOverlayStyle.dark)
+              .copyWith(statusBarColor: Colors.transparent),
+          child: child ?? const SizedBox.shrink(),
+        );
+      },
       locale: locale,
       // Để date picker, dialog hệ thống... hiển thị tiếng Việt.
       localizationsDelegates: const [

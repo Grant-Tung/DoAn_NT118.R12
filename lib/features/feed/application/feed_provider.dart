@@ -83,6 +83,73 @@ class FeedNotifier extends Notifier<FeedState> {
   /// gộp lên đầu Feed mỗi lần tải để tắt mở lại app vẫn còn bài.
   final LocalDemoStore _store = LocalDemoStore();
 
+  /// Tương tác của chính người dùng trong phiên này (tim/lưu) theo id
+  /// bài — nguồn sự thật duy nhất cho trạng thái tim/lưu, dùng chung
+  /// cho Feed và Chi tiết bài viết (cả hai cùng đọc [state.posts]).
+  ///
+  /// Vì sao cần: repository không trả lại `isLiked`/`isSaved` của mình
+  /// khi tải bài (mock trả bài hằng số chưa tim/chưa lưu, remote mapper
+  /// không map hai cờ này). Polling 5 giây ở FeedScreen gọi `load()`
+  /// ngay cả khi đang mở Chi tiết, nên nếu ghi đè state bằng dữ liệu
+  /// vừa tải thì tim 4 đỏ reset thành 3 rỗng, lưu cũng mất. Ghi nhớ
+  /// kết quả toggle ở đây và áp lại sau mỗi lần tải để không bị reset.
+  /// Đổi tài khoản thì provider bị invalidate (auth) nên map này cũng
+  /// được dọn theo, không dính tương tác của tài khoản trước.
+  final Map<String, ({bool? isLiked, int? likeCount, bool? isSaved})>
+  _interactionOverrides = {};
+
+  /// Bình luận mình vừa thêm trong phiên (bài không phải `usr_`):
+  /// lần tải sau repository trả `comments: []` nên phải gộp lại,
+  /// cùng lý do với [_interactionOverrides].
+  final Map<String, List<FeedComment>> _sessionComments = {};
+
+  void _recordInteraction(
+    String postId, {
+    bool? isLiked,
+    int? likeCount,
+    bool? isSaved,
+  }) {
+    final prev = _interactionOverrides[postId];
+    _interactionOverrides[postId] = (
+      isLiked: isLiked ?? prev?.isLiked,
+      likeCount: likeCount ?? prev?.likeCount,
+      isSaved: isSaved ?? prev?.isSaved,
+    );
+  }
+
+  /// Áp tương tác/bình luận của phiên này lên danh sách vừa tải.
+  List<FeedPost> _applySessionInteractions(List<FeedPost> posts) {
+    if (_interactionOverrides.isEmpty && _sessionComments.isEmpty) {
+      return posts;
+    }
+    return [
+      for (final post in posts)
+        () {
+          var result = post;
+          final override = _interactionOverrides[post.id];
+          if (override != null) {
+            result = result.copyWith(
+              isLiked: override.isLiked,
+              likeCount: override.likeCount,
+              isSaved: override.isSaved,
+            );
+          }
+          final extra = _sessionComments[post.id];
+          if (extra != null && extra.isNotEmpty) {
+            final knownIds = {for (final c in result.comments) c.id};
+            result = result.copyWith(
+              comments: [
+                ...result.comments,
+                for (final c in extra)
+                  if (!knownIds.contains(c.id)) c,
+              ],
+            );
+          }
+          return result;
+        }(),
+    ];
+  }
+
   Future<List<FeedPost>> _loadLocalPosts() async {
     final items = await _store.readList(LocalDemoStore.postsKey);
     return [
@@ -222,7 +289,9 @@ class FeedNotifier extends Notifier<FeedState> {
       final merged = _withLocalFirst(await localFuture, posts);
       if (seq != _loadSeq) return;
       state = state.copyWith(
-        posts: merged,
+        // Giữ tim/lưu/bình luận của mình qua mỗi lần tải (polling,
+        // refresh) — xem _interactionOverrides.
+        posts: _applySessionInteractions(merged),
         reviews: reviews,
         topActive: results[1] as List<TopActiveUser>,
         isLoading: false,
@@ -243,7 +312,7 @@ class FeedNotifier extends Notifier<FeedState> {
         final reviews = await reviewsFuture;
         if (seq != _loadSeq) return;
         state = state.copyWith(
-          posts: local,
+          posts: _applySessionInteractions(local),
           reviews: reviews,
           isLoading: false,
           isRefreshing: false,
@@ -309,6 +378,11 @@ class FeedNotifier extends Notifier<FeedState> {
             ? target.likeCount + 1
             : (target.likeCount - 1).clamp(0, 999999),
       );
+      _recordInteraction(
+        postId,
+        isLiked: updated.isLiked,
+        likeCount: updated.likeCount,
+      );
       _replacePost(updated);
       await _persistLocalPost(updated);
       return;
@@ -317,6 +391,11 @@ class FeedNotifier extends Notifier<FeedState> {
       final res = await ref
           .read(feedRepositoryProvider)
           .toggleLike(postId, target.isLiked, target.likeCount);
+      _recordInteraction(
+        postId,
+        isLiked: res.isLiked,
+        likeCount: res.likeCount,
+      );
       state = state.copyWith(
         posts: state.posts
             .map(
@@ -337,6 +416,7 @@ class FeedNotifier extends Notifier<FeedState> {
     if (target == null) return;
     if (postId.startsWith('usr_')) {
       final updated = target.copyWith(isSaved: !target.isSaved);
+      _recordInteraction(postId, isSaved: updated.isSaved);
       _replacePost(updated);
       await _persistLocalPost(updated);
       return;
@@ -345,6 +425,7 @@ class FeedNotifier extends Notifier<FeedState> {
       final saved = await ref
           .read(feedRepositoryProvider)
           .toggleSave(postId, target.isSaved);
+      _recordInteraction(postId, isSaved: saved);
       state = state.copyWith(
         posts: state.posts
             .map((p) => p.id == postId ? p.copyWith(isSaved: saved) : p)
@@ -386,6 +467,7 @@ class FeedNotifier extends Notifier<FeedState> {
       final comment = await ref
           .read(feedRepositoryProvider)
           .addComment(postId, authorName, trimmed);
+      (_sessionComments[postId] ??= []).add(comment);
       state = state.copyWith(
         posts: state.posts.map((p) {
           if (p.id != postId) return p;

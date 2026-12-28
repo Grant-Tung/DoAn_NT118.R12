@@ -218,7 +218,23 @@ void main() {
 
     final prefs = await _mockPrefs();
     final guard = _OverflowGuard()..start();
-    await tester.pumpWidget(_wrap(const ProfileScreen(), prefs));
+    // User giả phải khớp danh tính mock profile (u_demo_01 /
+    // congtung.di): guard ở ProfileScreen loại profile không khớp
+    // user đang đăng nhập, khi đó tên/@handle rơi về user giả và
+    // không còn là Công Tùng/@congtung.di như kỳ vọng dưới.
+    await tester.pumpWidget(
+      _wrap(
+        const ProfileScreen(),
+        prefs,
+        user: const User(
+          id: 'u_demo_01',
+          email: 'congtung@travelplanner.app',
+          displayName: 'Công Tùng',
+          username: 'congtung.di',
+          role: 'user',
+        ),
+      ),
+    );
     await _pumpSettled(tester);
 
     expect(find.text('Công Tùng'), findsOneWidget);
@@ -228,7 +244,8 @@ void main() {
     expect(find.text('Chỉnh sửa'), findsOneWidget);
     expect(find.text('Giới thiệu bạn bè'), findsNothing);
     expect(find.textContaining('TP-CONGTUNG'), findsNothing);
-    for (final value in ['24', '6', '14', '1,8N']) {
+    // Ô Chuyến đi = 3: seed mặc định có 3 chuyến (Huế/Đà Nẵng-Hội An/Sa Pa).
+    for (final value in ['24', '3', '14', '1,8N']) {
       expect(find.text(value), findsWidgets);
     }
     for (final tab in ['Bài viết', 'Chuyến đi', 'Đã lưu', 'Đánh giá']) {
@@ -238,6 +255,8 @@ void main() {
 
     await _tapTab(tester, 'Chuyến đi');
     await _pumpSettled(tester);
+    // Ô thống kê (3) khớp danh sách "Chuyến đi của bạn (3)".
+    expect(find.text('Chuyến đi của bạn (3)'), findsOneWidget);
     expect(find.textContaining('Huế 3N2D'), findsWidgets);
     expect(find.textContaining('Tổng chi'), findsWidgets);
 
@@ -423,7 +442,7 @@ void main() {
     guard.check();
   });
 
-  testWidgets('Wallet: render + AI Credits + quyet toan Splitwise', (
+  testWidgets('Wallet: render + Tong chi + quyet toan Splitwise', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(360, 800);
@@ -440,9 +459,9 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
 
     expect(find.text('Ví & Quyết toán'), findsOneWidget);
-    // Ô 500 hiển thị đúng icon ✨ + số, không gắn nhãn "AI Credits" sai
-    // chỗ — nhưng tiêu đề cột vẫn là "AI Credits" theo API /me/ai-credits.
-    expect(find.text('AI Credits'), findsWidgets);
+    // Không còn thẻ Sao/AI Credits; chỉ còn thẻ Tổng chi.
+    expect(find.text('AI Credits'), findsNothing);
+    expect(find.text('Sao'), findsNothing);
     expect(find.text('Tổng chi'), findsWidgets);
     // Quyết toán Splitwise với số seed Huế: 11 khoản 822.342đ, trong đó
     // Kim nợ tung — mock loadUserNames map 'tung' -> 'Công Tùng' nên

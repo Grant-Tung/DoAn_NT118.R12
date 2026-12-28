@@ -1,11 +1,13 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:travelplanner/core/localization/app_strings.dart';
 import 'package:travelplanner/core/storage/local_demo_store.dart';
 import 'package:travelplanner/core/storage/prefs_service.dart';
 import 'package:travelplanner/core/theme/app_theme.dart';
@@ -64,6 +66,9 @@ Future<void> _pumpMap(
       overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
       child: MaterialApp.router(
         theme: theme ?? AppTheme.lightTheme,
+        locale: const Locale('vi'),
+        supportedLocales: AppStrings.supportedLocales,
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
         routerConfig: router,
       ),
     ),
@@ -90,6 +95,19 @@ Future<void> _openSavedSheet(WidgetTester tester) async {
 }
 
 Finder _savedItem(String id) => find.byKey(ValueKey('map_saved_item_$id'));
+
+/// Ghim có nằm trong MarkerLayer hay không. Không tìm bằng widget:
+/// flutter_map chỉ build marker trong viewport, ghim Huế khi đang xem
+/// Hà Nội nằm ngoài khung nên widget chưa được tạo dù ghim vẫn có.
+bool _hasSavedPin(WidgetTester tester, String id) {
+  final layer = tester.widget<MarkerLayer>(find.byType(MarkerLayer));
+  // Marker.child là GestureDetector bọc ghim; key nằm ở widget ghim bên trong.
+  return layer.markers.any((m) {
+    final child = m.child;
+    final pin = child is GestureDetector ? child.child : child;
+    return pin?.key == ValueKey('map_saved_pin_$id');
+  });
+}
 
 /// Đáy thẻ tóm tắt phải nằm trên mép trên pill nav (pill cao 64,
 /// cách đáy 16 + đệm hệ thống) và đúng đệm shell 104 + đệm hệ thống.
@@ -176,7 +194,7 @@ void main() {
       expect(find.text('Đã lưu (6)'), findsNothing);
       expect(find.text('Chùa Thiên Mụ'), findsOneWidget);
       expect(find.text('Chi tiết'), findsOneWidget);
-      expect(find.text('Thêm vào chuyến'), findsOneWidget);
+      expect(find.text('Thêm vào chuyến đi'), findsOneWidget);
       _expectCardAboveNav(tester, size);
       expect(tester.takeException(), isNull);
 
@@ -207,15 +225,20 @@ void main() {
       expect(find.text('Chè Huế'), findsOneWidget);
       _expectCardAboveNav(tester, size);
 
-      await tester.tap(find.text('Thêm vào chuyến'));
+      await tester.tap(find.text('Thêm vào chuyến đi'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 500));
-      expect(find.text('Thêm vào chuyến đi'), findsOneWidget);
+      // Tiêu đề sheet trùng chữ nút trên thẻ nên có 2 widget cùng
+      // text; 'Chọn chuyến đi' chỉ có trong sheet.
+      expect(find.text('Thêm vào chuyến đi'), findsNWidgets(2));
+      expect(find.text('Chọn chuyến đi'), findsOneWidget);
       // Đóng sheet thêm vào chuyến bằng chạm nền mờ phía trên.
       await tester.tapAt(const Offset(20, 20));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 500));
-      expect(find.text('Thêm vào chuyến đi'), findsNothing);
+      // Sheet đóng: chỉ còn nút trên thẻ tóm tắt.
+      expect(find.text('Chọn chuyến đi'), findsNothing);
+      expect(find.text('Thêm vào chuyến đi'), findsOneWidget);
 
       await tester.tap(find.text('Chi tiết'));
       await tester.pump();
@@ -253,6 +276,35 @@ void main() {
         findsOneWidget,
       );
       _expectCardAboveNav(tester, size);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('ghim yêu thích theo chip lọc + từ khóa: lọc Điểm tham quan và '
+        'tìm "ThienMu" không khớp thì ghim Chè Huế biến mất', (tester) async {
+      const size = Size(360, 800);
+      _setSize(tester, size);
+      await _pumpMap(tester);
+
+      // Chưa lọc/tìm: ghim quán yêu thích Chè Huế (khác thành phố
+      // đang xem) vẫn có trong MarkerLayer.
+      expect(_hasSavedPin(tester, 'f_hue_4'), isTrue);
+
+      // Lọc Điểm tham quan: ghim quán yêu thích phải ẩn như gợi ý.
+      final sightsChip = find.byKey(const ValueKey('map_filter_chip_3'));
+      await tester.ensureVisible(sightsChip);
+      await tester.pump(const Duration(milliseconds: 200));
+      await tester.tap(sightsChip);
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(_hasSavedPin(tester, 'f_hue_4'), isFalse);
+
+      // Tìm từ không khớp: không ghim yêu thích nào lộ, gợi ý trống.
+      await tester.enterText(find.byType(TextField), 'ThienMu');
+      for (var i = 0; i < 4; i++) {
+        await tester.pump(const Duration(milliseconds: 300));
+      }
+      await tester.pump();
+      expect(_hasSavedPin(tester, 'f_hue_4'), isFalse);
+      expect(find.textContaining('Chưa có gợi ý nào'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   });

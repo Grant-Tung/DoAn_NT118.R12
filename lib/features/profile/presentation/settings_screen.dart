@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/localization/app_strings.dart';
 import '../../../core/localization/locale_provider.dart';
 import '../../../core/storage/local_demo_store.dart';
 import '../../../core/theme/app_colors.dart';
@@ -44,7 +45,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final chosen = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Ngôn ngữ'),
+        title: Text(AppStrings.of(context, 'language')),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -76,7 +77,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     await showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Thông tin đăng nhập'),
+        title: Text(AppStrings.of(context, 'loginInfo')),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -91,7 +92,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Đóng'),
+            child: Text(AppStrings.of(context, 'close')),
           ),
         ],
       ),
@@ -120,7 +121,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           onPressed: () => context.pop(),
         ),
         title: Text(
-          'Cài đặt',
+          AppStrings.of(context, 'settings'),
           style: TextStyle(
             fontSize: 20,
             fontWeight: FontWeight.w800,
@@ -129,24 +130,28 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         ),
       ),
       body: SingleChildScrollView(
-        // Đệm đáy chuẩn shell (104 + safe area) để mục cuối cuộn lên
-        // trọn trên thanh điều hướng nổi, không bị pill đè chữ.
+        // Đệm đáy chuẩn shell (104 + safe area) cộng thêm 24 khoảng
+        // thở: cuộn hết cỡ thì nút Đăng xuất / Xóa tài khoản nằm hẳn
+        // trên thanh điều hướng nổi với khoảng trống đủ bấm thoải
+        // mái, không sát mép trên pill.
         padding: EdgeInsets.fromLTRB(
           16,
           8,
           16,
-          AppColors.shellBottomPadding + MediaQuery.paddingOf(context).bottom,
+          AppColors.shellBottomPadding +
+              MediaQuery.paddingOf(context).bottom +
+              24,
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const _SectionLabel('Tài khoản'),
+            _SectionLabel(AppStrings.of(context, 'accountSection')),
             const SizedBox(height: 8),
             _WhiteCard(
               children: [
                 _OptionRow(
                   icon: Icons.person_outline,
-                  label: 'Hồ sơ cá nhân',
+                  label: AppStrings.of(context, 'personalProfile'),
                   subtitle: user == null
                       ? null
                       : '${user.displayName} · @${user.username}',
@@ -158,7 +163,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 ),
                 _OptionRow(
                   icon: Icons.badge_outlined,
-                  label: 'Thông tin đăng nhập',
+                  label: AppStrings.of(context, 'loginInfo'),
                   subtitle: user?.email,
                   chevron: true,
                   // Lối vào quản trị địa điểm chỉ hiện với admin demo,
@@ -169,7 +174,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 if (user?.isAdmin == true)
                   _OptionRow(
                     icon: Icons.admin_panel_settings_outlined,
-                    label: 'Quản trị địa điểm',
+                    label: AppStrings.of(context, 'managePlaces'),
                     chevron: true,
                     showDivider: false,
                     onTap: () => context.push('/admin/places'),
@@ -177,13 +182,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               ],
             ),
             const SizedBox(height: 22),
-            const _SectionLabel('Ứng dụng'),
+            _SectionLabel(AppStrings.of(context, 'appSection')),
             const SizedBox(height: 8),
             _WhiteCard(
               children: [
                 _OptionRow(
                   icon: Icons.wb_sunny_outlined,
-                  label: 'Giao diện',
+                  label: AppStrings.of(context, 'appearance'),
                   trailingWidget: _ThemePill(
                     themeMode: themeMode,
                     onChanged: (m) =>
@@ -192,13 +197,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 ),
                 _OptionRow(
                   icon: Icons.translate,
-                  label: 'Ngôn ngữ',
+                  label: AppStrings.of(context, 'language'),
                   trailingText: languageCode == 'en' ? 'English' : 'Tiếng Việt',
                   onTap: () => _showLanguagePicker(context),
                 ),
                 _OptionRow(
                   icon: Icons.notifications_outlined,
-                  label: 'Thông báo',
+                  label: AppStrings.of(context, 'notifications'),
                   chevron: true,
                   showDivider: false,
                   onTap: () => context.push('/notifications'),
@@ -206,16 +211,17 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               ],
             ),
             const SizedBox(height: 22),
-            const _SectionLabel('Dữ liệu'),
+            _SectionLabel(AppStrings.of(context, 'dataSection')),
             const SizedBox(height: 8),
             _WhiteCard(
               children: [
                 _OptionRow(
                   icon: Icons.restart_alt,
-                  label: 'Đặt lại dữ liệu mẫu',
-                  subtitle:
-                      'Xóa chuyến đi, bài viết và dữ liệu bạn đã tạo '
-                      'trên máy này',
+                  label: AppStrings.of(context, 'resetDemoData'),
+                  subtitle: AppStrings.of(context, 'resetDemoDataSub'),
+                  // Mô tả dài: cho xuống dòng hết, không cắt "..."
+                  // như các subtitle ngắn khác.
+                  subtitleMaxLines: null,
                   chevron: true,
                   showDivider: false,
                   trailingWidget: _resettingDemoData
@@ -232,13 +238,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               ],
             ),
             const SizedBox(height: 22),
-            const _SectionLabel('Giới thiệu'),
+            _SectionLabel(AppStrings.of(context, 'aboutSection')),
             const SizedBox(height: 8),
             _WhiteCard(
               children: [
                 _OptionRow(
                   icon: Icons.info_outline,
-                  label: 'Phiên bản app',
+                  label: AppStrings.of(context, 'appVersion'),
                   trailingText:
                       'v${currentVersion.isEmpty ? '1.0.0' : currentVersion}',
                   chevron: true,
@@ -256,8 +262,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   if (context.mounted) context.go('/auth');
                 },
                 icon: const Icon(Icons.logout, color: AppColors.dangerRed),
-                label: const Text(
-                  'Đăng xuất',
+                label: Text(
+                  AppStrings.of(context, 'logout'),
                   style: TextStyle(color: AppColors.dangerRed),
                 ),
               ),
@@ -271,7 +277,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               child: TextButton(
                 onPressed: () => _confirmDeleteAccount(context, ref),
                 child: Text(
-                  'Xóa tài khoản',
+                  AppStrings.of(context, 'deleteAccount'),
                   style: TextStyle(
                     fontSize: 13,
                     color: AppColors.dangerRed.withValues(alpha: 0.75),
@@ -293,7 +299,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Đặt lại dữ liệu mẫu?'),
+        title: Text('${AppStrings.of(context, 'resetDemoData')}?'),
         content: const Text(
           'Chuyến đi, bài viết và dữ liệu bạn đã tạo trên máy này sẽ bị '
           'xóa, app sẽ trở về trạng thái mẫu ban đầu. Hành động này '
@@ -302,7 +308,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Hủy'),
+            child: Text(AppStrings.of(context, 'cancel')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
@@ -356,7 +362,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final step1 = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Xóa tài khoản?'),
+        title: Text('${AppStrings.of(context, 'deleteAccount')}?'),
         content: const Text(
           'Tài khoản và dữ liệu của bạn sẽ bị xóa khỏi thiết bị này. '
           'Hành động này không thể hoàn tác.',
@@ -364,12 +370,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Hủy'),
+            child: Text(AppStrings.of(context, 'cancel')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
             style: FilledButton.styleFrom(backgroundColor: AppColors.dangerRed),
-            child: const Text('Tiếp tục'),
+            child: Text(AppStrings.of(context, 'continueLabel')),
           ),
         ],
       ),
@@ -387,7 +393,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Hủy'),
+            child: Text(AppStrings.of(context, 'cancel')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
@@ -448,6 +454,7 @@ class _OptionRow extends StatelessWidget {
     required this.icon,
     required this.label,
     this.subtitle,
+    this.subtitleMaxLines = 1,
     this.trailingText,
     this.trailingWidget,
     this.chevron = false,
@@ -458,6 +465,10 @@ class _OptionRow extends StatelessWidget {
   final IconData icon;
   final String label;
   final String? subtitle;
+
+  /// Số dòng tối đa của subtitle; null = xuống dòng không giới hạn
+  /// (dùng cho mô tả dài như đặt lại dữ liệu mẫu).
+  final int? subtitleMaxLines;
   final String? trailingText;
   final Widget? trailingWidget;
   final bool chevron;
@@ -492,8 +503,10 @@ class _OptionRow extends StatelessWidget {
                         const SizedBox(height: 2),
                         Text(
                           subtitle!,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
+                          maxLines: subtitleMaxLines,
+                          overflow: subtitleMaxLines == null
+                              ? TextOverflow.visible
+                              : TextOverflow.ellipsis,
                           style: TextStyle(
                             fontSize: 12.5,
                             color: AppColors.textSecondary(context),
@@ -562,13 +575,13 @@ class _ThemePill extends StatelessWidget {
         children: [
           _pill(
             context,
-            'Sáng',
+            AppStrings.of(context, 'themeLight'),
             themeMode == ThemeMode.light,
             () => onChanged(ThemeMode.light),
           ),
           _pill(
             context,
-            'Tối',
+            AppStrings.of(context, 'themeDark'),
             themeMode == ThemeMode.dark,
             () => onChanged(ThemeMode.dark),
           ),

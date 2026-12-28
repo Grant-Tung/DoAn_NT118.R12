@@ -248,7 +248,9 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                   ),
                   const SizedBox(height: 10),
                   SizedBox(
-                    height: 200,
+                    // 212 như hai hàng card phía trên: 200 làm card tràn
+                    // đáy 2px (ảnh 118 + tiêu đề + sao + phụ đề 2 dòng).
+                    height: 212,
                     child: ListView(
                       padding: const EdgeInsets.symmetric(horizontal: 16),
                       scrollDirection: Axis.horizontal,

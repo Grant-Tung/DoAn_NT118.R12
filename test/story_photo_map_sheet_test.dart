@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:travelplanner/core/localization/app_strings.dart';
 import 'package:travelplanner/core/storage/prefs_service.dart';
 import 'package:travelplanner/core/theme/app_theme.dart';
 import 'package:travelplanner/features/explore/data/explore_models.dart';
@@ -165,7 +167,7 @@ Future<void> _pumpMap(WidgetTester tester) async {
   await tester.pumpWidget(
     ProviderScope(
       overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
-      child: MaterialApp(theme: AppTheme.lightTheme, home: const MapScreen()),
+      child: MaterialApp(theme: AppTheme.lightTheme, locale: const Locale('vi'), supportedLocales: AppStrings.supportedLocales, localizationsDelegates: GlobalMaterialLocalizations.delegates, home: const MapScreen()),
     ),
   );
   // Chờ mock provider tải xong (places/foods/trips).

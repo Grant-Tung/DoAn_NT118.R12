@@ -190,7 +190,7 @@ Future<void> _scrollThrough(WidgetTester tester) async {
 void main() {
   setUpAll(_loadAppFonts);
 
-  group('AppStrings: độ phủ 128 key × 12 locale', () {
+  group('AppStrings: độ phủ 177 key × 12 locale', () {
     test('mọi key đều có bản dịch riêng ở cả 12 locale', () {
       for (final code in _locales) {
         for (final key in AppStrings.keys) {
@@ -201,7 +201,7 @@ void main() {
           );
         }
       }
-      expect(AppStrings.keys.length, 128);
+      expect(AppStrings.keys.length, 177);
     });
 
     test('locale lạ fallback sang tiếng Anh rồi về key', () {
