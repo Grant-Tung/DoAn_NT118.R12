@@ -78,7 +78,7 @@ def _make_trip(db, owner, members):
 
 # ================================================== thuật toán Splitwise (pure)
 def test_simplify_debts_real_numbers_9868104_12_people():
-    """SỐ THẬT từ đặc tả: tổng chi 9.868.104 VND, 12 người, mỗi người phải
+    """SỐ THẬT từ thiết kế: tổng chi 9.868.104 VND, 12 người, mỗi người phải
     trả 822.342 VND (9.868.104 / 12 = 822.342). 1 người trả hết cho 12
     người → quyết toán ra đúng 11 giao dịch, mỗi giao dịch 822.342 VND."""
     payer = "payer"
@@ -570,7 +570,7 @@ def test_me_stars_exchange_ok(client, auth_headers, db):
     assert resp.status_code == 200, resp.text
     assert _data(resp)["balance"] == 10
     assert _data(resp)["exchanged"] == 40
-    assert "PLACEHOLDER" in (_data(resp).get("note") or "")
+    assert "MẶC ĐỊNH DEMO" in (_data(resp).get("note") or "")
 
 
 def test_me_stars_exchange_insufficient_402(client, auth_headers):

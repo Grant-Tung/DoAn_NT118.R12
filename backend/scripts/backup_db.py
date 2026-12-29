@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Backup / restore database SQLite của backend OnDetour.
+"""Backup / restore database SQLite của backend TravelPlanner.
 
 Dùng SQLite online backup API nên chạy được cả khi server đang chạy
 (không cần dừng server để backup).

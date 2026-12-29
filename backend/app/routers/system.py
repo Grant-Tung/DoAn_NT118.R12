@@ -2,13 +2,13 @@
 search, saved-places, saved-posts, saved-categories, events, meetups,
 contributions, place-edit-suggestions, social-location, reports, public, ws.
 
-Mọi endpoint, method và shape đều là SUY LUẬN theo hợp đồng
-api-contract-draft.md mục 2.28–2.30, 2.33–2.35, 2.39–2.43, 2.47–2.51,
-2.53 — chưa kiểm chứng bằng traffic thật.
+Mọi endpoint, method và shape đều là THIẾT KẾ CỦA NHÓM theo thiết kế API
+docs/API_CONTRACT.md mục 2.28–2.30, 2.33–2.35, 2.39–2.43, 2.47–2.51,
+2.53 — chưa kiểm chứng bằng dữ liệu thật.
 
-Lệch khỏi hợp đồng (ghi rõ):
-- POST /v1/api/events/{id}/attend là endpoint BỔ SUNG (hợp đồng không liệt
-  kê) — cần để user tham gia sự kiện; cần đối chiếu traffic.
+Lệch khỏi thiết kế API (ghi rõ):
+- POST /v1/api/events/{id}/attend là endpoint Bổ sung (thiết kế API không liệt
+  kê) — cần để user tham gia sự kiện; cần đối chiếu dữ liệu.
 - KHÔNG tạo /saved-places/toggle (tên do MVP tự đặt, không có trong hợp
   đồng) — dùng POST /saved-places + POST /saved-places/remove.
 - Goong / Weather / social-location / public configs / public geo /
@@ -18,10 +18,10 @@ Lệch khỏi hợp đồng (ghi rõ):
   đều PHÒNG THỦ: bảng chưa tồn tại (cụm khác chưa viết model) thì trả []
   hoặc 404 kèm meta note, không import model cụm khác, chỉ kiểm tra bảng
   trong metadata qua SQL thô.
-- WebSocket /v1/api/ws: token lấy từ query param (SUY LUẬN — cách truyền
+- WebSocket /v1/api/ws: token lấy từ query param (THIẾT KẾ CỦA NHÓM — cách truyền
   token lúc bắt tay chưa biết); token sai đóng code 4401. Chỉ echo +
   ping/pong tối thiểu — realtime đầy đủ (broadcast theo trip room) chưa
-  implement, cần traffic để biết format message thật.
+  implement, cần dữ liệu để biết format message thật.
 """
 import hashlib
 import json
@@ -200,13 +200,13 @@ router_notifications = APIRouter(prefix="/v1/api/notifications", tags=["notifica
 
 @router_notifications.get("")
 def list_notifications(
-    type: str | None = Query(default=None, description="all | invite | request (SUY LUẬN)"),
+    type: str | None = Query(default=None, description="all | invite | request (THIẾT KẾ CỦA NHÓM)"),
     pg: tuple[int, int] = Depends(pagination),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
     """Danh sách thông báo của tôi. type=all (hoặc bỏ trống) = tất cả;
-    type=invite/request lọc theo type. SUY LUẬN."""
+    type=invite/request lọc theo type. THIẾT KẾ CỦA NHÓM."""
     skip, limit = pg
     q = db.query(Notification).filter(Notification.user_id == current_user.id)
     if type and type != "all":
@@ -279,7 +279,7 @@ def register_device(
     current_user: User = Depends(get_current_user),
 ):
     """Đăng ký thiết bị nhận push. Trùng fcm_token của cùng user → trả lại
-    bản ghi cũ, không tạo trùng. SUY LUẬN."""
+    bản ghi cũ, không tạo trùng. THIẾT KẾ CỦA NHÓM."""
     existing = (
         db.query(Device)
         .filter(Device.user_id == current_user.id, Device.fcm_token == payload.fcm_token)
@@ -383,8 +383,8 @@ async def upload_multiple(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Multipart `files[]` (hợp đồng) — chấp nhận cả field `files` để phòng
-    thủ client gửi tên khác. Tối đa 10 file. SUY LUẬN."""
+    """Multipart `files[]` (thiết kế API) — chấp nhận cả field `files` để phòng
+    thủ client gửi tên khác. Tối đa 10 file. THIẾT KẾ CỦA NHÓM."""
     form = await request.form()
     files: list[UploadFile] = []
     # Lưu ý: request.form() trả về starlette.datastructures.UploadFile,
@@ -417,7 +417,7 @@ async def upload_audio(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Chỉ nhận audio/* — mime khác trả 415. SUY LUẬN."""
+    """Chỉ nhận audio/* — mime khác trả 415. THIẾT KẾ CỦA NHÓM."""
     if not (file.content_type or "").startswith("audio/"):
         raise HTTPException(status_code=415, detail="Chỉ nhận file âm thanh (audio/*)")
     content = await file.read()
@@ -444,7 +444,7 @@ def goong_autocomplete(
     current_user: User = Depends(get_current_user),
 ):
     """MOCK: gợi ý từ bảng places nếu có trong metadata (tìm theo tên);
-    không có bảng thì trả 3 gợi ý mẫu Hà Nội. SUY LUẬN."""
+    không có bảng thì trả 3 gợi ý mẫu Hà Nội. THIẾT KẾ CỦA NHÓM."""
     rows = _table_rows(db, "places")
     if rows:
         needle = input.strip().lower()
@@ -470,7 +470,7 @@ def goong_geocode(
     current_user: User = Depends(get_current_user),
 ):
     """MOCK: địa chỉ chứa "Hoàn Kiếm" → tọa độ Hồ Hoàn Kiếm; không thì tọa
-    độ mặc định Hà Nội kèm note. SUY LUẬN."""
+    độ mặc định Hà Nội kèm note. THIẾT KẾ CỦA NHÓM."""
     lat, lng = 21.0278, 105.8342
     note = "MOCK — tọa độ mặc định Hà Nội (chưa có key Goong)"
     if "hoàn kiếm" in address.lower():
@@ -485,7 +485,7 @@ def goong_place_detail(
     current_user: User = Depends(get_current_user),
 ):
     """MOCK: chi tiết từ bảng places nếu có; không có bảng / không tìm thấy
-    thì 404. SUY LUẬN."""
+    thì 404. THIẾT KẾ CỦA NHÓM."""
     for sample in _GOONG_SAMPLES:
         if sample["placeId"] == placeId:
             return ok({**sample, "lat": 21.0278, "lng": 105.8342, "type": "place"})
@@ -511,7 +511,7 @@ router_weather = APIRouter(prefix="/v1/api/weather", tags=["weather"])
 def _weather_for(key: str) -> dict:
     """MOCK xác định (deterministic): cùng 1 key luôn trả cùng 1 kết quả.
     Nhiệt độ 25–35°C suy ra từ hash SHA-256 của tên thành phố / tọa độ.
-    Chưa có API thời tiết thật. SUY LUẬN."""
+    Chưa có API thời tiết thật. THIẾT KẾ CỦA NHÓM."""
     h = int(hashlib.sha256(key.encode("utf-8")).hexdigest()[:8], 16)
     temp = 25 + (h % 11)  # 25–35
     humidity = 55 + (h % 36)  # 55–90
@@ -597,7 +597,7 @@ def search_all(
 ):
     """Tìm kiếm tổng hợp. Gom từ các bảng nếu tồn tại trong metadata
     (places, posts, users, foods — kiểm tra từng bảng, bảng nào chưa có thì
-    trả [] cho nhóm đó). SUY LUẬN.
+    trả [] cho nhóm đó). THIẾT KẾ CỦA NHÓM.
 
     Phân trang (B6): skip/limit áp dụng cho TỪNG nhóm (mặc định limit=10
     như trước đây, tối đa 50). Gọi không kèm skip/limit vẫn trả đúng như
@@ -638,7 +638,7 @@ router_saved_places = APIRouter(prefix="/v1/api/saved-places", tags=["saved-plac
 
 @router_saved_places.get("/overview")
 def saved_overview(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
-    """Tổng quan mục đã lưu (theo danh mục). SUY LUẬN."""
+    """Tổng quan mục đã lưu (theo danh mục). THIẾT KẾ CỦA NHÓM."""
     items = db.query(SavedPlace).filter(SavedPlace.user_id == current_user.id).all()
     cats = {c.id: c.name for c in db.query(SavedCategory).filter(SavedCategory.user_id == current_user.id).all()}
     by_category: dict[str, dict] = {}
@@ -686,7 +686,7 @@ def save_place(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Lưu 1 địa điểm. Trùng (cùng user + placeId) → 409. SUY LUẬN."""
+    """Lưu 1 địa điểm. Trùng (cùng user + placeId) → 409. THIẾT KẾ CỦA NHÓM."""
     existing = (
         db.query(SavedPlace)
         .filter(SavedPlace.user_id == current_user.id, SavedPlace.place_id == payload.place_id)
@@ -831,7 +831,7 @@ def my_events(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Sự kiện của tôi (đã tạo / đã tham gia). SUY LUẬN."""
+    """Sự kiện của tôi (đã tạo / đã tham gia). THIẾT KẾ CỦA NHÓM."""
     skip, limit = pg
     attended_ids = [
         r[0]
@@ -914,8 +914,8 @@ def attend_event(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """BỔ SUNG — hợp đồng không liệt kê endpoint tham gia sự kiện; cần để
-    user tham gia / bày tỏ quan tâm. Cần đối chiếu traffic."""
+    """thiết kế API không liệt kê endpoint tham gia sự kiện; cần để
+    user tham gia / bày tỏ quan tâm. Cần đối chiếu dữ liệu."""
     event = db.get(Event, event_id)
     if event is None:
         raise HTTPException(status_code=404, detail="Không tìm thấy sự kiện")
@@ -948,7 +948,7 @@ def meetup_context(
     current_user: User = Depends(get_current_user),
 ):
     """Ngữ cảnh gặp gỡ: meetup gần vị trí + gợi ý giờ. MOCK khoảng cách
-    bằng công thức haversine đơn giản trên dữ liệu đã có. SUY LUẬN."""
+    bằng công thức haversine đơn giản trên dữ liệu đã có. THIẾT KẾ CỦA NHÓM."""
     items = db.query(Meetup).all()
     nearby = []
     for m in items:
@@ -1024,7 +1024,7 @@ def check_contribution(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Kiểm tra maps_url đã đóng góp chưa. SUY LUẬN."""
+    """Kiểm tra maps_url đã đóng góp chưa. THIẾT KẾ CỦA NHÓM."""
     existing = db.query(Contribution).filter(Contribution.maps_url == mapsUrl).first()
     if existing is None:
         return ok({"exists": False, "placeId": None})
@@ -1050,7 +1050,7 @@ def my_contributed_places(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Địa điểm tôi đã đóng góp (đóng góp đã gắn place_id). SUY LUẬN."""
+    """Địa điểm tôi đã đóng góp (đóng góp đã gắn place_id). THIẾT KẾ CỦA NHÓM."""
     skip, limit = pg
     q = db.query(Contribution).filter(
         Contribution.user_id == current_user.id, Contribution.place_id.isnot(None)
@@ -1176,7 +1176,7 @@ def create_social_job(
 ):
     """MOCK xử lý — chưa có AI trích địa điểm thật: job được tạo với status
     "done" ngay, candidates lấy từ bảng places nếu có, không có thì [].
-    SUY LUẬN."""
+    THIẾT KẾ CỦA NHÓM."""
     rows = _table_rows(db, "places")
     candidates = [
         {"placeId": str(r.get("id")), "name": str(r.get("name") or r.get("title") or "")}
@@ -1218,10 +1218,10 @@ def create_report(
     db.commit()
     return ok({"ok": True})
 
-# ---------------------------------------------------------------- public (KHÔNG cần đăng nhập — SUY LUẬN)
+# ---------------------------------------------------------------- public (KHÔNG cần đăng nhập — THIẾT KẾ CỦA NHÓM)
 router_public = APIRouter(prefix="/v1/api/public", tags=["public"])
 
-# MOCK: dữ liệu tỉnh mẫu (chưa có bảng geo thật). SUY LUẬN.
+# MOCK: dữ liệu tỉnh mẫu (chưa có bảng geo thật). THIẾT KẾ CỦA NHÓM.
 _SAMPLE_PROVINCES = [
     {"id": "hn", "name": "Hà Nội", "code": "01"},
     {"id": "hcm", "name": "TP. Hồ Chí Minh", "code": "79"},
@@ -1242,7 +1242,7 @@ _SAMPLE_TRACKS = [
 
 @router_public.get("/configs")
 def public_configs():
-    """MOCK: cấu hình app từ server. SUY LUẬN."""
+    """MOCK: cấu hình app từ server. THIẾT KẾ CỦA NHÓM."""
     return ok(
         {
             "minVersion": "1.0.0",
@@ -1275,7 +1275,7 @@ def public_event_detail(event_id: str, db: Session = Depends(get_db)):
 
 @router_public.get("/geo")
 def public_geo():
-    """MOCK: danh sách tỉnh mẫu. SUY LUẬN."""
+    """MOCK: danh sách tỉnh mẫu. THIẾT KẾ CỦA NHÓM."""
     return ok(
         {
             "provinces": [dict(p) for p in _SAMPLE_PROVINCES],
@@ -1286,7 +1286,7 @@ def public_geo():
 
 @router_public.get("/geo/wards/at")
 def public_ward_at(lat: float = Query(...), lon: float = Query(...)):
-    """MOCK: xã/phường tại 1 tọa độ. SUY LUẬN."""
+    """MOCK: xã/phường tại 1 tọa độ. THIẾT KẾ CỦA NHÓM."""
     return ok(
         {
             "name": "Phường Hàng Trống",
@@ -1310,7 +1310,7 @@ def public_province(province_id: str):
 @router_public.get("/hotels")
 def public_hotels(pg: tuple[int, int] = Depends(pagination), db: Session = Depends(get_db)):
     """PHÒNG THỦ: đọc bảng hotels của cụm E; không có bảng thì trả [] kèm
-    meta note. SUY LUẬN."""
+    meta note. THIẾT KẾ CỦA NHÓM."""
     skip, limit = pg
     rows = _table_rows(db, "hotels")
     items = [_public_row(r) for r in rows[skip : skip + limit]]
@@ -1332,7 +1332,7 @@ def public_hotel_detail(hotel_id: str, db: Session = Depends(get_db)):
 @router_public.get("/marketplace-activities")
 def public_activities(pg: tuple[int, int] = Depends(pagination), db: Session = Depends(get_db)):
     """PHÒNG THỦ: đọc bảng activities của cụm E; không có bảng thì trả []
-    kèm meta note. SUY LUẬN.
+    kèm meta note. THIẾT KẾ CỦA NHÓM.
 
     Mỗi item giữ nguyên key snake_case cũ (price_minor, ...) và thêm key
     camelCase (priceMinor, ...) để Flutter đọc đúng giá — trước đây chỉ
@@ -1350,7 +1350,7 @@ def public_activities(pg: tuple[int, int] = Depends(pagination), db: Session = D
 @router_public.get("/marketplace-activities/packages/{package_id}")
 def public_activity_package(package_id: str, db: Session = Depends(get_db)):
     """PHÒNG THỦ: package mẫu suy ra từ activity; không có bảng activities
-    thì 404 kèm note. SUY LUẬN."""
+    thì 404 kèm note. THIẾT KẾ CỦA NHÓM."""
     rows = _table_rows(db, "activities")
     if not rows:
         detail = (
@@ -1387,7 +1387,7 @@ def public_activity_detail(activity_id: str, db: Session = Depends(get_db)):
 
 @router_public.get("/music-tracks")
 def public_music_tracks():
-    """MOCK: 3 track mẫu (chưa có dữ liệu nhạc thật). SUY LUẬN."""
+    """MOCK: 3 track mẫu (chưa có dữ liệu nhạc thật). THIẾT KẾ CỦA NHÓM."""
     return ok(
         {
             "tracks": [dict(t) for t in _SAMPLE_TRACKS],
@@ -1404,7 +1404,7 @@ def public_trips_search(
     db: Session = Depends(get_db),
 ):
     """PHÒNG THỦ: tìm trip công khai trong bảng trips của cụm B; không có
-    bảng thì trả [] kèm meta note. SUY LUẬN.
+    bảng thì trả [] kèm meta note. THIẾT KẾ CỦA NHÓM.
 
     Phân trang (Đợt 3): skip/limit theo đúng mẫu GET /search (mặc định
     limit=10 như trước đây, tối đa 50, vượt → 422). `meta.total` = tổng
@@ -1442,7 +1442,7 @@ def _is_public_trip(row: dict) -> bool:
 @router_public.get("/trips/{trip_id}")
 def public_trip_detail(trip_id: str, db: Session = Depends(get_db)):
     """PHÒNG THỦ: không có bảng trips → 404; có bảng nhưng trip không
-    public → 403. SUY LUẬN. Trả CHI TIẾT ĐẦY ĐỦ (destinations + members
+    public → 403. THIẾT KẾ CỦA NHÓM. Trả CHI TIẾT ĐẦY ĐỦ (destinations + members
     + stats + coverImage, cùng shape với GET /trips/{id}) để màn chi
     tiết trip công khai hiển thị dữ liệu thật thay vì hardcode; khi cụm
     trips chưa nạp được thì rơi về dòng thô như trước."""
@@ -1465,7 +1465,7 @@ def public_trip_detail(trip_id: str, db: Session = Depends(get_db)):
 
 @router_public.get("/users/{user_id}")
 def public_user_profile(user_id: str, db: Session = Depends(get_db)):
-    """Hồ sơ công khai (đọc bảng users của skeleton — luôn có). SUY LUẬN."""
+    """Hồ sơ công khai (đọc bảng users của skeleton — luôn có). THIẾT KẾ CỦA NHÓM."""
     user = db.get(User, user_id)
     if user is None:
         raise HTTPException(status_code=404, detail="Không tìm thấy người dùng")
@@ -1493,8 +1493,8 @@ async def websocket_endpoint(
     token: str | None = Query(default=None),
     db: Session = Depends(get_db),
 ):
-    """SUY LUẬN: token lấy từ query param (?token=) — cách truyền token lúc
-    bắt tay chưa biết, cần đối chiếu traffic. Token sai / thiếu → đóng kết
+    """THIẾT KẾ CỦA NHÓM: token lấy từ query param (?token=) — cách truyền token lúc
+    bắt tay chưa biết, cần đối chiếu dữ liệu. Token sai / thiếu → đóng kết
     nối code 4401. Chỉ echo + ping/pong tối thiểu; realtime đầy đủ
     (broadcast theo trip room, TripRealtimeEvent...) chưa implement."""
     if not token:

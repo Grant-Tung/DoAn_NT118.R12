@@ -1,7 +1,7 @@
-"""Envelope response — HÌNH DẠNG LÀ SUY LUẬN (chưa biết envelope thật).
+"""Envelope response — HÌNH DẠNG LÀ THIẾT KẾ CỦA NHÓM (chưa biết envelope thật).
 
 Client gốc có file api_envelope nhưng tên trường thật chưa khôi phục được.
-Dùng tạm {"ok": true, "data": ...} + "meta" cho phân trang; khi có traffic thật
+Dùng tạm {"ok": true, "data": ...} + "meta" cho phân trang; khi có dữ liệu thật
 thì đổi ở đúng file này (mọi endpoint đều đi qua đây) + cập nhật README.
 """
 

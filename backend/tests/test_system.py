@@ -397,7 +397,7 @@ def test_events_flow(client, auth_headers):
     detail = _data(client.get(f"/v1/api/events/{event['id']}", headers=headers))
     assert detail["event"]["id"] == event["id"] and detail["attendees"] == []
     assert _data(client.get("/v1/api/events/mine", headers=headers))[0]["id"] == event["id"]
-    # attend (BỔ SUNG) + upsert status
+    # attend (Bổ sung) + upsert status
     r = client.post(f"/v1/api/events/{event['id']}/attend", json={"status": "going"}, headers=headers)
     assert r.status_code == 200, r.text
     r = client.post(f"/v1/api/events/{event['id']}/attend", json={"status": "interested"}, headers=headers)

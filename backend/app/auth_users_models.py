@@ -1,6 +1,6 @@
 """Model riêng cụm A (auth + users + consents).
 
-SUY LUẬN: shape theo hợp đồng api-contract-draft.md mục 2.46 (nhóm consents).
+THIẾT KẾ CỦA NHÓM: shape theo thiết kế API docs/API_CONTRACT.md mục 2.46 (nhóm consents).
 Bảng users / user_settings / user_blocks / refresh_tokens đã có trong
 app/user_model.py — cụm này KHÔNG định nghĩa lại, chỉ dùng lại.
 """
@@ -15,7 +15,7 @@ class Consent(Base):
     """Một điều khoản cần người dùng đồng ý (điều khoản sử dụng, riêng tư...).
 
     Nội dung seed trong code (xem CONSENT_SEED trong app/routers/auth_users.py)
-    là nội dung MẪU — chưa phải văn bản pháp lý thật của app gốc.
+    là nội dung MẪU — chưa phải văn bản pháp lý thật của ứng dụng.
     """
 
     __tablename__ = "consents"

@@ -1,15 +1,15 @@
 """Router cụm B: trips + places + foods + routes.
 
-Mọi endpoint, method và shape đều là SUY LUẬN theo hợp đồng
-api-contract-draft.md mục 2.3 (trips), 2.4 (places), 2.5 (foods),
-2.36 (routes), chưa kiểm chứng bằng traffic thật.
+Mọi endpoint, method và shape đều là THIẾT KẾ CỦA NHÓM theo thiết kế API
+docs/API_CONTRACT.md mục 2.3 (trips), 2.4 (places), 2.5 (foods),
+2.36 (routes), chưa kiểm chứng bằng dữ liệu thật.
 
-Lệch khỏi hợp đồng (ghi rõ):
+Lệch khỏi thiết kế API (ghi rõ):
 - Các endpoint mời / xin vào trip (POST /trips/{id}/invitations,
   POST /trips/invitations/{id}/accept|decline,
   POST /trips/{id}/access-requests,
-  POST /trips/access-requests/{id}/approve|reject) là BỔ SUNG:
-  hợp đồng mục 2.3 chỉ liệt kê endpoint xem lời mời / yêu cầu đang
+  POST /trips/access-requests/{id}/approve|reject) là Bổ sung:
+  thiết kế API chỉ liệt kê endpoint xem lời mời / yêu cầu đang
   chờ và ghi chú "không thấy endpoint riêng cho accept/decline" —
   luồng mời không thể hoàn thành nếu thiếu chúng.
 - GET /routes/day: polyline luôn [] kèm meta note "chưa có routing
@@ -65,7 +65,7 @@ from app.trips_places_models import (
 )
 from app.user_model import User
 
-TRIP_CREATE_STAR_COST = 10  # theo đặc tả: mở trip mới tốn 10 sao.
+TRIP_CREATE_STAR_COST = 10  # theo thiết kế: mở trip mới tốn 10 sao.
 
 router_trips = APIRouter(prefix="/v1/api/trips", tags=["trips"])
 router_places = APIRouter(prefix="/v1/api/places", tags=["places"])
@@ -260,7 +260,7 @@ def list_following_trips(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Trip của người tôi đang theo dõi (SUY LUẬN, hợp đồng mục 2.3).
+    """Trip của người tôi đang theo dõi (THIẾT KẾ CỦA NHÓM, thiết kế API).
 
     Phòng thủ: bảng "follows" thuộc cụm C. Nếu bảng chưa có trong
     Base.metadata (chạy độc lập cụm B) thì trả [] kèm meta note.
@@ -307,7 +307,7 @@ def list_pending_invitations(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Lời mời vào trip đang chờ tôi trả lời (SUY LUẬN, hợp đồng mục 2.3)."""
+    """Lời mời vào trip đang chờ tôi trả lời (THIẾT KẾ CỦA NHÓM, thiết kế API)."""
     skip, limit = pg
     query = (
         db.query(TripInvitation)
@@ -333,7 +333,7 @@ def list_pending_access_requests(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Yêu cầu xin vào trip của tôi đang chờ duyệt (SUY LUẬN, mục 2.3)."""
+    """Yêu cầu xin vào trip của tôi đang chờ duyệt (THIẾT KẾ CỦA NHÓM, mục 2.3)."""
     skip, limit = pg
     my_trip_ids = [
         row[0] for row in db.query(TripMember.trip_id)
@@ -373,7 +373,7 @@ def join_by_code(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Tham gia trip bằng mã mời (SUY LUẬN, hợp đồng mục 2.3)."""
+    """Tham gia trip bằng mã mời (THIẾT KẾ CỦA NHÓM, thiết kế API)."""
     code = payload.code.strip().upper()
     trip = db.query(Trip).filter(Trip.invite_code == code).first()
     if trip is None:
@@ -392,7 +392,7 @@ def accept_invitation(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """BỔ SUNG — chấp nhận lời mời vào trip (xem docstring đầu file)."""
+    """chấp nhận lời mời vào trip (xem docstring đầu file)."""
     inv = db.get(TripInvitation, invitation_id)
     if inv is None:
         raise HTTPException(status_code=404, detail="Không tìm thấy lời mời")
@@ -412,7 +412,7 @@ def decline_invitation(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """BỔ SUNG — từ chối lời mời vào trip (xem docstring đầu file)."""
+    """từ chối lời mời vào trip (xem docstring đầu file)."""
     inv = db.get(TripInvitation, invitation_id)
     if inv is None:
         raise HTTPException(status_code=404, detail="Không tìm thấy lời mời")
@@ -431,7 +431,7 @@ def approve_access_request(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """BỔ SUNG — duyệt yêu cầu xin vào trip (xem docstring đầu file)."""
+    """duyệt yêu cầu xin vào trip (xem docstring đầu file)."""
     req = db.get(TripAccessRequest, request_id)
     if req is None:
         raise HTTPException(status_code=404, detail="Không tìm thấy yêu cầu")
@@ -451,7 +451,7 @@ def reject_access_request(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """BỔ SUNG — từ chối yêu cầu xin vào trip (xem docstring đầu file)."""
+    """từ chối yêu cầu xin vào trip (xem docstring đầu file)."""
     req = db.get(TripAccessRequest, request_id)
     if req is None:
         raise HTTPException(status_code=404, detail="Không tìm thấy yêu cầu")
@@ -471,7 +471,7 @@ def list_my_trips(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Trip của tôi — là owner hoặc member (SUY LUẬN, hợp đồng mục 2.3)."""
+    """Trip của tôi — là owner hoặc member (THIẾT KẾ CỦA NHÓM, thiết kế API)."""
     skip, limit = pg
     if status is not None and status not in ("upcoming", "ongoing", "done"):
         raise HTTPException(status_code=422, detail="status phải là upcoming/ongoing/done")
@@ -494,7 +494,7 @@ def create_trip(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Tạo trip mới — TỐN 10 SAO (SUY LUẬN, hợp đồng mục 2.3 + mục 11).
+    """Tạo trip mới — TỐN 10 SAO (THIẾT KẾ CỦA NHÓM, thiết kế API + mục 11).
 
     Không đủ sao -> 402, không tạo trip. Tạo invite_code 6 ký tự unique
     và thêm owner làm TripMember role "owner".
@@ -532,7 +532,7 @@ def get_trip(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Chi tiết trip + destinations + members + stats (SUY LUẬN, mục 2.3)."""
+    """Chi tiết trip + destinations + members + stats (THIẾT KẾ CỦA NHÓM, mục 2.3)."""
     trip = _get_trip_or_404(db, trip_id)
     _require_can_view(db, trip, current_user)
     return ok(_trip_detail(db, trip))
@@ -545,7 +545,7 @@ def update_trip(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Sửa trip — chỉ owner/admin (SUY LUẬN, hợp đồng mục 2.3)."""
+    """Sửa trip — chỉ owner/admin (THIẾT KẾ CỦA NHÓM, thiết kế API)."""
     trip = _get_trip_or_404(db, trip_id)
     _require_owner_or_admin(db, trip, current_user)
     data = payload.model_dump(exclude_unset=True)
@@ -586,7 +586,7 @@ def delete_trip(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Xóa trip — chỉ owner (SUY LUẬN, hợp đồng mục 2.3)."""
+    """Xóa trip — chỉ owner (THIẾT KẾ CỦA NHÓM, thiết kế API)."""
     trip = _get_trip_or_404(db, trip_id)
     if trip.owner_id != current_user.id:
         raise HTTPException(status_code=403, detail="Chỉ owner mới được xóa trip")
@@ -614,7 +614,7 @@ def invite_to_trip(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """BỔ SUNG — owner/admin mời 1 người vào trip (xem docstring đầu file)."""
+    """owner/admin mời 1 người vào trip (xem docstring đầu file)."""
     trip = _get_trip_or_404(db, trip_id)
     _require_owner_or_admin(db, trip, current_user)
     invitee = db.get(User, payload.user_id)
@@ -650,7 +650,7 @@ def request_access(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """BỔ SUNG — xin vào trip (xem docstring đầu file)."""
+    """xin vào trip (xem docstring đầu file)."""
     trip = _get_trip_or_404(db, trip_id)
     if _member_role(db, trip.id, current_user.id) is not None:
         raise HTTPException(status_code=409, detail="Bạn đã là thành viên trip này")
@@ -682,7 +682,7 @@ def place_sub_type_counts(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Đếm kết quả tìm kiếm theo từng loại con (SUY LUẬN, hợp đồng mục 2.4)."""
+    """Đếm kết quả tìm kiếm theo từng loại con (THIẾT KẾ CỦA NHÓM, thiết kế API)."""
     query = db.query(Place)
     if q:
         like = f"%{q}%"
@@ -707,7 +707,7 @@ def search_places(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Tìm địa điểm theo từ khóa (SUY LUẬN, hợp đồng mục 2.4)."""
+    """Tìm địa điểm theo từ khóa (THIẾT KẾ CỦA NHÓM, thiết kế API)."""
     skip, limit = pg
     query = db.query(Place)
     if q:
@@ -728,7 +728,7 @@ def trending_places(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Địa điểm đang hot — xếp theo review_count giảm dần (SUY LUẬN, mục 2.4)."""
+    """Địa điểm đang hot — xếp theo review_count giảm dần (THIẾT KẾ CỦA NHÓM, mục 2.4)."""
     items = (
         db.query(Place).order_by(Place.review_count.desc()).limit(limit).all()
     )
@@ -750,7 +750,7 @@ def map_tiles(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Pin/lớp phủ bản đồ theo vùng đang xem (SUY LUẬN, hợp đồng mục 2.4).
+    """Pin/lớp phủ bản đồ theo vùng đang xem (THIẾT KẾ CỦA NHÓM, thiết kế API).
 
     Nhận bbox (minLat/maxLat/minLng/maxLng) hoặc tâm + bán kính
     (lat/lon/radiusKm). Không có vùng nào -> 422.
@@ -792,7 +792,7 @@ def list_places(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Danh sách địa điểm, lọc category/city (SUY LUẬN, hợp đồng mục 2.4)."""
+    """Danh sách địa điểm, lọc category/city (THIẾT KẾ CỦA NHÓM, thiết kế API)."""
     skip, limit = pg
     query = db.query(Place)
     if category:
@@ -810,7 +810,7 @@ def get_place(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Chi tiết địa điểm + tripCount (SUY LUẬN, hợp đồng mục 2.4).
+    """Chi tiết địa điểm + tripCount (THIẾT KẾ CỦA NHÓM, thiết kế API).
 
     tripCount = "Có trong N lịch trình" = số TripDestination có place_id này.
     """
@@ -833,8 +833,8 @@ def update_place_admin(
     db: Session = Depends(get_db),
     current_user: User = Depends(require_admin),
 ):
-    """Admin sửa mô tả + ảnh của địa điểm (demo — BỔ SUNG, không có trong
-    hợp đồng: app gốc chưa thấy endpoint sửa place, tự thêm để demo quản
+    """Admin sửa mô tả + ảnh của địa điểm (demo — Bổ sung, không có trong
+    thiết kế API: ứng dụng chưa thấy endpoint sửa place, tự thêm để demo quản
     trị nội dung).
 
     Chỉ 2 field được sửa: ``description`` (tối đa 5000 ký tự) và ``images``
@@ -864,7 +864,7 @@ def list_foods(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Danh sách món ăn / đặc sản theo thành phố (SUY LUẬN, hợp đồng mục 2.5)."""
+    """Danh sách món ăn / đặc sản theo thành phố (THIẾT KẾ CỦA NHÓM, thiết kế API)."""
     skip, limit = pg
     query = db.query(Food)
     if city:
@@ -882,7 +882,7 @@ def route_day(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Lộ trình 1 ngày trong trip (SUY LUẬN, hợp đồng mục 2.36).
+    """Lộ trình 1 ngày trong trip (THIẾT KẾ CỦA NHÓM, thiết kế API).
 
     Trả danh sách điểm dừng theo thứ tự (từ TripDestination của ngày đó)
     + polyline: [] kèm meta note "chưa có routing thật" — chưa có

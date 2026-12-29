@@ -1,13 +1,13 @@
 """Logic ví sao / AI credits dùng chung.
 
-Quy tắc từ đặc tả (đã biết):
+Quy tắc từ thiết kế (đã biết):
 - Mở trip mới tốn 10 sao (TRIP_CREATE_STAR_COST).
 - Check-in: tối đa 50 sao/ngày (DAILY_STAR_CAP). Công thức thưởng theo mức
-  xác thực CHƯA BIẾT — dùng bảng PLACEHOLDER dưới đây, ghi rõ trong code
-  và README, sửa lại khi có traffic thật. TUYỆT ĐỐI KHÔNG dùng "+10 sao"
-  cho check-in (10 sao là phí mở trip mới — xem audit mục 7).
+  xác thực CHƯA BIẾT — dùng bảng MẶC ĐỊNH DEMO dưới đây, ghi rõ trong code
+  và README, sửa lại khi có dữ liệu thật. TUYỆT ĐỐI KHÔNG dùng "+10 sao"
+  cho check-in (10 sao là phí mở trip mới — xem thiết kế).
 - AI trip "tốn AI credits" nhưng không nêu số — chi phí lấy từ
-  settings.AI_TRIP_CREDIT_COST (mặc định 1, PLACEHOLDER).
+  settings.AI_TRIP_CREDIT_COST (mặc định 1, MẶC ĐỊNH DEMO).
 """
 from datetime import datetime, timezone
 
@@ -22,7 +22,7 @@ from app.economy_models import (
     StarWallet,
 )
 
-# PLACEHOLDER — công thức thưởng check-in (chưa biết công thức thật):
+# MẶC ĐỊNH DEMO — công thức thưởng check-in (chưa biết công thức thật):
 # ảnh chụp trong app + vị trí đã xác thực được nhiều nhất, ảnh thư viện ít hơn.
 CHECKIN_STAR_TABLE = {
     ("camera", True): 5,

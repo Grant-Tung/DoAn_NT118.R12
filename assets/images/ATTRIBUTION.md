@@ -1,7 +1,7 @@
 # Nguồn ảnh và tài nguyên
 
 Ảnh trong `places/`, `food/`, `people/`, `feed/` là ảnh minh họa đóng gói sẵn
-trong app VietDetour, lấy từ các nguồn miễn phí dưới đây và ghi công theo đúng
+trong app TravelPlanner, lấy từ các nguồn miễn phí dưới đây và ghi công theo đúng
 giấy phép của từng nguồn. Ảnh đã được nén lại (rộng tối đa 800px, JPEG q68) để
 nhẹ cho bản cài đặt.
 

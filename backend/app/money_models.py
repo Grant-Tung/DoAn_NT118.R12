@@ -1,9 +1,9 @@
 """Models cụm D: tiền bạc — expenses, settlements, wallet, referrals, me, passport.
 
-Mọi shape là SUY LUẬN theo hợp đồng api-contract-draft.md mục 2.11
+Mọi shape là THIẾT KẾ CỦA NHÓM theo thiết kế API docs/API_CONTRACT.md mục 2.11
 (expenses/quét hóa đơn), 2.12 (personal-expenses), 2.13 (settlements),
 2.14 (wallet), 2.26 (me), 2.27 (passport), 2.31 (referrals) — chưa kiểm
-chứng bằng traffic thật.
+chứng bằng dữ liệu thật.
 
 Tiền: số nguyên VND (amount_minor). id: chuỗi UUID hex (new_uuid).
 Khóa ngoại sang bảng cụm khác chỉ dùng chuỗi ForeignKey, không import
@@ -29,7 +29,7 @@ from sqlalchemy.sql import func
 from app.database import Base
 from app.user_model import new_uuid
 
-# 6 nhóm chi phí theo hợp đồng mục 2.12 (SUY LUẬN).
+# 6 nhóm chi phí theo thiết kế API (THIẾT KẾ CỦA NHÓM).
 EXPENSE_CATEGORIES = (
     "Ăn uống",
     "Di chuyển",
@@ -39,9 +39,9 @@ EXPENSE_CATEGORIES = (
     "Khác",
 )
 
-# 4 nhóm trong bảng phân bổ ngân sách ở đầu tab Lịch trình (ảnh thật,
-# hợp đồng mục 2.12): Lưu trú + Mua sắm + Khác gộp vào "Khác".
-# SUY LUẬN — đối chiếu lại khi có traffic thật.
+# 4 nhóm trong bảng phân bổ ngân sách ở đầu tab Lịch trình (giao diện,
+# thiết kế API): Lưu trú + Mua sắm + Khác gộp vào "Khác".
+# THIẾT KẾ CỦA NHÓM — đối chiếu lại khi có dữ liệu thật.
 BUDGET_CATEGORY_MAP = {
     "Ăn uống": "Ăn uống",
     "Di chuyển": "Di chuyển",
@@ -54,7 +54,7 @@ BUDGET_CATEGORIES = ("Ăn uống", "Di chuyển", "Hoạt động", "Khác")
 
 
 class Expense(Base):
-    """Một khoản chi trong trip. SUY LUẬN (hợp đồng mục 2.12)."""
+    """Một khoản chi trong trip. THIẾT KẾ CỦA NHÓM (thiết kế API)."""
 
     __tablename__ = "expenses"
 
@@ -76,12 +76,12 @@ class Expense(Base):
 
     @property
     def amount(self) -> int:
-        """Bí danh cho amount_minor (hợp đồng dùng tên `amount`)."""
+        """Bí danh cho amount_minor (thiết kế API dùng tên `amount`)."""
         return self.amount_minor
 
 
 class ExpenseSplit(Base):
-    """Phần mỗi người phải trả trong 1 Expense (Splitwise). SUY LUẬN."""
+    """Phần mỗi người phải trả trong 1 Expense (Splitwise). THIẾT KẾ CỦA NHÓM."""
 
     __tablename__ = "expense_splits"
 
@@ -102,7 +102,7 @@ class ExpenseSplit(Base):
 
 
 class ReceiptScan(Base):
-    """Kết quả 1 lần quét hóa đơn. SUY LUẬN (hợp đồng mục 2.11).
+    """Kết quả 1 lần quét hóa đơn. THIẾT KẾ CỦA NHÓM (thiết kế API).
 
     MOCK OCR: chưa có OCR thật nên amount/description/category luôn null
     và confidence = 0.0 — xem router POST /expenses/receipt-scan.
@@ -121,7 +121,7 @@ class ReceiptScan(Base):
 
 
 class SettlementRecord(Base):
-    """Một khoản nợ đã tối giản của 1 trip, đã lưu DB. SUY LUẬN (2.13)."""
+    """Một khoản nợ đã tối giản của 1 trip, đã lưu DB. THIẾT KẾ CỦA NHÓM (2.13)."""
 
     __tablename__ = "settlement_records"
 
@@ -142,10 +142,10 @@ class SettlementRecord(Base):
 
 
 class Referral(Base):
-    """Một lượt nhập mã giới thiệu thành công. SUY LUẬN (hợp đồng mục 2.31).
+    """Một lượt nhập mã giới thiệu thành công. THIẾT KẾ CỦA NHÓM (thiết kế API).
 
     code: mã của chủ mã (User.referral_code). Mỗi mã chỉ dùng được 1 lần
-    (code unique) — SUY LUẬN theo tên endpoint + màn Cài đặt hiện hạn dùng.
+    (code unique) — THIẾT KẾ CỦA NHÓM theo tên endpoint + màn Cài đặt hiện hạn dùng.
     """
 
     __tablename__ = "referrals"
@@ -159,7 +159,7 @@ class Referral(Base):
 
 
 class PrivacyZone(Base):
-    """Vùng riêng tư: khu vực ẩn vị trí khi ghi track. SUY LUẬN (2.26)."""
+    """Vùng riêng tư: khu vực ẩn vị trí khi ghi track. THIẾT KẾ CỦA NHÓM (2.26)."""
 
     __tablename__ = "privacy_zones"
 
@@ -173,7 +173,7 @@ class PrivacyZone(Base):
 
 
 class TrackDay(Base):
-    """Một ngày track GPS của user. SUY LUẬN (hợp đồng mục 2.26).
+    """Một ngày track GPS của user. THIẾT KẾ CỦA NHÓM (thiết kế API).
 
     segments/visits lưu dạng JSON text (danh sách dict do client gửi).
     """

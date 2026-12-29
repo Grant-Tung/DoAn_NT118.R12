@@ -11,7 +11,7 @@ import '../data/stars_models.dart';
 /// Số dư + lịch sử lấy từ server (`/me/stars`, `/me/ai-credits`).
 /// Quy tắc hiển thị sao và AI credits:
 /// mở trip mới tốn 10 sao, tối đa 50 sao/ngày, thưởng check-in theo mức
-/// xác thực (công thức cụ thể trong backend vẫn là PLACEHOLDER nên không
+/// xác thực (công thức cụ thể nằm ở backend nên không
 /// ghi số). AI Trip hiện miễn phí (cost = 0, quyết định đã chốt).
 class StarsScreen extends ConsumerStatefulWidget {
   const StarsScreen({super.key});

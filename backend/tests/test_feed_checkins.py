@@ -84,7 +84,7 @@ def test_create_checkin_camera_verified_awards_5_stars(client, auth_headers, db,
     resp = _checkin(client, headers)
     assert resp.status_code == 200, resp.text
     data = _data(resp)
-    assert data["starsAwarded"] == 5  # camera + verified = 5 (bảng PLACEHOLDER)
+    assert data["starsAwarded"] == 5  # camera + verified = 5 (bảng MẶC ĐỊNH DEMO)
     assert data["placeId"] == "place-1"
     assert data["photoUrls"] == ["https://example.com/a.jpg"]
     assert data["visibility"] == "public"
@@ -186,7 +186,7 @@ def test_visited_wards_from_verified_checkins(client, auth_headers, places):
     wards = _data(resp)
     assert len(wards) == 1  # chỉ check-in đã xác thực vị trí
     assert wards[0]["placeId"] == "place-1"
-    assert wards[0]["ward"]  # SUY LUẬN: không có bảng places → dùng place_id
+    assert wards[0]["ward"]  # THIẾT KẾ CỦA NHÓM: không có bảng places → dùng place_id
 
 
 # ---------------------------------------------------------------- checkins: like

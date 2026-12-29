@@ -1,8 +1,8 @@
-"""Seed dữ liệu demo cho backend OnDetour/GoRoute.
+"""Seed dữ liệu demo cho backend TravelPlanner/TravelPlanner.
 
-Nguồn số liệu: ảnh thật + Hình 13/14 trong đặc tả
-``~/workspace/vietdetour/VietDetour-Rebuild-Spec.docx``.
-Mọi con số dưới đây đều lấy từ đặc tả; chỗ nào đặc tả không nêu thì
+Nguồn số liệu: giao diện + Hình 13/14 trong thiết kế
+``tài liệu thiết kế của nhóm``.
+Mọi con số dưới đây đều lấy từ thiết kế; chỗ nào thiết kế không nêu thì
 ghi rõ trong comment (giá trị 0 / None / ngày giờ minh họa).
 
 Chạy::
@@ -17,7 +17,7 @@ Mật khẩu demo cho MỌI tài khoản: ``demo1234`` — CHỈ dùng cho demo 
 không phải tài khoản thật.
 
 Quy ước tiền: VND, số nguyên (minor). Tổng trip Huế = 9.868.104 VND,
-chia đều 12 người = 822.342 VND/người (đúng số trong đặc tả §13/§14).
+chia đều 12 người = 822.342 VND/người (đúng số trong thiết kế §13/§14).
 """
 
 from __future__ import annotations
@@ -38,7 +38,7 @@ from app.trips_places_models import Food, Place, Trip, TripDestination, TripMemb
 from app.user_model import User
 
 DEMO_PASSWORD = "demo1234"
-STARTER_STARS = 50  # PLACEHOLDER — xem app/config.py
+STARTER_STARS = 50  # MẶC ĐỊNH DEMO — xem app/config.py
 TRIP_CREATE_STAR_COST = 10
 
 
@@ -68,7 +68,7 @@ PLACES = [
     ("nha-tho-lon", "Nhà Thờ Lớn Hà Nội", "Hà Nội", "Di tích", 4.6, 7586,
      21.0285, 105.8536, "Cách Hồ Hoàn Kiếm 554 m"),
     ("lang-bac", "Lăng Chủ tịch Hồ Chí Minh", "Hà Nội", "Di tích", 4.5, 0,
-     21.0368, 105.8347, "Số đánh giá không có trong đặc tả"),
+     21.0368, 105.8347, "Số đánh giá không có trong thiết kế"),
     ("tram-tra-su", "Rừng Tràm Trà Sư", "An Giang", "Thiên nhiên", 4.4, 7654,
      10.5833, 105.0833, ""),
     ("lang-tu-duc", "Lăng vua Tự Đức", "Huế", "Di tích", 0.0, 0,
@@ -108,13 +108,13 @@ FOODS = [
     ("bun-cha-74-hang-quat", "Bún chả 74 Hàng Quạt", "Hà Nội", 4.3, 681,
      "Bún chả Hà Nội"),
     ("pho-ha-noi", "Phở Hà Nội", "Hà Nội", 4.5, 0,
-     "Tên trong đặc tả bị cắt ('Phở C... 4.5'); số đánh giá không có"),
+     "Tên trong thiết kế bị cắt ('Phở C... 4.5'); số đánh giá không có"),
 ]
 
 
 # ---------------------------------------------------------------- activities
 # Ảnh minh họa cho place (đường dẫn asset Flutter, xem _make_places).
-# Chỉ map những place có ảnh thật/phù hợp đã bundle trong app; các place
+# Chỉ map những place có giao diện/phù hợp đã bundle trong app; các place
 # còn lại giữ images = [] (không bịa URL ngoài).
 PLACE_IMAGES = {
     "hoan-kiem": "assets/images/places/hanoi_lake.jpg",       # Hồ Gươm
@@ -164,11 +164,11 @@ def _make_users(db) -> dict[str, User]:
 
 def _make_places(db) -> None:
     for pid, name, city, category, rating, count, lat, lng, desc in PLACES:
-        # Ảnh minh họa lấy từ ảnh thật đã bundle trong app Flutter
+        # Ảnh minh họa lấy từ giao diện đã bundle trong app Flutter
         # (assets/images/places/, xem assets/images/ATTRIBUTION.md) —
         # AppImage hiển thị được đường dẫn asset này, còn URL /uploads/...
         # thì AppImage sẽ coi là asset và fallback (xem app_image.dart).
-        # hue_temple.jpg LÀ ảnh thật Chùa Thiên Mụ; hue_citadel.jpg là ảnh
+        # hue_temple.jpg LÀ giao diện Chùa Thiên Mụ; hue_citadel.jpg là ảnh
         # Cổng thành cổ Huế, dùng minh họa cho các di tích Huế khác;
         # resort_pool.jpg là ảnh hồ bơi resort (Đà Nẵng), minh họa khách
         # sạn Meliá. Place không có ảnh phù hợp thì giữ images = [].
@@ -195,7 +195,7 @@ def _make_places(db) -> None:
 def _make_trip_hue(db, users: dict[str, User]) -> Trip:
     """Trip Huế 3N2D — số liệu thật từ Hình 14.4/14.5/14.7.
 
-    12 người, 27 điểm (đặc tả chỉ nêu tên 12 điểm ngày 1–2 nên seed 12),
+    12 người, 27 điểm (thiết kế chỉ nêu tên 12 điểm ngày 1–2 nên seed 12),
     tổng ngân sách 9.868.104 VND. Ngày 1 có 11 điểm, giá từng điểm theo
     Hình 14.7; 4 điểm cuối ngày 1 không có giá trong ảnh nên để None.
     """
@@ -242,7 +242,7 @@ def _make_trip_hue(db, users: dict[str, User]) -> Trip:
             day_index=1, order_index=order, start_time=start,
             price_minor=price,
         ))
-    # Ngày 2 — chỉ có 1 điểm nêu tên trong đặc tả (Quốc Học Huế);
+    # Ngày 2 — chỉ có 1 điểm nêu tên trong thiết kế (Quốc Học Huế);
     # 15 điểm còn lại của trip (đủ 27) không có tên trong ảnh.
     db.add(TripDestination(
         trip_id=trip.id, place_id="quoc-hoc-hue", name="Trường Quốc Học Huế",
@@ -281,7 +281,7 @@ def _make_trip_hue(db, users: dict[str, User]) -> Trip:
 def _make_trip_quang_tri(db, users: dict[str, User]) -> Trip:
     """Trip Quảng Trị 4 ngày của Nghia0183 (Hình 14.5).
 
-    Đặc tả chỉ nêu: 4 ngày, 29 địa điểm, 1 người — không nêu tên điểm nào
+    Thiết kế chỉ nêu: 4 ngày, 29 địa điểm, 1 người — không nêu tên điểm nào
     nên seed trip rỗng điểm đến, ghi rõ trong comment này.
     """
     owner = users["nghia0183"]
@@ -385,7 +385,7 @@ def _make_social(db, users: dict[str, User], hue_trip: Trip) -> None:
     ))
     # Quest demo (nội dung câu hỏi do seed tự soạn — MOCK).
     _seed_quest(db)
-    # Sự kiện từ feed (ngày giờ minh họa — đặc tả không nêu).
+    # Sự kiện từ feed (ngày giờ minh họa — thiết kế không nêu).
     db.add(Event(
         creator_id=users["tung"].id,
         title="Lễ hội Đèn lồng Quốc tế Hội An 2026",

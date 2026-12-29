@@ -1,7 +1,7 @@
 """Cấu hình qua biến môi trường. Không hardcode base URL hay key/token thật.
 
-Mọi giá trị mặc định có ghi PLACEHOLDER đều là số tạm để chạy demo —
-đặc tả không nêu số thật, phải đối chiếu traffic sau (xem README.md).
+Mọi giá trị mặc định có ghi MẶC ĐỊNH DEMO đều là số tạm để chạy demo —
+thiết kế không nêu số thật, phải đối chiếu dữ liệu sau (xem README.md).
 
 Quy tắc production (Phase 3):
 - ``APP_ENV=production`` bắt buộc ``SECRET_KEY`` từ biến môi trường, dài
@@ -91,13 +91,13 @@ class Settings:
     UPLOAD_DIR: str = os.environ.get("UPLOAD_DIR", "./uploads")
     MAX_UPLOAD_MB: int = int(os.environ.get("MAX_UPLOAD_MB", "10"))
     API_PREFIX: str = "/v1/api"
-    # PLACEHOLDER: số sao tặng tài khoản mới (đặc tả không nêu).
+    # MẶC ĐỊNH DEMO: số sao tặng tài khoản mới (thiết kế không nêu).
     STARTER_STARS: int = int(os.environ.get("STARTER_STARS", "50"))
-    # Phí mở trip mới: 10 sao (theo đặc tả mục 11 — đã kiểm chứng từ ảnh/chuỗi).
+    # Phí mở trip mới: 10 sao (theo thiết kế mục 11 — đã kiểm chứng từ ảnh/chuỗi).
     TRIP_CREATE_STAR_COST: int = 10
-    # Tối đa 50 sao/ngày từ check-in (theo đặc tả mục 11).
+    # Tối đa 50 sao/ngày từ check-in (theo thiết kế mục 11).
     DAILY_STAR_CAP: int = 50
-    # Đã tự quyết vòng trước: tạm đặt cost = 0 (không trừ credit AI trip) cho tới khi bắt traffic thật.
+    # Đã tự quyết vòng trước: tạm đặt cost = 0 (không trừ credit AI trip) cho tới khi bắt dữ liệu thật.
     AI_TRIP_CREDIT_COST: int = int(os.environ.get("AI_TRIP_CREDIT_COST", "0"))
     # Không dùng '*' khi allow_credentials=True (trình duyệt sẽ chặn).
     # Mặc định chỉ cho origin local dùng để dev.

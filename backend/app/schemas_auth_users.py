@@ -2,7 +2,7 @@
 
 Mọi schema kế thừa CamelModel nên JSON trả về dạng camelCase
 (accessToken, displayName, birthYear, referralCode, ...).
-Mọi shape đều là SUY LUẬN theo hợp đồng api-contract-draft.md mục 2.1/2.2/2.46.
+Mọi shape đều là THIẾT KẾ CỦA NHÓM theo thiết kế API docs/API_CONTRACT.md mục 2.1/2.2/2.46.
 """
 from datetime import datetime
 
@@ -34,9 +34,9 @@ class RegisterRequest(CamelModel):
 
 
 class LoginRequest(CamelModel):
-    """BỔ SUNG — không có trong đặc tả (hợp đồng mục 3 điều 10):
+    """không có trong thiết kế (thiết kế API điều 10):
     endpoint đăng nhập email được thêm theo yêu cầu (app có màn hình
-    đăng nhập email); cần đối chiếu traffic để xác nhận shape thật."""
+    đăng nhập email); cần đối chiếu dữ liệu để xác nhận shape thật."""
 
     email: str
     password: str
@@ -93,7 +93,7 @@ class UserOut(CamelModel):
 
 
 class UserProfileOut(UserOut):
-    """Hồ sơ /me kèm thống kê (SUY LUẬN — hợp đồng mục 2.2).
+    """Hồ sơ /me kèm thống kê (THIẾT KẾ CỦA NHÓM — thiết kế API).
 
     Số liệu đếm phòng thủ: bảng trips/checkins/reviews thuộc cụm khác,
     chưa có bảng thì trả 0.
@@ -180,5 +180,5 @@ class ConsentStateOut(CamelModel):
     updated_at: datetime | None = None
 
 
-# AuthResponse tham chiếu UserOut (định nghĩa sau) — rebuild để resolve forward ref.
+# AuthResponse tham chiếu UserOut (định nghĩa sau) — xây dựng để resolve forward ref.
 AuthResponse.model_rebuild()

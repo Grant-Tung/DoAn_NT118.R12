@@ -1,23 +1,23 @@
 """Router cụm C: feed + checkins + posts + content-comments + reviews +
 city-stories + following/moments + location-images.
 
-Mọi endpoint, method và shape đều là SUY LUẬN theo hợp đồng
-api-contract-draft.md mục 2.6 (checkins), 2.7 (feed), 2.8 (posts),
+Mọi endpoint, method và shape đều là THIẾT KẾ CỦA NHÓM theo thiết kế API
+docs/API_CONTRACT.md mục 2.6 (checkins), 2.7 (feed), 2.8 (posts),
 2.9 (content-comments), 2.10 (reviews), 2.44 (city-stories),
 2.45 (following/moments), 2.52 (location-images) — chưa kiểm chứng
-bằng traffic thật.
+bằng dữ liệu thật.
 
-Lệch / bổ sung khỏi hợp đồng (ghi rõ):
-- POST/DELETE /checkins/{id}/like, /posts/{id}/like: BỔ SUNG (hợp đồng
+Lệch / bổ sung khỏi thiết kế API (ghi rõ):
+- POST/DELETE /checkins/{id}/like, /posts/{id}/like: Bổ sung (thiết kế API
   không liệt kê path like, chỉ có model CheckinLikeResult).
-- POST /reviews/{id}/helpful: BỔ SUNG — chỉ đếm, CHƯA cộng sao vì
+- POST /reviews/{id}/helpful: chỉ đếm, CHƯA cộng sao vì
   công thức thưởng "5 lượt hữu ích" chưa biết.
-- POST/DELETE /following/{userId}: BỔ SUNG — cần cho moments hoạt động.
+- POST/DELETE /following/{userId}: cần cho moments hoạt động.
 - GET /feed/events: trả [] kèm meta note (sự kiện trong feed thuộc
   cụm system — làm phòng thủ).
 - GET /checkins/videos: lọc photo_urls chứa ".mp4"; quyền PRO chưa
-  kiểm chứng (đặc tả mục 11 ghi video là quyền PRO).
-- GET /checkins/visited-wards: SUY LUẬN — suy từ check-in có
+  kiểm chứng (thiết kế mục 11 ghi video là quyền PRO).
+- GET /checkins/visited-wards: THIẾT KẾ CỦA NHÓM — suy từ check-in có
   location_verified; ward lấy từ cột city của bảng places nếu có,
   không có thì dùng place_id.
 - GET /feed/for-your: thuật toán xếp hạng thật chưa biết, đang dùng
@@ -25,7 +25,7 @@ Lệch / bổ sung khỏi hợp đồng (ghi rõ):
 - POST /checkins: TUYỆT ĐỐI KHÔNG dùng "+10 sao" (10 sao là phí mở
   trip mới). Thưởng qua checkin_stars_for() + award_stars()
   (tự giới hạn 50 sao/ngày).
-- GET /reviews/eligibility: quy tắc PLACEHOLDER — đủ điều kiện nếu
+- GET /reviews/eligibility: quy tắc MẶC ĐỊNH DEMO — đủ điều kiện nếu
   user đã check-in tại target đó (bảng checkins của chính cụm) HOẶC
   đã có activity order (bảng activity_orders chưa có thì bỏ qua).
 """
@@ -311,7 +311,7 @@ def create_checkin(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Tạo check-in. Thưởng sao theo bảng PLACEHOLDER trong services_stars:
+    """Tạo check-in. Thưởng sao theo bảng MẶC ĐỊNH DEMO trong services_stars:
     camera+verified=5, camera=3, library+verified=2, library=1 — KHÔNG
     dùng "+10 sao" (10 sao là phí mở trip mới). award_stars() tự giới
     hạn 50 sao/ngày; hết hạn mức thì stars_awarded=0."""
@@ -381,7 +381,7 @@ def checkin_feed(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Feed check-in: check-in công khai mới nhất (SUY LUẬN)."""
+    """Feed check-in: check-in công khai mới nhất (THIẾT KẾ CỦA NHÓM)."""
     skip, limit = pg
     query = db.query(Checkin).filter(Checkin.visibility == "public").order_by(
         Checkin.created_at.desc()
@@ -419,9 +419,9 @@ def checkin_context(
 ):
     """Ngữ cảnh check-in: địa điểm + gợi ý xung quanh.
 
-    SUY LUẬN: nearby lấy từ bảng places (cụm B) nếu có, không có thì [].
+    THIẾT KẾ CỦA NHÓM: nearby lấy từ bảng places (cụm B) nếu có, không có thì [].
     lat/lon hiện chưa dùng để lọc (chưa có tọa độ trong bảng places
-    của cụm B khi chạy độc lập) — ghi rõ để đối chiếu traffic."""
+    của cụm B khi chạy độc lập) — ghi rõ để đối chiếu dữ liệu."""
     place = _place_row(db, place_id) if place_id else None
     nearby = []
     table = Base.metadata.tables.get("places")
@@ -446,8 +446,8 @@ def checkins_by_event(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Check-in thuộc 1 sự kiện. SUY LUẬN: Checkin không có cột
-    event_id trong hợp đồng — tạm trả [] (sự kiện thuộc cụm system)."""
+    """Check-in thuộc 1 sự kiện. THIẾT KẾ CỦA NHÓM: Checkin không có cột
+    event_id trong thiết kế API — tạm trả [] (sự kiện thuộc cụm system)."""
     skip, limit = pg
     return page([], 0, skip, limit)
 
@@ -459,8 +459,8 @@ def checkins_by_location(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Check-in tại 1 vị trí. SUY LUẬN: location_id ở đây hiểu là
-    place_id (chưa phân biệt location/place trong đặc tả)."""
+    """Check-in tại 1 vị trí. THIẾT KẾ CỦA NHÓM: location_id ở đây hiểu là
+    place_id (chưa phân biệt location/place trong thiết kế)."""
     skip, limit = pg
     query = db.query(Checkin).filter(Checkin.place_id == location_id).order_by(
         Checkin.created_at.desc()
@@ -526,8 +526,8 @@ def checkin_videos(
 ):
     """Check-in dạng video: lọc photo_urls chứa ".mp4".
 
-    SUY LUẬN: hợp đồng không tách cột video cho check-in nên lọc trên
-    photo_urls. Quyền PRO chưa kiểm chứng (đặc tả mục 11 ghi video
+    THIẾT KẾ CỦA NHÓM: thiết kế API không tách cột video cho check-in nên lọc trên
+    photo_urls. Quyền PRO chưa kiểm chứng (thiết kế mục 11 ghi video
     trong memory là quyền PRO) — endpoint hiện không chặn non-PRO.
     """
     skip, limit = pg
@@ -551,9 +551,9 @@ def visited_wards(
 ):
     """Danh sách xã/phường đã đến (phục vụ Passport).
 
-    SUY LUẬN: suy từ check-in có location_verified=True; ward lấy từ
+    THIẾT KẾ CỦA NHÓM: suy từ check-in có location_verified=True; ward lấy từ
     cột city của bảng places nếu có, không có thì dùng place_id.
-    Chưa có bảng wards/provinces riêng — cần đối chiếu traffic."""
+    Chưa có bảng wards/provinces riêng — cần đối chiếu dữ liệu."""
     rows = (
         db.query(Checkin)
         .filter(
@@ -581,7 +581,7 @@ def like_checkin(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Tim check-in. BỔ SUNG — hợp đồng không liệt kê path like."""
+    """Tim check-in. thiết kế API không liệt kê path like."""
     checkin = db.get(Checkin, checkin_id)
     if checkin is None:
         raise HTTPException(status_code=404, detail="Không tìm thấy check-in")
@@ -605,7 +605,7 @@ def unlike_checkin(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Bỏ tim check-in. BỔ SUNG."""
+    """Bỏ tim check-in. Bổ sung."""
     like = db.query(CheckinLike).filter(
         CheckinLike.checkin_id == checkin_id,
         CheckinLike.user_id == current_user.id,
@@ -630,7 +630,7 @@ def feed_for_you(
     """Feed "Dành cho bạn": gộp Post + Checkin mới nhất, sắp xếp
     created_at giảm dần.
 
-    SUY LUẬN: thuật toán xếp hạng thật chưa biết (hợp đồng: "xếp hạng
+    THIẾT KẾ CỦA NHÓM: thuật toán xếp hạng thật chưa biết (thiết kế API: "xếp hạng
     do server quyết — thuật toán chưa biết"), đang dùng mới-nhất-tạm.
     Bài đã bị ẩn qua /feed/feedback (action hide/hide_author) được loại.
     """
@@ -724,7 +724,7 @@ def feed_impressions(
     current_user: User = Depends(get_current_user),
 ):
     """Ghi nhận đã xem: chỉ log số lượng, không lưu chi tiết từng
-    contentId (SUY LUẬN — phục vụ xếp hạng, chưa biết server thật lưu gì)."""
+    contentId (THIẾT KẾ CỦA NHÓM — phục vụ xếp hạng, chưa biết server thật lưu gì)."""
     return ok({"ok": True}, meta={"count": len(payload.content_ids)})
 
 
@@ -748,7 +748,7 @@ def create_post(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Đăng bài — đi qua nút "Viết bài" trên Profile (Hình 14.16),
+    """Đăng bài — đi qua nút "Viết bài" trên Profile (giao diện hồ sơ),
     KHÔNG qua menu nút +."""
     if not (payload.text or "").strip() and not payload.photos and not payload.videos:
         raise HTTPException(
@@ -805,7 +805,7 @@ def like_post(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Tim bài đăng. BỔ SUNG."""
+    """Tim bài đăng. Bổ sung."""
     post = db.get(Post, post_id)
     if post is None:
         raise HTTPException(status_code=404, detail="Không tìm thấy bài đăng")
@@ -829,7 +829,7 @@ def unlike_post(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Bỏ tim bài đăng. BỔ SUNG."""
+    """Bỏ tim bài đăng. Bổ sung."""
     like = db.query(PostLike).filter(
         PostLike.post_id == post_id,
         PostLike.user_id == current_user.id,
@@ -960,7 +960,7 @@ def reviews_by_booking(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Đánh giá của 1 lần đặt hoạt động. SUY LUẬN: target_id ở đây
+    """Đánh giá của 1 lần đặt hoạt động. THIẾT KẾ CỦA NHÓM: target_id ở đây
     hiểu là id booking (target_type="activity")."""
     skip, limit = pg
     query = db.query(Review).filter(
@@ -980,7 +980,7 @@ def review_eligibility(
 ):
     """Kiểm tra đủ điều kiện đánh giá không.
 
-    Quy tắc PLACEHOLDER (ghi rõ): đủ điều kiện nếu user đã check-in
+    Quy tắc MẶC ĐỊNH DEMO (ghi rõ): đủ điều kiện nếu user đã check-in
     tại target đó (bảng checkins của chính cụm) HOẶC đã có activity
     order (bảng activity_orders chưa có thì bỏ qua kiểm tra này).
     Chưa check-in → {eligible: false, reason: "Bạn cần check-in hoặc
@@ -1053,7 +1053,7 @@ def my_reviews_profile(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Đánh giá hiển thị trên hồ sơ của tôi — SUY LUẬN: cùng dữ liệu
+    """Đánh giá hiển thị trên hồ sơ của tôi — THIẾT KẾ CỦA NHÓM: cùng dữ liệu
     với /reviews/users/me (chưa biết khác biệt thật khi đối chiếu)."""
     skip, limit = pg
     query = db.query(Review).filter(Review.user_id == current_user.id).order_by(
@@ -1070,8 +1070,8 @@ def mark_review_helpful(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Đánh dấu review "hữu ích". BỔ SUNG — chỉ đếm, CHƯA cộng sao:
-    đặc tả mục 11 ghi review đạt 5 lượt hữu ích được thưởng sao nhưng
+    """Đánh dấu review "hữu ích". chỉ đếm, CHƯA cộng sao:
+    thiết kế mục 11 ghi review đạt 5 lượt hữu ích được thưởng sao nhưng
     công thức thưởng chưa biết, nên endpoint này không cộng sao."""
     review = db.get(Review, review_id)
     if review is None:
@@ -1113,7 +1113,7 @@ def city_story_feed(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Feed stories: nhóm theo thành phố (CityStoryGroup — SUY LUẬN)."""
+    """Feed stories: nhóm theo thành phố (CityStoryGroup — THIẾT KẾ CỦA NHÓM)."""
     query = db.query(CityStory).order_by(CityStory.created_at.desc())
     if city:
         query = query.filter(CityStory.city == city)
@@ -1166,7 +1166,7 @@ def follow_user(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Theo dõi 1 người dùng. BỔ SUNG — cần cho moments hoạt động."""
+    """Theo dõi 1 người dùng. cần cho moments hoạt động."""
     if user_id == current_user.id:
         raise HTTPException(status_code=400, detail="Không thể theo dõi chính mình")
     target = db.get(User, user_id)
@@ -1191,7 +1191,7 @@ def unfollow_user(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Bỏ theo dõi. BỔ SUNG."""
+    """Bỏ theo dõi. Bổ sung."""
     follow = db.query(Follow).filter(
         Follow.follower_id == current_user.id,
         Follow.following_id == user_id,
@@ -1209,7 +1209,7 @@ def following_moments(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Moments: post + check-in mới của người tôi follow (SUY LUẬN)."""
+    """Moments: post + check-in mới của người tôi follow (THIẾT KẾ CỦA NHÓM)."""
     skip, limit = pg
     ids = _following_ids(db, current_user.id)
     if not ids:
@@ -1239,7 +1239,7 @@ def read_moments(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Đánh dấu đã xem moments — SUY LUẬN: không lưu trạng thái riêng
+    """Đánh dấu đã xem moments — THIẾT KẾ CỦA NHÓM: không lưu trạng thái riêng
     (chưa biết server thật lưu gì), chỉ trả {ok: true}."""
     return ok({"ok": True})
 
@@ -1270,7 +1270,7 @@ def upload_location_image(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Thêm ảnh cho 1 địa điểm (multipart `file` + `placeId` — SUY LUẬN).
+    """Thêm ảnh cho 1 địa điểm (multipart `file` + `placeId` — THIẾT KẾ CỦA NHÓM).
     Lưu vào <UPLOAD_DIR>/places/<uuid>.<ext>, trả {url} dạng
     /uploads/places/<tên file>. Không hardcode base URL."""
     content = file.file.read()

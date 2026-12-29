@@ -75,18 +75,18 @@ from app.config import settings
 - Datetime response: để Pydantic tự serialize (ISO 8601 UTC).
 - Không dùng `EmailStr` (tránh thêm dependency) — validate email bằng str + kiểm tra "@" đơn giản.
 
-## 6. Những điều CẤM (theo hợp đồng + audit)
+## 6. Những điều CẤM (theo thiết kế API + rà soát)
 
 - KHÔNG dùng "+10 sao" cho check-in (10 sao là phí mở trip mới). Thưởng check-in
   dùng `checkin_stars_for(photo_source, location_verified)` trong `services_stars.py`
-  (bảng PLACEHOLDER đã ghi rõ) + giới hạn 50 sao/ngày (hàm `award_stars` đã lo).
+  (bảng MẶC ĐỊNH DEMO đã ghi rõ) + giới hạn 50 sao/ngày (hàm `award_stars` đã lo).
   Hạn mức chỉ tính sao KIẾM được — giao dịch tặng lúc đăng ký
   (reason="starter") KHÔNG tính vào hạn mức (xem `_earned_today`;
   test hồi quy trong `tests/test_health.py`).
 - KHÔNG dùng "trừ 10 AI credits". Chi phí AI trip lấy từ
-  `settings.AI_TRIP_CREDIT_COST` (mặc định 1, PLACEHOLDER).
+  `settings.AI_TRIP_CREDIT_COST` (mặc định 1, MẶC ĐỊNH DEMO).
 - KHÔNG tạo endpoint `/saved-places/toggle` (tên do MVP tự đặt). Dùng đúng
-  `/saved-places` (POST lưu) + `/saved-places/remove` (POST bỏ lưu) theo hợp đồng.
+  `/saved-places` (POST lưu) + `/saved-places/remove` (POST bỏ lưu) theo thiết kế API.
 - KHÔNG hardcode base URL. KHÔNG key/token thật nào (Goong/Weather/AI đều mock
   dữ liệu xác định, ghi rõ MOCK trong response/code).
 - KHÔNG implement các chuỗi bị cắt trong binary (`/authr`, `/saved-placesr`, ...).
@@ -117,5 +117,5 @@ from app.config import settings
 
 - Số endpoint đã implement (liệt kê method + path).
 - Số test pass/fail (`pytest tests/test_<cụm>.py -q`).
-- Chỗ nào lệch khỏi hợp đồng (ghi rõ lý do + ghi SUY LUẬN trong code).
+- Chỗ nào lệch khỏi thiết kế API (ghi rõ lý do + ghi THIẾT KẾ CỦA NHÓM trong code).
 - Chỗ nào cần cụm khác / bước tích hợp (vd: model nào còn thiếu).

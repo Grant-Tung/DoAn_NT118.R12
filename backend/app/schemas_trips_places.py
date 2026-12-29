@@ -2,8 +2,8 @@
 
 Mọi schema kế thừa CamelModel nên JSON trả về dạng camelCase
 (startDate, inviteCode, reviewCount, ...).
-Mọi shape đều là SUY LUẬN theo hợp đồng api-contract-draft.md
-mục 2.3, 2.4, 2.5, 2.36 — chưa kiểm chứng bằng traffic thật.
+Mọi shape đều là THIẾT KẾ CỦA NHÓM theo thiết kế API docs/API_CONTRACT.md
+mục 2.3, 2.4, 2.5, 2.36 — chưa kiểm chứng bằng dữ liệu thật.
 """
 import json
 from datetime import date, datetime
@@ -39,7 +39,7 @@ def _parse_json_dict(value):
 
 # ---------------------------------------------------------------- trips
 class DestinationCreate(CamelModel):
-    """1 điểm đến trong body tạo trip (SUY LUẬN)."""
+    """1 điểm đến trong body tạo trip (THIẾT KẾ CỦA NHÓM)."""
 
     place_id: str | None = None
     name: str | None = None
@@ -51,13 +51,13 @@ class DestinationCreate(CamelModel):
 
 
 class TripCreate(CamelModel):
-    """Tạo trip — tốn 10 sao (xem router). SUY LUẬN theo hợp đồng mục 2.3."""
+    """Tạo trip — tốn 10 sao (xem router). THIẾT KẾ CỦA NHÓM theo thiết kế API"""
 
     title: str = Field(min_length=1, max_length=200)
     destinations: list[DestinationCreate] = []
     start_date: date | None = None
     end_date: date | None = None
-    # Hợp đồng ghi "budget?" — nhận cả `budget` lẫn `budgetMinor`
+    # Thiết kế API ghi "budget?" — nhận cả `budget` lẫn `budgetMinor`
     # (số nguyên VND); router ưu tiên `budget` nếu có.
     budget: int | None = None
     budget_minor: int | None = None
@@ -72,7 +72,7 @@ class TripCreate(CamelModel):
 
 
 class TripUpdate(CamelModel):
-    """Sửa trip — mọi field tùy chọn. SUY LUẬN."""
+    """Sửa trip — mọi field tùy chọn. THIẾT KẾ CỦA NHÓM."""
 
     title: str | None = Field(default=None, min_length=1, max_length=200)
     start_date: date | None = None
@@ -150,8 +150,8 @@ class TripDetailOut(TripOut):
     destinations: list[TripDestinationOut] = []
     members: list[TripMemberOut] = []
     stats: TripStatsOut | None = None
-    # BỔ SUNG (additive): ảnh bìa = ảnh của điểm đến đầu tiên có ảnh
-    # (báo cáo §4: trip Huế fallback placeholder vì thiếu coverImage).
+    # Bổ sung (additive): ảnh bìa = ảnh của điểm đến đầu tiên có ảnh
+    # (báo cáo §4: trip Huế fallback mặc định demo vì thiếu coverImage).
     # None khi không có điểm đến nào có ảnh.
     cover_image: str | None = None
 
@@ -165,7 +165,7 @@ class TripInvitationOut(CamelModel):
     invitee_id: str
     status: str
     created_at: datetime | None = None
-    trip_title: str | None = None  # SUY LUẬN: kèm tên trip cho tiện hiển thị
+    trip_title: str | None = None  # THIẾT KẾ CỦA NHÓM: kèm tên trip cho tiện hiển thị
 
 
 class TripAccessRequestOut(CamelModel):
@@ -185,7 +185,7 @@ class JoinByCodeRequest(CamelModel):
 
 
 class InvitationCreate(CamelModel):
-    """BỔ SUNG — luồng mời cần endpoint này; hợp đồng chỉ liệt kê
+    """luồng mời cần endpoint này; thiết kế API chỉ liệt kê
     endpoint xem lời mời đang chờ (mục 2.3 ghi chú: không thấy endpoint
     accept/decline riêng trong danh sách trích)."""
 
@@ -193,7 +193,7 @@ class InvitationCreate(CamelModel):
 
 
 class AccessRequestCreate(CamelModel):
-    """BỔ SUNG — xin vào trip (xem ghi chú ở InvitationCreate)."""
+    """xin vào trip (xem ghi chú ở InvitationCreate)."""
 
     message: str | None = None
 
@@ -218,7 +218,7 @@ class PlaceOut(CamelModel):
     created_at: datetime | None = None
     # Chỉ có ở GET /places/{id}: "Có trong N lịch trình".
     trip_count: int | None = None
-    # BỔ SUNG (additive): ảnh bìa = ảnh đầu tiên trong images (None nếu
+    # Bổ sung (additive): ảnh bìa = ảnh đầu tiên trong images (None nếu
     # place chưa có ảnh). Flutter đọc coverImage cho hero địa điểm/trip.
     cover_image: str | None = None
 
@@ -247,7 +247,7 @@ class PlaceAdminUpdate(CamelModel):
 
 
 class PlaceTileOut(CamelModel):
-    """Place gọn nhẹ cho map-tiles (SUY LUẬN)."""
+    """Place gọn nhẹ cho map-tiles (THIẾT KẾ CỦA NHÓM)."""
 
     model_config = ConfigDict(from_attributes=True, populate_by_name=True)
 
@@ -293,7 +293,7 @@ class FoodOut(CamelModel):
 
 # ---------------------------------------------------------------- routes
 class RouteStopOut(CamelModel):
-    """1 điểm dừng trong lộ trình ngày (SUY LUẬN theo hợp đồng mục 2.36)."""
+    """1 điểm dừng trong lộ trình ngày (THIẾT KẾ CỦA NHÓM theo thiết kế API)."""
 
     model_config = ConfigDict(from_attributes=True, populate_by_name=True)
 

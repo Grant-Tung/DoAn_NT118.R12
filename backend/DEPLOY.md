@@ -1,13 +1,11 @@
-# Deploy backend OnDetour lên production
+# Deploy backend TravelPlanner lên production
 
-> Trạng thái API: toàn bộ shape là SUY LUẬN, chưa đối chiếu traffic thật.
-> Bản production này chạy được với app Flutter hiện tại; khi có traffic thật
-> thì chỉnh DTO theo shape thật (xem README.md).
+Hướng dẫn triển khai backend TravelPlanner cho môi trường thật và demo.
 
 ## 0. Chuẩn bị
 
 - Server: Ubuntu 22.04/24.04, 1 vCPU / 1 GB RAM trở lên, đã mở cổng 80/443.
-- Domain (vd `api.onestudy.id.vn`) trỏ về IP server — cần cho HTTPS.
+- Domain (vd `api.travelplanner.app`) trỏ về IP server — cần cho HTTPS.
 - File `.env` KHÔNG commit: luôn tạo trên server từ `.env.example`.
 
 ## 1. Deploy bằng Docker (khuyên dùng)
@@ -15,8 +13,8 @@
 ```bash
 # Trên server:
 sudo apt update && sudo apt install -y docker.io docker-compose-plugin git
-git clone git@github.com:Grant-Tung/clone-ondetour.git   # hoặc copy thư mục backend-prod/
-cd clone-ondetour/backend        # sau khi merge backend-prod/ vào repo
+git clone git@github.com:Grant-Tung/DoAn_NT118.R12.git
+cd DoAn_NT118.R12/backend
 cp .env.example .env
 ```
 
@@ -28,7 +26,7 @@ openssl rand -hex 32
 # rồi sửa trong .env:
 APP_ENV=production
 SECRET_KEY=<dán key vừa tạo>
-CORS_ORIGINS=https://<domain-frontend-của-bạn>   # vd https://onestudy.id.vn
+CORS_ORIGINS=https://<domain-frontend-của-bạn>   # vd https://travelplanner.app
 # GOOGLE_CLIENT_ID=xxx.apps.googleusercontent.com   # nếu dùng đăng nhập Google
 ```
 
@@ -59,18 +57,18 @@ cp .env.example .env   # điền SECRET_KEY như mục 1
 ./venv/bin/python -m app.seed
 ```
 
-Tạo service `/etc/systemd/system/ondetour-api.service`:
+Tạo service `/etc/systemd/system/travelplanner-api.service`:
 
 ```ini
 [Unit]
-Description=OnDetour API
+Description=TravelPlanner API
 After=network.target
 
 [Service]
 User=www-data
-WorkingDirectory=/opt/ondetour/backend
-EnvironmentFile=/opt/ondetour/backend/.env
-ExecStart=/opt/ondetour/backend/venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8000
+WorkingDirectory=/opt/travelplanner/backend
+EnvironmentFile=/opt/travelplanner/backend/.env
+ExecStart=/opt/travelplanner/backend/venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8000
 Restart=always
 
 [Install]
@@ -78,7 +76,7 @@ WantedBy=multi-user.target
 ```
 
 ```bash
-sudo systemctl daemon-reload && sudo systemctl enable --now ondetour-api
+sudo systemctl daemon-reload && sudo systemctl enable --now travelplanner-api
 ```
 
 ## 3. Nginx + HTTPS (cho cả 2 cách)
@@ -112,12 +110,12 @@ nginx do mình quản lý (để rate limit đọc IP thật từ X-Forwarded-Fo
 # Backup tay:
 ./scripts/backup_db.sh                 # lưu vào backups/app-YYYYmmdd-HHMMSS.db
 # Backup tự động 2h sáng mỗi ngày (crontab):
-#   0 2 * * * cd /opt/ondetour/backend && ./scripts/backup_db.sh >> /var/log/ondetour-backup.log 2>&1
+#   0 2 * * * cd /opt/travelplanner/backend && ./scripts/backup_db.sh >> /var/log/travelplanner-backup.log 2>&1
 
 # Restore (DỪNG server/container trước):
-docker compose stop api                # hoặc: sudo systemctl stop ondetour-api
+docker compose stop api                # hoặc: sudo systemctl stop travelplanner-api
 python scripts/backup_db.py --restore backups/app-20261205-170000.db --yes
-docker compose start api               # hoặc: sudo systemctl start ondetour-api
+docker compose start api               # hoặc: sudo systemctl start travelplanner-api
 ```
 
 ## 5. Render / Railway (nếu không dùng VPS)
@@ -144,5 +142,4 @@ docker compose start api               # hoặc: sudo systemctl start ondetour-a
 - DB mặc định là SQLite file — đủ cho demo/lượng nhỏ; lượng lớn thì chuyển
   PostgreSQL bằng cách đổi `DATABASE_URL` (cần `psycopg2` — chưa có trong
   requirements).
-- API shapes là SUY LUẬN — sau khi bắt được traffic thật, chỉnh DTO + chạy
-  lại toàn bộ pytest trước khi deploy lại.
+- Sau mỗi thay đổi API cần chạy lại toàn bộ pytest trước khi triển khai.

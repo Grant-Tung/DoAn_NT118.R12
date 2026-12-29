@@ -220,7 +220,7 @@ def test_assistant_create_conversation_mock(client, auth_headers):
     assert len(data["turns"]) == 2
     assert data["turns"][0]["role"] == "user"
     assert data["turns"][1]["role"] == "assistant"
-    assert "Pengoo" in data["turns"][1]["text"]
+    assert "Grunt" in data["turns"][1]["text"]
     assert data["turns"][1]["proposal"] is not None
 
 
@@ -245,7 +245,7 @@ def test_assistant_send_message(client, auth_headers):
         f"/v1/api/assistant/conversations/{thread['id']}/messages",
         headers=headers, json={"text": "Quán ăn ngon ở đâu?"}))
     assert turn["role"] == "assistant"
-    assert "Pengoo" in turn["text"]
+    assert "Grunt" in turn["text"]
     again = _data(client.get(
         f"/v1/api/assistant/conversations/{thread['id']}", headers=headers))
     assert len(again["turns"]) == 4
@@ -269,7 +269,7 @@ def test_assistant_current_conversation_creates(client, auth_headers):
 def test_assistant_profile_mock(client, auth_headers):
     headers, _ = auth_headers()
     data = _data(client.get("/v1/api/assistant/profile", headers=headers))
-    assert data["name"] == "Pengoo"
+    assert data["name"] == "Grunt"
     assert data["role"] == "Trợ lý du lịch"
 
 
@@ -284,19 +284,19 @@ def test_assistant_list_unauthorized(client):
     assert client.get("/v1/api/assistant/conversations").status_code == 401
 
 
-def test_assistant_list_creates_default_pengoo_thread(client, auth_headers, db):
+def test_assistant_list_creates_default_grunt_thread(client, auth_headers, db):
     """Hồi quy báo cáo §6.2-11: user chưa có thread nào thì GET list tự
-    tạo 1 thread Pengoo mặc định (có lượt chào của Pengoo); GET lần 2
+    tạo 1 thread Grunt mặc định (có lượt chào của Grunt); GET lần 2
     không tạo thêm."""
     headers, _ = auth_headers()
     items, total = _page(client.get("/v1/api/assistant/conversations",
                                    headers=headers))
     assert total == 1
     assert len(items) == 1
-    assert items[0]["title"] == "Pengoo"
+    assert items[0]["title"] == "Grunt"
     assert len(items[0]["turns"]) == 1
     assert items[0]["turns"][0]["role"] == "assistant"
-    assert "Pengoo" in items[0]["turns"][0]["text"]
+    assert "Grunt" in items[0]["turns"][0]["text"]
     items2, total2 = _page(client.get("/v1/api/assistant/conversations",
                                       headers=headers))
     assert total2 == 1

@@ -1,10 +1,10 @@
 """Model cụm C: feed + checkins + posts + comments + reviews + city-stories
 + following/moments + location-images.
 
-Mọi model, shape đều là SUY LUẬN theo hợp đồng api-contract-draft.md
+Mọi model, shape đều là THIẾT KẾ CỦA NHÓM theo thiết kế API docs/API_CONTRACT.md
 mục 2.6 (checkins), 2.7 (feed), 2.8 (posts), 2.9 (content-comments),
 2.10 (reviews), 2.44 (city-stories), 2.45 (following/moments),
-2.52 (location-images) — chưa kiểm chứng bằng traffic thật.
+2.52 (location-images) — chưa kiểm chứng bằng dữ liệu thật.
 
 FK sang bảng cụm khác chỉ dùng chuỗi ForeignKey("ten_bang.id"),
 KHÔNG import model cụm khác (vd: places của cụm B).
@@ -45,7 +45,7 @@ def _load_json(raw, default):
 class Checkin(Base):
     """Check-in tại 1 địa điểm.
 
-    SUY LUẬN: ratings lưu JSON {overall, food, price, space, service};
+    THIẾT KẾ CỦA NHÓM: ratings lưu JSON {overall, food, price, space, service};
     photo_urls lưu JSON list URL đã upload qua /files/upload.
     stars_awarded là số sao THỰC cộng (đã qua giới hạn 50 sao/ngày),
     tính bằng checkin_stars_for() — TUYỆT ĐỐI KHÔNG dùng "+10 sao"
@@ -82,8 +82,8 @@ class Checkin(Base):
 
 
 class CheckinLike(Base):
-    """Tim check-in. BỔ SUNG — hợp đồng không liệt kê endpoint like
-    cho check-in (chỉ có model CheckinLikeResult trong đặc tả)."""
+    """Tim check-in. thiết kế API không liệt kê endpoint like
+    cho check-in (chỉ có model CheckinLikeResult trong thiết kế)."""
 
     __tablename__ = "checkin_likes"
 
@@ -96,8 +96,8 @@ class CheckinLike(Base):
 
 
 class Post(Base):
-    """Bài đăng — đi qua nút "Viết bài" trên Profile (theo ảnh thật
-    Hình 14.16), KHÔNG qua menu nút + (hợp đồng mục 2.8)."""
+    """Bài đăng — đi qua nút "Viết bài" trên Profile (theo giao diện
+    giao diện hồ sơ), KHÔNG qua menu nút + (thiết kế API)."""
 
     __tablename__ = "posts"
 
@@ -119,7 +119,7 @@ class Post(Base):
 
 
 class PostLike(Base):
-    """Tim bài đăng. BỔ SUNG — như CheckinLike."""
+    """Tim bài đăng. như CheckinLike."""
 
     __tablename__ = "post_likes"
 
@@ -134,8 +134,8 @@ class PostLike(Base):
 class Comment(Base):
     """Bình luận nội dung (post / checkin / trip / place).
 
-    SUY LUẬN: content_type nhận 4 giá trị trên; hợp đồng chỉ nêu
-    "bài đăng / check-in / trip..." nên trip/place là suy luận mở rộng.
+    THIẾT KẾ CỦA NHÓM: content_type nhận 4 giá trị trên; thiết kế API chỉ nêu
+    "bài đăng / check-in / trip..." nên trip/place là thiết kế của nhóm mở rộng.
     """
 
     __tablename__ = "content_comments"
@@ -173,7 +173,7 @@ class Review(Base):
 class ReviewHelpful(Base):
     """Lượt "hữu ích" cho review.
 
-    BỔ SUNG — đặc tả mục 11 ghi review đạt 5 lượt "hữu ích" được
+    thiết kế mục 11 ghi review đạt 5 lượt "hữu ích" được
     thưởng sao, nhưng endpoint helpful không có trong danh sách trích;
     endpoint này chỉ đếm, CHƯA cộng sao vì công thức thưởng chưa biết.
     """
@@ -189,8 +189,8 @@ class ReviewHelpful(Base):
 
 
 class Follow(Base):
-    """Quan hệ theo dõi — BỔ SUNG endpoint follow/unfollow để moments
-    hoạt động (hợp đồng mục 2.45 chỉ có moments + moments/read)."""
+    """Quan hệ theo dõi — Bổ sung endpoint follow/unfollow để moments
+    hoạt động (thiết kế API chỉ có moments + moments/read)."""
 
     __tablename__ = "follows"
 
@@ -203,7 +203,7 @@ class Follow(Base):
 
 
 class CityStory(Base):
-    """Story theo thành phố (CityStoryItem / CityStoryGroup — SUY LUẬN)."""
+    """Story theo thành phố (CityStoryItem / CityStoryGroup — THIẾT KẾ CỦA NHÓM)."""
 
     __tablename__ = "city_stories"
 
@@ -217,7 +217,7 @@ class CityStory(Base):
 
 
 class CityStoryLike(Base):
-    """Tim story thành phố (model CityStoryLikeResult — SUY LUẬN)."""
+    """Tim story thành phố (model CityStoryLikeResult — THIẾT KẾ CỦA NHÓM)."""
 
     __tablename__ = "city_story_likes"
 
@@ -230,7 +230,7 @@ class CityStoryLike(Base):
 
 
 class LocationImage(Base):
-    """Ảnh địa điểm (hợp đồng mục 2.52 — SUY LUẬN)."""
+    """Ảnh địa điểm (thiết kế API — THIẾT KẾ CỦA NHÓM)."""
 
     __tablename__ = "location_images"
 
@@ -243,7 +243,7 @@ class LocationImage(Base):
 
 class FeedHide(Base):
     """Phản hồi feed (ẩn bài / ẩn tác giả / không quan tâm) —
-    model FeedHide theo hợp đồng mục 2.7."""
+    model FeedHide theo thiết kế API"""
 
     __tablename__ = "feed_hides"
 

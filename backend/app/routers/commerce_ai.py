@@ -1,13 +1,13 @@
 """Router cụm E: thương mại + AI (marketplace, AI trip, assistant,
 quests, book, partner).
 
-Mọi endpoint, method và shape đều là SUY LUẬN theo hợp đồng
-api-contract-draft.md mục 2.15–2.25, 2.32, 2.37, 2.38 — chưa kiểm
-chứng bằng traffic thật.
+Mọi endpoint, method và shape đều là THIẾT KẾ CỦA NHÓM theo thiết kế API
+docs/API_CONTRACT.md mục 2.15–2.25, 2.32, 2.37, 2.38 — chưa kiểm
+chứng bằng dữ liệu thật.
 
-Lệch khỏi hợp đồng (ghi rõ):
-- POST /v1/api/marketplace-chat/conversations/{id}/messages là BỔ SUNG
-  (hợp đồng chỉ có GET) — cần để chat 2 chiều, nếu không partner và
+Lệch khỏi thiết kế API (ghi rõ):
+- POST /v1/api/marketplace-chat/conversations/{id}/messages là Bổ sung
+  (thiết kế API chỉ có GET) — cần để chat 2 chiều, nếu không partner và
   khách không thể nhắn cho nhau.
 - GET /v1/api/ai-trip-generations/active: không có job đang chạy thì
   trả ok({"job": None}) thay vì 404 (đơn giản cho client).
@@ -16,12 +16,12 @@ Lệch khỏi hợp đồng (ghi rõ):
   Trip — client tự lưu lịch trình qua POST /trips của cụm B.
 - POST/PATCH /quest-builder/quests với status "published" sẽ đồng bộ
   tạo/cập nhật 1 Quest công khai cùng id (để quest xuất hiện ở
-  GET /quests) — suy luận, chưa biết luồng thật.
+  GET /quests) — thiết kế của nhóm, chưa biết luồng thật.
 - GET /partner/places và GET /partner/reviews trả danh sách rỗng khi
   chạy độc lập cụm E: bảng places thuộc cụm B, model review thuộc cụm
   khác — chưa có dữ liệu để đọc.
 - GET /marketplace-chat/conversations/unread-count luôn trả 0: chưa có
-  model đánh dấu đã đọc (SUY LUẬN).
+  model đánh dấu đã đọc (THIẾT KẾ CỦA NHÓM).
 - GET /book: thống kê chỉ tính được khi bảng trips/checkins (cụm B/C)
   tồn tại; chạy độc lập thì stats rỗng.
 """
@@ -111,7 +111,7 @@ SAMPLE_PLACES = [  # MOCK: 3 địa điểm mẫu Hà Nội (dùng khi bảng pl
 ]
 
 ASSISTANT_GENERIC_TEXT = (
-    "Mình là Pengoo, trợ lý du lịch của OnDetour. Mình có thể gợi ý "
+    "Mình là Grunt, trợ lý du lịch của TravelPlanner. Mình có thể gợi ý "
     "địa điểm, quán ăn và lịch trình cho chuyến đi của bạn. Bạn muốn đi đâu?"
 )
 
@@ -186,7 +186,7 @@ def _mock_itinerary(db: Session, destinations: list[str]) -> dict:
 
 
 def _assistant_reply(db: Session, text_in: str) -> tuple[str, dict | None]:
-    """MOCK — quy tắc trả lời của Pengoo (chưa có AI thật).
+    """MOCK — quy tắc trả lời của Grunt (chưa có AI thật).
 
     Nếu text chứa tên địa điểm có trong bảng places thì trả proposal
     card với các place đó; nếu không thì trả câu trả lời chung + 1
@@ -396,7 +396,7 @@ def _save_partner_media(file: UploadFile, kind: str) -> str:
 
 
 def _publish_draft(db: Session, draft: QuestDraft) -> None:
-    """SUY LUẬN: draft đã published -> đồng bộ thành Quest công khai cùng id."""
+    """THIẾT KẾ CỦA NHÓM: draft đã published -> đồng bộ thành Quest công khai cùng id."""
     data = loads_json(draft.data, {})
     quest = db.get(Quest, draft.id)
     fields = {
@@ -426,7 +426,7 @@ def ai_trip_eligibility(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    """GET /ai-trips/eligibility — SUY LUẬN, PLACEHOLDER: điều kiện thật
+    """GET /ai-trips/eligibility — THIẾT KẾ CỦA NHÓM, MẶC ĐỊNH DEMO: điều kiện thật
     (credits? PRO?) chưa biết; tạm: đủ credits hoặc là PRO thì đủ."""
     cost = settings.AI_TRIP_CREDIT_COST
     balance = get_ai_credit_balance(db, current_user.id)
@@ -448,7 +448,7 @@ def create_ai_trip_generation(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    """POST /ai-trip-generations — SUY LUẬN. Kiểm tra eligibility rồi trừ
+    """POST /ai-trip-generations — THIẾT KẾ CỦA NHÓM. Kiểm tra eligibility rồi trừ
     credits (settings.AI_TRIP_CREDIT_COST); không đủ -> 402. Tạo job rồi
     chạy MOCK generator ngay (xác định, không gọi AI thật), lưu result,
     status "done". KHÔNG tạo Trip — client tự lưu qua POST /trips (cụm B).
@@ -498,7 +498,7 @@ def stream_ai_trip_generation(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    """GET /ai-trip-generations/stream — SSE (SUY LUẬN). Stream các event
+    """GET /ai-trip-generations/stream — SSE (THIẾT KẾ CỦA NHÓM). Stream các event
     tiến trình theo từng ngày từ result của job (query jobId): mỗi event
     {day, title, stops[]}, event cuối {done: true, itinerary}. KHÔNG tạo
     Trip — client tự lưu qua POST /trips (cụm B)."""
@@ -535,10 +535,10 @@ def list_assistant_conversations(
     db: Session = Depends(get_db),
     pg: tuple = Depends(pagination),
 ):
-    """GET /assistant/conversations — SUY LUẬN, MOCK (chưa có AI thật).
+    """GET /assistant/conversations — THIẾT KẾ CỦA NHÓM, MOCK (chưa có AI thật).
 
-    BỔ SUNG (báo cáo §6.2-11): user chưa có thread nào thì tự tạo 1
-    thread Pengoo mặc định (title "Pengoo" + 1 lượt chào của Pengoo)
+    Bổ sung (báo cáo §6.2-11): user chưa có thread nào thì tự tạo 1
+    thread Grunt mặc định (title "Grunt" + 1 lượt chào của Grunt)
     để màn Trò chuyện không trống. Cùng pattern với
     GET /assistant/conversation (tự tạo khi chưa có) và chỉ tạo khi
     danh sách đang rỗng nên idempotent; DB đã seed trước đó cũng được
@@ -548,7 +548,7 @@ def list_assistant_conversations(
         AssistantThread.user_id == current_user.id)
     total = q.count()
     if total == 0:
-        thread = AssistantThread(user_id=current_user.id, title="Pengoo")
+        thread = AssistantThread(user_id=current_user.id, title="Grunt")
         db.add(thread)
         db.flush()
         _add_turn(db, thread.id, "assistant", ASSISTANT_GENERIC_TEXT)
@@ -568,8 +568,8 @@ def create_assistant_conversation(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    """POST /assistant/conversations — SUY LUẬN, MOCK: tạo thread + turn
-    đầu (user + trả lời MOCK của Pengoo)."""
+    """POST /assistant/conversations — THIẾT KẾ CỦA NHÓM, MOCK: tạo thread + turn
+    đầu (user + trả lời MOCK của Grunt)."""
     thread = AssistantThread(
         user_id=current_user.id,
         title=(body.message or "Hội thoại mới")[:50],
@@ -591,7 +591,7 @@ def get_assistant_conversation(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    """GET /assistant/conversations/{id} — SUY LUẬN, MOCK."""
+    """GET /assistant/conversations/{id} — THIẾT KẾ CỦA NHÓM, MOCK."""
     thread = db.get(AssistantThread, thread_id)
     if thread is None or thread.user_id != current_user.id:
         raise HTTPException(status_code=404, detail="Không tìm thấy hội thoại")
@@ -605,7 +605,7 @@ def send_assistant_message(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    """POST /assistant/conversations/{id}/messages — SUY LUẬN, MOCK:
+    """POST /assistant/conversations/{id}/messages — THIẾT KẾ CỦA NHÓM, MOCK:
     lưu turn user + turn assistant (trả lời theo quy tắc MOCK)."""
     thread = db.get(AssistantThread, thread_id)
     if thread is None or thread.user_id != current_user.id:
@@ -623,7 +623,7 @@ def get_current_assistant_conversation(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    """GET /assistant/conversation — SUY LUẬN, MOCK: thread mới nhất của
+    """GET /assistant/conversation — THIẾT KẾ CỦA NHÓM, MOCK: thread mới nhất của
     tôi; chưa có thì tạo mới."""
     thread = (
         db.query(AssistantThread)
@@ -643,7 +643,7 @@ def get_current_assistant_conversation(
 def get_assistant_profile(
     current_user: User = Depends(get_current_user),
 ):
-    """GET /assistant/profile — MOCK: hồ sơ trợ lý Pengoo (chưa có dữ
+    """GET /assistant/profile — MOCK: hồ sơ trợ lý Grunt (chưa có dữ
     liệu thật)."""
     return ok(AssistantProfileOut().model_dump(by_alias=True))
 
@@ -682,7 +682,7 @@ def list_my_activity_bookings(
     db: Session = Depends(get_db),
     pg: tuple = Depends(pagination),
 ):
-    """GET /activity-bookings/ — SUY LUẬN: đặt hoạt động của tôi
+    """GET /activity-bookings/ — THIẾT KẾ CỦA NHÓM: đặt hoạt động của tôi
     (đọc từ activity_orders)."""
     skip, limit = pg
     q = db.query(ActivityOrder).filter(ActivityOrder.user_id == current_user.id)
@@ -699,7 +699,7 @@ def search_activities(
     db: Session = Depends(get_db),
     pg: tuple = Depends(pagination),
 ):
-    """GET /activity-bookings/search?q= — SUY LUẬN."""
+    """GET /activity-bookings/search?q= — THIẾT KẾ CỦA NHÓM."""
     skip, limit = pg
     query = db.query(Activity)
     if q:
@@ -719,7 +719,7 @@ def search_activities_by_place(
     db: Session = Depends(get_db),
     pg: tuple = Depends(pagination),
 ):
-    """GET /activity-bookings/search/by-place?placeId= — SUY LUẬN."""
+    """GET /activity-bookings/search/by-place?placeId= — THIẾT KẾ CỦA NHÓM."""
     skip, limit = pg
     query = db.query(Activity).filter(Activity.place_id == placeId)
     total = query.count()
@@ -737,7 +737,7 @@ def list_activity_orders(
     db: Session = Depends(get_db),
     pg: tuple = Depends(pagination),
 ):
-    """GET /activity-orders — SUY LUẬN."""
+    """GET /activity-orders — THIẾT KẾ CỦA NHÓM."""
     skip, limit = pg
     q = db.query(ActivityOrder).filter(ActivityOrder.user_id == current_user.id)
     total = q.count()
@@ -752,7 +752,7 @@ def create_activity_order(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    """POST /activity-orders — SUY LUẬN: total = price * quantity,
+    """POST /activity-orders — THIẾT KẾ CỦA NHÓM: total = price * quantity,
     status "pending"."""
     activity = db.get(Activity, body.activity_id)
     if activity is None:
@@ -779,7 +779,7 @@ def list_hotel_bookings(
     db: Session = Depends(get_db),
     pg: tuple = Depends(pagination),
 ):
-    """GET /hotel-bookings — SUY LUẬN."""
+    """GET /hotel-bookings — THIẾT KẾ CỦA NHÓM."""
     skip, limit = pg
     q = db.query(HotelBooking).filter(HotelBooking.user_id == current_user.id)
     total = q.count()
@@ -794,7 +794,7 @@ def create_hotel_booking(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    """POST /hotel-bookings — SUY LUẬN: total = price * số đêm * rooms."""
+    """POST /hotel-bookings — THIẾT KẾ CỦA NHÓM: total = price * số đêm * rooms."""
     hotel = db.get(Hotel, body.hotel_id)
     if hotel is None:
         raise HTTPException(status_code=404, detail="Không tìm thấy khách sạn")
@@ -824,7 +824,7 @@ def get_cart(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    """GET /marketplace-cart — SUY LUẬN: giỏ hàng của tôi + tổng tiền."""
+    """GET /marketplace-cart — THIẾT KẾ CỦA NHÓM: giỏ hàng của tôi + tổng tiền."""
     items = (db.query(CartItem)
              .filter(CartItem.user_id == current_user.id)
              .order_by(CartItem.created_at).all())
@@ -840,7 +840,7 @@ def add_cart_item(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    """POST /marketplace-cart/items — SUY LUẬN."""
+    """POST /marketplace-cart/items — THIẾT KẾ CỦA NHÓM."""
     if body.item_type not in ("activity", "hotel"):
         raise HTTPException(status_code=400, detail="itemType không hợp lệ")
     exists = (db.get(Activity, body.item_id) if body.item_type == "activity"
@@ -869,7 +869,7 @@ def remove_cart_item(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    """DELETE /marketplace-cart/items/{id} — SUY LUẬN."""
+    """DELETE /marketplace-cart/items/{id} — THIẾT KẾ CỦA NHÓM."""
     item = db.get(CartItem, item_id)
     if item is None or item.user_id != current_user.id:
         raise HTTPException(
@@ -894,7 +894,7 @@ def marketplace_chat_overview(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    """GET /marketplace-chat — SUY LUẬN: tổng quan chat marketplace."""
+    """GET /marketplace-chat — THIẾT KẾ CỦA NHÓM: tổng quan chat marketplace."""
     count = _my_conversations(db, current_user.id).count()
     return ok({"conversations": count, "unreadCount": 0})
 
@@ -905,7 +905,7 @@ def list_marketplace_conversations(
     db: Session = Depends(get_db),
     pg: tuple = Depends(pagination),
 ):
-    """GET /marketplace-chat/conversations — SUY LUẬN."""
+    """GET /marketplace-chat/conversations — THIẾT KẾ CỦA NHÓM."""
     skip, limit = pg
     q = _my_conversations(db, current_user.id)
     total = q.count()
@@ -920,7 +920,7 @@ def marketplace_unread_count(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    """GET /marketplace-chat/conversations/unread-count — SUY LUẬN.
+    """GET /marketplace-chat/conversations/unread-count — THIẾT KẾ CỦA NHÓM.
     Luôn trả 0: chưa có model đánh dấu đã đọc."""
     return ok({"count": 0})
 
@@ -932,7 +932,7 @@ def send_marketplace_message(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    """POST /marketplace-chat/conversations/{id}/messages — BỔ SUNG (hợp
+    """POST /marketplace-chat/conversations/{id}/messages — Bổ sung (hợp
     đồng chỉ có GET): cần để chat 2 chiều giữa khách và đối tác."""
     conv = db.get(ChatConversation, conversation_id)
     if conv is None or current_user.id not in (conv.user_id, conv.partner_id):
@@ -958,7 +958,7 @@ def list_quests(
     db: Session = Depends(get_db),
     pg: tuple = Depends(pagination),
 ):
-    """GET /quests?city=&difficulty= — SUY LUẬN: quest công khai."""
+    """GET /quests?city=&difficulty= — THIẾT KẾ CỦA NHÓM: quest công khai."""
     skip, limit = pg
     q = db.query(Quest).filter(Quest.is_public.is_(True))
     if city:
@@ -976,7 +976,7 @@ def get_quest(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    """GET /quests/{id} — SUY LUẬN."""
+    """GET /quests/{id} — THIẾT KẾ CỦA NHÓM."""
     quest = db.get(Quest, quest_id)
     if quest is None or not quest.is_public:
         raise HTTPException(status_code=404, detail="Không tìm thấy quest")
@@ -993,7 +993,7 @@ def list_quest_drafts(
     db: Session = Depends(get_db),
     pg: tuple = Depends(pagination),
 ):
-    """GET /quest-builder/quests — SUY LUẬN: quest tôi đã dựng."""
+    """GET /quest-builder/quests — THIẾT KẾ CỦA NHÓM: quest tôi đã dựng."""
     skip, limit = pg
     q = db.query(QuestDraft).filter(QuestDraft.owner_id == current_user.id)
     total = q.count()
@@ -1008,7 +1008,7 @@ def create_quest_draft(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    """POST /quest-builder/quests — SUY LUẬN: tạo QuestDraft."""
+    """POST /quest-builder/quests — THIẾT KẾ CỦA NHÓM: tạo QuestDraft."""
     if body.status not in ("draft", "published"):
         raise HTTPException(status_code=400, detail="status không hợp lệ")
     draft = QuestDraft(owner_id=current_user.id, title=body.title,
@@ -1028,7 +1028,7 @@ def get_quest_draft(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    """GET /quest-builder/quests/{id} — SUY LUẬN."""
+    """GET /quest-builder/quests/{id} — THIẾT KẾ CỦA NHÓM."""
     draft = db.get(QuestDraft, draft_id)
     if draft is None or draft.owner_id != current_user.id:
         raise HTTPException(status_code=404, detail="Không tìm thấy quest đã dựng")
@@ -1042,7 +1042,7 @@ def update_quest_draft(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    """PATCH /quest-builder/quests/{id} — SUY LUẬN. Đổi sang "published"
+    """PATCH /quest-builder/quests/{id} — THIẾT KẾ CỦA NHÓM. Đổi sang "published"
     thì đồng bộ thành Quest công khai (xem ghi chú đầu file)."""
     draft = db.get(QuestDraft, draft_id)
     if draft is None or draft.owner_id != current_user.id:
@@ -1073,7 +1073,7 @@ def list_quest_runs(
     db: Session = Depends(get_db),
     pg: tuple = Depends(pagination),
 ):
-    """GET /quest-runs/?questId= — SUY LUẬN."""
+    """GET /quest-runs/?questId= — THIẾT KẾ CỦA NHÓM."""
     skip, limit = pg
     q = db.query(QuestRun).filter(QuestRun.user_id == current_user.id)
     if questId:
@@ -1090,7 +1090,7 @@ def start_quest_run(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    """POST /quest-runs/ — SUY LUẬN: quest phải tồn tại và công khai
+    """POST /quest-runs/ — THIẾT KẾ CỦA NHÓM: quest phải tồn tại và công khai
     (quest riêng tư / draft của người khác thì 403)."""
     quest = db.get(Quest, body.quest_id)
     if quest is None:
@@ -1117,7 +1117,7 @@ def answer_quest_checkpoint(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    """POST /quest-runs/{id}/checkpoints — SUY LUẬN: kiểm tra đáp án với
+    """POST /quest-runs/{id}/checkpoints — THIẾT KẾ CỦA NHÓM: kiểm tra đáp án với
     checkpoint trong quest data. Đúng -> ghi nhận; sai -> 400 kèm hint.
     Hoàn thành hết checkpoint -> status "finished" + cộng sao thưởng
     (số sao lấy từ quest data — quest không ghi reward thì 0)."""
@@ -1171,7 +1171,7 @@ def get_book(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    """GET /book — SUY LUẬN: tạo TravelBook nếu chưa có; stats tính từ
+    """GET /book — THIẾT KẾ CỦA NHÓM: tạo TravelBook nếu chưa có; stats tính từ
     Trip/Checkin nếu bảng có (phòng thủ, không có thì stats rỗng)."""
     book = _get_or_create_book(db, current_user.id)
     return ok(TravelBookOut(
@@ -1186,7 +1186,7 @@ def list_book_pages(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    """GET /book/pages — SUY LUẬN: liệt kê các trang sách của user theo
+    """GET /book/pages — THIẾT KẾ CỦA NHÓM: liệt kê các trang sách của user theo
     thứ tự tạo (đồng bộ đa thiết bị; trước đây client chỉ giữ danh sách
     trang local, mất khi đổi máy/xóa app)."""
     book = _get_or_create_book(db, current_user.id)
@@ -1212,7 +1212,7 @@ def get_book_page(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    """GET /book/pages/{id} — SUY LUẬN."""
+    """GET /book/pages/{id} — THIẾT KẾ CỦA NHÓM."""
     book = _get_or_create_book(db, current_user.id)
     page_obj = db.get(TravelBookPage, page_id)
     if page_obj is None or page_obj.book_id != book.id:
@@ -1230,7 +1230,7 @@ def create_book_page(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    """POST /book/pages — SUY LUẬN."""
+    """POST /book/pages — THIẾT KẾ CỦA NHÓM."""
     book = _get_or_create_book(db, current_user.id)
     page_obj = TravelBookPage(book_id=book.id, layout=body.layout,
                               slots=dumps_json(body.slots))
@@ -1251,7 +1251,7 @@ def export_book_docx(
 ):
     """POST /book/export-docx — xuất travel book ra file .docx thật.
 
-    Đợt 3 — C6 (SUY LUẬN, endpoint mới do đặc tả không có): server render
+    Đợt 3 — C6 (THIẾT KẾ CỦA NHÓM, endpoint mới do thiết kế không có): server render
     bằng python-docx (tiêu đề, ngày, điểm đến, ghi chú, bảng chi tiêu +
     tổng, kỷ niệm) rồi trả file; client tải về và chia sẻ qua share_plus.
     Làm phía server vì Dart không có lib docx miễn phí tin cậy (đã xác
@@ -1328,7 +1328,7 @@ def get_partner_profile(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    """GET /partner — SUY LUẬN: chưa đăng ký -> 404 kèm {isPartner: false}."""
+    """GET /partner — THIẾT KẾ CỦA NHÓM: chưa đăng ký -> 404 kèm {isPartner: false}."""
     profile = db.query(PartnerProfile).filter(
         PartnerProfile.user_id == current_user.id).first()
     if profile is None:
@@ -1342,7 +1342,7 @@ def list_partner_activities(
     db: Session = Depends(get_db),
     pg: tuple = Depends(pagination),
 ):
-    """GET /partner/activities — SUY LUẬN."""
+    """GET /partner/activities — THIẾT KẾ CỦA NHÓM."""
     skip, limit = pg
     q = db.query(Activity).filter(Activity.partner_id == current_user.id)
     total = q.count()
@@ -1356,7 +1356,7 @@ def create_partner_activity(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    """POST /partner/activities — SUY LUẬN: chỉ partner đã approved."""
+    """POST /partner/activities — THIẾT KẾ CỦA NHÓM: chỉ partner đã approved."""
     _require_approved_partner(db, current_user)
     activity = Activity(
         partner_id=current_user.id, title=body.title,
@@ -1377,7 +1377,7 @@ def upload_partner_activity_media(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    """POST /partner/activities/media — SUY LUẬN: multipart, lưu
+    """POST /partner/activities/media — THIẾT KẾ CỦA NHÓM: multipart, lưu
     uploads/partner/. Chỉ partner đã approved."""
     _require_approved_partner(db, current_user)
     return ok({"url": _save_partner_media(file, "activity")})
@@ -1389,7 +1389,7 @@ def redeem_activity_order(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    """POST /partner/activities/orders/redeem — SUY LUẬN: đổi status đơn
+    """POST /partner/activities/orders/redeem — THIẾT KẾ CỦA NHÓM: đổi status đơn
     thành "redeemed". Chỉ partner sở hữu hoạt động của đơn mới được redeem."""
     order = db.get(ActivityOrder, body.order_id)
     if order is None:
@@ -1409,7 +1409,7 @@ def list_partner_conversations(
     db: Session = Depends(get_db),
     pg: tuple = Depends(pagination),
 ):
-    """GET /partner/conversations — SUY LUẬN."""
+    """GET /partner/conversations — THIẾT KẾ CỦA NHÓM."""
     skip, limit = pg
     q = db.query(ChatConversation).filter(
         ChatConversation.partner_id == current_user.id)
@@ -1443,7 +1443,7 @@ def list_partner_hotels(
     db: Session = Depends(get_db),
     pg: tuple = Depends(pagination),
 ):
-    """GET /partner/hotels — SUY LUẬN."""
+    """GET /partner/hotels — THIẾT KẾ CỦA NHÓM."""
     skip, limit = pg
     q = db.query(Hotel).filter(Hotel.partner_id == current_user.id)
     total = q.count()
@@ -1457,7 +1457,7 @@ def upload_partner_hotel_media(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    """POST /partner/hotels/media — SUY LUẬN: multipart, lưu uploads/partner/."""
+    """POST /partner/hotels/media — THIẾT KẾ CỦA NHÓM: multipart, lưu uploads/partner/."""
     _require_approved_partner(db, current_user)
     return ok({"url": _save_partner_media(file, "hotel")})
 
@@ -1467,7 +1467,7 @@ def list_partner_organizations(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    """GET /partner/organizations — SUY LUẬN: tổ chức của đối tác."""
+    """GET /partner/organizations — THIẾT KẾ CỦA NHÓM: tổ chức của đối tác."""
     profile = db.query(PartnerProfile).filter(
         PartnerProfile.user_id == current_user.id).first()
     if profile is None:
@@ -1480,7 +1480,7 @@ def list_partner_places(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    """GET /partner/places — SUY LUẬN: trả rỗng khi chạy độc lập cụm E
+    """GET /partner/places — THIẾT KẾ CỦA NHÓM: trả rỗng khi chạy độc lập cụm E
     (bảng places thuộc cụm B, chưa có dữ liệu để đọc)."""
     return ok([])
 
@@ -1490,7 +1490,7 @@ def list_partner_reviews(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    """GET /partner/reviews — SUY LUẬN: trả rỗng khi chạy độc lập cụm E
+    """GET /partner/reviews — THIẾT KẾ CỦA NHÓM: trả rỗng khi chạy độc lập cụm E
     (model review thuộc cụm khác, chưa có dữ liệu để đọc)."""
     return ok([])
 
@@ -1506,7 +1506,7 @@ def submit_partner_onboarding(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    """POST /partner-onboarding — SUY LUẬN: tạo PartnerProfile status
+    """POST /partner-onboarding — THIẾT KẾ CỦA NHÓM: tạo PartnerProfile status
     "pending" + draft "submitted". Đã đăng ký rồi -> 409."""
     existing = db.query(PartnerProfile).filter(
         PartnerProfile.user_id == current_user.id).first()
@@ -1530,7 +1530,7 @@ def get_my_partner_onboarding(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    """GET /partner-onboarding/me — SUY LUẬN: trạng thái đăng ký của tôi."""
+    """GET /partner-onboarding/me — THIẾT KẾ CỦA NHÓM: trạng thái đăng ký của tôi."""
     profile = db.query(PartnerProfile).filter(
         PartnerProfile.user_id == current_user.id).first()
     if profile is not None:
@@ -1553,7 +1553,7 @@ def list_onboarding_drafts(
     db: Session = Depends(get_db),
     pg: tuple = Depends(pagination),
 ):
-    """GET /partner-onboarding/drafts — SUY LUẬN."""
+    """GET /partner-onboarding/drafts — THIẾT KẾ CỦA NHÓM."""
     skip, limit = pg
     q = db.query(PartnerOnboardingDraft).filter(
         PartnerOnboardingDraft.user_id == current_user.id)
@@ -1573,7 +1573,7 @@ def create_onboarding_draft(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    """POST /partner-onboarding/drafts — SUY LUẬN."""
+    """POST /partner-onboarding/drafts — THIẾT KẾ CỦA NHÓM."""
     draft = PartnerOnboardingDraft(user_id=current_user.id,
                                    data=dumps_json(body.data),
                                    status=body.status)

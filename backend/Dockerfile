@@ -1,7 +1,7 @@
-# Backend OnDetour (FastAPI) — image production.
-# Build:  docker build -t ondetour-api .
+# Backend TravelPlanner (FastAPI) — image production.
+# Build:  docker build -t travelplanner-api .
 # Chạy:    docker compose up -d   (xem docker-compose.yml)
-# KHÔNG build được trên VM dev của Muse (không có docker) — kiểm chứng
+# Kiểm chứng
 # build lần đầu trên VPS/server deploy.
 FROM python:3.13-slim
 
@@ -16,16 +16,16 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
 # Chạy bằng user không phải root.
-RUN groupadd -r ondetour && useradd -r -g ondetour -d /app ondetour \
+RUN groupadd -r travelplanner && useradd -r -g travelplanner -d /app travelplanner \
     && mkdir -p /app/data /app/uploads /app/backups \
-    && chown -R ondetour:ondetour /app
+    && chown -R travelplanner:travelplanner /app
 
 COPY app/ ./app/
 COPY scripts/ ./scripts/
 COPY run.sh ./
 # .env KHÔNG copy vào image — cấp qua env_file / environment khi chạy.
 
-USER ondetour
+USER travelplanner
 
 EXPOSE 8000
 

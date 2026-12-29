@@ -36,7 +36,7 @@ async def lifespan(app: FastAPI):
 
 def create_app() -> FastAPI:
     app = FastAPI(
-        title="OnDetour API (rebuild)", version="0.1.0", lifespan=lifespan
+        title="TravelPlanner API ", version="0.1.0", lifespan=lifespan
     )
     register_exception_handlers(app)
     app.add_middleware(SecurityHeadersMiddleware)
@@ -53,7 +53,7 @@ def create_app() -> FastAPI:
 
     @app.get("/health")
     def health():
-        return {"ok": True, "service": "ondetour-api", "version": "0.1.0"}
+        return {"ok": True, "service": "travelplanner-api", "version": "0.1.0"}
 
     try:
         from app.routers_registry import ROUTERS

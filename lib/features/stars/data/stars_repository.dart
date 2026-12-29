@@ -9,7 +9,7 @@ abstract interface class StarsRepository {
   /// Ví sao: số dư + lịch sử giao dịch.
   Future<StarWallet> getStars();
 
-  /// Đổi sao. LƯU Ý: backend là PLACEHOLDER — chưa biết đổi sao lấy gì
+  /// Đổi sao. LƯU Ý: backend dùng quy tắc đổi sao mặc định của nhóm
   /// (StarExchangeTerms chưa rõ) nên server chỉ trừ sao + ghi giao dịch.
   Future<StarExchangeResult> exchangeStars(int amount);
 

@@ -423,7 +423,7 @@ def test_join_by_code_401(trips_client):
                              json={"code": "ABCDEF"}).status_code == 401
 
 
-# ---------------------------------------------------------------- trips: invitations (BỔ SUNG)
+# ---------------------------------------------------------------- trips: invitations (Bổ sung)
 def test_invitation_flow_accept(trips_client, auth_headers, db):
     headers, user = auth_headers(username="u1", email="u1@ex.com")
     headers2, user2 = auth_headers(username="u2", email="u2@ex.com")
@@ -507,7 +507,7 @@ def test_invitations_pending_empty_and_401(trips_client, auth_headers):
     assert trips_client.get("/v1/api/trips/invitations/pending").status_code == 401
 
 
-# ---------------------------------------------------------------- trips: access requests (BỔ SUNG)
+# ---------------------------------------------------------------- trips: access requests (Bổ sung)
 def test_access_request_flow_approve(trips_client, auth_headers, db):
     headers, user = auth_headers(username="u1", email="u1@ex.com")
     headers2, user2 = auth_headers(username="u2", email="u2@ex.com")

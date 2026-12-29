@@ -3,7 +3,7 @@ __pycache__/
 venv/
 .venv/
 .env
-ondetour.db
+travelplanner.db
 data/
 backups/
 uploads/

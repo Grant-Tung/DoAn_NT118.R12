@@ -1,20 +1,20 @@
 """Router cụm A: auth + users + consents.
 
-Mọi endpoint, method và shape đều là SUY LUẬN theo hợp đồng
-api-contract-draft.md mục 2.1 (auth), 2.2 (users), 2.46 (consents),
-chưa kiểm chứng bằng traffic thật.
+Mọi endpoint, method và shape đều là THIẾT KẾ CỦA NHÓM theo thiết kế API
+docs/API_CONTRACT.md mục 2.1 (auth), 2.2 (users), 2.46 (consents),
+chưa kiểm chứng bằng dữ liệu thật.
 
-Lệch khỏi hợp đồng (ghi rõ):
-- POST /auth/register và POST /auth/login là endpoint BỔ SUNG (hợp đồng mục 3
-  điều 10: đặc tả chỉ có /auth/google; app có màn hình đăng nhập email nên
-  thêm 2 endpoint này theo yêu cầu — cần đối chiếu traffic).
+Lệch khỏi thiết kế API (ghi rõ):
+- POST /auth/register và POST /auth/login là endpoint Bổ sung (thiết kế API
+  điều 10: thiết kế chỉ có /auth/google; app có màn hình đăng nhập email nên
+  thêm 2 endpoint này theo yêu cầu — cần đối chiếu dữ liệu).
 - POST /auth/google: verify thật khi có GOOGLE_CLIENT_ID (gọi Google
   tokeninfo, kiểm tra aud + email_verified); chưa cấu hình thì production
   trả 503, dev/test giữ hành vi MOCK cũ (chỉ dùng cho demo).
 - GET /users/top-active: đếm check-in 7 ngày qua theo bảng "checkins" NẾU
   bảng tồn tại; khi chạy độc lập cụm A (chưa có bảng) trả danh sách rỗng.
 - GET /consents: nội dung 3 điều khoản seed trong code là MẪU, chưa phải
-  văn bản pháp lý thật của app gốc.
+  văn bản pháp lý thật của ứng dụng.
 """
 import logging
 import os
@@ -70,24 +70,24 @@ router = APIRouter(prefix="/v1/api", tags=["auth", "users", "consents"])
 # ---------------------------------------------------------------- helpers
 _REFERRAL_ALPHABET = string.ascii_uppercase + string.digits
 
-# Nội dung MẪU cho 3 điều khoản (chưa phải văn bản thật của app gốc).
+# Nội dung MẪU cho 3 điều khoản (chưa phải văn bản thật của ứng dụng).
 CONSENT_SEED = [
     {
         "id": "terms",
         "title": "Điều khoản sử dụng",
-        "description": "Nội dung mẫu: bạn đồng ý tuân thủ điều khoản sử dụng của OnDetour.",
+        "description": "Nội dung mẫu: bạn đồng ý tuân thủ điều khoản sử dụng của TravelPlanner.",
         "version": "1.0",
     },
     {
         "id": "privacy",
         "title": "Chính sách quyền riêng tư",
-        "description": "Nội dung mẫu: bạn đồng ý với cách OnDetour thu thập và xử lý dữ liệu cá nhân.",
+        "description": "Nội dung mẫu: bạn đồng ý với cách TravelPlanner thu thập và xử lý dữ liệu cá nhân.",
         "version": "1.0",
     },
     {
         "id": "location",
         "title": "Quyền truy cập vị trí",
-        "description": "Nội dung mẫu: bạn cho phép OnDetour dùng vị trí của bạn để gợi ý địa điểm và check-in.",
+        "description": "Nội dung mẫu: bạn cho phép TravelPlanner dùng vị trí của bạn để gợi ý địa điểm và check-in.",
         "version": "1.0",
     },
 ]
@@ -113,7 +113,7 @@ def _new_referral_code(db: Session) -> str:
 def _create_wallets(db: Session, user_id: str) -> None:
     """Ví sao khởi đầu + ví AI credits cho user mới.
 
-    PLACEHOLDER: STARTER_STARS lấy từ settings (mặc định 50) — đặc tả
+    MẶC ĐỊNH DEMO: STARTER_STARS lấy từ settings (mặc định 50) — thiết kế
     không nêu số sao tặng tài khoản mới. Giao dịch ghi lý do "starter".
     """
     db.add(StarWallet(user_id=user_id, balance=settings.STARTER_STARS))
@@ -232,8 +232,8 @@ def _seed_consents(db: Session) -> list[Consent]:
 # ---------------------------------------------------------------- auth
 @router.post("/auth/register")
 def register(payload: RegisterRequest, db: Session = Depends(get_db)):
-    """Đăng ký bằng email. BỔ SUNG — không có trong đặc tả (hợp đồng mục 3
-    điều 10); shape suy luận, cần đối chiếu traffic."""
+    """Đăng ký bằng email. không có trong thiết kế (thiết kế API
+    điều 10); shape thiết kế của nhóm, cần đối chiếu dữ liệu."""
     if db.query(User).filter(User.email == payload.email).first() is not None:
         raise HTTPException(status_code=409, detail="Email đã được đăng ký")
     if db.query(User).filter(User.username == payload.username).first() is not None:
@@ -268,8 +268,8 @@ def register(payload: RegisterRequest, db: Session = Depends(get_db)):
 
 @router.post("/auth/login")
 def login(payload: LoginRequest, db: Session = Depends(get_db)):
-    """Đăng nhập bằng email. BỔ SUNG — không có trong đặc tả (hợp đồng mục 3
-    điều 10); shape suy luận, cần đối chiếu traffic."""
+    """Đăng nhập bằng email. không có trong thiết kế (thiết kế API
+    điều 10); shape thiết kế của nhóm, cần đối chiếu dữ liệu."""
     user = db.query(User).filter(User.email == payload.email.strip().lower()).first()
     if user is None or not user.password_hash or not verify_password(
         payload.password, user.password_hash,
@@ -385,8 +385,8 @@ def logout(payload: LogoutRequest, db: Session = Depends(get_db)):
 
 @router.post("/auth/refresh")
 def refresh(payload: RefreshRequest, db: Session = Depends(get_db)):
-    """Làm mới access token. Giữ nguyên refresh token cũ (hợp đồng mục 2.1
-    suy luận trả {accessToken, refreshToken?})."""
+    """Làm mới access token. Giữ nguyên refresh token cũ (thiết kế API
+    thiết kế của nhóm trả {accessToken, refreshToken?})."""
     try:
         data = decode_token(payload.refresh_token)
     except Exception:

@@ -13,7 +13,7 @@ analyzer:
   exclude:
     - build/**
     - android/**
-    - VietDetour-Antigravity-Package/**
+    - TravelPlanner--Package/**
 
 linter:
   # The lint rules applied to this project can be customized in the

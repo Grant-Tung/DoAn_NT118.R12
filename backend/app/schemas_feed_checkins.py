@@ -1,8 +1,8 @@
 """Schema cụm C: feed + checkins + posts + comments + reviews +
 city-stories + following/moments + location-images.
 
-Mọi shape đều là SUY LUẬN theo hợp đồng api-contract-draft.md
-mục 2.6–2.10, 2.44, 2.45, 2.52 — chưa kiểm chứng bằng traffic thật.
+Mọi shape đều là THIẾT KẾ CỦA NHÓM theo thiết kế API docs/API_CONTRACT.md
+mục 2.6–2.10, 2.44, 2.45, 2.52 — chưa kiểm chứng bằng dữ liệu thật.
 JSON trả về dạng camelCase (CamelModel).
 """
 from datetime import datetime
@@ -97,7 +97,7 @@ class FeedItemOut(CamelModel):
     caption: str | None = None
     photo_urls: list[str] = Field(default_factory=list)
     place_id: str | None = None
-    # BỔ SUNG (additive): bài chia sẻ trip thì có tripId + trip
+    # Bổ sung (additive): bài chia sẻ trip thì có tripId + trip
     # {id, title, coverImage} để Flutter render Ticket card thay vì
     # post đánh giá (báo cáo §6.2-7); bài thường thì null.
     trip_id: str | None = None
