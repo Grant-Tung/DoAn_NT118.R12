@@ -1,6 +1,6 @@
-"""Models cụm D: tiền bạc — expenses, settlements, wallet, referrals, me, passport.
+"""Models module chi tiêu: tiền bạc — expenses, settlements, wallet, referrals, me, passport.
 
-Mọi shape là THIẾT KẾ CỦA NHÓM theo thiết kế API docs/API_CONTRACT.md mục 2.11
+Mọi shape là THIẾT KẾ API theo thiết kế API docs/API_CONTRACT.md mục 2.11
 (expenses/quét hóa đơn), 2.12 (personal-expenses), 2.13 (settlements),
 2.14 (wallet), 2.26 (me), 2.27 (passport), 2.31 (referrals) — chưa kiểm
 chứng bằng dữ liệu thật.
@@ -29,7 +29,7 @@ from sqlalchemy.sql import func
 from app.database import Base
 from app.user_model import new_uuid
 
-# 6 nhóm chi phí theo thiết kế API (THIẾT KẾ CỦA NHÓM).
+# 6 nhóm chi phí theo thiết kế API (THIẾT KẾ API).
 EXPENSE_CATEGORIES = (
     "Ăn uống",
     "Di chuyển",
@@ -41,7 +41,7 @@ EXPENSE_CATEGORIES = (
 
 # 4 nhóm trong bảng phân bổ ngân sách ở đầu tab Lịch trình (giao diện,
 # thiết kế API): Lưu trú + Mua sắm + Khác gộp vào "Khác".
-# THIẾT KẾ CỦA NHÓM — đối chiếu lại khi có dữ liệu thật.
+# Thiết kế API của dự án.
 BUDGET_CATEGORY_MAP = {
     "Ăn uống": "Ăn uống",
     "Di chuyển": "Di chuyển",
@@ -54,7 +54,7 @@ BUDGET_CATEGORIES = ("Ăn uống", "Di chuyển", "Hoạt động", "Khác")
 
 
 class Expense(Base):
-    """Một khoản chi trong trip. THIẾT KẾ CỦA NHÓM (thiết kế API)."""
+    """Một khoản chi trong trip. THIẾT KẾ API (thiết kế API)."""
 
     __tablename__ = "expenses"
 
@@ -81,7 +81,7 @@ class Expense(Base):
 
 
 class ExpenseSplit(Base):
-    """Phần mỗi người phải trả trong 1 Expense (Splitwise). THIẾT KẾ CỦA NHÓM."""
+    """Phần mỗi người phải trả trong 1 Expense (Splitwise). THIẾT KẾ API."""
 
     __tablename__ = "expense_splits"
 
@@ -102,7 +102,7 @@ class ExpenseSplit(Base):
 
 
 class ReceiptScan(Base):
-    """Kết quả 1 lần quét hóa đơn. THIẾT KẾ CỦA NHÓM (thiết kế API).
+    """Kết quả 1 lần quét hóa đơn. THIẾT KẾ API (thiết kế API).
 
     MOCK OCR: chưa có OCR thật nên amount/description/category luôn null
     và confidence = 0.0 — xem router POST /expenses/receipt-scan.
@@ -121,7 +121,7 @@ class ReceiptScan(Base):
 
 
 class SettlementRecord(Base):
-    """Một khoản nợ đã tối giản của 1 trip, đã lưu DB. THIẾT KẾ CỦA NHÓM (2.13)."""
+    """Một khoản nợ đã tối giản của 1 trip, đã lưu DB. THIẾT KẾ API (2.13)."""
 
     __tablename__ = "settlement_records"
 
@@ -142,10 +142,10 @@ class SettlementRecord(Base):
 
 
 class Referral(Base):
-    """Một lượt nhập mã giới thiệu thành công. THIẾT KẾ CỦA NHÓM (thiết kế API).
+    """Một lượt nhập mã giới thiệu thành công. THIẾT KẾ API (thiết kế API).
 
     code: mã của chủ mã (User.referral_code). Mỗi mã chỉ dùng được 1 lần
-    (code unique) — THIẾT KẾ CỦA NHÓM theo tên endpoint + màn Cài đặt hiện hạn dùng.
+    (code unique) — THIẾT KẾ API theo tên endpoint + màn Cài đặt hiện hạn dùng.
     """
 
     __tablename__ = "referrals"
@@ -159,7 +159,7 @@ class Referral(Base):
 
 
 class PrivacyZone(Base):
-    """Vùng riêng tư: khu vực ẩn vị trí khi ghi track. THIẾT KẾ CỦA NHÓM (2.26)."""
+    """Vùng riêng tư: khu vực ẩn vị trí khi ghi track. THIẾT KẾ API (2.26)."""
 
     __tablename__ = "privacy_zones"
 
@@ -173,7 +173,7 @@ class PrivacyZone(Base):
 
 
 class TrackDay(Base):
-    """Một ngày track GPS của user. THIẾT KẾ CỦA NHÓM (thiết kế API).
+    """Một ngày track GPS của user. THIẾT KẾ API (thiết kế API).
 
     segments/visits lưu dạng JSON text (danh sách dict do client gửi).
     """

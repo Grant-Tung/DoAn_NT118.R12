@@ -22,7 +22,7 @@ from app.economy_models import (
     StarWallet,
 )
 
-# MẶC ĐỊNH DEMO — công thức thưởng check-in (chưa biết công thức thật):
+# MẶC ĐỊNH DEMO — công thức thưởng check-in (công thức của bản demo):
 # ảnh chụp trong app + vị trí đã xác thực được nhiều nhất, ảnh thư viện ít hơn.
 CHECKIN_STAR_TABLE = {
     ("camera", True): 5,

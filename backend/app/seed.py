@@ -1,7 +1,7 @@
 """Seed dữ liệu demo cho backend TravelPlanner/TravelPlanner.
 
 Nguồn số liệu: giao diện + Hình 13/14 trong thiết kế
-``tài liệu thiết kế của nhóm``.
+``tài liệu thiết kế API``.
 Mọi con số dưới đây đều lấy từ thiết kế; chỗ nào thiết kế không nêu thì
 ghi rõ trong comment (giá trị 0 / None / ngày giờ minh họa).
 
@@ -270,7 +270,7 @@ def _make_trip_hue(db, users: dict[str, User]) -> Trip:
         for mid in member_ids:
             db.add(ExpenseSplit(
                 expense_id=expense.id, user_id=mid,
-                # phần dư chia cho người trả (đúng quy ước cụm D)
+                # phần dư chia cho người trả (đúng quy ước module chi tiêu)
                 share_minor=share + (remainder if mid == payer_id else 0),
                 settled=False,
             ))

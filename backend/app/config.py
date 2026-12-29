@@ -1,7 +1,7 @@
 """Cấu hình qua biến môi trường. Không hardcode base URL hay key/token thật.
 
 Mọi giá trị mặc định có ghi MẶC ĐỊNH DEMO đều là số tạm để chạy demo —
-thiết kế không nêu số thật, phải đối chiếu dữ liệu sau (xem README.md).
+các giá trị này dùng cho bản demo của đồ án (xem README.md).
 
 Quy tắc production (Phase 3):
 - ``APP_ENV=production`` bắt buộc ``SECRET_KEY`` từ biến môi trường, dài

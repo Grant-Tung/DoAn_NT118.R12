@@ -1,7 +1,7 @@
-"""Model cụm E: thương mại + AI (marketplace, AI trip, assistant, quests,
+"""Model module tiện ích: thương mại + AI (marketplace, AI trip, assistant, quests,
 book, partner).
 
-Mọi model/shape đều là THIẾT KẾ CỦA NHÓM theo thiết kế API docs/API_CONTRACT.md
+Mọi model/shape đều là THIẾT KẾ API theo thiết kế API docs/API_CONTRACT.md
 mục 2.15–2.25, 2.32, 2.37, 2.38 — chưa kiểm chứng bằng dữ liệu thật.
 Tiền: số nguyên VND (price_minor / total_minor). id: chuỗi UUID hex.
 """
@@ -42,7 +42,7 @@ def loads_json(raw, default):
 
 
 class Activity(Base):
-    """Hoạt động/tour/vé để đặt (marketplace). THIẾT KẾ CỦA NHÓM."""
+    """Hoạt động/tour/vé để đặt (marketplace). THIẾT KẾ API."""
 
     __tablename__ = "activities"
 
@@ -64,7 +64,7 @@ class Activity(Base):
 
 
 class ActivityOrder(Base):
-    """Đơn đặt hoạt động. THIẾT KẾ CỦA NHÓM."""
+    """Đơn đặt hoạt động. THIẾT KẾ API."""
 
     __tablename__ = "activity_orders"
 
@@ -80,7 +80,7 @@ class ActivityOrder(Base):
 
 
 class Hotel(Base):
-    """Khách sạn (marketplace / partner). THIẾT KẾ CỦA NHÓM."""
+    """Khách sạn (marketplace / partner). THIẾT KẾ API."""
 
     __tablename__ = "hotels"
 
@@ -98,7 +98,7 @@ class Hotel(Base):
 
 
 class HotelBooking(Base):
-    """Đơn đặt khách sạn. THIẾT KẾ CỦA NHÓM."""
+    """Đơn đặt khách sạn. THIẾT KẾ API."""
 
     __tablename__ = "hotel_bookings"
 
@@ -116,7 +116,7 @@ class HotelBooking(Base):
 
 
 class CartItem(Base):
-    """1 món trong giỏ marketplace. THIẾT KẾ CỦA NHÓM."""
+    """1 món trong giỏ marketplace. THIẾT KẾ API."""
 
     __tablename__ = "marketplace_cart_items"
 
@@ -129,7 +129,7 @@ class CartItem(Base):
 
 
 class ChatConversation(Base):
-    """Hội thoại chat marketplace / partner. THIẾT KẾ CỦA NHÓM."""
+    """Hội thoại chat marketplace / partner. THIẾT KẾ API."""
 
     __tablename__ = "chat_conversations"
 
@@ -143,7 +143,7 @@ class ChatConversation(Base):
 
 
 class ChatMessage(Base):
-    """1 tin nhắn trong ChatConversation. THIẾT KẾ CỦA NHÓM."""
+    """1 tin nhắn trong ChatConversation. THIẾT KẾ API."""
 
     __tablename__ = "chat_messages"
 
@@ -157,7 +157,7 @@ class ChatMessage(Base):
 
 
 class Quest(Base):
-    """Quest công khai. THIẾT KẾ CỦA NHÓM."""
+    """Quest công khai. THIẾT KẾ API."""
 
     __tablename__ = "quests"
 
@@ -175,7 +175,7 @@ class Quest(Base):
 
 
 class QuestDraft(Base):
-    """Bản nháp quest do user dựng (quest-builder). THIẾT KẾ CỦA NHÓM."""
+    """Bản nháp quest do user dựng (quest-builder). THIẾT KẾ API."""
 
     __tablename__ = "quest_drafts"
 
@@ -189,7 +189,7 @@ class QuestDraft(Base):
 
 
 class QuestRun(Base):
-    """1 lượt chơi quest. THIẾT KẾ CỦA NHÓM."""
+    """1 lượt chơi quest. THIẾT KẾ API."""
 
     __tablename__ = "quest_runs"
 
@@ -205,7 +205,7 @@ class QuestRun(Base):
 
 
 class AiTripJob(Base):
-    """Job AI tạo lịch trình. THIẾT KẾ CỦA NHÓM."""
+    """Job AI tạo lịch trình. THIẾT KẾ API."""
 
     __tablename__ = "ai_trip_jobs"
 
@@ -219,7 +219,7 @@ class AiTripJob(Base):
 
 
 class AssistantThread(Base):
-    """Hội thoại với trợ lý AI Grunt. THIẾT KẾ CỦA NHÓM."""
+    """Hội thoại với trợ lý AI Grunt. THIẾT KẾ API."""
 
     __tablename__ = "assistant_threads"
 
@@ -231,7 +231,7 @@ class AssistantThread(Base):
 
 
 class AssistantTurn(Base):
-    """1 lượt hỏi-đáp trong AssistantThread. THIẾT KẾ CỦA NHÓM."""
+    """1 lượt hỏi-đáp trong AssistantThread. THIẾT KẾ API."""
 
     __tablename__ = "assistant_turns"
 
@@ -246,7 +246,7 @@ class AssistantTurn(Base):
 
 
 class TravelBook(Base):
-    """Travel book (sách ảnh du lịch) của 1 user. THIẾT KẾ CỦA NHÓM."""
+    """Travel book (sách ảnh du lịch) của 1 user. THIẾT KẾ API."""
 
     __tablename__ = "travel_books"
 
@@ -259,7 +259,7 @@ class TravelBook(Base):
 
 
 class TravelBookPage(Base):
-    """1 trang của TravelBook. THIẾT KẾ CỦA NHÓM."""
+    """1 trang của TravelBook. THIẾT KẾ API."""
 
     __tablename__ = "travel_book_pages"
 
@@ -272,7 +272,7 @@ class TravelBookPage(Base):
 
 
 class PartnerProfile(Base):
-    """Hồ sơ đối tác của 1 user. THIẾT KẾ CỦA NHÓM."""
+    """Hồ sơ đối tác của 1 user. THIẾT KẾ API."""
 
     __tablename__ = "partner_profiles"
 
@@ -285,7 +285,7 @@ class PartnerProfile(Base):
 
 
 class PartnerOnboardingDraft(Base):
-    """Bản nháp đăng ký đối tác. THIẾT KẾ CỦA NHÓM."""
+    """Bản nháp đăng ký đối tác. THIẾT KẾ API."""
 
     __tablename__ = "partner_onboarding_drafts"
 

@@ -1,0 +1,14 @@
+services:
+  - type: web
+    name: travelplanner-api-nhom5
+    runtime: docker
+    repo: https://github.com/Grant-Tung/DoAn_Mobile_NT118.R12
+    branch: main
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: SECRET_KEY
+        generateValue: true

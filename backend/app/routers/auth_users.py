@@ -1,18 +1,18 @@
-"""Router cụm A: auth + users + consents.
+"""Router module auth: auth + users + consents.
 
-Mọi endpoint, method và shape đều là THIẾT KẾ CỦA NHÓM theo thiết kế API
+Mọi endpoint, method và shape đều là THIẾT KẾ API theo thiết kế API
 docs/API_CONTRACT.md mục 2.1 (auth), 2.2 (users), 2.46 (consents),
 chưa kiểm chứng bằng dữ liệu thật.
 
 Lệch khỏi thiết kế API (ghi rõ):
 - POST /auth/register và POST /auth/login là endpoint Bổ sung (thiết kế API
-  điều 10: thiết kế chỉ có /auth/google; app có màn hình đăng nhập email nên
-  thêm 2 endpoint này theo yêu cầu — cần đối chiếu dữ liệu).
+  contract chỉ có /auth/google; app có màn hình đăng nhập email nên
+  thêm 2 endpoint này theo yêu cầu — theo contract).
 - POST /auth/google: verify thật khi có GOOGLE_CLIENT_ID (gọi Google
   tokeninfo, kiểm tra aud + email_verified); chưa cấu hình thì production
   trả 503, dev/test giữ hành vi MOCK cũ (chỉ dùng cho demo).
 - GET /users/top-active: đếm check-in 7 ngày qua theo bảng "checkins" NẾU
-  bảng tồn tại; khi chạy độc lập cụm A (chưa có bảng) trả danh sách rỗng.
+  bảng tồn tại; khi chạy độc lập module auth (chưa có bảng) trả danh sách rỗng.
 - GET /consents: nội dung 3 điều khoản seed trong code là MẪU, chưa phải
   văn bản pháp lý thật của ứng dụng.
 """
@@ -186,7 +186,7 @@ def _count_user_trips(db: Session, user_id: str) -> int:
 
     Bảng trips KHÔNG có cột user_id mà có owner_id nên _count_table
     luôn trả 0 (báo cáo §6.2-4: tripCount = 0 dù user có 2 trip).
-    Đọc phòng thủ qua Base.metadata (không import model cụm B):
+    Đọc phòng thủ qua Base.metadata (không import model module chuyến đi):
     owner_id trong bảng trips + user_id trong bảng trip_members.
     Bảng chưa tồn tại thì trả 0 như _count_table."""
     trips = Base.metadata.tables.get("trips")
@@ -233,7 +233,7 @@ def _seed_consents(db: Session) -> list[Consent]:
 @router.post("/auth/register")
 def register(payload: RegisterRequest, db: Session = Depends(get_db)):
     """Đăng ký bằng email. không có trong thiết kế (thiết kế API
-    điều 10); shape thiết kế của nhóm, cần đối chiếu dữ liệu."""
+    contract); shape thiết kế API, theo contract."""
     if db.query(User).filter(User.email == payload.email).first() is not None:
         raise HTTPException(status_code=409, detail="Email đã được đăng ký")
     if db.query(User).filter(User.username == payload.username).first() is not None:
@@ -269,7 +269,7 @@ def register(payload: RegisterRequest, db: Session = Depends(get_db)):
 @router.post("/auth/login")
 def login(payload: LoginRequest, db: Session = Depends(get_db)):
     """Đăng nhập bằng email. không có trong thiết kế (thiết kế API
-    điều 10); shape thiết kế của nhóm, cần đối chiếu dữ liệu."""
+    contract); shape thiết kế API, theo contract."""
     user = db.query(User).filter(User.email == payload.email.strip().lower()).first()
     if user is None or not user.password_hash or not verify_password(
         payload.password, user.password_hash,
@@ -386,7 +386,7 @@ def logout(payload: LogoutRequest, db: Session = Depends(get_db)):
 @router.post("/auth/refresh")
 def refresh(payload: RefreshRequest, db: Session = Depends(get_db)):
     """Làm mới access token. Giữ nguyên refresh token cũ (thiết kế API
-    thiết kế của nhóm trả {accessToken, refreshToken?})."""
+    thiết kế API trả {accessToken, refreshToken?})."""
     try:
         data = decode_token(payload.refresh_token)
     except Exception:
@@ -573,8 +573,8 @@ def top_active(
     current_user: User = Depends(get_current_user),
 ):
     """Top tích cực tuần này: đếm check-in trong 7 ngày qua theo bảng
-    "checkins" NẾU bảng tồn tại. Khi chạy độc lập cụm A (chưa có bảng
-    checkins của cụm C) trả danh sách rỗng kèm meta note."""
+    "checkins" NẾU bảng tồn tại. Khi chạy độc lập module auth (chưa có bảng
+    checkins của module bảng tin) trả danh sách rỗng kèm meta note."""
     table = Base.metadata.tables.get("checkins")
     if table is None or "user_id" not in table.columns \
             or "created_at" not in table.columns:

@@ -1,8 +1,8 @@
-"""Schema Pydantic cụm B (trips + places + foods + routes).
+"""Schema Pydantic module chuyến đi (trips + places + foods + routes).
 
 Mọi schema kế thừa CamelModel nên JSON trả về dạng camelCase
 (startDate, inviteCode, reviewCount, ...).
-Mọi shape đều là THIẾT KẾ CỦA NHÓM theo thiết kế API docs/API_CONTRACT.md
+Mọi shape đều là THIẾT KẾ API theo thiết kế API docs/API_CONTRACT.md
 mục 2.3, 2.4, 2.5, 2.36 — chưa kiểm chứng bằng dữ liệu thật.
 """
 import json
@@ -39,7 +39,7 @@ def _parse_json_dict(value):
 
 # ---------------------------------------------------------------- trips
 class DestinationCreate(CamelModel):
-    """1 điểm đến trong body tạo trip (THIẾT KẾ CỦA NHÓM)."""
+    """1 điểm đến trong body tạo trip (THIẾT KẾ API)."""
 
     place_id: str | None = None
     name: str | None = None
@@ -51,7 +51,7 @@ class DestinationCreate(CamelModel):
 
 
 class TripCreate(CamelModel):
-    """Tạo trip — tốn 10 sao (xem router). THIẾT KẾ CỦA NHÓM theo thiết kế API"""
+    """Tạo trip — tốn 10 sao (xem router). THIẾT KẾ API theo thiết kế API"""
 
     title: str = Field(min_length=1, max_length=200)
     destinations: list[DestinationCreate] = []
@@ -72,7 +72,7 @@ class TripCreate(CamelModel):
 
 
 class TripUpdate(CamelModel):
-    """Sửa trip — mọi field tùy chọn. THIẾT KẾ CỦA NHÓM."""
+    """Sửa trip — mọi field tùy chọn. THIẾT KẾ API."""
 
     title: str | None = Field(default=None, min_length=1, max_length=200)
     start_date: date | None = None
@@ -165,7 +165,7 @@ class TripInvitationOut(CamelModel):
     invitee_id: str
     status: str
     created_at: datetime | None = None
-    trip_title: str | None = None  # THIẾT KẾ CỦA NHÓM: kèm tên trip cho tiện hiển thị
+    trip_title: str | None = None  # THIẾT KẾ API: kèm tên trip cho tiện hiển thị
 
 
 class TripAccessRequestOut(CamelModel):
@@ -247,7 +247,7 @@ class PlaceAdminUpdate(CamelModel):
 
 
 class PlaceTileOut(CamelModel):
-    """Place gọn nhẹ cho map-tiles (THIẾT KẾ CỦA NHÓM)."""
+    """Place gọn nhẹ cho map-tiles (THIẾT KẾ API)."""
 
     model_config = ConfigDict(from_attributes=True, populate_by_name=True)
 
@@ -293,7 +293,7 @@ class FoodOut(CamelModel):
 
 # ---------------------------------------------------------------- routes
 class RouteStopOut(CamelModel):
-    """1 điểm dừng trong lộ trình ngày (THIẾT KẾ CỦA NHÓM theo thiết kế API)."""
+    """1 điểm dừng trong lộ trình ngày (THIẾT KẾ API theo thiết kế API)."""
 
     model_config = ConfigDict(from_attributes=True, populate_by_name=True)
 

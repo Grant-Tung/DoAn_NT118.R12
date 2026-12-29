@@ -554,7 +554,7 @@ def test_public_events_no_token(client, auth_headers):
 
 
 def test_public_hotels_activities_defensive(client):
-    # Bảng cụm E chưa tồn tại → [] / 404 kèm note, vẫn 200/404 đúng nghĩa
+    # Bảng module tiện ích chưa tồn tại → [] / 404 kèm note, vẫn 200/404 đúng nghĩa
     assert _data(client.get("/v1/api/public/hotels")) == []
     assert client.get("/v1/api/public/hotels/abc").status_code == 404
     assert _data(client.get("/v1/api/public/marketplace-activities")) == []

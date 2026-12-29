@@ -1,6 +1,6 @@
-"""Model riêng cụm A (auth + users + consents).
+"""Model riêng module auth (auth + users + consents).
 
-THIẾT KẾ CỦA NHÓM: shape theo thiết kế API docs/API_CONTRACT.md mục 2.46 (nhóm consents).
+THIẾT KẾ API: shape theo thiết kế API docs/API_CONTRACT.md mục 2.46 (nhóm consents).
 Bảng users / user_settings / user_blocks / refresh_tokens đã có trong
 app/user_model.py — cụm này KHÔNG định nghĩa lại, chỉ dùng lại.
 """

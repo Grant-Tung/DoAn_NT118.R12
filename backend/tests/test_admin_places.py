@@ -9,7 +9,7 @@ import json
 
 import pytest
 
-from app import trips_places_models  # noqa: F401  (đăng ký bảng cụm B)
+from app import trips_places_models  # noqa: F401  (đăng ký bảng module chuyến đi)
 from app.admin_bootstrap import ensure_admin_user
 from app.routers.trips_places import router_places
 from app.security import verify_password

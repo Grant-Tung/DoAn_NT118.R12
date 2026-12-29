@@ -1,7 +1,7 @@
 """Model cụm F (system): notifications, devices, files, saved, events,
 meetups, contributions, place-edit-suggestions, social-location, reports.
 
-Mọi shape đều là THIẾT KẾ CỦA NHÓM theo thiết kế API docs/API_CONTRACT.md
+Mọi shape đều là THIẾT KẾ API theo thiết kế API docs/API_CONTRACT.md
 (mục 2.28–2.30, 2.33–2.35, 2.39–2.43, 2.47–2.51, 2.53) — chưa kiểm
 chứng bằng dữ liệu thật.
 
@@ -72,7 +72,7 @@ class SavedPlace(Base):
 
     id = Column(String, primary_key=True, default=new_uuid)
     user_id = Column(String, ForeignKey("users.id"), index=True, nullable=False)
-    place_id = Column(String, index=True, nullable=False)  # FK chuỗi sang bảng places (cụm B)
+    place_id = Column(String, index=True, nullable=False)  # FK chuỗi sang bảng places (module chuyến đi)
     category_id = Column(String, ForeignKey("saved_categories.id"), nullable=True)
     note = Column(Text, nullable=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
@@ -85,7 +85,7 @@ class SavedPost(Base):
 
     id = Column(String, primary_key=True, default=new_uuid)
     user_id = Column(String, ForeignKey("users.id"), index=True, nullable=False)
-    post_id = Column(String, index=True, nullable=False)  # FK chuỗi sang bảng posts (cụm C)
+    post_id = Column(String, index=True, nullable=False)  # FK chuỗi sang bảng posts (module bảng tin)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
 
     __table_args__ = (UniqueConstraint("user_id", "post_id", name="uq_saved_post_user_post"),)
@@ -110,7 +110,7 @@ class Event(Base):
     title = Column(String, nullable=False)
     description = Column(Text, default="")
     city = Column(String, nullable=False, default="")
-    place_id = Column(String, nullable=True)  # FK chuỗi sang bảng places (cụm B)
+    place_id = Column(String, nullable=True)  # FK chuỗi sang bảng places (module chuyến đi)
     start_time = Column(DateTime(timezone=True), nullable=False)
     end_time = Column(DateTime(timezone=True), nullable=False)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
@@ -145,27 +145,27 @@ class Meetup(Base):
 
 class Contribution(Base):
     """Đóng góp địa điểm mới (dán link Google Maps). Trạng thái duyệt:
-    pending | approved | rejected. THIẾT KẾ CỦA NHÓM."""
+    pending | approved | rejected. THIẾT KẾ API."""
 
     __tablename__ = "contributions"
 
     id = Column(String, primary_key=True, default=new_uuid)
     user_id = Column(String, ForeignKey("users.id"), index=True, nullable=False)
     maps_url = Column(String, nullable=False)
-    place_id = Column(String, nullable=True)  # FK chuỗi sang bảng places (cụm B)
+    place_id = Column(String, nullable=True)  # FK chuỗi sang bảng places (module chuyến đi)
     status = Column(String, nullable=False, default="pending")
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), onupdate=func.now())
 
 
 class PlaceEditSuggestion(Base):
-    """Đề xuất sửa thông tin 1 địa điểm. THIẾT KẾ CỦA NHÓM."""
+    """Đề xuất sửa thông tin 1 địa điểm. THIẾT KẾ API."""
 
     __tablename__ = "place_edit_suggestions"
 
     id = Column(String, primary_key=True, default=new_uuid)
     user_id = Column(String, ForeignKey("users.id"), index=True, nullable=False)
-    place_id = Column(String, nullable=False)  # FK chuỗi sang bảng places (cụm B)
+    place_id = Column(String, nullable=False)  # FK chuỗi sang bảng places (module chuyến đi)
     field = Column(String, nullable=False)
     suggested_value = Column(Text, nullable=False, default="")
     status = Column(String, nullable=False, default="pending")  # pending | approved | rejected
@@ -177,7 +177,7 @@ class SocialLocationJob(Base):
     """Job xử lý link mạng xã hội. candidates là JSON text chứa danh sách
     SocialLocationPlaceCandidate. MOCK: chưa có AI trích địa điểm thật nên
     job được đánh dấu "done" ngay với candidates lấy từ bảng places nếu có,
-    không có thì []. THIẾT KẾ CỦA NHÓM."""
+    không có thì []. THIẾT KẾ API."""
 
     __tablename__ = "social_location_jobs"
 
@@ -192,7 +192,7 @@ class SocialLocationJob(Base):
 
 class Report(Base):
     """Báo cáo vi phạm (bài đăng / người dùng / địa điểm / bình luận...).
-    THIẾT KẾ CỦA NHÓM."""
+    THIẾT KẾ API."""
 
     __tablename__ = "reports"
 

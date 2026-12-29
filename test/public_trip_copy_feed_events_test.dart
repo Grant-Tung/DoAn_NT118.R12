@@ -19,7 +19,7 @@ import 'package:travelplanner/features/trip_detail/application/trip_provider.dar
 import 'package:travelplanner/features/trip_detail/data/trip_repository.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Kiểm tra clone-trip,
+/// Kiểm tra copied-trip,
 /// public trip detail, feed events section, GPS check-in,
 /// travel book list-pages, DayRouteOverlay, đổi tiền ví.
 void main() {
@@ -86,7 +86,7 @@ void main() {
     });
   });
 
-  group('MockTripRepository: getPublicTrip + cloneTrip', () {
+  group('MockTripRepository: getPublicTrip + copyTrip', () {
     test('trip Huế tìm thấy, id lạ → null', () async {
       final repo = MockTripRepository();
       final hue = await repo.getPublicTrip('trip_hue_2026');
@@ -94,14 +94,14 @@ void main() {
       expect(await repo.getPublicTrip('khong-co'), isNull);
     });
 
-    test('clone giữ lịch trình gốc + title mặc định', () async {
+    test('copied giữ lịch trình gốc + title mặc định', () async {
       final repo = MockTripRepository();
       final orig = await repo.getPublicTrip('trip_hue_2026');
-      final clone = await repo.cloneTrip('trip_hue_2026');
-      expect(clone.title, 'Bản sao của Huế 3N2D 2026');
-      expect(clone.id, isNot(orig!.id));
-      expect(clone.activities, hasLength(orig.activities.length));
-      final named = await repo.cloneTrip(
+      final copied = await repo.copyTrip('trip_hue_2026');
+      expect(copied.title, 'Bản sao của Huế 3N2D 2026');
+      expect(copied.id, isNot(orig!.id));
+      expect(copied.activities, hasLength(orig.activities.length));
+      final named = await repo.copyTrip(
         'trip_hue_2026',
         title: 'Huế cùng nhóm',
       );

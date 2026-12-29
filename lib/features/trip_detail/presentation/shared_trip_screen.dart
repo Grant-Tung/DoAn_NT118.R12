@@ -161,7 +161,7 @@ class _SharedTripDetailScreenState
   Widget build(BuildContext context) {
     final tripAsync = ref.watch(publicTripProvider(widget.tripId));
     // skipLoadingOnReload: khi tổng chi được làm mới (thêm chi tiêu,
-    // clone) màn giữ nguyên nội dung + vị trí cuộn, không nháy spinner.
+    // copied) màn giữ nguyên nội dung + vị trí cuộn, không nháy spinner.
     return tripAsync.when(
       skipLoadingOnReload: true,
       loading: () => Scaffold(
@@ -902,15 +902,15 @@ class _SharedTripDetailScreenState
     );
     titleCtrl.dispose();
     if (confirmedTitle == null || !mounted) return;
-    await _cloneTrip(trip, confirmedTitle);
+    await _copyTrip(trip, confirmedTitle);
   }
 
-  Future<void> _cloneTrip(Trip trip, String title) async {
+  Future<void> _copyTrip(Trip trip, String title) async {
     setState(() => _cloning = true);
     try {
       final created = await ref
           .read(tripListProvider.notifier)
-          .cloneTrip(trip.id, title: title);
+          .copyTrip(trip.id, title: title);
       if (!mounted) return;
       showTopAppToast(
         context,

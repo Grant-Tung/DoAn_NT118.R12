@@ -1,13 +1,13 @@
-"""Model cụm C: feed + checkins + posts + comments + reviews + city-stories
+"""Model module bảng tin: feed + checkins + posts + comments + reviews + city-stories
 + following/moments + location-images.
 
-Mọi model, shape đều là THIẾT KẾ CỦA NHÓM theo thiết kế API docs/API_CONTRACT.md
+Mọi model, shape đều là THIẾT KẾ API theo thiết kế API docs/API_CONTRACT.md
 mục 2.6 (checkins), 2.7 (feed), 2.8 (posts), 2.9 (content-comments),
 2.10 (reviews), 2.44 (city-stories), 2.45 (following/moments),
 2.52 (location-images) — chưa kiểm chứng bằng dữ liệu thật.
 
 FK sang bảng cụm khác chỉ dùng chuỗi ForeignKey("ten_bang.id"),
-KHÔNG import model cụm khác (vd: places của cụm B).
+KHÔNG import model cụm khác (vd: places của module chuyến đi).
 """
 import json
 from datetime import datetime
@@ -45,7 +45,7 @@ def _load_json(raw, default):
 class Checkin(Base):
     """Check-in tại 1 địa điểm.
 
-    THIẾT KẾ CỦA NHÓM: ratings lưu JSON {overall, food, price, space, service};
+    THIẾT KẾ API: ratings lưu JSON {overall, food, price, space, service};
     photo_urls lưu JSON list URL đã upload qua /files/upload.
     stars_awarded là số sao THỰC cộng (đã qua giới hạn 50 sao/ngày),
     tính bằng checkin_stars_for() — TUYỆT ĐỐI KHÔNG dùng "+10 sao"
@@ -56,11 +56,11 @@ class Checkin(Base):
 
     id = Column(String, primary_key=True, default=new_uuid)
     user_id = Column(String, ForeignKey("users.id"), index=True, nullable=False)
-    # place_id KHÔNG dùng ForeignKey("places.id"): bảng places thuộc cụm B,
-    # khi chạy test cụm C độc lập (chưa import model cụm B) thì
+    # place_id KHÔNG dùng ForeignKey("places.id"): bảng places thuộc module chuyến đi,
+    # khi chạy test module bảng tin độc lập (chưa import model module chuyến đi) thì
     # Base.metadata.create_all() lỗi NoReferencedTableError. Tính toàn vẹn
     # được kiểm tra phòng thủ trong code (_place_exists_defensive) khi bảng
-    # places tồn tại; xem báo cáo cụm C.
+    # places tồn tại; xem tài liệu module.
     place_id = Column(String, index=True, nullable=False)
     trip_id = Column(String, nullable=True)
     activity_id = Column(String, nullable=True)
@@ -134,8 +134,8 @@ class PostLike(Base):
 class Comment(Base):
     """Bình luận nội dung (post / checkin / trip / place).
 
-    THIẾT KẾ CỦA NHÓM: content_type nhận 4 giá trị trên; thiết kế API chỉ nêu
-    "bài đăng / check-in / trip..." nên trip/place là thiết kế của nhóm mở rộng.
+    THIẾT KẾ API: content_type nhận 4 giá trị trên; thiết kế API chỉ nêu
+    "bài đăng / check-in / trip..." nên trip/place là thiết kế API mở rộng.
     """
 
     __tablename__ = "content_comments"
@@ -175,7 +175,7 @@ class ReviewHelpful(Base):
 
     thiết kế mục 11 ghi review đạt 5 lượt "hữu ích" được
     thưởng sao, nhưng endpoint helpful không có trong danh sách trích;
-    endpoint này chỉ đếm, CHƯA cộng sao vì công thức thưởng chưa biết.
+    endpoint này chỉ đếm, CHƯA cộng sao vì công thức thưởng của bản demo.
     """
 
     __tablename__ = "review_helpful"
@@ -203,7 +203,7 @@ class Follow(Base):
 
 
 class CityStory(Base):
-    """Story theo thành phố (CityStoryItem / CityStoryGroup — THIẾT KẾ CỦA NHÓM)."""
+    """Story theo thành phố (CityStoryItem / CityStoryGroup — THIẾT KẾ API)."""
 
     __tablename__ = "city_stories"
 
@@ -217,7 +217,7 @@ class CityStory(Base):
 
 
 class CityStoryLike(Base):
-    """Tim story thành phố (model CityStoryLikeResult — THIẾT KẾ CỦA NHÓM)."""
+    """Tim story thành phố (model CityStoryLikeResult — THIẾT KẾ API)."""
 
     __tablename__ = "city_story_likes"
 
@@ -230,7 +230,7 @@ class CityStoryLike(Base):
 
 
 class LocationImage(Base):
-    """Ảnh địa điểm (thiết kế API — THIẾT KẾ CỦA NHÓM)."""
+    """Ảnh địa điểm (thiết kế API — THIẾT KẾ API)."""
 
     __tablename__ = "location_images"
 

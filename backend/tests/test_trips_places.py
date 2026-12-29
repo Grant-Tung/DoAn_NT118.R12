@@ -1,4 +1,4 @@
-"""Test cụm B: trips + places + foods + routes.
+"""Test module chuyến đi: trips + places + foods + routes.
 
 Mỗi endpoint: ít nhất 1 test đường hạnh phúc + 1 test lỗi
 (401/402/403/404/409/422).
@@ -6,7 +6,7 @@ Chạy độc lập: venv/bin/pytest tests/test_trips_places.py -q
 """
 import pytest
 
-from app import trips_places_models  # noqa: F401  (đăng ký bảng cụm B)
+from app import trips_places_models  # noqa: F401  (đăng ký bảng module chuyến đi)
 from app.economy_models import StarWallet
 from app.routers.trips_places import (
     router_foods,
@@ -359,7 +359,7 @@ def test_delete_trip_404(trips_client, auth_headers):
 
 # ---------------------------------------------------------------- trips: following
 def test_following_trips_empty_without_follows_table(trips_client, auth_headers, db):
-    """Khi chạy độc lập cụm B (chưa có bảng follows): trả [] kèm note.
+    """Khi chạy độc lập module chuyến đi (chưa có bảng follows): trả [] kèm note.
     Khi chạy full suite (bảng follows đã tồn tại): kiểm tra trip của người
     đang theo dõi xuất hiện."""
     import uuid

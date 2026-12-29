@@ -82,12 +82,12 @@
 
 ---
 
-## Lỗi Test Tự Động Đã Phát Hiện Sau Commit `bdf584a` (Gửi Nhóm)
+## Ghi chú kiểm thử tự động
 
-Trong quá trình chạy full test suite (`flutter test`) sau commit `bdf584a` (*Simplify feed, map and settings*), phần **Map & Cài đặt** đã được sửa xanh 100%, còn các test bên dưới thuộc phạm vi **Feed / Profile / Chat / Lookback** của nhóm cần rà lại:
-1. `test/feed_loading_test.dart` (5 test fail) & `test/feed_mixed_reviews_test.dart` (4 test fail) — lỗi `scrollUntilVisible` / cấu trúc Feed mới sau `bdf584a`.
+Khi chạy toàn bộ test (`flutter test`), nhóm rà lại các nhóm test sau nếu có thay đổi giao diện:
+1. `test/feed_loading_test.dart` (5 test fail) & `test/feed_mixed_reviews_test.dart` (4 test fail) — kiểm tra cấu trúc Feed khi cuộn.
 2. `test/dark_mode_language_test.dart` — `dark mode Explore không tràn 3 viewport` fail.
 3. `test/overflow_sweep_test.dart` (3 viewport `360x800`, `392x851`, `320x700`) fail.
 4. `test/profile_settings_wallet_test.dart` — `Profile blogger` fail.
-5. `test/search_notifications_chat_marketplace_passport_test.dart` — `ChatInbox: render + loc tab Chua doc / Nhom / Dat cho` fail (do đã gỡ tab Đặt chỗ ở `bdf584a`).
+5. `test/search_notifications_chat_marketplace_passport_test.dart` — `ChatInbox: render + loc tab Chua doc / Nhom / Dat cho` — kiểm tra lại khi giao diện hộp thư thay đổi.
 6. `test/trip_lookback_test.dart` (2 test) & `test/create_trip_expense_test.dart` (1 test) & `test/remote_data_parsing_test.dart` (1 test) & `test/performance_test.dart` (1 test).

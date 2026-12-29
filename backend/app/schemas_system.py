@@ -1,4 +1,4 @@
-"""Schema cụm F (system). Mọi shape đều là THIẾT KẾ CỦA NHÓM theo thiết kế API
+"""Schema cụm F (system). Mọi shape đều là THIẾT KẾ API theo thiết kế API
 docs/API_CONTRACT.md — chưa kiểm chứng bằng dữ liệu thật.
 JSON trả về dạng camelCase qua CamelModel (xem app/schemas_base.py).
 """
@@ -231,7 +231,7 @@ class ReportCreate(CamelModel):
     reason: str = ""
 
 
-# ---------------------------------------------------------------- goong / weather / search (THIẾT KẾ CỦA NHÓM, MOCK)
+# ---------------------------------------------------------------- goong / weather / search (THIẾT KẾ API, MOCK)
 class GoongPredictionOut(CamelModel):
     place_id: str
     name: str

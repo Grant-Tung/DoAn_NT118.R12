@@ -686,7 +686,7 @@ class SharedTripCard extends ConsumerWidget {
                               try {
                                 final cloned = await ref
                                     .read(tripListProvider.notifier)
-                                    .cloneTrip(tripId);
+                                    .copyTrip(tripId);
                                 if (!context.mounted) return;
                                 showTopAppToast(
                                   context,

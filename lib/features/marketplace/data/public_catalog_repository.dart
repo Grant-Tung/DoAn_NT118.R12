@@ -8,7 +8,7 @@ import '../../explore/data/mock_catalog.dart';
 
 /// Khách sạn công khai (`GET /v1/api/public/hotels`).
 ///
-/// Backend đọc PHÒNG THỦ bảng `hotels` (cụm E): chưa có bảng thì trả []
+/// Backend đọc PHÒNG THỦ bảng `hotels` (module tiện ích): chưa có bảng thì trả []
 /// kèm meta note. Shape hàng khách sạn chưa có schema chính thức nên
 /// parse chịu thiếu field (mọi field đều optional trừ `id`).
 class PublicHotel {

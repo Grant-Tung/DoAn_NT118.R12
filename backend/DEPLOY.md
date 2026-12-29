@@ -13,8 +13,8 @@ Hướng dẫn triển khai backend TravelPlanner cho môi trường thật và 
 ```bash
 # Trên server:
 sudo apt update && sudo apt install -y docker.io docker-compose-plugin git
-git clone git@github.com:Grant-Tung/DoAn_NT118.R12.git
-cd DoAn_NT118.R12/backend
+git clone git@github.com:Grant-Tung/DoAn_Mobile_NT118.R12.git
+cd DoAn_Mobile_NT118.R12/backend
 cp .env.example .env
 ```
 
@@ -51,7 +51,7 @@ curl -X POST http://127.0.0.1:8000/v1/api/auth/login \
 
 ```bash
 sudo apt install -y python3.13 python3.13-venv git
-git clone <repo> && cd backend
+git clone git@github.com:Grant-Tung/DoAn_Mobile_NT118.R12.git && cd DoAn_Mobile_NT118.R12/backend
 python3 -m venv venv && ./venv/bin/pip install -r requirements.txt
 cp .env.example .env   # điền SECRET_KEY như mục 1
 ./venv/bin/python -m app.seed
@@ -118,20 +118,27 @@ python scripts/backup_db.py --restore backups/app-20261205-170000.db --yes
 docker compose start api               # hoặc: sudo systemctl start travelplanner-api
 ```
 
-## 5. Render / Railway (nếu không dùng VPS)
+## 5. Render (triển khai chính của nhóm)
 
-- **Render (Web Service, Python):** Build Command `pip install -r requirements.txt`,
-  Start Command `uvicorn app.main:app --host 0.0.0.0 --port $PORT`.
-  Thêm Persistent Disk mount tại `/app/data` (nếu không, DB SQLite sẽ mất khi
-  deploy lại). Đặt biến môi trường trong dashboard: `APP_ENV=production`,
-  `SECRET_KEY` (Generate), `DATABASE_URL=sqlite:///./data/app.db`,
-  `CORS_ORIGINS=https://<domain-frontend>`, `GOOGLE_CLIENT_ID` (nếu có).
-  Chạy seed 1 lần bằng Render Shell: `python -m app.seed`.
-- **Railway:** tương tự — Start Command như trên, thêm Volume mount tại
-  `/app/data`, đặt biến môi trường trong dashboard. Railway cấp `PORT` động
-  nên start command phải dùng `$PORT`.
-- Lưu ý chung: rate limit hiện tại lưu trong bộ nhớ từng instance — chạy 1
-  instance thì đúng; chạy nhiều instance thì cần Redis (chưa làm — xem mục 6).
+Mã nguồn: https://github.com/Grant-Tung/DoAn_Mobile_NT118.R12
+File `render.yaml` ở gốc repo đã khai báo sẵn dịch vụ. Cấu hình tương ứng:
+
+- **Repository:** `Grant-Tung/DoAn_Mobile_NT118.R12`, nhánh `main`.
+- **Root Directory:** `backend`.
+- **Runtime:** Docker, Dockerfile tại `backend/Dockerfile`.
+- **Lệnh khởi động:** nằm trong Dockerfile, tự nạp dữ liệu demo rồi chạy
+  `uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000}`.
+- **Health Check Path:** `/health`.
+- **Biến môi trường:** `APP_ENV=production`, `SECRET_KEY` tạo ngẫu nhiên
+  trong dashboard. Thêm `CORS_ORIGINS` và `GOOGLE_CLIENT_ID` nếu dùng.
+- Gói miễn phí không có ổ đĩa bền: dữ liệu tự thêm mất khi dịch vụ khởi
+  động lại, dữ liệu demo được nạp lại lúc khởi động.
+
+Đổi nguồn mã của dịch vụ đang chạy: mở dịch vụ trên Render, vào
+**Settings**, mục **Build & Deploy**, chọn **Repository** rồi kết nối
+`Grant-Tung/DoAn_Mobile_NT118.R12`, đặt **Branch** là `main`,
+**Root Directory** là `backend`, lưu lại và chọn **Manual Deploy**,
+**Deploy latest commit**. Kiểm tra `/health` trả `{"ok": true, ...}`.
 
 ## 6. Giới hạn đã biết (chưa làm trong đợt này)
 

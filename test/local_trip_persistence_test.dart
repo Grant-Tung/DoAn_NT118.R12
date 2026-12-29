@@ -12,7 +12,7 @@ import 'package:travelplanner/features/trip_detail/data/trip_repository.dart';
 /// - Thêm chi tiêu 250.000đ thì tổng chi tăng đúng và còn nguyên sau
 ///   khi đọc lại, kể cả với chuyến mẫu Huế.
 /// - Mọi thẻ chuyến trên Feed đều mở được chi tiết công khai đầy đủ.
-/// - "Dùng lịch trình này" (clone) tăng số chuyến của tôi lên 1, id usr_.
+/// - "Dùng lịch trình này" (copied) tăng số chuyến của tôi lên 1, id usr_.
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -137,19 +137,19 @@ void main() {
     }
   });
 
-  test('clone Đà Lạt: chuyến của tôi tăng 1, id usr_, lưu local', () async {
+  test('copied Đà Lạt: chuyến của tôi tăng 1, id usr_, lưu local', () async {
     final repo = MockTripRepository();
     final before = (await repo.getTrips()).length;
 
-    final clone = await repo.cloneTrip('trip_dalat_2026');
-    expect(clone.id, startsWith('usr_'));
-    expect(clone.title, 'Bản sao của Đà Lạt 2N1Đ săn mây');
-    expect(clone.activities, isNotEmpty);
-    expect(clone.members.single.name, 'Công Tùng');
+    final copied = await repo.copyTrip('trip_dalat_2026');
+    expect(copied.id, startsWith('usr_'));
+    expect(copied.title, 'Bản sao của Đà Lạt 2N1Đ săn mây');
+    expect(copied.activities, isNotEmpty);
+    expect(copied.members.single.name, 'Công Tùng');
 
     final after = await MockTripRepository().getTrips();
     expect(after.length, before + 1);
-    expect(after.any((t) => t.id == clone.id), isTrue);
+    expect(after.any((t) => t.id == copied.id), isTrue);
     // Chuyến công khai gốc không lọt vào danh sách của tôi.
     expect(after.any((t) => t.id == 'trip_dalat_2026'), isFalse);
   });

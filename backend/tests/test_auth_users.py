@@ -1,4 +1,4 @@
-"""Test cụm A: auth + users + consents.
+"""Test module auth: auth + users + consents.
 
 Mỗi endpoint: ít nhất 1 test đường hạnh phúc + 1 test lỗi (401/404/409/422).
 Chạy độc lập: venv/bin/pytest tests/test_auth_users.py -q
@@ -367,7 +367,7 @@ def test_discover_unauthorized_401(client):
 
 
 def test_top_active_empty_without_checkins_table(client, auth_headers, db):
-    """Khi chạy độc lập cụm A (chưa có bảng checkins): trả [] kèm note.
+    """Khi chạy độc lập module auth (chưa có bảng checkins): trả [] kèm note.
     Khi chạy full suite (bảng checkins đã tồn tại): kiểm tra thứ hạng thật."""
     import uuid
     from datetime import datetime, timezone

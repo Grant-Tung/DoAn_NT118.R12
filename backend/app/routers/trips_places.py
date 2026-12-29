@@ -1,6 +1,6 @@
-"""Router cụm B: trips + places + foods + routes.
+"""Router module chuyến đi: trips + places + foods + routes.
 
-Mọi endpoint, method và shape đều là THIẾT KẾ CỦA NHÓM theo thiết kế API
+Mọi endpoint, method và shape đều là THIẾT KẾ API theo thiết kế API
 docs/API_CONTRACT.md mục 2.3 (trips), 2.4 (places), 2.5 (foods),
 2.36 (routes), chưa kiểm chứng bằng dữ liệu thật.
 
@@ -14,8 +14,8 @@ Lệch khỏi thiết kế API (ghi rõ):
   luồng mời không thể hoàn thành nếu thiếu chúng.
 - GET /routes/day: polyline luôn [] kèm meta note "chưa có routing
   thật" — chưa có provider routing (Goong) nối vào cụm này.
-- GET /trips/following: phòng thủ theo bảng "follows" của cụm C —
-  nếu bảng chưa tồn tại (chạy độc lập cụm B) trả [] kèm meta note.
+- GET /trips/following: phòng thủ theo bảng "follows" của module bảng tin —
+  nếu bảng chưa tồn tại (chạy độc lập module chuyến đi) trả [] kèm meta note.
 - GET /trips/{id}: trip public thì ai (đã đăng nhập) cũng xem được;
   trip private chỉ owner/member.
 """
@@ -140,7 +140,7 @@ def _add_member(db: Session, trip_id: str, user_id: str, role: str = "member") -
 
 def _place_cover_image(db: Session, place_id: str) -> str | None:
     """Ảnh đầu tiên của 1 place: Place.images[0]; nếu rỗng thì ảnh đầu
-    trong bảng location_images (cụm C, đọc phòng thủ qua metadata).
+    trong bảng location_images (module bảng tin, đọc phòng thủ qua metadata).
     Trả None khi place không có ảnh nào."""
     place = db.get(Place, place_id)
     if place is not None:
@@ -260,10 +260,10 @@ def list_following_trips(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Trip của người tôi đang theo dõi (THIẾT KẾ CỦA NHÓM, thiết kế API).
+    """Trip của người tôi đang theo dõi (THIẾT KẾ API, thiết kế API).
 
-    Phòng thủ: bảng "follows" thuộc cụm C. Nếu bảng chưa có trong
-    Base.metadata (chạy độc lập cụm B) thì trả [] kèm meta note.
+    Phòng thủ: bảng "follows" thuộc module bảng tin. Nếu bảng chưa có trong
+    Base.metadata (chạy độc lập module chuyến đi) thì trả [] kèm meta note.
     """
     skip, limit = pg
     follows_table = Base.metadata.tables.get("follows")
@@ -271,7 +271,7 @@ def list_following_trips(
         return page([], 0, skip, limit) | {
             "meta": {
                 "total": 0, "skip": skip, "limit": limit,
-                "note": "Bảng follows (cụm C) chưa có — chưa thể xác định người đang theo dõi",
+                "note": "Bảng follows (module bảng tin) chưa có — chưa thể xác định người đang theo dõi",
             }
         }
     cols = set(follows_table.c.keys())
@@ -307,7 +307,7 @@ def list_pending_invitations(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Lời mời vào trip đang chờ tôi trả lời (THIẾT KẾ CỦA NHÓM, thiết kế API)."""
+    """Lời mời vào trip đang chờ tôi trả lời (THIẾT KẾ API, thiết kế API)."""
     skip, limit = pg
     query = (
         db.query(TripInvitation)
@@ -333,7 +333,7 @@ def list_pending_access_requests(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Yêu cầu xin vào trip của tôi đang chờ duyệt (THIẾT KẾ CỦA NHÓM, mục 2.3)."""
+    """Yêu cầu xin vào trip của tôi đang chờ duyệt (THIẾT KẾ API, mục 2.3)."""
     skip, limit = pg
     my_trip_ids = [
         row[0] for row in db.query(TripMember.trip_id)
@@ -373,7 +373,7 @@ def join_by_code(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Tham gia trip bằng mã mời (THIẾT KẾ CỦA NHÓM, thiết kế API)."""
+    """Tham gia trip bằng mã mời (THIẾT KẾ API, thiết kế API)."""
     code = payload.code.strip().upper()
     trip = db.query(Trip).filter(Trip.invite_code == code).first()
     if trip is None:
@@ -471,7 +471,7 @@ def list_my_trips(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Trip của tôi — là owner hoặc member (THIẾT KẾ CỦA NHÓM, thiết kế API)."""
+    """Trip của tôi — là owner hoặc member (THIẾT KẾ API, thiết kế API)."""
     skip, limit = pg
     if status is not None and status not in ("upcoming", "ongoing", "done"):
         raise HTTPException(status_code=422, detail="status phải là upcoming/ongoing/done")
@@ -494,7 +494,7 @@ def create_trip(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Tạo trip mới — TỐN 10 SAO (THIẾT KẾ CỦA NHÓM, thiết kế API + mục 11).
+    """Tạo trip mới — TỐN 10 SAO (THIẾT KẾ API, thiết kế API + mục 11).
 
     Không đủ sao -> 402, không tạo trip. Tạo invite_code 6 ký tự unique
     và thêm owner làm TripMember role "owner".
@@ -532,7 +532,7 @@ def get_trip(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Chi tiết trip + destinations + members + stats (THIẾT KẾ CỦA NHÓM, mục 2.3)."""
+    """Chi tiết trip + destinations + members + stats (THIẾT KẾ API, mục 2.3)."""
     trip = _get_trip_or_404(db, trip_id)
     _require_can_view(db, trip, current_user)
     return ok(_trip_detail(db, trip))
@@ -545,7 +545,7 @@ def update_trip(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Sửa trip — chỉ owner/admin (THIẾT KẾ CỦA NHÓM, thiết kế API)."""
+    """Sửa trip — chỉ owner/admin (THIẾT KẾ API, thiết kế API)."""
     trip = _get_trip_or_404(db, trip_id)
     _require_owner_or_admin(db, trip, current_user)
     data = payload.model_dump(exclude_unset=True)
@@ -586,7 +586,7 @@ def delete_trip(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Xóa trip — chỉ owner (THIẾT KẾ CỦA NHÓM, thiết kế API)."""
+    """Xóa trip — chỉ owner (THIẾT KẾ API, thiết kế API)."""
     trip = _get_trip_or_404(db, trip_id)
     if trip.owner_id != current_user.id:
         raise HTTPException(status_code=403, detail="Chỉ owner mới được xóa trip")
@@ -682,7 +682,7 @@ def place_sub_type_counts(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Đếm kết quả tìm kiếm theo từng loại con (THIẾT KẾ CỦA NHÓM, thiết kế API)."""
+    """Đếm kết quả tìm kiếm theo từng loại con (THIẾT KẾ API, thiết kế API)."""
     query = db.query(Place)
     if q:
         like = f"%{q}%"
@@ -707,7 +707,7 @@ def search_places(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Tìm địa điểm theo từ khóa (THIẾT KẾ CỦA NHÓM, thiết kế API)."""
+    """Tìm địa điểm theo từ khóa (THIẾT KẾ API, thiết kế API)."""
     skip, limit = pg
     query = db.query(Place)
     if q:
@@ -728,7 +728,7 @@ def trending_places(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Địa điểm đang hot — xếp theo review_count giảm dần (THIẾT KẾ CỦA NHÓM, mục 2.4)."""
+    """Địa điểm đang hot — xếp theo review_count giảm dần (THIẾT KẾ API, mục 2.4)."""
     items = (
         db.query(Place).order_by(Place.review_count.desc()).limit(limit).all()
     )
@@ -750,7 +750,7 @@ def map_tiles(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Pin/lớp phủ bản đồ theo vùng đang xem (THIẾT KẾ CỦA NHÓM, thiết kế API).
+    """Pin/lớp phủ bản đồ theo vùng đang xem (THIẾT KẾ API, thiết kế API).
 
     Nhận bbox (minLat/maxLat/minLng/maxLng) hoặc tâm + bán kính
     (lat/lon/radiusKm). Không có vùng nào -> 422.
@@ -792,7 +792,7 @@ def list_places(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Danh sách địa điểm, lọc category/city (THIẾT KẾ CỦA NHÓM, thiết kế API)."""
+    """Danh sách địa điểm, lọc category/city (THIẾT KẾ API, thiết kế API)."""
     skip, limit = pg
     query = db.query(Place)
     if category:
@@ -810,7 +810,7 @@ def get_place(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Chi tiết địa điểm + tripCount (THIẾT KẾ CỦA NHÓM, thiết kế API).
+    """Chi tiết địa điểm + tripCount (THIẾT KẾ API, thiết kế API).
 
     tripCount = "Có trong N lịch trình" = số TripDestination có place_id này.
     """
@@ -864,7 +864,7 @@ def list_foods(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Danh sách món ăn / đặc sản theo thành phố (THIẾT KẾ CỦA NHÓM, thiết kế API)."""
+    """Danh sách món ăn / đặc sản theo thành phố (THIẾT KẾ API, thiết kế API)."""
     skip, limit = pg
     query = db.query(Food)
     if city:
@@ -882,7 +882,7 @@ def route_day(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Lộ trình 1 ngày trong trip (THIẾT KẾ CỦA NHÓM, thiết kế API).
+    """Lộ trình 1 ngày trong trip (THIẾT KẾ API, thiết kế API).
 
     Trả danh sách điểm dừng theo thứ tự (từ TripDestination của ngày đó)
     + polyline: [] kèm meta note "chưa có routing thật" — chưa có

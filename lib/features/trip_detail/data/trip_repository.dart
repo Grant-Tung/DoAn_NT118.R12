@@ -23,7 +23,7 @@ abstract interface class TripRepository {
   /// ("Dùng lịch trình này"): lấy chi tiết trip gốc rồi tạo trip mới
   /// bằng `POST /trips` với cùng điểm đến/ngày/ngân sách. Server trừ
   /// 10 sao phí mở trip (402 khi không đủ sao) — UI phải báo trước.
-  Future<Trip> cloneTrip(String tripId, {String? title});
+  Future<Trip> copyTrip(String tripId, {String? title});
 
   Future<Trip> createTrip({
     required String title,
@@ -746,13 +746,13 @@ class MockTripRepository implements TripRepository {
   }
 
   @override
-  Future<Trip> cloneTrip(String tripId, {String? title}) async {
+  Future<Trip> copyTrip(String tripId, {String? title}) async {
     final orig = await _findTrip(tripId);
     if (orig == null) {
       throw StateError('Không tìm thấy chuyến đi để nhân bản: $tripId');
     }
     final id = LocalDemoStore.newUserId();
-    final clone = orig.copyWith(
+    final copied = orig.copyWith(
       id: id,
       title: (title?.trim().isNotEmpty == true)
           ? title!.trim()
@@ -773,8 +773,8 @@ class MockTripRepository implements TripRepository {
       ],
       members: const [_me],
     );
-    await _saveTrip(clone);
-    return clone;
+    await _saveTrip(copied);
+    return copied;
   }
 
   @override
@@ -1411,7 +1411,7 @@ class RemoteTripRepository implements TripRepository {
   }
 
   @override
-  Future<Trip> cloneTrip(String tripId, {String? title}) async {
+  Future<Trip> copyTrip(String tripId, {String? title}) async {
     final detailRes = await _dioClient.dio.get<Map<String, dynamic>>(
       '${ApiConfig.publicTrips}/$tripId',
     );

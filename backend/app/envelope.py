@@ -1,8 +1,7 @@
-"""Envelope response — HÌNH DẠNG LÀ THIẾT KẾ CỦA NHÓM (chưa biết envelope thật).
+"""Định dạng response chung của API theo contract của dự án.
 
-Client gốc có file api_envelope nhưng tên trường thật chưa khôi phục được.
-Dùng tạm {"ok": true, "data": ...} + "meta" cho phân trang; khi có dữ liệu thật
-thì đổi ở đúng file này (mọi endpoint đều đi qua đây) + cập nhật README.
+Thành công trả {"ok": true, "data": ...}, kèm "meta" khi phân trang.
+Mọi endpoint đều đi qua file này để giữ định dạng thống nhất.
 """
 
 

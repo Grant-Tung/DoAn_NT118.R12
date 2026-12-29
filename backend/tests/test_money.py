@@ -1,13 +1,13 @@
-"""Test cụm D: tiền bạc (expenses, settlements, wallet, me, passport, referrals).
+"""Test module chi tiêu: tiền bạc (expenses, settlements, wallet, me, passport, referrals).
 
 Mỗi endpoint: ít nhất 1 test đường hạnh phúc + 1 test lỗi (401/404/403/409/422).
 Chạy độc lập: venv/bin/pytest tests/test_money.py -q
 
 Ghi chú: Expense.trip_id dùng ForeignKey("trips.id") theo yêu cầu task nên
 test import thêm app.trips_places_models (chỉ để đăng ký bảng trips /
-trip_members trong metadata cho create_all — không sửa file cụm B).
+trip_members trong metadata cho create_all — không sửa file module chuyến đi).
 Các test tạo Trip + TripMember thật để kiểm tra cả kiểm tra member (403).
-Bảng checkins (cụm C) và quest_runs (cụm E) KHÔNG import — để kiểm tra
+Bảng checkins (module bảng tin) và quest_runs (module tiện ích) KHÔNG import — để kiểm tra
 đường phòng thủ "chưa có bảng thì trả rỗng kèm meta note".
 """
 import io
@@ -16,7 +16,7 @@ import string
 
 import pytest
 
-import app.money_models  # noqa: F401  (đăng ký bảng cụm D)
+import app.money_models  # noqa: F401  (đăng ký bảng module chi tiêu)
 import app.trips_places_models  # noqa: F401  (đăng ký bảng trips/trip_members cho FK)
 from app.economy_models import AiCreditWallet, StarWallet
 from app.money_models import Expense, ExpenseSplit, Referral, SettlementRecord
@@ -676,7 +676,7 @@ def test_me_tracks_bad_day_422(client, auth_headers):
 
 
 def test_me_quest_runs_empty_defensive(client, auth_headers, db):
-    """Khi chạy độc lập cụm D (chưa có bảng quest_runs): trả [] kèm note.
+    """Khi chạy độc lập module chi tiêu (chưa có bảng quest_runs): trả [] kèm note.
     Khi chạy full suite (bảng quest_runs đã tồn tại): kiểm tra lượt chơi thật."""
     import uuid
 
@@ -727,7 +727,7 @@ def test_me_privacy_zones_unauthorized(client):
 
 # =================================================================== passport
 def test_passport_empty_defensive(client, auth_headers, db):
-    """Khi chạy độc lập cụm D (chưa có bảng checkins): hộ chiếu rỗng kèm note.
+    """Khi chạy độc lập module chi tiêu (chưa có bảng checkins): hộ chiếu rỗng kèm note.
     Khi chạy full suite: check-in đã xác thực phải tính được stamps + tỉnh
     (tra city từ bảng places); visitedWards vẫn rỗng vì chưa có dữ liệu phường/xã."""
     import uuid

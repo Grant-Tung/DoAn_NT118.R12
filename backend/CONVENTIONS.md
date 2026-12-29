@@ -1,6 +1,6 @@
 # QUY ƯỚC VIẾT CODE — backend-full (bắt buộc cho mọi cụm)
 
-## 1. File sở hữu (mỗi cụm CHỈ sửa file của mình — không đụng file cụm khác)
+## 1. File sở hữu (mỗi module bảng tinHỈ sửa file của mình — không đụng file cụm khác)
 
 | Cụm | File models | File router | File schemas | File test |
 |---|---|---|---|---|
@@ -91,7 +91,7 @@ from app.config import settings
   dữ liệu xác định, ghi rõ MOCK trong response/code).
 - KHÔNG implement các chuỗi bị cắt trong binary (`/authr`, `/saved-placesr`, ...).
 - Tạo trip mới: trừ 10 sao qua `deduct_stars(...)`; không đủ sao → 402.
-  Tài khoản mới đã được tặng STARTER_STARS khi đăng ký (cụm A lo việc này).
+  Tài khoản mới đã được tặng STARTER_STARS khi đăng ký (module auth lo việc này).
 
 ## 7. Test (pytest — bắt buộc)
 
@@ -117,5 +117,5 @@ from app.config import settings
 
 - Số endpoint đã implement (liệt kê method + path).
 - Số test pass/fail (`pytest tests/test_<cụm>.py -q`).
-- Chỗ nào lệch khỏi thiết kế API (ghi rõ lý do + ghi THIẾT KẾ CỦA NHÓM trong code).
+- Chỗ nào lệch khỏi thiết kế API (ghi rõ lý do + ghi THIẾT KẾ API trong code).
 - Chỗ nào cần cụm khác / bước tích hợp (vd: model nào còn thiếu).

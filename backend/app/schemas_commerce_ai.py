@@ -1,6 +1,6 @@
-"""Schema cụm E: thương mại + AI.
+"""Schema module tiện ích: thương mại + AI.
 
-Mọi shape đều là THIẾT KẾ CỦA NHÓM theo thiết kế API docs/API_CONTRACT.md
+Mọi shape đều là THIẾT KẾ API theo thiết kế API docs/API_CONTRACT.md
 mục 2.15–2.25, 2.32, 2.37, 2.38 — chưa kiểm chứng bằng dữ liệu thật.
 Kế thừa CamelModel nên JSON dùng camelCase.
 """
@@ -320,7 +320,7 @@ class TravelBookPageOut(CamelModel):
 
 # ------------------------------------------------------------------ Book DOCX
 class TravelBookDocxExpense(CamelModel):
-    """1 khoản chi trong file DOCX xuất từ travel book. THIẾT KẾ CỦA NHÓM."""
+    """1 khoản chi trong file DOCX xuất từ travel book. THIẾT KẾ API."""
 
     title: str = ""
     category: str = "Khác"
@@ -332,7 +332,7 @@ class TravelBookDocxExpense(CamelModel):
 class TravelBookDocxExportRequest(CamelModel):
     """Nội dung sách client gửi lên để server render file .docx.
 
-    THIẾT KẾ CỦA NHÓM (Đợt 3 — C6): server chỉ render đúng nội dung client gửi,
+    THIẾT KẾ API (Đợt 3 — C6): server chỉ render đúng nội dung client gửi,
     không tự suy ra thêm từ DB (sách không gắn trip_id)."""
 
     title: str = Field(min_length=1, max_length=200)

@@ -275,10 +275,10 @@ class TripNotifier extends Notifier<List<Trip>> {
   /// Tạo bản sao của 1 trip công khai ("Dùng lịch trình này"). Trả về
   /// trip mới và thêm vào danh sách; throw lỗi (vd 402 chưa đủ 10 sao)
   /// để màn hình báo đúng lý do thay vì toast chung chung.
-  Future<Trip> cloneTrip(String tripId, {String? title}) async {
+  Future<Trip> copyTrip(String tripId, {String? title}) async {
     final trip = await ref
         .read(tripRepositoryProvider)
-        .cloneTrip(tripId, title: title);
+        .copyTrip(tripId, title: title);
     state = [trip, ...state];
     ref.invalidate(publicTripProvider(tripId));
     return trip;

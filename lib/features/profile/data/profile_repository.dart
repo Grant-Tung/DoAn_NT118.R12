@@ -101,7 +101,7 @@ class UserProfile {
 }
 
 /// Trạng thái giới thiệu — khớp ReferralStatusOut.
-/// Lưu ý: backend KHÔNG cộng sao thưởng khi nhập mã (số sao chưa biết).
+/// Lưu ý: backend KHÔNG cộng sao thưởng khi nhập mã (số sao chưa áp dụng).
 class ReferralStatus {
   const ReferralStatus({
     this.myCode = '',

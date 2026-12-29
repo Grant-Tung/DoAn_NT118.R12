@@ -1,4 +1,4 @@
-"""Test cụm E: thương mại + AI.
+"""Test module tiện ích: thương mại + AI.
 
 Mỗi endpoint: ít nhất 1 test đường hạnh phúc + 1 test lỗi
 (401/403/404/402/400/422). Chạy độc lập:
@@ -8,7 +8,7 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from app import commerce_ai_models  # noqa: F401  (đăng ký bảng cụm E)
+from app import commerce_ai_models  # noqa: F401  (đăng ký bảng module tiện ích)
 import app.seed  # noqa: F401  (đăng ký mọi bảng model cho test seed/reset)
 from datetime import date
 

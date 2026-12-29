@@ -1,7 +1,7 @@
-"""Schema cụm C: feed + checkins + posts + comments + reviews +
+"""Schema module bảng tin: feed + checkins + posts + comments + reviews +
 city-stories + following/moments + location-images.
 
-Mọi shape đều là THIẾT KẾ CỦA NHÓM theo thiết kế API docs/API_CONTRACT.md
+Mọi shape đều là THIẾT KẾ API theo thiết kế API docs/API_CONTRACT.md
 mục 2.6–2.10, 2.44, 2.45, 2.52 — chưa kiểm chứng bằng dữ liệu thật.
 JSON trả về dạng camelCase (CamelModel).
 """

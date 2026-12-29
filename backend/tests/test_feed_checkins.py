@@ -1,4 +1,4 @@
-"""Test cụm C: feed + checkins + posts + content-comments + reviews +
+"""Test module bảng tin: feed + checkins + posts + content-comments + reviews +
 city-stories + following/moments + location-images.
 
 Mỗi endpoint: ít nhất 1 test đường hạnh phúc + 1 test lỗi (401/404/409/422).
@@ -8,7 +8,7 @@ import io
 
 import pytest
 
-import app.feed_checkins_models  # noqa: F401  (đăng ký bảng cụm C)
+import app.feed_checkins_models  # noqa: F401  (đăng ký bảng module bảng tin)
 import app.system_models  # noqa: F401  (đăng ký bảng events cho /feed/events)
 import app.trips_places_models  # noqa: F401  (đăng ký bảng places)
 from app.trips_places_models import Place, Trip, TripDestination, TripMember
@@ -186,7 +186,7 @@ def test_visited_wards_from_verified_checkins(client, auth_headers, places):
     wards = _data(resp)
     assert len(wards) == 1  # chỉ check-in đã xác thực vị trí
     assert wards[0]["placeId"] == "place-1"
-    assert wards[0]["ward"]  # THIẾT KẾ CỦA NHÓM: không có bảng places → dùng place_id
+    assert wards[0]["ward"]  # THIẾT KẾ API: không có bảng places → dùng place_id
 
 
 # ---------------------------------------------------------------- checkins: like
