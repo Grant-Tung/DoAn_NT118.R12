@@ -1,8 +1,5 @@
 """Schemas module chi tiêu: tiền bạc (expenses, settlements, wallet, referrals, me, passport).
 
-Mọi shape là THIẾT KẾ API theo thiết kế API docs/API_CONTRACT.md mục 2.11–2.14,
-2.26, 2.27, 2.31 — chưa kiểm chứng bằng dữ liệu thật. JSON trả về dạng
-camelCase qua CamelModel (xem app/schemas_base.py).
 """
 from datetime import date as date_type
 from datetime import datetime
@@ -80,8 +77,7 @@ class ReceiptScanOut(CamelModel):
 
 
 class BudgetOverviewOut(CamelModel):
-    """Bổ sung + THIẾT KẾ API: thiết kế API 2.12 ghi endpoint trả BudgetOverview
-    chưa xác định — bổ sung GET /personal-expenses/budget."""
+    """endpoint bổ sung trả tổng quan ngân sách — bổ sung GET /personal-expenses/budget."""
 
     total: int
     per_person: int
@@ -112,7 +108,7 @@ class SettlementRecordOut(CamelModel):
 
 
 class SettlementRequest(CamelModel):
-    """POST /settlements — 2 hành vi (THIẾT KẾ API theo tên endpoint):
+    """POST /settlements — 2 hành vi (theo tên endpoint):
     {tripId} → tính lại + lưu SettlementRecord; {settlementId, paid: true}
     → xác nhận đã trả 1 khoản."""
 
@@ -202,7 +198,7 @@ class TrackDayOut(CamelModel):
 
 
 class TrackDayCreate(CamelModel):
-    """segments[]: mỗi segment THIẾT KẾ API có thể có `distanceM` hoặc
+    """segments[]: mỗi segment có thể có `distanceM` hoặc
     `points` [[lat, lng], ...] — server tự tính distance_m nếu thiếu."""
 
     day: date_type

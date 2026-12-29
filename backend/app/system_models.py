@@ -1,13 +1,10 @@
-"""Model cụm F (system): notifications, devices, files, saved, events,
+"""Model hệ thống: notifications, devices, files, saved, events,
 meetups, contributions, place-edit-suggestions, social-location, reports.
 
-Mọi shape đều là THIẾT KẾ API theo thiết kế API docs/API_CONTRACT.md
-(mục 2.28–2.30, 2.33–2.35, 2.39–2.43, 2.47–2.51, 2.53) — chưa kiểm
-chứng bằng dữ liệu thật.
 
 QUAN TRỌNG: class Notification PHẢI giữ đúng các cột mà app/notify.py
 dùng: user_id, type, title, body, ref_type, ref_id, is_read, created_at.
-Các cụm khác gọi notify() sẽ import Notification từ file này.
+Các module khác gọi notify() sẽ import Notification từ file này.
 """
 from sqlalchemy import (
     Boolean,
@@ -145,7 +142,7 @@ class Meetup(Base):
 
 class Contribution(Base):
     """Đóng góp địa điểm mới (dán link Google Maps). Trạng thái duyệt:
-    pending | approved | rejected. THIẾT KẾ API."""
+    pending | approved | rejected."""
 
     __tablename__ = "contributions"
 
@@ -159,7 +156,7 @@ class Contribution(Base):
 
 
 class PlaceEditSuggestion(Base):
-    """Đề xuất sửa thông tin 1 địa điểm. THIẾT KẾ API."""
+    """Đề xuất sửa thông tin 1 địa điểm."""
 
     __tablename__ = "place_edit_suggestions"
 
@@ -177,7 +174,7 @@ class SocialLocationJob(Base):
     """Job xử lý link mạng xã hội. candidates là JSON text chứa danh sách
     SocialLocationPlaceCandidate. MOCK: chưa có AI trích địa điểm thật nên
     job được đánh dấu "done" ngay với candidates lấy từ bảng places nếu có,
-    không có thì []. THIẾT KẾ API."""
+    không có thì []."""
 
     __tablename__ = "social_location_jobs"
 
@@ -192,7 +189,7 @@ class SocialLocationJob(Base):
 
 class Report(Base):
     """Báo cáo vi phạm (bài đăng / người dùng / địa điểm / bình luận...).
-    THIẾT KẾ API."""
+   """
 
     __tablename__ = "reports"
 

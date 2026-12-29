@@ -1,8 +1,7 @@
 """Model riêng module auth (auth + users + consents).
 
-THIẾT KẾ API: shape theo thiết kế API docs/API_CONTRACT.md mục 2.46 (nhóm consents).
 Bảng users / user_settings / user_blocks / refresh_tokens đã có trong
-app/user_model.py — cụm này KHÔNG định nghĩa lại, chỉ dùng lại.
+app/user_model.py — module này không định nghĩa lại, chỉ dùng lại.
 """
 from sqlalchemy import Boolean, Column, DateTime, ForeignKey, String, Text
 from sqlalchemy.sql import func

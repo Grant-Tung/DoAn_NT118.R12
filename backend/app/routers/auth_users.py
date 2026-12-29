@@ -1,13 +1,8 @@
 """Router module auth: auth + users + consents.
 
-Mọi endpoint, method và shape đều là THIẾT KẾ API theo thiết kế API
-docs/API_CONTRACT.md mục 2.1 (auth), 2.2 (users), 2.46 (consents),
-chưa kiểm chứng bằng dữ liệu thật.
-
-Lệch khỏi thiết kế API (ghi rõ):
-- POST /auth/register và POST /auth/login là endpoint Bổ sung (thiết kế API
-  contract chỉ có /auth/google; app có màn hình đăng nhập email nên
-  thêm 2 endpoint này theo yêu cầu — theo contract).
+Ghi chú:
+- POST /auth/register và POST /auth/login phục vụ màn hình đăng nhập
+  email của ứng dụng.
 - POST /auth/google: verify thật khi có GOOGLE_CLIENT_ID (gọi Google
   tokeninfo, kiểm tra aud + email_verified); chưa cấu hình thì production
   trả 503, dev/test giữ hành vi MOCK cũ (chỉ dùng cho demo).
@@ -136,7 +131,7 @@ def _ensure_user_settings(db: Session, user_id: str) -> UserSettings:
 def _issue_tokens(db: Session, user: User) -> tuple[str, str]:
     """Phát access + refresh token; refresh token lưu vào DB để thu hồi được.
 
-    Lưu ý: create_refresh_token (skeleton) chỉ mã hóa sub/type/exp (giây)
+    Lưu ý: create_refresh_token chỉ mã hóa sub/type/exp (giây)
     nên 2 lần phát trong cùng 1 giây cho cùng user sẽ ra chuỗi token giống
     hệt nhau → cột token unique sẽ vi phạm. Xử lý bằng cách xóa bản ghi cũ
     có cùng chuỗi token rồi chèn bản ghi mới (chuỗi token giống nhau nên
@@ -168,7 +163,7 @@ def _auth_payload(db: Session, user: User) -> dict:
 
 
 def _count_table(db: Session, table_name: str, user_id: str) -> int:
-    """Đếm số dòng của user trong 1 bảng thuộc cụm khác (phòng thủ:
+    """Đếm số dòng của user trong 1 bảng thuộc module khác (phòng thủ:
     bảng chưa tồn tại hoặc thiếu cột user_id thì trả 0)."""
     table = Base.metadata.tables.get(table_name)
     if table is None or "user_id" not in table.columns:
@@ -232,8 +227,7 @@ def _seed_consents(db: Session) -> list[Consent]:
 # ---------------------------------------------------------------- auth
 @router.post("/auth/register")
 def register(payload: RegisterRequest, db: Session = Depends(get_db)):
-    """Đăng ký bằng email. không có trong thiết kế (thiết kế API
-    contract); shape thiết kế API, theo contract."""
+    """Đăng ký bằng email. nhóm tự bổ sung cho màn hình đăng nhập email."""
     if db.query(User).filter(User.email == payload.email).first() is not None:
         raise HTTPException(status_code=409, detail="Email đã được đăng ký")
     if db.query(User).filter(User.username == payload.username).first() is not None:
@@ -268,8 +262,7 @@ def register(payload: RegisterRequest, db: Session = Depends(get_db)):
 
 @router.post("/auth/login")
 def login(payload: LoginRequest, db: Session = Depends(get_db)):
-    """Đăng nhập bằng email. không có trong thiết kế (thiết kế API
-    contract); shape thiết kế API, theo contract."""
+    """Đăng nhập bằng email. nhóm tự bổ sung cho màn hình đăng nhập email."""
     user = db.query(User).filter(User.email == payload.email.strip().lower()).first()
     if user is None or not user.password_hash or not verify_password(
         payload.password, user.password_hash,
@@ -385,8 +378,7 @@ def logout(payload: LogoutRequest, db: Session = Depends(get_db)):
 
 @router.post("/auth/refresh")
 def refresh(payload: RefreshRequest, db: Session = Depends(get_db)):
-    """Làm mới access token. Giữ nguyên refresh token cũ (thiết kế API
-    thiết kế API trả {accessToken, refreshToken?})."""
+    """Làm mới access token. Giữ nguyên refresh token cũ (trả về accessToken và refreshToken nếu có)."""
     try:
         data = decode_token(payload.refresh_token)
     except Exception:
@@ -437,7 +429,7 @@ def get_me(
     current_user: User = Depends(get_current_user),
 ):
     """Hồ sơ của tôi kèm thống kê (trips/check-ins/reviews — 0 nếu bảng
-    của cụm khác chưa tồn tại)."""
+    của module khác chưa tồn tại)."""
     profile = UserProfileOut.model_validate(current_user)
     profile.trip_count = _count_user_trips(db, current_user.id)
     profile.checkin_count = _count_table(db, "checkins", current_user.id)

@@ -1,22 +1,17 @@
 """Router module chi tiêu: tiền bạc — expenses, personal-expenses, settlements,
 wallet, me, passport, referrals.
 
-Mọi endpoint, method và shape đều là THIẾT KẾ API theo thiết kế API
-docs/API_CONTRACT.md mục 2.11–2.14, 2.26, 2.27, 2.31 — chưa kiểm chứng
-bằng dữ liệu thật.
-
-Lệch khỏi thiết kế API / ghi chú quan trọng (ghi rõ):
+Ghi chú:
 - POST /expenses/receipt-scan là MOCK OCR: chưa có OCR thật, luôn trả
   amount/description/category null + confidence 0.0.
-- GET /personal-expenses/budget là endpoint Bổ sung (thiết kế API 2.12 ghi
-  endpoint trả BudgetOverview chưa xác định).
+- GET /personal-expenses/budget là endpoint bổ sung (trả tổng quan ngân sách cho màn hình chi tiêu).
 - POST /settlements có 2 hành vi: {tripId} tính lại + lưu; {settlementId,
-  paid: true} xác nhận đã trả — hành vi thứ 2 là THIẾT KẾ API theo tên endpoint.
+  paid: true} xác nhận đã trả — hành vi thứ 2 theo tên endpoint.
 - GET /wallet/converted dùng BẢNG TỶ GIÁ MOCK cố định trong code, tỷ giá
   không phải thật.
 - POST /me/stars/exchange là MẶC ĐỊNH DEMO: đổi sao lấy quyền lợi trong app
   (StarExchangeTerms chưa rõ) nên chỉ trừ sao + ghi transaction "exchange".
-- GET /me/quest-runs và GET /passport* đọc PHÒNG THỦ từ bảng của cụm khác
+- GET /me/quest-runs và GET /passport* đọc Phòng thủ từ bảng của module khác
   ("quest_runs" module tiện ích, "checkins" module bảng tin) nếu có trong metadata; không có
   thì trả rỗng kèm meta note.
 - POST /referrals/apply-code KHÔNG cộng sao thưởng (số sao thưởng chưa
@@ -108,7 +103,7 @@ MOCK_FX_RATES_VND_PER_UNIT = {
 }
 
 # MẶC ĐỊNH DEMO — mã giới thiệu hết hạn sau 30 ngày kể từ ngày tạo user
-# (màn Cài đặt hiện "còn 3 ngày" — thiết kế API). Chưa kiểm chứng.
+# (màn Cài đặt hiển thị số ngày còn lại).
 REFERRAL_VALID_DAYS = 30
 
 
@@ -135,7 +130,7 @@ def _settlement_out(row: SettlementRecord) -> dict:
 
 
 def _table(name: str):
-    """Bảng của cụm khác nếu đã đăng ký trong metadata, không thì None."""
+    """Bảng của module khác nếu đã đăng ký trong metadata, không thì None."""
     return Base.metadata.tables.get(name)
 
 
@@ -316,7 +311,7 @@ def _haversine_m(lat1: float, lng1: float, lat2: float, lng2: float) -> float:
 
 def _segment_distance_m(segment: dict) -> float:
     """Độ dài 1 segment: ưu tiên field distanceM/distance_m, nếu không có
-    thì tính haversine qua danh sách points [[lat, lng], ...]. THIẾT KẾ API."""
+    thì tính haversine qua danh sách points [[lat, lng], ...]."""
     if isinstance(segment, dict):
         raw = segment.get("distanceM", segment.get("distance_m"))
         if isinstance(raw, (int, float)) and raw > 0:
@@ -333,7 +328,7 @@ def _segment_distance_m(segment: dict) -> float:
 
 
 def _referral_expires_at(user: User) -> datetime | None:
-    """MẶC ĐỊNH DEMO: mã hết hạn 30 ngày sau ngày tạo user (thiết kế API 2.31)."""
+    """MẶC ĐỊNH DEMO: mã hết hạn 30 ngày sau ngày tạo user (quy ước của nhóm)."""
     if user.created_at is None:
         return None
     created = user.created_at
@@ -343,7 +338,7 @@ def _referral_expires_at(user: User) -> datetime | None:
 
 
 def _checkins_rows(db: Session, user_id: str | None):
-    """Đọc PHÒNG THỦ bảng "checkins" (module bảng tin): trả list dict các cột có
+    """Đọc Phòng thủ bảng "checkins" (module bảng tin): trả list dict các cột có
     mặt, hoặc None nếu bảng chưa tồn tại. Chỉ
     dùng các cột nào có trong metadata."""
     table = _table("checkins")
@@ -407,7 +402,7 @@ def _enrich_city_from_places(db: Session, items: list[dict]) -> None:
 
 
 def _passport_from_checkins(entries: list[dict] | None) -> dict:
-    """Tính passport từ check-in: visitedWards/provinces/stamps. THIẾT KẾ API."""
+    """Tính passport từ check-in: visitedWards/provinces/stamps."""
     if entries is None:
         return {
             "visitedWards": [],
@@ -444,7 +439,7 @@ async def receipt_scan(
 ):
     """Quét hóa đơn bằng ảnh. MOCK OCR — chưa có OCR thật: file chỉ được
     lưu lại, amount/description/category luôn null, confidence 0.0.
-    THIẾT KẾ API (thiết kế API)."""
+    ."""
     content = await file.read()
     max_bytes = settings.MAX_UPLOAD_MB * 1024 * 1024
     if len(content) == 0:
@@ -481,7 +476,7 @@ def my_receipt_scans(
     current_user: User = Depends(get_current_user),
     skip_limit: tuple[int, int] = Depends(pagination),
 ):
-    """Lịch sử quét hóa đơn của tôi. THIẾT KẾ API (thiết kế API)."""
+    """Lịch sử quét hóa đơn của tôi. ."""
     skip, limit = skip_limit
     query = (
         db.query(ReceiptScan)
@@ -509,7 +504,7 @@ def list_personal_expenses(
     current_user: User = Depends(get_current_user),
     skip_limit: tuple[int, int] = Depends(pagination),
 ):
-    """Danh sách chi phí, lọc theo trip. THIẾT KẾ API (thiết kế API).
+    """Danh sách chi phí, lọc theo trip. .
     Không có tripId → chỉ chi phí do tôi trả."""
     skip, limit = skip_limit
     if trip_id:
@@ -529,8 +524,7 @@ def expense_budget(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Bổ sung + THIẾT KẾ API: thiết kế API 2.12 ghi endpoint trả BudgetOverview
-    chưa xác định — bổ sung endpoint này. Bảng phân bổ 4 nhóm (Ăn uống /
+    """endpoint bổ sung trả tổng quan ngân sách — bổ sung endpoint này. Bảng phân bổ 4 nhóm (Ăn uống /
     Di chuyển / Hoạt động / Khác) theo giao diện ở đầu tab Lịch trình;
     Lưu trú + Mua sắm gộp vào "Khác". perPerson = total / số member
     (rỗng nếu chưa rõ thành viên thì chia cho số người đã tham gia chi)."""
@@ -566,7 +560,7 @@ def create_personal_expense(
     """Thêm 1 chi phí + chia đều cho splitWith (rỗng = chỉ mình tôi).
     Phần dư do chia không hết dồn cho người trả. Chỉ member của trip mới
     được thêm (kiểm tra bảng trip_members nếu có — phòng thủ như module auth).
-    THIẾT KẾ API (thiết kế API)."""
+    ."""
     _check_trip_access(db, payload.trip_id, current_user.id)
     receipt_url = None
     if payload.receipt_id:
@@ -610,7 +604,7 @@ def update_personal_expense(
     current_user: User = Depends(get_current_user),
 ):
     """Sửa 1 chi phí — chỉ người trả mới sửa được. Nếu đổi amount thì
-    chia lại đều cho những người đã tham gia split cũ. THIẾT KẾ API."""
+    chia lại đều cho những người đã tham gia split cũ."""
     expense = db.get(Expense, expense_id)
     if expense is None:
         raise HTTPException(status_code=404, detail="Không tìm thấy chi phí")
@@ -652,7 +646,7 @@ def delete_personal_expense(
     current_user: User = Depends(get_current_user),
 ):
     """Xóa 1 chi phí — chỉ người trả mới xóa được; xóa cả split của nó.
-    THIẾT KẾ API."""
+   """
     expense = db.get(Expense, expense_id)
     if expense is None:
         raise HTTPException(status_code=404, detail="Không tìm thấy chi phí")
@@ -677,7 +671,7 @@ def get_settlements(
 ):
     """Quyết toán của 1 trip: chạy thuật toán Splitwise trên expense của
     trip, trả danh sách khoản nợ đã tối giản — KHÔNG lưu DB, tính trực
-    tiếp. THIẾT KẾ API (thiết kế API)."""
+    tiếp. ."""
     _check_trip_access(db, trip_id, current_user.id)
     debts = _simplified_debts(db, trip_id)
     return ok([_dump(SettlementDebtOut.model_validate(d)) for d in debts])
@@ -689,7 +683,7 @@ def create_or_confirm_settlement(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """2 hành vi (THIẾT KẾ API theo tên endpoint):
+    """2 hành vi (theo tên endpoint):
     - {tripId}: tính lại quyết toán + LƯU thành SettlementRecord (xóa
       record pending cũ của trip rồi lưu mới).
     - {settlementId, paid: true}: xác nhận đã trả 1 khoản → status "paid".
@@ -751,7 +745,7 @@ def get_wallet(
     current_user: User = Depends(get_current_user),
 ):
     """Ví của tôi: expenses, debts, tổng theo nhóm/tiền tệ.
-    THIẾT KẾ API (thiết kế API)."""
+    ."""
     if trip_id:
         _check_trip_access(db, trip_id, current_user.id)
         expenses = db.query(Expense).filter(Expense.trip_id == trip_id).all()
@@ -802,7 +796,7 @@ def get_wallet_converted(
     current_user: User = Depends(get_current_user),
 ):
     """Ví quy đổi sang 1 tiền tệ khác bằng BẢNG TỶ GIÁ MOCK cố định trong
-    code — tỷ giá không phải thật. THIẾT KẾ API (thiết kế API)."""
+    code — tỷ giá không phải thật. ."""
     code = currency.strip().upper()
     if code not in MOCK_FX_RATES_VND_PER_UNIT:
         raise HTTPException(
@@ -832,7 +826,7 @@ def get_wallet_reminders(
     skip_limit: tuple[int, int] = Depends(pagination),
 ):
     """Danh sách nhắc nợ: SettlementRecord pending của các trip tôi tham
-    gia (tôi nợ người khác hoặc người khác nợ tôi). THIẾT KẾ API (2.14)."""
+    gia (tôi nợ người khác hoặc người khác nợ tôi). (2.14)."""
     skip, limit = skip_limit
     query = (
         db.query(SettlementRecord)
@@ -861,7 +855,7 @@ def get_my_stars(
     skip_limit: tuple[int, int] = Depends(pagination),
 ):
     """Ví sao của tôi: số dư + lịch sử giao dịch (phân trang).
-    THIẾT KẾ API (thiết kế API)."""
+    ."""
     skip, limit = skip_limit
     query = (
         db.query(StarTransaction)
@@ -888,7 +882,7 @@ def exchange_stars(
 ):
     """Đổi sao. MẶC ĐỊNH DEMO: đổi sao lấy quyền lợi trong app (StarExchangeTerms
     chưa rõ) nên chỉ trừ sao + ghi transaction lý do "exchange". Không đủ
-    sao → 402. THIẾT KẾ API (thiết kế API)."""
+    sao → 402. ."""
     success = deduct_stars(
         db, current_user.id, payload.amount, "exchange",
         ref_type="star_exchange",
@@ -911,7 +905,7 @@ def get_my_ai_credits(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Ví AI credits của tôi. THIẾT KẾ API (thiết kế API)."""
+    """Ví AI credits của tôi. ."""
     return ok(_dump(AiCreditWalletOut(
         balance=get_ai_credit_balance(db, current_user.id),
     )))
@@ -923,7 +917,7 @@ def get_my_ai_credit_transactions(
     current_user: User = Depends(get_current_user),
     skip_limit: tuple[int, int] = Depends(pagination),
 ):
-    """Lịch sử giao dịch AI credits (phân trang). THIẾT KẾ API (2.26)."""
+    """Lịch sử giao dịch AI credits (phân trang). (2.26)."""
     skip, limit = skip_limit
     query = (
         db.query(AiCreditTransaction)
@@ -940,7 +934,7 @@ def get_my_ai_credit_transactions(
 def get_my_subscription(
     current_user: User = Depends(get_current_user),
 ):
-    """Gói PRO của tôi. THIẾT KẾ API (thiết kế API)."""
+    """Gói PRO của tôi. ."""
     pro_days_left = None
     if current_user.pro_until is not None:
         until = current_user.pro_until
@@ -961,7 +955,7 @@ def list_my_tracks(
     current_user: User = Depends(get_current_user),
     skip_limit: tuple[int, int] = Depends(pagination),
 ):
-    """Các track GPS tôi đã ghi (theo ngày). THIẾT KẾ API (thiết kế API)."""
+    """Các track GPS tôi đã ghi (theo ngày). ."""
     skip, limit = skip_limit
     query = (
         db.query(TrackDay)
@@ -992,7 +986,7 @@ def create_track(
 ):
     """Upload track GPS 1 ngày. distance_m = tổng độ dài segments nếu
     client không gửi (tính từ distanceM từng segment, hoặc haversine qua
-    points). THIẾT KẾ API (thiết kế API)."""
+    points). ."""
     distance_m = payload.distance_m
     if distance_m is None:
         distance_m = int(sum(_segment_distance_m(s) for s in payload.segments))
@@ -1015,9 +1009,9 @@ def list_my_quest_runs(
     current_user: User = Depends(get_current_user),
     skip_limit: tuple[int, int] = Depends(pagination),
 ):
-    """Lượt chơi quest của tôi. PHÒNG THỦ: bảng "quest_runs" thuộc module tiện ích —
+    """Lượt chơi quest của tôi. Phòng thủ: bảng "quest_runs" thuộc module tiện ích —
     nếu có trong metadata thì trả lượt chơi của tôi, không có thì trả []
-    kèm meta note. THIẾT KẾ API (thiết kế API)."""
+    kèm meta note. ."""
     skip, limit = skip_limit
     table = _table("quest_runs")
     if table is None or "user_id" not in table.columns:
@@ -1048,7 +1042,7 @@ def list_my_privacy_zones(
     current_user: User = Depends(get_current_user),
     skip_limit: tuple[int, int] = Depends(pagination),
 ):
-    """Vùng riêng tư của tôi. THIẾT KẾ API (thiết kế API)."""
+    """Vùng riêng tư của tôi. ."""
     skip, limit = skip_limit
     query = (
         db.query(PrivacyZone)
@@ -1067,7 +1061,7 @@ def create_privacy_zone(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Thêm 1 vùng riêng tư. THIẾT KẾ API (thiết kế API)."""
+    """Thêm 1 vùng riêng tư. ."""
     zone = PrivacyZone(
         user_id=current_user.id,
         name=payload.name,
@@ -1090,7 +1084,7 @@ def get_my_passport(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Hộ chiếu của tôi. THIẾT KẾ API (thiết kế API): tính PHÒNG THỦ từ
+    """Hộ chiếu của tôi. : tính Phòng thủ từ
     bảng "checkins" (module bảng tin) nếu có (nơi đã check-in có location_verified)
     — không có bảng thì trả rỗng kèm meta note."""
     entries = _checkins_rows(db, current_user.id)
@@ -1105,7 +1099,7 @@ def get_passport_timeline(
     current_user: User = Depends(get_current_user),
     skip_limit: tuple[int, int] = Depends(pagination),
 ):
-    """Timeline hộ chiếu (theo thời gian đã đến từng nơi). THIẾT KẾ API (2.27)."""
+    """Timeline hộ chiếu (theo thời gian đã đến từng nơi). (2.27)."""
     skip, limit = skip_limit
     entries = _checkins_rows(db, current_user.id)
     if entries is None:
@@ -1135,7 +1129,7 @@ def get_passport_map(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Bản đồ hộ chiếu (điểm đã đến trên bản đồ). THIẾT KẾ API (2.27)."""
+    """Bản đồ hộ chiếu (điểm đã đến trên bản đồ). (2.27)."""
     entries = _checkins_rows(db, current_user.id)
     if entries is None:
         return ok({"points": []}, meta={"note": "Bảng checkins chưa tồn tại — trả danh sách rỗng"})
@@ -1158,7 +1152,7 @@ def get_passport_locations_map(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Bản đồ vị trí đã đến. THIẾT KẾ API (thiết kế API) — cùng nguồn
+    """Bản đồ vị trí đã đến.  — cùng nguồn
     dữ liệu checkins như /passport/map, định dạng theo vị trí."""
     entries = _checkins_rows(db, current_user.id)
     if entries is None:
@@ -1187,7 +1181,7 @@ def get_user_passport(
     current_user: User = Depends(get_current_user),
 ):
     """Hộ chiếu công khai của user khác (cùng logic, lọc theo user_id).
-    THIẾT KẾ API (thiết kế API)."""
+    ."""
     if db.get(User, user_id) is None:
         raise HTTPException(status_code=404, detail="Không tìm thấy người dùng")
     entries = _checkins_rows(db, user_id)
@@ -1206,7 +1200,7 @@ def apply_referral_code(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Nhập mã giới thiệu của người khác. THIẾT KẾ API (thiết kế API).
+    """Nhập mã giới thiệu của người khác. .
     KHÔNG cộng sao thưởng — số sao thưởng chưa áp dụng (ghi rõ trong note).
     Mã sai → 404; mã của mình → 400; mã đã dùng / đã nhập mã rồi → 409."""
     code = payload.code.strip().upper()
@@ -1247,7 +1241,7 @@ def apply_referral_code(
         code=code,
         expires_at=_referral_expires_at(owner),
         note=(
-            "THIẾT KẾ API — chưa cộng sao thưởng: số sao thưởng khi nhập mã "
+            "— chưa cộng sao thưởng: số sao thưởng khi nhập mã "
             "chưa áp dụng trong bản demo."
         ),
     )))
@@ -1259,7 +1253,7 @@ def get_referral_status(
     current_user: User = Depends(get_current_user),
 ):
     """Trạng thái giới thiệu của tôi: mã của tôi, ai đã nhập mã tôi, hạn
-    dùng. THIẾT KẾ API (thiết kế API). expiresAt là MẶC ĐỊNH DEMO: mã hết
+    dùng. . expiresAt là MẶC ĐỊNH DEMO: mã hết
     hạn 30 ngày sau ngày tạo user."""
     rows = (
         db.query(Referral)

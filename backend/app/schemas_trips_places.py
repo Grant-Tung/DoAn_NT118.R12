@@ -2,8 +2,6 @@
 
 Mọi schema kế thừa CamelModel nên JSON trả về dạng camelCase
 (startDate, inviteCode, reviewCount, ...).
-Mọi shape đều là THIẾT KẾ API theo thiết kế API docs/API_CONTRACT.md
-mục 2.3, 2.4, 2.5, 2.36 — chưa kiểm chứng bằng dữ liệu thật.
 """
 import json
 from datetime import date, datetime
@@ -39,7 +37,7 @@ def _parse_json_dict(value):
 
 # ---------------------------------------------------------------- trips
 class DestinationCreate(CamelModel):
-    """1 điểm đến trong body tạo trip (THIẾT KẾ API)."""
+    """1 điểm đến trong body tạo trip ."""
 
     place_id: str | None = None
     name: str | None = None
@@ -51,10 +49,6 @@ class DestinationCreate(CamelModel):
 
 
 class TripCreate(CamelModel):
-    """Tạo trip — tốn 10 sao (xem router). THIẾT KẾ API theo thiết kế API"""
-
-    title: str = Field(min_length=1, max_length=200)
-    destinations: list[DestinationCreate] = []
     start_date: date | None = None
     end_date: date | None = None
     # Thiết kế API ghi "budget?" — nhận cả `budget` lẫn `budgetMinor`
@@ -72,7 +66,7 @@ class TripCreate(CamelModel):
 
 
 class TripUpdate(CamelModel):
-    """Sửa trip — mọi field tùy chọn. THIẾT KẾ API."""
+    """Sửa trip — mọi field tùy chọn."""
 
     title: str | None = Field(default=None, min_length=1, max_length=200)
     start_date: date | None = None
@@ -165,7 +159,7 @@ class TripInvitationOut(CamelModel):
     invitee_id: str
     status: str
     created_at: datetime | None = None
-    trip_title: str | None = None  # THIẾT KẾ API: kèm tên trip cho tiện hiển thị
+    trip_title: str | None = None  # kèm tên trip cho tiện hiển thị
 
 
 class TripAccessRequestOut(CamelModel):
@@ -185,9 +179,7 @@ class JoinByCodeRequest(CamelModel):
 
 
 class InvitationCreate(CamelModel):
-    """luồng mời cần endpoint này; thiết kế API chỉ liệt kê
-    endpoint xem lời mời đang chờ (mục 2.3 ghi chú: không thấy endpoint
-    accept/decline riêng trong danh sách trích)."""
+    """Dữ liệu tạo lời mời tham gia chuyến đi."""
 
     user_id: str = Field(min_length=1)
 
@@ -247,7 +239,7 @@ class PlaceAdminUpdate(CamelModel):
 
 
 class PlaceTileOut(CamelModel):
-    """Place gọn nhẹ cho map-tiles (THIẾT KẾ API)."""
+    """Place gọn nhẹ cho map-tiles ."""
 
     model_config = ConfigDict(from_attributes=True, populate_by_name=True)
 
@@ -293,10 +285,6 @@ class FoodOut(CamelModel):
 
 # ---------------------------------------------------------------- routes
 class RouteStopOut(CamelModel):
-    """1 điểm dừng trong lộ trình ngày (THIẾT KẾ API theo thiết kế API)."""
-
-    model_config = ConfigDict(from_attributes=True, populate_by_name=True)
-
     id: str
     trip_id: str
     place_id: str | None = None

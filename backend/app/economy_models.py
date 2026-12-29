@@ -1,4 +1,4 @@
-"""Ví sao + ví AI credits — đặt ở skeleton vì nhiều cụm cùng dùng
+"""Ví sao + ví AI credits — đặt ở phần dùng chung vì nhiều module cùng dùng
 (trip trừ sao, check-in cộng sao, AI trip trừ credits, /me/* đọc ví).
 
 amount: số nguyên, dương = cộng, âm = trừ. Tiền tệ mặc định VND;

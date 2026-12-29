@@ -1,4 +1,4 @@
-"""Base Pydantic model: field JSON trả về dạng camelCase (theo thiết kế API),
+"""Base Pydantic model: field JSON trả về dạng camelCase (theo API contract của nhóm),
 nhưng code Python vẫn dùng snake_case.
 
 Ví dụ: field `display_name` → JSON `displayName`; `birth_year` → `birthYear`.

@@ -1,6 +1,6 @@
 """Tạo thông báo cho user khác — helper phòng thủ.
 
-Các cụm khác (trip, check-in...) gọi notify() để báo cho thành viên liên quan.
+Các module khác (trip, check-in...) gọi notify() để báo cho thành viên liên quan.
 Nếu module notifications (cụm system) chưa tồn tại / chưa import được thì
 lặng lẽ bỏ qua (không làm hỏng luồng chính). Caller là người commit.
 """

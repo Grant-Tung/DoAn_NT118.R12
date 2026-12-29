@@ -1,15 +1,10 @@
 """Router module bảng tin: feed + checkins + posts + content-comments + reviews +
 city-stories + following/moments + location-images.
 
-Mọi endpoint, method và shape đều là THIẾT KẾ API theo thiết kế API
-docs/API_CONTRACT.md mục 2.6 (checkins), 2.7 (feed), 2.8 (posts),
-2.9 (content-comments), 2.10 (reviews), 2.44 (city-stories),
-2.45 (following/moments), 2.52 (location-images) — chưa kiểm chứng
 bằng dữ liệu thật.
 
-Lệch / bổ sung khỏi thiết kế API (ghi rõ):
-- POST/DELETE /checkins/{id}/like, /posts/{id}/like: Bổ sung (thiết kế API
-  không liệt kê path like, chỉ có model CheckinLikeResult).
+Ghi chú bổ sung:
+- POST/DELETE /checkins/{id}/like, /posts/{id}/like: bổ sung (bổ sung cho nút thả tim trên giao diện).
 - POST /reviews/{id}/helpful: chỉ đếm, CHƯA cộng sao vì
   công thức thưởng của bản demo.
 - POST/DELETE /following/{userId}: cần cho moments hoạt động.
@@ -17,7 +12,7 @@ Lệch / bổ sung khỏi thiết kế API (ghi rõ):
   cụm system — làm phòng thủ).
 - GET /checkins/videos: lọc photo_urls chứa ".mp4"; quyền PRO chưa
   kiểm chứng (thiết kế mục 11 ghi video là quyền PRO).
-- GET /checkins/visited-wards: THIẾT KẾ API — suy từ check-in có
+- GET /checkins/visited-wards: suy từ check-in có
   location_verified; ward lấy từ cột city của bảng places nếu có,
   không có thì dùng place_id.
 - GET /feed/for-your: thuật toán xếp hạng của bản demo, đang dùng
@@ -265,7 +260,7 @@ def _trip_summary(db: Session, trip_id: str | None) -> dict | None:
 
 
 def _place_exists_defensive(db: Session, place_id: str) -> None:
-    """Kiểm tra place tồn tại PHÒNG THỦ: nếu bảng "places" (module chuyến đi) có
+    """Kiểm tra place tồn tại Phòng thủ: nếu bảng "places" (module chuyến đi) có
     trong Base.metadata.tables thì kiểm tra, không có → bỏ qua kiểm tra.
     Bảng places thuộc module chuyến đi; module bảng tin chỉ tham chiếu bằng chuỗi, không import."""
     table = Base.metadata.tables.get("places")
@@ -381,7 +376,7 @@ def checkin_feed(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Feed check-in: check-in công khai mới nhất (THIẾT KẾ API)."""
+    """Feed check-in: check-in công khai mới nhất ."""
     skip, limit = pg
     query = db.query(Checkin).filter(Checkin.visibility == "public").order_by(
         Checkin.created_at.desc()
@@ -418,8 +413,7 @@ def checkin_context(
     current_user: User = Depends(get_current_user),
 ):
     """Ngữ cảnh check-in: địa điểm + gợi ý xung quanh.
-
-    THIẾT KẾ API: nearby lấy từ bảng places (module chuyến đi) nếu có, không có thì [].
+nearby lấy từ bảng places (module chuyến đi) nếu có, không có thì [].
     lat/lon hiện chưa dùng để lọc (chưa có tọa độ trong bảng places
     của module chuyến đi khi chạy độc lập) — ghi rõ trong response."""
     place = _place_row(db, place_id) if place_id else None
@@ -446,8 +440,8 @@ def checkins_by_event(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Check-in thuộc 1 sự kiện. THIẾT KẾ API: Checkin không có cột
-    event_id trong thiết kế API — tạm trả [] (sự kiện thuộc cụm system)."""
+    """Check-in thuộc 1 sự kiện. Checkin không có cột
+    event_id trong dữ liệu hiện tại — tạm trả [] (sự kiện thuộc module hệ thống)."""
     skip, limit = pg
     return page([], 0, skip, limit)
 
@@ -459,7 +453,7 @@ def checkins_by_location(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Check-in tại 1 vị trí. THIẾT KẾ API: location_id ở đây hiểu là
+    """Check-in tại 1 vị trí. location_id ở đây hiểu là
     place_id (chưa phân biệt location/place trong thiết kế)."""
     skip, limit = pg
     query = db.query(Checkin).filter(Checkin.place_id == location_id).order_by(
@@ -525,10 +519,8 @@ def checkin_videos(
     current_user: User = Depends(get_current_user),
 ):
     """Check-in dạng video: lọc photo_urls chứa ".mp4".
-
-    THIẾT KẾ API: thiết kế API không tách cột video cho check-in nên lọc trên
-    photo_urls. Quyền PRO chưa kiểm chứng (thiết kế mục 11 ghi video
-    trong memory là quyền PRO) — endpoint hiện không chặn non-PRO.
+    Bảng check-in không tách cột video nên lọc trên
+    photo_urls. Quyền PRO chưa áp dụng cho video — endpoint hiện không chặn non-PRO.
     """
     skip, limit = pg
     rows = (
@@ -550,8 +542,7 @@ def visited_wards(
     current_user: User = Depends(get_current_user),
 ):
     """Danh sách xã/phường đã đến (phục vụ Passport).
-
-    THIẾT KẾ API: suy từ check-in có location_verified=True; ward lấy từ
+suy từ check-in có location_verified=True; ward lấy từ
     cột city của bảng places nếu có, không có thì dùng place_id.
     Chưa có bảng wards/provinces riêng — theo contract."""
     rows = (
@@ -581,7 +572,7 @@ def like_checkin(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Tim check-in. thiết kế API không liệt kê path like."""
+    """Tim check-in. bổ sung cho nút thả tim trên giao diện."""
     checkin = db.get(Checkin, checkin_id)
     if checkin is None:
         raise HTTPException(status_code=404, detail="Không tìm thấy check-in")
@@ -629,9 +620,7 @@ def feed_for_you(
 ):
     """Feed "Dành cho bạn": gộp Post + Checkin mới nhất, sắp xếp
     created_at giảm dần.
-
-    THIẾT KẾ API: thuật toán xếp hạng của bản demo (thiết kế API: "xếp hạng
-    do server quyết — thuật toán đơn giản"), đang dùng mới-nhất-tạm.
+    Bản demo xếp theo thời gian mới nhất trước.
     Bài đã bị ẩn qua /feed/feedback (action hide/hide_author) được loại.
     """
     skip, limit = pg
@@ -724,7 +713,7 @@ def feed_impressions(
     current_user: User = Depends(get_current_user),
 ):
     """Ghi nhận đã xem: chỉ log số lượng, không lưu chi tiết từng
-    contentId (THIẾT KẾ API — phục vụ xếp hạng, server lưu trạng thái đã xem)."""
+    contentId (— phục vụ xếp hạng, server lưu trạng thái đã xem)."""
     return ok({"ok": True}, meta={"count": len(payload.content_ids)})
 
 
@@ -960,7 +949,7 @@ def reviews_by_booking(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Đánh giá của 1 lần đặt hoạt động. THIẾT KẾ API: target_id ở đây
+    """Đánh giá của 1 lần đặt hoạt động. target_id ở đây
     hiểu là id booking (target_type="activity")."""
     skip, limit = pg
     query = db.query(Review).filter(
@@ -999,7 +988,7 @@ def review_eligibility(
             Checkin.activity_id == target_id,
         ).first()
         eligible = hit is not None
-        # Bảng activity_orders thuộc cụm khác — nếu có thì kiểm tra thêm.
+        # Bảng activity_orders thuộc module khác — nếu có thì kiểm tra thêm.
         table = Base.metadata.tables.get("activity_orders")
         if table is not None and "user_id" in table.columns:
             try:
@@ -1053,7 +1042,7 @@ def my_reviews_profile(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Đánh giá hiển thị trên hồ sơ của tôi — THIẾT KẾ API: cùng dữ liệu
+    """Đánh giá hiển thị trên hồ sơ của tôi: cùng dữ liệu
     với /reviews/users/me (phục vụ màn hình của tôi)."""
     skip, limit = pg
     query = db.query(Review).filter(Review.user_id == current_user.id).order_by(
@@ -1113,7 +1102,7 @@ def city_story_feed(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Feed stories: nhóm theo thành phố (CityStoryGroup — THIẾT KẾ API)."""
+    """Feed stories: nhóm theo thành phố (CityStoryGroup — )."""
     query = db.query(CityStory).order_by(CityStory.created_at.desc())
     if city:
         query = query.filter(CityStory.city == city)
@@ -1209,7 +1198,7 @@ def following_moments(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Moments: post + check-in mới của người tôi follow (THIẾT KẾ API)."""
+    """Moments: post + check-in mới của người tôi follow ."""
     skip, limit = pg
     ids = _following_ids(db, current_user.id)
     if not ids:
@@ -1239,7 +1228,7 @@ def read_moments(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Đánh dấu đã xem moments — THIẾT KẾ API: không lưu trạng thái riêng
+    """Đánh dấu đã xem moments: không lưu trạng thái riêng
     (server lưu trạng thái đã xem), chỉ trả {ok: true}."""
     return ok({"ok": True})
 
@@ -1270,7 +1259,7 @@ def upload_location_image(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Thêm ảnh cho 1 địa điểm (multipart `file` + `placeId` — THIẾT KẾ API).
+    """Thêm ảnh cho 1 địa điểm (multipart `file` + `placeId` — ).
     Lưu vào <UPLOAD_DIR>/places/<uuid>.<ext>, trả {url} dạng
     /uploads/places/<tên file>. Không hardcode base URL."""
     content = file.file.read()

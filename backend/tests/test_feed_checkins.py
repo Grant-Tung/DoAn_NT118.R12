@@ -186,7 +186,7 @@ def test_visited_wards_from_verified_checkins(client, auth_headers, places):
     wards = _data(resp)
     assert len(wards) == 1  # chỉ check-in đã xác thực vị trí
     assert wards[0]["placeId"] == "place-1"
-    assert wards[0]["ward"]  # THIẾT KẾ API: không có bảng places → dùng place_id
+    assert wards[0]["ward"]  # không có bảng places → dùng place_id
 
 
 # ---------------------------------------------------------------- checkins: like

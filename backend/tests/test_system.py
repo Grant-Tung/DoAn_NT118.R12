@@ -1,4 +1,4 @@
-"""Test cụm F (system): notifications, devices, files, goong, weather,
+"""Test hệ thống: notifications, devices, files, goong, weather,
 search, saved, events, meetups, contributions, place-edit-suggestions,
 social-location, reports, public, ws.
 
@@ -13,7 +13,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from fastapi.websockets import WebSocketDisconnect
 
-import app.system_models  # noqa: F401  (đăng ký bảng cụm F)
+import app.system_models  # noqa: F401  (đăng ký bảng hệ thống)
 import app.commerce_ai_models  # noqa: F401  (đăng ký bảng activities/hotels)
 import app.trips_places_models  # noqa: F401  (đăng ký bảng trips cho /public/trips/{id})
 from app.commerce_ai_models import Activity, Hotel
@@ -109,7 +109,7 @@ def test_notifications_devices_list(client, db, auth_headers):
 
 
 def test_notify_helper_creates_notification(db, make_user):
-    """notify() (app/notify.py) import Notification từ cụm F."""
+    """notify() (app/notify.py) import Notification từ module hệ thống."""
     user = make_user(username="n1", email="n1@example.com")
     item = notify(db, user.id, "invite", "Mời bạn", "vào trip", "trip", "t1")
     db.commit()

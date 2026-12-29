@@ -13,8 +13,8 @@ Hướng dẫn triển khai backend TravelPlanner cho môi trường thật và 
 ```bash
 # Trên server:
 sudo apt update && sudo apt install -y docker.io docker-compose-plugin git
-git clone git@github.com:Grant-Tung/DoAn_Mobile_NT118.R12.git
-cd DoAn_Mobile_NT118.R12/backend
+git clone git@github.com:Grant-Tung/DoAn_NT118.R12.git
+cd DoAn_NT118.R12/backend
 cp .env.example .env
 ```
 
@@ -51,7 +51,7 @@ curl -X POST http://127.0.0.1:8000/v1/api/auth/login \
 
 ```bash
 sudo apt install -y python3.13 python3.13-venv git
-git clone git@github.com:Grant-Tung/DoAn_Mobile_NT118.R12.git && cd DoAn_Mobile_NT118.R12/backend
+git clone git@github.com:Grant-Tung/DoAn_NT118.R12.git && cd DoAn_NT118.R12/backend
 python3 -m venv venv && ./venv/bin/pip install -r requirements.txt
 cp .env.example .env   # điền SECRET_KEY như mục 1
 ./venv/bin/python -m app.seed
@@ -120,10 +120,10 @@ docker compose start api               # hoặc: sudo systemctl start travelplan
 
 ## 5. Render (triển khai chính của nhóm)
 
-Mã nguồn: https://github.com/Grant-Tung/DoAn_Mobile_NT118.R12
+Mã nguồn: https://github.com/Grant-Tung/DoAn_NT118.R12
 File `render.yaml` ở gốc repo đã khai báo sẵn dịch vụ. Cấu hình tương ứng:
 
-- **Repository:** `Grant-Tung/DoAn_Mobile_NT118.R12`, nhánh `main`.
+- **Repository:** `Grant-Tung/DoAn_NT118.R12`, nhánh `main`.
 - **Root Directory:** `backend`.
 - **Runtime:** Docker, Dockerfile tại `backend/Dockerfile`.
 - **Lệnh khởi động:** nằm trong Dockerfile, tự nạp dữ liệu demo rồi chạy
@@ -136,7 +136,7 @@ File `render.yaml` ở gốc repo đã khai báo sẵn dịch vụ. Cấu hình 
 
 Đổi nguồn mã của dịch vụ đang chạy: mở dịch vụ trên Render, vào
 **Settings**, mục **Build & Deploy**, chọn **Repository** rồi kết nối
-`Grant-Tung/DoAn_Mobile_NT118.R12`, đặt **Branch** là `main`,
+`Grant-Tung/DoAn_NT118.R12`, đặt **Branch** là `main`,
 **Root Directory** là `backend`, lưu lại và chọn **Manual Deploy**,
 **Deploy latest commit**. Kiểm tra `/health` trả `{"ok": true, ...}`.
 

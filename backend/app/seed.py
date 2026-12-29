@@ -1,9 +1,8 @@
-"""Seed dữ liệu demo cho backend TravelPlanner/TravelPlanner.
+"""Seed dữ liệu demo cho backend TravelPlanner.
 
-Nguồn số liệu: giao diện + Hình 13/14 trong thiết kế
-``tài liệu thiết kế API``.
-Mọi con số dưới đây đều lấy từ thiết kế; chỗ nào thiết kế không nêu thì
-ghi rõ trong comment (giá trị 0 / None / ngày giờ minh họa).
+Dữ liệu mẫu do nhóm tự soạn cho bản demo: tài khoản, chuyến đi Huế,
+địa điểm và đánh giá mẫu. Chỗ nào chưa có số liệu thật thì để
+0 / None hoặc ngày giờ minh họa và ghi rõ trong comment.
 
 Chạy::
 

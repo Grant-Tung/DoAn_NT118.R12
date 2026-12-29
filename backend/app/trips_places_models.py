@@ -1,8 +1,5 @@
 """Model module chuyến đi: trips + places + foods (+ routes dùng TripDestination).
 
-Mọi shape đều là THIẾT KẾ API theo thiết kế API docs/API_CONTRACT.md
-mục 2.3 (trips), 2.4 (places), 2.5 (foods), 2.36 (routes),
-chưa kiểm chứng bằng dữ liệu thật.
 """
 import json
 
@@ -84,7 +81,7 @@ class TripDestination(Base):
     name = Column(String, nullable=False, default="")
     day_index = Column(Integer, default=1, nullable=False)
     order_index = Column(Integer, default=0, nullable=False)
-    start_time = Column(String, nullable=True)  # THIẾT KẾ API: chuỗi "HH:MM"
+    start_time = Column(String, nullable=True)  # chuỗi "HH:MM"
     price_minor = Column(Integer, nullable=True)  # VND, số nguyên
     note = Column(Text, nullable=True)
 

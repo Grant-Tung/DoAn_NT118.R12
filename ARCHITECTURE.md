@@ -109,7 +109,7 @@ liệu người dùng tạo ngay trên máy, dùng SharedPreferences với các 
 | `tp_v1_saved` | Địa điểm, quán ăn đã lưu |
 | `tp_v1_messages` | Tin nhắn chat, gồm nhóm chat theo chuyến |
 | `tp_v1_memories` | Kỷ niệm chuyến đi (ảnh, checklist ghi chú) |
-| `tp_v1_bookings` | Đơn đặt sự kiện/tour/khách sạn/chợ du lịch |
+| `tp_v1_bookings` | Đơn cũ đã lưu trên máy, Ví đọc để hiện lịch sử giao dịch |
 | `tp_v1_notifications_read` | Trạng thái đã đọc thông báo |
 
 Quy ước id: dữ liệu mẫu có id bắt đầu bằng `seed_...` và nằm sẵn trong code;
@@ -164,7 +164,7 @@ Repository (data)
 chung (thanh viên thuốc nổi, nút cộng ở giữa): Trang chủ (bảng tin), Bản đồ,
 Chat, Hồ sơ. Các màn còn lại mở dạng trang đẩy lên trên khung. Route được khai
 báo theo nhóm tính năng trong `core/router/`, mỗi nhóm một file (ví dụ
-`trip_routes.dart`, `booking_routes.dart`, `chat_routes.dart`), ghép lại ở
+`trip_routes.dart`, `events_routes.dart`, `chat_routes.dart`), ghép lại ở
 router chính `app_router.dart`. Deep link từ liên kết chia sẻ được phân tích ở
 `core/deeplink` rồi chuyển thành route tương ứng.
 
@@ -177,7 +177,7 @@ Nhóm route chính:
 | Bản đồ, khám phá | `/map`, `/map/explore`, `/place/:id`, `/food/:id`, `/foods` | Bản đồ, khám phá theo thành phố, chi tiết địa điểm và quán ăn, danh sách quán |
 | Chuyến đi | `/trips`, `/trips/create`, `/trips/join`, `/trips/:id`, `/shared-trip/:id`, `/ai-trip` | Danh sách, tạo 4 bước, tham gia bằng mã, chi tiết, chuyến công khai, gợi ý lộ trình |
 | Chi tiêu, ví | `/budget/add`, `/trips/:id/settlement`, `/wallet` | Thêm chi tiêu, quyết toán chia tiền, ví |
-| Đặt chỗ | `/bookings` | Đơn đặt của tôi (sự kiện/tour/khách sạn/chợ du lịch) |
+| Gợi ý | `/events`, `/marketplace` | Sự kiện, tour, lưu trú và sản phẩm để tham khảo, không đặt chỗ |
 | Check-in, thử thách | `/checkin`, `/camera`, `/quests`, `/quests/ar`, `/quests/builder` | Check-in, camera, thử thách QR |
 | Chat | `/chat`, `/chat/:id` | Hộp thư, cuộc trò chuyện (gồm trợ lý Grunt và nhóm chat theo chuyến) |
 | Hồ sơ, cài đặt | `/profile`, `/profile/settings`, `/users/:id` | Hồ sơ của mình, cài đặt, hồ sơ người khác |
@@ -220,10 +220,10 @@ Nhóm route chính:
 
 **Đặt chỗ và thương mại**
 
-- `booking` — đặt sự kiện/tour/khách sạn/chợ du lịch, mã đơn kèm QR, mục
-  "Đơn đặt của tôi".
+- `booking` — lớp dữ liệu đơn cũ đã lưu trên máy, chỉ còn phục vụ lịch sử
+  giao dịch trong Ví; ứng dụng không còn màn hình đặt chỗ.
 - `events` — sự kiện và gặp gỡ: danh sách, tạo sự kiện, đăng ký tham gia.
-- `marketplace` — chợ du lịch: sản phẩm, hoạt động, giỏ hàng, thanh toán,
+- `marketplace` — gợi ý sản phẩm và hoạt động du lịch để tham khảo,
   nhắn tin với người bán.
 - `partner` — phía đối tác cung cấp dịch vụ.
 - `subscription` — gói đăng ký.

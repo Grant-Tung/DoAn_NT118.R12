@@ -2,7 +2,6 @@
 
 Mọi schema kế thừa CamelModel nên JSON trả về dạng camelCase
 (accessToken, displayName, birthYear, referralCode, ...).
-Mọi shape đều là THIẾT KẾ API theo thiết kế API docs/API_CONTRACT.md mục 2.1/2.2/2.46.
 """
 from datetime import datetime
 
@@ -93,9 +92,9 @@ class UserOut(CamelModel):
 
 
 class UserProfileOut(UserOut):
-    """Hồ sơ /me kèm thống kê (THIẾT KẾ API — thiết kế API).
+    """Hồ sơ /me kèm thống kê .
 
-    Số liệu đếm phòng thủ: bảng trips/checkins/reviews thuộc cụm khác,
+    Số liệu đếm phòng thủ: bảng trips/checkins/reviews thuộc module khác,
     chưa có bảng thì trả 0.
     """
 

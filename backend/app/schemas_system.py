@@ -1,5 +1,5 @@
-"""Schema cụm F (system). Mọi shape đều là THIẾT KẾ API theo thiết kế API
-docs/API_CONTRACT.md — chưa kiểm chứng bằng dữ liệu thật.
+"""Schema hệ thống: thông báo, thiết bị, file, sự kiện, tìm kiếm, mục đã lưu.
+
 JSON trả về dạng camelCase qua CamelModel (xem app/schemas_base.py).
 """
 from datetime import datetime
@@ -231,7 +231,7 @@ class ReportCreate(CamelModel):
     reason: str = ""
 
 
-# ---------------------------------------------------------------- goong / weather / search (THIẾT KẾ API, MOCK)
+# ---------------------------------------------------------------- goong / weather / search (MOCK)
 class GoongPredictionOut(CamelModel):
     place_id: str
     name: str

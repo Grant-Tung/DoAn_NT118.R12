@@ -1,4 +1,4 @@
-"""Model người dùng — dùng chung cho mọi cụm (đặt ở skeleton để tránh import vòng).
+"""Model người dùng — dùng chung cho mọi module (đặt ở phần dùng chung để tránh import vòng).
 
 id: chuỗi UUID hex. username/email unique. password_hash có thể null
 (tài khoản đăng nhập bằng Google chưa có mật khẩu).
